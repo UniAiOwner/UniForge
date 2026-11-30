@@ -608,17 +608,32 @@ class VisionGenesisArchitect:
                 ("domain", bp.vision.domain),
             )
 
+            cols = {
+                row[1]
+                for row in conn.execute("PRAGMA table_info(tasks)").fetchall()
+            }
+            id_col = "task_id" if "task_id" in cols else "id"
+
             count = 0
             for phase in bp.roadmap:
+                conn.execute(
+                    f"""
+                    INSERT OR IGNORE INTO tasks
+                    ({id_col}, parent_id, level, title, description, status, created_at)
+                    VALUES (?, NULL, 'MODULE', ?, ?, 'PENDING', ?)
+                    """,
+                    (phase.phase_id, phase.title, f"Roadmap phase {phase.phase_id}", now),
+                )
+                count += 1
                 for idx, t in enumerate(phase.tasks):
                     status = "READY" if (phase.phase_id == "PHASE-1" and idx == 0) else "PENDING"
                     conn.execute(
-                        """
+                        f"""
                         INSERT OR IGNORE INTO tasks
-                        (id, parent_id, level, title, description, status, verify_cmd, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        ({id_col}, parent_id, level, title, description, status, verify_cmd, created_at)
+                        VALUES (?, ?, 'TASK', ?, ?, ?, ?, ?)
                         """,
-                        (t.task_id, phase.phase_id, "TASK", t.title, f"Layer: {t.layer}", status, t.verify_cmd, now),
+                        (t.task_id, phase.phase_id, t.title, f"Layer: {t.layer}", status, t.verify_cmd, now),
                     )
                     count += 1
             conn.commit()
