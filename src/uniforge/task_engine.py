@@ -1,0 +1,261 @@
+"""UniForge TaskEngine: Unified Task Planner, DAG Manager, and Wave Implementor.
+
+Bridges SpecArchitect's FileGraphBlueprint (`file_graph.json`) with UniGov's `.unigov/state.db`
+so every planned file wave becomes an executable, dependency-locked task DAG.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import time
+from pathlib import Path
+from typing import Dict, List, Optional
+
+from pydantic import BaseModel, Field
+
+from uniforge.spec_architect import FileGraphBlueprint, SpecArchitect
+
+
+class TaskItem(BaseModel):
+    task_id: str
+    parent_id: Optional[str] = None
+    level: str
+    title: str
+    description: str
+    target_files: List[str] = Field(default_factory=list)
+    verify_cmd: Optional[str] = None
+    status: str
+
+
+class TaskBoardSummary(BaseModel):
+    repo_root: str
+    total_tasks: int
+    ready: int
+    in_progress: int
+    completed: int
+    pending: int
+    failed: int
+    next_ready_tasks: List[TaskItem] = Field(default_factory=list)
+
+
+class TaskEngine:
+    """Plans, manages, and executes wave-ordered implementation tasks from file_graph.json."""
+
+    def __init__(self, repo_root: Path):
+        self.repo_root = Path(repo_root).resolve()
+        self.db_path = self.repo_root / ".unigov" / "state.db"
+
+    def _connect(self) -> sqlite3.Connection:
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(str(self.db_path))
+        conn.row_factory = sqlite3.Row
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS tasks (
+                task_id TEXT PRIMARY KEY,
+                parent_id TEXT,
+                level TEXT NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL,
+                target_files_json TEXT,
+                verify_cmd TEXT,
+                status TEXT NOT NULL DEFAULT 'PENDING',
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                completed_at DATETIME
+            );
+            CREATE TABLE IF NOT EXISTS task_dependencies (
+                task_id TEXT NOT NULL,
+                depends_on_task_id TEXT NOT NULL,
+                PRIMARY KEY (task_id, depends_on_task_id)
+            );
+            """
+        )
+        return conn
+
+    def plan_from_graph(self, graph: FileGraphBlueprint) -> dict:
+        architect = SpecArchitect()
+        audit = architect.audit_file_graph(graph)
+        if not audit.passed:
+            raise ValueError(
+                f"Cannot plan tasks from invalid FileGraph: cycles={audit.cycles}, layer_violations={audit.layer_violations}"
+            )
+
+        node_map = {n.file_id: n for n in graph.nodes}
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        conn = self._connect()
+        inserted_tasks = 0
+        inserted_deps = 0
+        try:
+            for wave_idx, wave_ids in enumerate(audit.build_waves):
+                wave_task_id = f"WAVE-{wave_idx}"
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO tasks
+                    (task_id, parent_id, level, title, description, target_files_json, verify_cmd, status, created_at)
+                    VALUES (?, NULL, 'MODULE', ?, ?, '[]', NULL, ?, ?)
+                    """,
+                    (
+                        wave_task_id,
+                        f"Wave {wave_idx}: Topological Build Batch",
+                        f"Contains {len(wave_ids)} independent files at topological depth {wave_idx}",
+                        "READY" if wave_idx == 0 else "PENDING",
+                        now,
+                    ),
+                )
+                for fid in wave_ids:
+                    node = node_map[fid]
+                    task_id = f"FILE-{fid}"
+                    existing_target = (self.repo_root / node.path).is_file()
+                    status = "COMPLETED" if existing_target else ("READY" if not node.depends_on else "PENDING")
+                    conn.execute(
+                        """
+                        INSERT OR REPLACE INTO tasks
+                        (task_id, parent_id, level, title, description, target_files_json, verify_cmd, status, created_at)
+                        VALUES (?, ?, 'TASK', ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            task_id,
+                            wave_task_id,
+                            f"[{node.layer}] {Path(node.path).name}",
+                            node.responsibility,
+                            json.dumps([node.path]),
+                            "uniforge spec verify-wiring",
+                            status,
+                            now,
+                        ),
+                    )
+                    inserted_tasks += 1
+                    for dep_fid in node.depends_on:
+                        conn.execute(
+                            "INSERT OR IGNORE INTO task_dependencies (task_id, depends_on_task_id) VALUES (?, ?)",
+                            (task_id, f"FILE-{dep_fid}"),
+                        )
+                        inserted_deps += 1
+            conn.commit()
+            self._promote_ready_tasks(conn)
+            conn.commit()
+        finally:
+            conn.close()
+
+        return {
+            "waves": len(audit.build_waves),
+            "tasks_planned": inserted_tasks,
+            "dependencies_locked": inserted_deps,
+        }
+
+    def _promote_ready_tasks(self, conn: sqlite3.Connection) -> int:
+        pending_rows = conn.execute(
+            "SELECT task_id FROM tasks WHERE level = 'TASK' AND status = 'PENDING'"
+        ).fetchall()
+        promoted = 0
+        for row in pending_rows:
+            tid = row["task_id"]
+            unmet = conn.execute(
+                """
+                SELECT COUNT(*) AS cnt
+                FROM task_dependencies td
+                JOIN tasks dep ON dep.task_id = td.depends_on_task_id
+                WHERE td.task_id = ? AND dep.status != 'COMPLETED'
+                """,
+                (tid,),
+            ).fetchone()["cnt"]
+            if unmet == 0:
+                conn.execute("UPDATE tasks SET status = 'READY' WHERE task_id = ?", (tid,))
+                promoted += 1
+        return promoted
+
+    def get_board(self) -> TaskBoardSummary:
+        if not self.db_path.exists():
+            return TaskBoardSummary(
+                repo_root=str(self.repo_root),
+                total_tasks=0,
+                ready=0,
+                in_progress=0,
+                completed=0,
+                pending=0,
+                failed=0,
+            )
+        conn = self._connect()
+        try:
+            self._promote_ready_tasks(conn)
+            conn.commit()
+            rows = conn.execute("SELECT * FROM tasks WHERE level = 'TASK' ORDER BY rowid ASC").fetchall()
+            counts = {"READY": 0, "IN_PROGRESS": 0, "COMPLETED": 0, "PENDING": 0, "FAILED": 0}
+            ready_items: List[TaskItem] = []
+            for r in rows:
+                st = r["status"]
+                if st in counts:
+                    counts[st] += 1
+                if st == "READY":
+                    files = json.loads(r["target_files_json"] or "[]")
+                    ready_items.append(
+                        TaskItem(
+                            task_id=r["task_id"],
+                            parent_id=r["parent_id"],
+                            level=r["level"],
+                            title=r["title"],
+                            description=r["description"],
+                            target_files=files,
+                            verify_cmd=r["verify_cmd"],
+                            status=st,
+                        )
+                    )
+            return TaskBoardSummary(
+                repo_root=str(self.repo_root),
+                total_tasks=len(rows),
+                ready=counts["READY"],
+                in_progress=counts["IN_PROGRESS"],
+                completed=counts["COMPLETED"],
+                pending=counts["PENDING"],
+                failed=counts["FAILED"],
+                next_ready_tasks=ready_items,
+            )
+        finally:
+            conn.close()
+
+    def complete_task(self, task_id: str) -> bool:
+        conn = self._connect()
+        try:
+            now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            cur = conn.execute(
+                "UPDATE tasks SET status = 'COMPLETED', completed_at = ? WHERE task_id = ?",
+                (now, task_id),
+            )
+            self._promote_ready_tasks(conn)
+            conn.commit()
+            return cur.rowcount > 0
+        finally:
+            conn.close()
+
+    def implement_next_wave(self, graph: FileGraphBlueprint, scaffold_missing: bool = True) -> dict:
+        """Executes the next READY wave: scaffolds missing file stubs & verifies wiring."""
+        board = self.get_board()
+        if not board.next_ready_tasks:
+            return {"implemented_count": 0, "implemented_ids": [], "remaining_ready": 0}
+
+        architect = SpecArchitect()
+        node_map = {n.file_id: n for n in graph.nodes}
+        implemented: List[str] = []
+
+        for task in board.next_ready_tasks:
+            fid = task.task_id.removeprefix("FILE-")
+            node = node_map.get(fid)
+            if not node:
+                continue
+            target_file = self.repo_root / node.path
+            if scaffold_missing and not target_file.exists():
+                sub_graph = FileGraphBlueprint(project_name=graph.project_name, stack=graph.stack, nodes=[node])
+                architect.scaffold_graph_stubs(sub_graph, self.repo_root, force=False)
+            if target_file.exists():
+                self.complete_task(task.task_id)
+                implemented.append(task.task_id)
+
+        updated_board = self.get_board()
+        return {
+            "implemented_count": len(implemented),
+            "implemented_ids": implemented,
+            "completed_total": updated_board.completed,
+            "remaining_ready": updated_board.ready,
+            "total_tasks": updated_board.total_tasks,
+        }

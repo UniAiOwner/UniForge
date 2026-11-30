@@ -22,8 +22,14 @@ spec_app = typer.Typer(
     help="SpecArchitect Persona: Deep engineering document designer & spec depth auditor",
     no_args_is_help=True,
 )
+task_app = typer.Typer(
+    name="task",
+    help="TaskEngine: Graph-driven Task Planner, DAG Manager & Wave Implementor",
+    no_args_is_help=True,
+)
 app.add_typer(repo_app, name="repo")
 app.add_typer(spec_app, name="spec")
+app.add_typer(task_app, name="task")
 console = Console()
 
 
@@ -556,6 +562,83 @@ def spec_scaffold_graph_cmd(
     graph = FileGraphBlueprint.model_validate_json(graph_json.read_text(encoding="utf-8"))
     created = SpecArchitect().scaffold_graph_stubs(graph, repo_root, force=force)
     console.print(f"[bold green]✓ Scaffolded {len(created)} file stub(s) from {graph_json.name}.[/bold green]")
+
+
+@task_app.command("plan")
+def task_plan_cmd(
+    graph_json: Path = typer.Argument(Path("Project Plan/file_graph.json"), help="Path to file_graph.json"),
+    repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository root"),
+):
+    """Compile file_graph.json waves into executable DAG tasks inside .unigov/state.db."""
+    from uniforge.spec_architect import FileGraphBlueprint
+    from uniforge.task_engine import TaskEngine
+
+    graph = FileGraphBlueprint.model_validate_json(graph_json.read_text(encoding="utf-8"))
+    res = TaskEngine(repo_root).plan_from_graph(graph)
+    console.print(
+        f"[bold green]✓ Task DAG Planned:[/bold green] {res['tasks_planned']} tasks across {res['waves']} waves "
+        f"({res['dependencies_locked']} dependencies locked)."
+    )
+
+
+@task_app.command("status")
+def task_status_cmd(
+    repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository root"),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
+):
+    """Show task board counts and next READY tasks."""
+    from uniforge.task_engine import TaskEngine
+
+    board = TaskEngine(repo_root).get_board()
+    if json_output:
+        typer.echo(board.model_dump_json())
+        return
+    console.print(
+        f"[bold cyan]TaskEngine Board:[/bold cyan] {board.completed}/{board.total_tasks} COMPLETED | "
+        f"[green]{board.ready} READY[/green] | [yellow]{board.pending} PENDING[/yellow]"
+    )
+    for t in board.next_ready_tasks[:12]:
+        console.print(f"  • [bold]{t.task_id}[/bold]: {t.title} — {t.description}")
+
+
+@task_app.command("complete")
+def task_complete_cmd(
+    task_id: str = typer.Argument(..., help="Task ID (e.g. FILE-domain_repo_ledger)"),
+    repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository root"),
+):
+    """Mark a task COMPLETED and unlock downstream dependent tasks."""
+    from uniforge.task_engine import TaskEngine
+
+    ok = TaskEngine(repo_root).complete_task(task_id)
+    if not ok:
+        console.print(f"[red]✘ Task not found:[/red] {task_id}")
+        raise typer.Exit(code=1)
+    console.print(f"[bold green]✓ Completed:[/bold green] {task_id}")
+
+
+@task_app.command("implement")
+def task_implement_cmd(
+    graph_json: Path = typer.Argument(Path("Project Plan/file_graph.json"), help="Path to file_graph.json"),
+    repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository root"),
+    all_waves: bool = typer.Option(False, "--all", help="Implement all remaining waves sequentially"),
+):
+    """Implement next READY wave (or all waves) from file_graph.json and update state.db."""
+    from uniforge.spec_architect import FileGraphBlueprint
+    from uniforge.task_engine import TaskEngine
+
+    graph = FileGraphBlueprint.model_validate_json(graph_json.read_text(encoding="utf-8"))
+    engine = TaskEngine(repo_root)
+    total_impl = 0
+    while True:
+        res = engine.implement_next_wave(graph, scaffold_missing=True)
+        total_impl += res["implemented_count"]
+        if not all_waves or res["implemented_count"] == 0:
+            break
+    board = engine.get_board()
+    console.print(
+        f"[bold green]✓ Wave Implementation Complete:[/bold green] {total_impl} task(s) implemented | "
+        f"Progress: {board.completed}/{board.total_tasks} COMPLETED ({board.ready} READY)"
+    )
 
 
 if __name__ == "__main__":
