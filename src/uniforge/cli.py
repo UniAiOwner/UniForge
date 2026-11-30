@@ -17,7 +17,13 @@ repo_app = typer.Typer(
     help="GitHub Repo Manager: Pre-push secret guard, .gitignore hardener & safe push",
     no_args_is_help=True,
 )
+spec_app = typer.Typer(
+    name="spec",
+    help="SpecArchitect Persona: Deep engineering document designer & spec depth auditor",
+    no_args_is_help=True,
+)
 app.add_typer(repo_app, name="repo")
+app.add_typer(spec_app, name="spec")
 console = Console()
 
 
@@ -376,6 +382,78 @@ def repo_push_cmd(
         console.print(f"[bold red]✘ Push Failed:[/bold red] {res.get('stderr') or res.get('stdout')}")
         raise typer.Exit(code=1)
     console.print(f"[bold green]✓ Pushed cleanly:[/bold green] {res['remote']}/{res['branch']}")
+
+
+@spec_app.command("audit")
+def spec_audit_cmd(
+    path: Path = typer.Argument(Path("Project Plan"), help="Plan directory or markdown file to audit"),
+    min_kb: int = typer.Option(4, "--min-kb", help="Minimum KB required per Principal-grade spec doc"),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
+):
+    """Audit engineering docs for depth, concrete contracts, edge cases, and acceptance criteria."""
+    from uniforge.spec_architect import SpecArchitect
+
+    architect = SpecArchitect()
+    min_bytes = max(512, min_kb * 1024)
+    p = path.resolve()
+
+    if p.is_file():
+        item = architect.audit_spec_file(p, min_bytes=min_bytes)
+        if json_output:
+            typer.echo(item.model_dump_json())
+            if not item.passed:
+                raise typer.Exit(code=1)
+            return
+        status_lbl = "[green]PASS[/green]" if item.passed else "[red]FAIL[/red]"
+        console.print(f"{status_lbl} {p.name} ({item.size_bytes} bytes, {item.word_count} words)")
+        for g in item.gaps:
+            console.print(f"  • [yellow]{g}[/yellow]")
+        if not item.passed:
+            raise typer.Exit(code=1)
+        return
+
+    report = architect.audit_spec_dir(p, min_bytes=min_bytes)
+    if json_output:
+        typer.echo(report.model_dump_json())
+        if not report.passed:
+            raise typer.Exit(code=1)
+        return
+
+    console.print(
+        f"[bold cyan]SpecArchitect Audit:[/bold cyan] {report.passed_docs}/{report.total_docs} docs passed (min {min_kb} KB)"
+    )
+    for item in report.items:
+        name = Path(item.file_path).name
+        if item.passed:
+            console.print(f"  [green]✓ PASS[/green] {name} ({item.size_bytes}B, {item.word_count}w)")
+        else:
+            console.print(f"  [red]✘ FAIL[/red] {name} ({item.size_bytes}B, {item.word_count}w)")
+            for g in item.gaps:
+                console.print(f"      - [yellow]{g}[/yellow]")
+    if not report.passed:
+        raise typer.Exit(code=1)
+
+
+@spec_app.command("scaffold")
+def spec_scaffold_cmd(
+    title: str = typer.Argument(..., help="Document step title (e.g. '15. Development Architecture')"),
+    project: str = typer.Option(..., "--project", "-p", help="Project name"),
+    domain: str = typer.Option("android_fintech", "--domain", "-d", help="Domain tags (e.g. android_ledger)"),
+    vision: str = typer.Option("Offline-first reliable application", "--vision", "-v", help="Core vision summary"),
+    out: Path = typer.Option(..., "--out", "-o", help="Output markdown file path"),
+):
+    """Scaffold a SpecArchitect zero-guesswork engineering blueprint template."""
+    from uniforge.spec_architect import SpecArchitect
+
+    content = SpecArchitect().scaffold_step_blueprint(
+        step_title=title,
+        project_name=project,
+        domain=domain,
+        vision=vision,
+    )
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(content, encoding="utf-8")
+    console.print(f"[bold green]✓ SpecArchitect blueprint created:[/bold green] {out}")
 
 
 if __name__ == "__main__":
