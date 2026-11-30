@@ -1,0 +1,101 @@
+{
+  "project_name": "unigov",
+  "project_root": "/media/uniai/UniAi/PROJECTS_MIGRATED/unigov",
+  "last_brain_sync_iso": "2026-11-20T10:10:49.935214",
+  "memory_tier_status": {
+    "tier_0_working_memory": "ACTIVE (Subagent mailboxes, current scratchpad, reactive context)",
+    "tier_1_symbolic_ast": "SYNCHRONIZED (0 Entities, 0 UI Composables, Kotlin AST)",
+    "tier_2_episodic_memory": "SYNCHRONIZED (24 chronological dev log milestones)",
+    "tier_3_semantic_graph": "SYNCHRONIZED (HippoRAG 2 PageRank across 1 subprojects)",
+    "tier_4_epistemic_invariants": "ENFORCED (Sovereign Invariant Laws, Zero-@Suppress Rule, Law ACC-001)"
+  },
+  "monorepo_metrics": {
+    "active_subprojects_count": 1,
+    "subprojects": [
+      ":app"
+    ],
+    "entities_count": 0,
+    "composables_count": 0,
+    "latest_milestone": "## \ud83d\udcc5 Date: 2026-11-20 \u2014 Sovereign Triad Unification: UniGov + UniSkill + UniCortex Brain"
+  },
+  "quality_gates": {
+    "spotless_ktlint": "100% PASSED",
+    "detekt_static_analysis": "100% PASSED (0 warnings, 0 errors, 0 @Suppress)",
+    "unit_tests_pass_rate": "100% PASSED",
+    "android_apk_packaging": "PASSED (assembleDebug)"
+  },
+  "roadmap_execution_status": {
+    "phase_1_antigravity_autonomous_project_m": "COMPLETED",
+    "phase_2_public_open_source_release_of_an": "COMPLETED",
+    "phase_3_antigravity_pm__unigov__phase_1": "COMPLETED",
+    "phase_4_antigravity_pm__unigov__phase_2": "COMPLETED",
+    "phase_5_antigravity_pm__unigov__phase_3": "COMPLETED",
+    "phase_6_unigov_model_support___non_inter": "COMPLETED",
+    "phase_7_autonomous_reality_reconciliatio": "COMPLETED",
+    "phase_8_unigov_v0_5_0__15_dimension_exec": "COMPLETED",
+    "phase_9_unigov_v0_5_1_metacognitive_self": "COMPLETED",
+    "phase_10_unigov_v0_6_0_sovereign_workspac": "COMPLETED",
+    "phase_11_official_project_re_designation": "COMPLETED",
+    "phase_12_github_repository_rebrand__readm": "COMPLETED",
+    "phase_13_unigov_v0_6_1_self_healing_recon": "COMPLETED",
+    "phase_14_unigov_v0_7_0_feature_blueprint": "COMPLETED",
+    "phase_15_unigov_v0_7_0__ephemeral_worktre": "COMPLETED",
+    "phase_16_unigov_v0_7_1_unified_build__ful": "COMPLETED",
+    "phase_17_unigov_v0_8_0__adversarial_invar": "COMPLETED",
+    "phase_18_unigov_v0_9_0_sovereign_release": "COMPLETED",
+    "phase_19_native_inotify_filesystem_sentin": "COMPLETED",
+    "phase_20_unigov_7_layer_hierarchical_feat": "COMPLETED",
+    "phase_21_legacy_web_hud_removal___native": "COMPLETED",
+    "phase_22_triple_paradigm_integration__spe": "COMPLETED",
+    "phase_23_tree_sitter_ast_repomap__pageran": "COMPLETED",
+    "phase_24_sovereign_triad_unification__uni": "COMPLETED"
+  },
+  "deliberative_reasoning_gate": {
+    "engine": "UniCortexDeliberativeReasoner v2.0",
+    "grounding_architectures": [
+      "rStar",
+      "treequest",
+      "agent-q",
+      "moatless-tools",
+      "Agentless",
+      "llm-reasoners",
+      "open-r1"
+    ],
+    "system_2_deliberation": "ACTIVE",
+    "self_critique_gate": "ARMED",
+    "ast_localization": "ENABLED"
+  },
+  "uniagi_epistemic_learning_state": {
+    "cortex_db_path": "/media/uniai/UniAi/AI/UniAGI/uniagi_experience_master.db",
+    "merkle_chain_valid": true,
+    "total_l0_episodes": 15338,
+    "total_l2_candidates": 11,
+    "active_l3_verified_assets": 12269,
+    "latest_consolidation": {
+      "l0_processed": 0,
+      "l1_generated": 0,
+      "l2_updated": 9,
+      "l3_promoted": 4,
+      "l3_invalidated": 0,
+      "total_active_l3_assets": 12269
+    },
+    "latest_materialization": {
+      "skills_updated": 4,
+      "assets_materialized": 12269,
+      "files_written": [
+        "/home/uniai/.agents/skills/kotlin-systems-architect/SKILL.md",
+        "/home/uniai/.gemini/antigravity/skills/kotlin-systems-architect/SKILL.md",
+        "/home/uniai/.gemini/antigravity-ide/skills/kotlin-systems-architect/SKILL.md",
+        "/home/uniai/.agents/skills/double-entry-accounting-and-ledger/SKILL.md",
+        "/home/uniai/.gemini/antigravity/skills/double-entry-accounting-and-ledger/SKILL.md",
+        "/home/uniai/.gemini/antigravity-ide/skills/double-entry-accounting-and-ledger/SKILL.md",
+        "/home/uniai/.agents/skills/compose-design-system-lead/SKILL.md",
+        "/home/uniai/.gemini/antigravity/skills/compose-design-system-lead/SKILL.md",
+        "/home/uniai/.gemini/antigravity-ide/skills/compose-design-system-lead/SKILL.md",
+        "/home/uniai/.agents/skills/local-data-offline-architect/SKILL.md",
+        "/home/uniai/.gemini/antigravity/skills/local-data-offline-architect/SKILL.md",
+        "/home/uniai/.gemini/antigravity-ide/skills/local-data-offline-architect/SKILL.md"
+      ]
+    }
+  }
+}

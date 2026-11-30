@@ -46,14 +46,14 @@ class InvariantGuard:
             if not trimmed:
                 continue
 
-            # 1. Zero @Suppress Rule (Constitutional Law-000)
-            if re.search(r"^\s*@(?:Suppress|suppress)\b", trimmed):
+            # 1. Zero @Suppress / Python Shortcut Rule (Constitutional Law-000)
+            if re.search(r"^\s*@(?:Suppress|suppress)\b", trimmed) or re.search(r"#\s*(?:type:\s*ignore|noqa)\b", trimmed):
                 violations.append(InvariantViolation(
                     rule_name="LAW-000-ZERO-SUPPRESS",
                     severity="CRITICAL",
                     line_number=line_no,
                     snippet=trimmed[:120],
-                    explanation="Forbidden @Suppress annotation detected. All compiler/linter warnings must be solved via structural refactoring."
+                    explanation="Forbidden @Suppress / ignore / noqa shortcut detected. Fix the underlying type or lint issue instead."
                 ))
 
             # 2. Fake Pass / Shortcut Detector (Constitutional Law-000)
@@ -78,27 +78,28 @@ class InvariantGuard:
                         explanation=f"Potential hardcoded {secret_name} detected in diff/source."
                     ))
 
-            # 4. Unsafe Code Execution
-            for unsafe_name, regex in UNSAFE_PATTERNS.items():
-                if regex.search(trimmed):
-                    violations.append(InvariantViolation(
-                        rule_name="UNSAFE-DYNAMIC-EXEC",
-                        severity="CRITICAL",
-                        line_number=line_no,
-                        snippet=trimmed[:120],
-                        explanation=f"Dangerous dynamic execution or destructive call: {unsafe_name}."
-                    ))
+            # 4. Unsafe Code Execution (skip pure comment lines)
+            if not trimmed.startswith(("#", "//", "/*", "*")):
+                for unsafe_name, regex in UNSAFE_PATTERNS.items():
+                    if regex.search(trimmed):
+                        violations.append(InvariantViolation(
+                            rule_name="UNSAFE-DYNAMIC-EXEC",
+                            severity="CRITICAL",
+                            line_number=line_no,
+                            snippet=trimmed[:120],
+                            explanation=f"Dangerous dynamic execution or destructive call: {unsafe_name}."
+                        ))
 
             # 5. Law ACC-001 Integer Paise (Floating-Point Currency Detection)
             trimmed_lower = trimmed.lower()
             if any(k in trimmed_lower for k in CURRENCY_KEYWORDS):
-                if re.search(r":\s*(?:Double|Float)\b", trimmed) or re.search(r"\b(?:double|float)\s+[a-zA-Z0-9_]*[Pp]rice", trimmed):
+                if re.search(r":\s*(?:Double|Float|float)\b", trimmed) or re.search(r"\b(?:double|float)\s+[a-zA-Z0-9_]*[Pp]rice", trimmed):
                     violations.append(InvariantViolation(
                         rule_name="LAW-ACC-001-INTEGER-PAISE",
                         severity="CRITICAL",
                         line_number=line_no,
                         snippet=trimmed[:120],
-                        explanation="Floating-point Double/Float currency type detected. Law ACC-001 strictly mandates Integer Paise (Long/Int) to prevent rounding drift."
+                        explanation="Floating-point Double/Float/float currency type detected. Law ACC-001 strictly mandates Integer Paise (Long/Int) to prevent rounding drift."
                     ))
 
         has_critical = any(v.severity == "CRITICAL" for v in violations)

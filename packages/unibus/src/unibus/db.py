@@ -87,7 +87,6 @@ class DatabaseManager:
             timeout=10.0,
             isolation_level=None
         )
-        conn.execute("PRAGMA journal_mode = WAL;")
         conn.execute("PRAGMA busy_timeout = 5000;")
         conn.execute("PRAGMA synchronous = NORMAL;")
         conn.row_factory = sqlite3.Row
@@ -101,12 +100,20 @@ class DatabaseManager:
             yield conn
             conn.execute("COMMIT;")
         except Exception:
-            conn.execute("ROLLBACK;")
+            if conn.in_transaction:
+                try:
+                    conn.execute("ROLLBACK;")
+                except sqlite3.Error:
+                    pass
             raise
         finally:
             conn.close()
 
     def init_db(self):
-        with self.get_connection() as conn:
+        conn = self.get_connection()
+        try:
+            conn.execute("PRAGMA journal_mode = WAL;")
             conn.executescript(SCHEMA_SQL)
             conn.commit()
+        finally:
+            conn.close()

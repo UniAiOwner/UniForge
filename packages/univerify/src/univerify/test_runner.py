@@ -5,6 +5,7 @@ Executes real empirical test suites (pytest, cargo, gradlew) and parses output
 to guarantee zero simulated passes and zero fake tests (Constitutional Law-000).
 """
 
+import sys
 import subprocess
 import time
 import re
@@ -87,7 +88,7 @@ class TestRunner:
         timeout_sec: int = 60
     ) -> TestRunResult:
         """Executes pytest and parses test counts and failures."""
-        cmd = ["pytest", "-v", test_path]
+        cmd = [sys.executable, "-m", "pytest", "-v", test_path]
         result = cls.run_command(cmd, cwd=cwd, timeout_sec=timeout_sec)
 
         # Parse pytest output

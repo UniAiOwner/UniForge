@@ -101,3 +101,62 @@ def test_frontal_lobe_plenary_clean_proposal_ratified():
     assert decision.overall_consensus_score >= 0.75
     assert decision.artifact_soundness_score >= 0.75
     assert len(decision.council_votes) == 5
+
+
+def test_frontal_lobe_rejects_unbounded_loop_and_python_suppress():
+    """Verify Gatekeeper blocks unbounded while True loops and # type: ignore in plenary deliberation."""
+    lobe = UniCortexFrontalLobe()
+    bad_loop = textwrap.dedent("""
+    def hang_forever(x: int) -> int:
+        \"\"\"Infinite worker.\"\"\"
+        while True:
+            x += 1
+        return x
+    """)
+    dec = lobe.deliberate(topic="Unbounded Loop Proposal", spec_or_code=bad_loop)
+    assert dec.is_ratified is False
+    assert dec.z3_formally_verified is False
+
+    suppressed = textwrap.dedent("""
+    def bypass(x: int) -> int:
+        \"\"\"Bypass type checker.\"\"\"
+        try:
+            return x  # type: ignore
+        except Exception:
+            return 0
+    """)
+    dec_sup = lobe.deliberate(topic="Type Ignore Bypass", spec_or_code=suppressed)
+    assert dec_sup.is_ratified is False
+    assert dec_sup.z3_formally_verified is False
+
+
+def test_mcts_goal_aware_and_cli_file_json(tmp_path):
+    """Verify MCTSPlanner generates goal-aware actions and CLI supports --file --json."""
+    import json
+    from typer.testing import CliRunner
+    from deliberation.cli import app
+    from deliberation.mcts_planner import MCTSPlanner
+
+    planner = MCTSPlanner(max_depth=2, num_simulations=4)
+    plan = planner.plan_trajectory("Enforce JWT auth token TTL", context_code="assert 1 + 1 == 2")
+    assert plan.is_sound is True
+    assert any(s.sandbox_verified for s in plan.steps)
+    assert any("Token TTL" in s.action.description or "Domain Contracts" in s.action.description for s in plan.steps)
+
+    spec_file = tmp_path / "proposal.py"
+    spec_file.write_text(textwrap.dedent("""
+    def add_paise(a: int, b: int) -> int:
+        \"\"\"Add integer paise values safely.\"\"\"
+        assert a >= 0 and b >= 0
+        try:
+            return a + b
+        except Exception:
+            raise
+    """), encoding="utf-8")
+
+    res = CliRunner().invoke(app, ["convene", "Safe Paise Math", "--file", str(spec_file), "--json"])
+    assert res.exit_code == 0
+    data = json.loads(res.stdout)
+    assert data["is_ratified"] is True
+
+

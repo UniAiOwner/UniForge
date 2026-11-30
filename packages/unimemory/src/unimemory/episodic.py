@@ -5,6 +5,7 @@ Enforces the Tony Stark gold-titanium philosophy: record every crash,
 distill the atmospheric icing countermeasure, and block repeat failures.
 """
 
+import re
 import json
 import sqlite3
 import hashlib
@@ -81,7 +82,7 @@ class EpisodicMemoryManager:
         conn = self._get_conn()
         cur = conn.cursor()
 
-        clean_tokens = [t for t in task_or_goal.split() if len(t) > 2][:4]
+        clean_tokens = [t for t in re.findall(r"[A-Za-z0-9_]+", task_or_goal) if len(t) > 2][:4]
         if not clean_tokens:
             return []
 

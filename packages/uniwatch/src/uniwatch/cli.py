@@ -2,6 +2,7 @@
 UniWatch Typer Command Line Interface.
 """
 
+import json
 import sys
 from pathlib import Path
 from typing import Optional
@@ -34,15 +35,30 @@ def main_callback(ctx: typer.Context, version: bool = typer.Option(False, "--ver
 @app.command(name="check")
 def check(
     path: Path = typer.Argument(..., help="File or directory path to audit"),
+    json_output: bool = typer.Option(False, "--json", help="Output machine-readable JSON")
 ):
     """Perform pre-flight syntax, delimiter balance, and invariant audit."""
     p = path.resolve()
     if not p.exists():
-        console.print(f"[bold red]✘ Path not found:[/bold red] {p}")
+        if json_output:
+            typer.echo(json.dumps({"passed": False, "error": f"Path not found: {p}"}))
+        else:
+            console.print(f"[bold red]✘ Path not found:[/bold red] {p}")
         raise typer.Exit(code=1)
 
     if p.is_file():
         res = audit_file(p)
+        if json_output:
+            typer.echo(json.dumps({
+                "passed": res.is_passed,
+                "file": str(res.file_path),
+                "errors": res.errors,
+                "warnings": res.warnings,
+            }))
+            if not res.is_passed:
+                raise typer.Exit(code=1)
+            return
+
         if res.is_passed:
             console.print(f"[bold green]✔ PASS:[/bold green] {p.name} is syntax-balanced and invariant-compliant.")
             if res.warnings:
@@ -57,6 +73,23 @@ def check(
     else:
         results = UniWatchEngine.check_tree(p)
         violations = [r for r in results if not r.is_passed]
+        if json_output:
+            typer.echo(json.dumps({
+                "passed": len(violations) == 0,
+                "violation_count": len(violations),
+                "files": [
+                    {
+                        "file": str(v.file_path),
+                        "errors": v.errors,
+                        "warnings": v.warnings,
+                    }
+                    for v in violations
+                ],
+            }))
+            if violations:
+                raise typer.Exit(code=1)
+            return
+
         if not violations:
             console.print(f"[bold green]✔ All monitored files in {p.name} are clean & verified.[/bold green]")
             return
@@ -95,19 +128,27 @@ def watch(
 
 
 @app.command(name="doctor")
-def doctor():
+def doctor(json_output: bool = typer.Option(False, "--json", help="Output machine-readable JSON")):
     """Diagnose Linux inotify kernel capacity and watchdog health."""
     doc = UniWatchEngine.doctor()
+    if json_output:
+        typer.echo(json.dumps(doc))
+        return
     table = Table(title="UniWatch Diagnostic Report", show_header=True, header_style="bold magenta")
     table.add_column("Subsystem", style="dim")
     table.add_column("Status / Metric")
 
     status_color = "green" if doc["status"] == "HEALTHY" else "yellow"
     table.add_row("Overall Health", f"[{status_color}]{doc['status']}[/{status_color}]")
-    inotify_color = "green" if doc["inotify_available"] else "red"
-    table.add_row("Linux inotify (libc.so.6)", f"[{inotify_color}]{'AVAILABLE' if doc['inotify_available'] else 'UNAVAILABLE'}[/{inotify_color}]")
-    watches_color = "green" if doc["kernel_capacity_sufficient"] else "yellow"
-    table.add_row("Max User Watches", f"[{watches_color}]{doc['max_user_watches']:,}[/{watches_color}] ({'/proc/sys/fs/inotify/max_user_watches'})")
+    table.add_row("Backend", str(doc.get("backend", "linux_inotify")))
+    if doc.get("backend") == "windows_watchdog":
+        wd_ok = doc.get("watchdog_available", False)
+        table.add_row("Windows Watchdog", f"[{'green' if wd_ok else 'yellow'}]{'AVAILABLE' if wd_ok else 'UNAVAILABLE'}[/]")
+    else:
+        inotify_color = "green" if doc["inotify_available"] else "red"
+        table.add_row("Linux inotify (libc.so.6)", f"[{inotify_color}]{'AVAILABLE' if doc['inotify_available'] else 'UNAVAILABLE'}[/{inotify_color}]")
+        watches_color = "green" if doc["kernel_capacity_sufficient"] else "yellow"
+        table.add_row("Max User Watches", f"[{watches_color}]{doc['max_user_watches']:,}[/{watches_color}] ({'/proc/sys/fs/inotify/max_user_watches'})")
 
     console.print(table)
 

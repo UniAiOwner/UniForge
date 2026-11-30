@@ -5,6 +5,7 @@ Combines BM25 FTS5 lexical ranking, bi-temporal knowledge graph traversal,
 HippoRAG 2 Personalized PageRank, and active working context paging.
 """
 
+import re
 import time
 import sqlite3
 from typing import Dict, Any, List, Optional
@@ -46,7 +47,7 @@ class UnifiedRetriever:
 
         # 2. Tier 2: FTS5 BM25 search across all tiers
         cur = self._conn.cursor()
-        clean_tokens = [t for t in query.split() if len(t) >= 2][:5]
+        clean_tokens = [t for t in re.findall(r"[A-Za-z0-9_]+", query) if len(t) >= 2][:5]
         fts_hits: Dict[str, List[str]] = {"episodic": [], "semantic": [], "symbol": []}
 
         if clean_tokens:
@@ -131,13 +132,14 @@ class UnifiedRetriever:
                     if ef.fact_id not in [f.fact_id for f in matched_facts]:
                         matched_facts.append(ef)
 
-        # 5. Retrieve Codebase Symbols
+        # 5. Retrieve Codebase Symbols (Resolve FTS5 BM25 hits first, then multi-token lookup)
         matched_symbols: List[SymbolItem] = []
         if fts_hits["symbol"]:
-            # Direct symbol search fallback
+            matched_symbols = self.vfs_mgr.get_symbols_by_doc_ids(
+                fts_hits["symbol"], project=project_scope, limit=top_k
+            )
+        if not matched_symbols and clean_tokens:
             matched_symbols = self.vfs_mgr.search_symbols(query, project=project_scope, limit=top_k)
-        elif not matched_symbols and clean_tokens:
-            matched_symbols = self.vfs_mgr.search_symbols(clean_tokens[0], project=project_scope, limit=top_k)
 
         latency = (time.perf_counter() - start_t) * 1000.0
 

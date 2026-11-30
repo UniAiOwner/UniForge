@@ -41,3 +41,20 @@ def test_cli_check_invalid_syntax_file(tmp_path: Path):
     res = runner.invoke(app, ["check", str(f)])
     assert res.exit_code == 1
     assert "VIOLATIONS FOUND" in res.stdout
+
+
+def test_cli_json_outputs(tmp_path: Path):
+    import json
+
+    doc_res = runner.invoke(app, ["doctor", "--json"])
+    assert doc_res.exit_code == 0
+    doc_data = json.loads(doc_res.stdout)
+    assert "backend" in doc_data
+
+    f = tmp_path / "Valid.py"
+    f.write_text("x = 1\n", encoding="utf-8")
+    chk_res = runner.invoke(app, ["check", str(f), "--json"])
+    assert chk_res.exit_code == 0
+    chk_data = json.loads(chk_res.stdout)
+    assert chk_data["passed"] is True
+

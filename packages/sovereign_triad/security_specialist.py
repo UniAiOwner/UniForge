@@ -132,7 +132,26 @@ class SecuritySpecialist:
         solver.add(credit >= 0)
         solver.add(final_bal == init_bal + credit - debit)
 
-        # Check counterexample: can final_bal < 0 while debit <= init_bal + credit?
+        # Check concrete transaction inputs first (fail-closed if overdraft or negative input)
+        solver.push()
+        solver.add(init_bal == initial_balance)
+        solver.add(debit == debit_amount)
+        solver.add(credit == credit_amount)
+        solver.add(final_bal >= 0)
+        concrete_check = solver.check()
+        solver.pop()
+
+        if concrete_check == z3.unsat:
+            solve_duration_ms = (time.perf_counter() - start_t) * 1000.0
+            return Z3SecurityBoundResult(
+                invariant_name="NonNegativeBalanceInvariant",
+                satisfiable=False,
+                invariant_proved=False,
+                counterexample=f"init_bal={initial_balance}, credit={credit_amount}, debit={debit_amount}, final_bal={initial_balance + credit_amount - debit_amount}",
+                solve_duration_ms=solve_duration_ms
+            )
+
+        # Check symbolic counterexample: can final_bal < 0 while debit <= init_bal + credit?
         solver.push()
         solver.add(debit <= init_bal + credit)
         solver.add(final_bal < 0)

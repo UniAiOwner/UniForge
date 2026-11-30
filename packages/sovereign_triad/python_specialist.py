@@ -10,6 +10,7 @@ Implements:
 
 import ast
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -82,6 +83,16 @@ class PythonAsyncVisitor(ast.NodeVisitor):
                     snippet=f"open(...) in async {self._current_func_name}"
                 ))
 
+        if isinstance(node.func, ast.Name) and node.func.id in ("eval", "exec"):
+            self.findings.append(CodeFinding(
+                rule_id="LAW-000-UNSAFE-EXEC",
+                severity=FindingSeverity.CRITICAL,
+                file_path=self.file_path,
+                line_number=node.lineno,
+                message=f"Unsafe dynamic execution '{node.func.id}()' violates Sovereign Triad security invariants.",
+                snippet=f"{node.func.id}(...)"
+            ))
+
         self.generic_visit(node)
 
     def visit_ExceptHandler(self, node: ast.ExceptHandler):
@@ -131,13 +142,24 @@ class PythonSpecialist:
         visitor.visit(tree)
         findings.extend(visitor.findings)
 
-        has_critical = any(f.severity == FindingSeverity.CRITICAL for f in findings)
+        for line_no, raw_line in enumerate(code_text.splitlines(), start=1):
+            if re.search(r"#\s*(?:type:\s*ignore|noqa)\b", raw_line):
+                findings.append(CodeFinding(
+                    rule_id="LAW-000-ZERO-SUPPRESS",
+                    severity=FindingSeverity.CRITICAL,
+                    file_path=file_path,
+                    line_number=line_no,
+                    message="Inline lint/type suppression comment detected under Law-000.",
+                    snippet=raw_line.strip()[:120]
+                ))
+
+        crit_count = sum(1 for f in findings if f.severity == FindingSeverity.CRITICAL)
         return CodeAuditReport(
             language=TriadLanguage.PYTHON,
             target_path=file_path,
-            passed=not has_critical,
+            passed=(crit_count == 0),
             findings=findings,
-            summary=f"Python audit: {len(findings)} findings ({visitor.findings.__len__()} critical)"
+            summary=f"Python audit: {len(findings)} findings ({crit_count} critical)"
         )
 
     def audit_file(self, full_path: Path) -> CodeAuditReport:

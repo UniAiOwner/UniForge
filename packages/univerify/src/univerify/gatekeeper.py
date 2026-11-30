@@ -8,6 +8,7 @@ Unified multi-level code & systems verification gatekeeper:
 - Level 4: Empirical Test Harness Runner (Real pytest execution, zero simulated passes)
 """
 
+import ast
 import time
 import re
 from pathlib import Path
@@ -59,9 +60,24 @@ class Gatekeeper:
 
         # Level 2: Formal Z3 Code Proofs
         l2_proofs: List[Z3ProofResult] = []
-        # If code contains loops or retry mechanisms, prove bounded termination
+        # If code contains loops or retry mechanisms, inspect AST for unbounded while-True loops
         if re.search(r'\b(while|for|retry|max_retries)\b', code_text):
-            p_loop = self.prover.prove_loop_termination(max_iterations=100)
+            break_guaranteed = True
+            if filename.endswith(".py"):
+                try:
+                    tree = ast.parse(code_text)
+                    for node in ast.walk(tree):
+                        if isinstance(node, ast.While) and isinstance(node.test, ast.Constant) and bool(node.test.value):
+                            has_exit = any(isinstance(sub, (ast.Break, ast.Return, ast.Raise)) for sub in ast.walk(node))
+                            if not has_exit:
+                                break_guaranteed = False
+                                break
+                except SyntaxError:
+                    pass
+            p_loop = self.prover.prove_loop_termination(
+                max_iterations=100,
+                break_condition_guaranteed=break_guaranteed,
+            )
             l2_proofs.append(p_loop)
             if not p_loop.is_satisfied:
                 blockers.append(f"Level 2 [Z3 Prover]: {p_loop.invariant_name} refutation - {p_loop.counter_example}")

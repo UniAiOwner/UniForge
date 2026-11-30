@@ -21,12 +21,21 @@ console = Console()
 
 
 @app.command()
-def audit(path: str = typer.Argument(..., help="File path to audit")):
+def audit(
+    path: str = typer.Argument(..., help="File path to audit"),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON")
+):
     """Runs Python, Kotlin, and Security specialist audits on a file."""
     orchestrator = SovereignTriadOrchestrator()
-    console.print(f"[bold cyan]🔍 Sovereign Triad Audit:[/bold cyan] {path}")
+    if not json_output:
+        console.print(f"[bold cyan]🔍 Sovereign Triad Audit:[/bold cyan] {path}")
 
     report = orchestrator.audit_target(path)
+    if json_output:
+        typer.echo(report.model_dump_json())
+        if not report.passed:
+            raise typer.Exit(code=1)
+        return
 
     table = Table(title=f"Audit Results: {report.language.value.upper()} ({path})")
     table.add_column("Rule ID", style="cyan", no_wrap=True)
@@ -48,12 +57,21 @@ def audit(path: str = typer.Argument(..., help="File path to audit")):
 
 
 @app.command()
-def certify(path: str = typer.Argument(..., help="Target path to formally verify and certify")):
+def certify(
+    path: str = typer.Argument(..., help="Target path to formally verify and certify"),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON")
+):
     """Formally verifies and issues a Sovereign Triad Verification Certificate."""
     orchestrator = SovereignTriadOrchestrator()
-    console.print(f"[bold cyan]📜 Issuing Verification Certificate for:[/bold cyan] {path}")
+    if not json_output:
+        console.print(f"[bold cyan]📜 Issuing Verification Certificate for:[/bold cyan] {path}")
 
     cert = orchestrator.verify_and_certify(path)
+    if json_output:
+        typer.echo(cert.model_dump_json())
+        if not cert.overall_passed:
+            raise typer.Exit(code=1)
+        return
 
     verdict_color = "green" if cert.overall_passed else "red"
     verdict_text = "RATIFIED" if cert.overall_passed else "REJECTED"

@@ -36,6 +36,20 @@ class UniMemoryEngine:
         self.retriever = UnifiedRetriever(self.conn)
         self.beacon = BeaconManager(db_conn=self.conn, db_path=self.db_path)
 
+    def close(self) -> None:
+        """Closes the underlying SQLite connection cleanly."""
+        if getattr(self, "conn", None) is not None:
+            try:
+                self.conn.close()
+            except Exception:
+                pass
+
+    def __enter__(self) -> "UniMemoryEngine":
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        self.close()
+
     def recall(
         self,
         query: str,

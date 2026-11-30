@@ -36,7 +36,7 @@ except ImportError:
     UNIVERIFY_AVAILABLE = False
 
 try:
-    from unimemory.substrate import UniMemorySubstrate
+    from unimemory import get_engine as get_memory_engine
     UNIMEMORY_AVAILABLE = True
 except ImportError:
     UNIMEMORY_AVAILABLE = False
@@ -153,33 +153,49 @@ class SovereignTriadOrchestrator:
 
             # 2. UniVerify Formal Gatekeeper evaluation
             artifact_score = 1.0
+            gate_passed = True
+            gate_blockers: List[str] = []
             if UNIVERIFY_AVAILABLE:
-                scorer = DeterministicArtifactScorer()
                 p = Path(target_path)
                 if not p.is_absolute():
                     p = self.repo_root / p
                 if p.is_file():
                     with open(p, "r", encoding="utf-8", errors="ignore") as f:
                         code_content = f.read()
-                    score_res = scorer.score_code_artifact(code_text=code_content)
-                    artifact_score = score_res.total_score
+                    gate_res = Gatekeeper().verify_code(code_text=code_content, filename=p.name)
+                    artifact_score = gate_res.level3_artifact_score.total_score if gate_res.level3_artifact_score else 1.0
+                    gate_passed = gate_res.is_passed
+                    gate_blockers = list(gate_res.blockers)
 
-            overall_passed = audit_report.passed and syntax_valid and security_valid and invariants_valid and (artifact_score >= 0.75)
+            overall_passed = audit_report.passed and syntax_valid and security_valid and invariants_valid and gate_passed and (artifact_score >= 0.75)
 
             cert = TriadVerificationCertificate(
                 target_path=target_path,
                 overall_passed=overall_passed,
                 syntax_valid=syntax_valid,
                 security_valid=security_valid,
-                invariants_valid=invariants_valid,
+                invariants_valid=invariants_valid and gate_passed,
                 artifact_soundness_score=round(artifact_score, 2),
                 details={
                     "language": audit_report.language.value,
                     "findings_count": len(audit_report.findings),
                     "critical_findings": audit_report.critical_count,
+                    "gate_blockers": gate_blockers,
                     "summary": audit_report.summary
                 }
             )
+
+            # 3. UniMemory Semantic Verdict Persistence
+            if UNIMEMORY_AVAILABLE:
+                try:
+                    get_memory_engine().store_fact(
+                        subject=f"triad_cert:{Path(target_path).name}",
+                        predicate="verification_verdict",
+                        target_object="RATIFIED" if overall_passed else "REJECTED",
+                        confidence=round(artifact_score, 2),
+                    )
+                except Exception:
+                    pass
 
             # 3. UniBus Event Broadcast
             if bus:

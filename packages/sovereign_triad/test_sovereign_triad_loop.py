@@ -133,3 +133,42 @@ async def compute_total(items: list[int]) -> int:
     finally:
         if os.path.exists(temp_file):
             os.remove(temp_file)
+
+
+def test_kotlin_delimiter_bridge_and_z3_overdraft_and_python_law_000():
+    """Verify Kotlin UniWatch delimiter bridge, Z3 concrete overdraft rejection, and Python Law-000."""
+    kt = KotlinSpecialist()
+    bad_kt = kt.audit_code("class Broken { fun x() = 1\n", file_path="Broken.kt")
+    assert bad_kt.passed is False
+    assert any(f.rule_id == "KT-DELIMITER-CORRUPT" for f in bad_kt.findings)
+
+    sec = SecuritySpecialist()
+    overdraft = sec.verify_financial_non_negative_balance(initial_balance=100, debit_amount=250, credit_amount=0)
+    assert overdraft.invariant_proved is False
+    assert overdraft.counterexample is not None
+
+    py = PythonSpecialist()
+    py_bad = py.audit_code("x = eval('1+1')  # type: ignore\n", file_path="bad.py")
+    assert py_bad.passed is False
+    rule_ids = {f.rule_id for f in py_bad.findings}
+    assert "LAW-000-UNSAFE-EXEC" in rule_ids
+    assert "LAW-000-ZERO-SUPPRESS" in rule_ids
+
+
+def test_triad_cli_json_output(tmp_path):
+    """Verify CLI audit --json and certify --json outputs."""
+    import json
+    from typer.testing import CliRunner
+    from sovereign_triad.cli import app
+
+    f = tmp_path / "clean.py"
+    f.write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+
+    audit_res = CliRunner().invoke(app, ["audit", str(f), "--json"])
+    assert audit_res.exit_code == 0
+    assert json.loads(audit_res.stdout)["passed"] is True
+
+    cert_res = CliRunner().invoke(app, ["certify", str(f), "--json"])
+    assert cert_res.exit_code == 0
+    assert json.loads(cert_res.stdout)["overall_passed"] is True
+

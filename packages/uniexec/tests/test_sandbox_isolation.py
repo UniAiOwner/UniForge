@@ -2,6 +2,7 @@
 Unit tests for UniExec Tier 2: Bubblewrap Namespace Isolation
 """
 
+import sys
 import pytest
 from uniexec.engine import get_engine
 
@@ -19,6 +20,7 @@ result = a * b
     assert res.execution_time_ms > 0
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Requires Linux bwrap read-only /usr mount")
 def test_sandbox_readonly_filesystem():
     engine = get_engine()
     # Attempt to write to /usr or /etc must fail with Read-only file system (OSError)
@@ -35,6 +37,7 @@ except Exception as e:
     assert "BLOCKED: OSError" in str(res.result) or "BLOCKED: PermissionError" in str(res.result)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Requires Linux bwrap /tmp tmpfs mount")
 def test_sandbox_tmp_is_writable():
     engine = get_engine()
     # /tmp is an isolated in-memory tmpfs and should allow writing temporary scratch files

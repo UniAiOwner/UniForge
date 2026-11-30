@@ -15,6 +15,29 @@ FORBIDDEN_CALLS = {
     "exec": "Unsafe dynamic code execution",
     "compile": "Unsafe runtime code compilation",
     "__import__": "Direct low-level import",
+    "getattr": "Dynamic attribute access disallowed in sandbox",
+    "setattr": "Dynamic attribute mutation disallowed in sandbox",
+    "delattr": "Dynamic attribute deletion disallowed in sandbox",
+    "globals": "Global namespace inspection disallowed in sandbox",
+    "locals": "Local namespace inspection disallowed in sandbox",
+    "vars": "Namespace inspection disallowed in sandbox",
+    "breakpoint": "Interactive debugger disallowed in sandbox",
+    "system": "Shell command execution disallowed",
+    "popen": "Pipe command execution disallowed",
+}
+
+FORBIDDEN_ATTRS = {
+    "__subclasses__",
+    "__globals__",
+    "__builtins__",
+    "__code__",
+    "__closure__",
+    "__mro__",
+    "__bases__",
+    "__class__",
+    "__dict__",
+    "__getattribute__",
+    "__import__",
 }
 
 FORBIDDEN_MODULES = {
@@ -22,8 +45,23 @@ FORBIDDEN_MODULES = {
     "urllib": "Direct HTTP request forbidden in sandbox",
     "requests": "Direct HTTP request forbidden in sandbox",
     "httpx": "Direct HTTP request forbidden in sandbox",
+    "http": "Direct HTTP client/server forbidden in sandbox",
+    "ftplib": "Direct FTP client forbidden in sandbox",
+    "smtplib": "Direct SMTP client forbidden in sandbox",
+    "poplib": "Direct POP3 client forbidden in sandbox",
+    "imaplib": "Direct IMAP client forbidden in sandbox",
+    "telnetlib": "Direct Telnet client forbidden in sandbox",
+    "aiohttp": "Async HTTP client/server forbidden in sandbox",
+    "websockets": "WebSocket network access forbidden in sandbox",
+    "ssl": "Raw TLS/SSL socket access forbidden in sandbox",
+    "xmlrpc": "XML-RPC network access forbidden in sandbox",
     "paramiko": "SSH/remote execution forbidden",
     "ctypes": "Direct memory access / C-FFI forbidden",
+    "importlib": "Dynamic module loading forbidden in sandbox",
+    "subprocess": "Subprocess spawning forbidden in sandbox",
+    "multiprocessing": "Process spawning forbidden in sandbox",
+    "pty": "Pseudo-terminal spawning forbidden in sandbox",
+    "builtins": "Direct builtins module access forbidden in sandbox",
 }
 
 DESTRUCTIVE_PATTERNS = [
@@ -58,6 +96,11 @@ class ASTSafetyGuard:
 
         # 3. Walk AST nodes
         for node in ast.walk(tree):
+            # Check dangerous dunder / sandbox-escape attributes
+            if isinstance(node, ast.Attribute):
+                if node.attr in FORBIDDEN_ATTRS:
+                    violations.append(f"FORBIDDEN_ATTR: Attribute '{node.attr}' is disallowed in sandbox.")
+
             # Check function calls
             if isinstance(node, ast.Call):
                 func_name = ""

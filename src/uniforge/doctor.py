@@ -45,7 +45,10 @@ def check_binary_symlinks() -> Dict[str, Any]:
     expected = ["unigov", "uniskill", "unimemory", "univerify", "uniexec", "unibus", "uniwatch", "triad", "deliberate"]
     missing = []
     for b in expected:
-        if not (ag_bin / b).exists():
+        candidates = [ag_bin / b]
+        if sys.platform == "win32":
+            candidates.extend([ag_bin / f"{b}.cmd", ag_bin / f"{b}.bat", ag_bin / f"{b}.exe"])
+        if not any(c.exists() for c in candidates):
             missing.append(b)
     if not missing:
         return {

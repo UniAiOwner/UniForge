@@ -71,7 +71,7 @@ def eval_cmd(
 @app.command()
 def doctor():
     """Run self-diagnostic checks on Bubblewrap and POSIX limits."""
-    console.print("[bold cyan]=== UNIBREAK DOCTOR (Sandbox Self-Diagnostic) ===[/bold cyan]\n")
+    console.print("[bold cyan]=== UNIEXEC DOCTOR (Sandbox Self-Diagnostic) ===[/bold cyan]\n")
     engine = get_engine()
     doc = engine.doctor()
 
@@ -98,9 +98,9 @@ def doctor():
 
     console.print(table)
     if doc["is_healthy"]:
-        console.print("\n[bold green]✔ UNIBREAK IS 100% HEALTHY & OPERATIONAL[/bold green]")
+        console.print("\n[bold green]✔ UNIEXEC IS 100% HEALTHY & OPERATIONAL[/bold green]")
     else:
-        console.print("\n[bold red]❌ UNIBREAK HAS DIAGNOSTIC FAILURES[/bold red]")
+        console.print("\n[bold red]❌ UNIEXEC HAS DIAGNOSTIC FAILURES[/bold red]")
         raise typer.Exit(code=1)
 
 

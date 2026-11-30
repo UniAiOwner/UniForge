@@ -21,6 +21,10 @@ def temp_engine():
         temp_db = Path(tf.name)
     engine = UniMemoryEngine(db_path=temp_db)
     yield engine
+    try:
+        engine.conn.close()
+    except Exception:
+        pass
     if temp_db.exists():
         temp_db.unlink()
     # clean wal files if any
@@ -164,3 +168,48 @@ def test_doctor_telemetry(temp_engine):
     doc = temp_engine.doctor()
     assert doc["is_healthy"] is True
     assert doc["integrity_check"] == "ok"
+
+
+def test_fts5_punctuation_and_zero_confidence_pagerank(temp_engine):
+    temp_engine.store_fact("ZeroEdge", "links_to", "TargetNode", confidence=0.0)
+    temp_engine.store_fact("UniMemory", "uses", "SQLite WAL", confidence=1.0)
+    # Punctuation and quotes must not break FTS5 MATCH or PageRank
+    res = temp_engine.recall('UniMemory "SQLite" (WAL)! ZeroEdge?')
+    assert isinstance(res, MemoryRecallResult)
+    assert len(res.semantic_facts) >= 1
+    ranked = temp_engine.semantic.compute_hipporag_pagerank(["ZeroEdge"])
+    assert isinstance(ranked, list)
+
+
+def test_stark_punctuation_and_incremental_python_ast_vfs(temp_engine, tmp_path):
+    # 1. Law-STARK with punctuation/quotes in goal
+    temp_engine.record_episode(
+        project="UniForge",
+        goal="SQLite WAL Lock on Windows",
+        steps_taken=["Closed conn"],
+        errors_encountered=["WinError 32"],
+        root_cause_lesson="Always close SQLite connections before unlinking temp files.",
+        status="FAILED",
+    )
+    hits = temp_engine.episodic.get_stark_countermeasures('Fix: "SQLite-WAL" (Windows)?')
+    assert len(hits) >= 1
+
+    # 2. Incremental Python AST VFS + multi-word symbol search
+    py_file = tmp_path / "sample_mod.py"
+    py_file.write_text('class QuantumRouter:\n    """Routes tasks."""\n    def route_task(self):\n        pass\n', encoding="utf-8")
+    r1 = temp_engine.sync_project(tmp_path, project_name="SampleProj")
+    assert r1["symbols_indexed"] == 2
+    assert r1["skipped_unchanged"] == 0
+
+    r2 = temp_engine.sync_project(tmp_path, project_name="SampleProj")
+    assert r2["skipped_unchanged"] == 1
+    assert r2["symbols_indexed"] == 0
+
+    syms = temp_engine.vfs.search_symbols("find QuantumRouter please", project="SampleProj")
+    assert len(syms) >= 1
+    assert syms[0].symbol_name == "QuantumRouter"
+
+    # 3. Working memory auto-prune expired items
+    temp_engine.working.set("expired_key", "old", ttl_hours=-1)
+    active = temp_engine.working.list_active()
+    assert all(w.key != "expired_key" for w in active)

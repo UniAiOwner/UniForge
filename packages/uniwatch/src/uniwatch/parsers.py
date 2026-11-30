@@ -5,6 +5,7 @@ Catches unbalanced syntax, mismatched braces, and broken templates before compil
 
 import ast
 import json
+import tomllib
 from pathlib import Path
 from typing import Tuple, Optional, List
 
@@ -29,6 +30,106 @@ def validate_json_syntax(source: str, filename: str = "config.json") -> Tuple[bo
         return True, None
     except json.JSONDecodeError as e:
         return False, f"JSON Syntax Error at {filename}:{e.lineno}:{e.colno} -> {e.msg}"
+
+
+def validate_toml_syntax(source: str, filename: str = "config.toml") -> Tuple[bool, Optional[str]]:
+    """Validates TOML structure using stdlib tomllib."""
+    if not source.strip():
+        return True, None
+    try:
+        tomllib.loads(source)
+        return True, None
+    except tomllib.TOMLDecodeError as e:
+        return False, f"TOML Syntax Error in {filename} -> {str(e)}"
+
+
+def validate_yaml_syntax(source: str, filename: str = "config.yaml") -> Tuple[bool, Optional[str]]:
+    """Validates YAML syntax via PyYAML if installed, or basic indentation/quote checks."""
+    if not source.strip():
+        return True, None
+    try:
+        import yaml  # type: ignore
+        yaml.safe_load(source)
+        return True, None
+    except ImportError:
+        for line_no, raw_line in enumerate(source.splitlines(), start=1):
+            stripped = raw_line.lstrip(" ")
+            if raw_line.startswith("\t") or ("\t" in raw_line[:len(raw_line) - len(stripped)]):
+                return False, f"YAML Syntax Error at {filename}:{line_no} -> Tab indentation is invalid in YAML"
+        return True, None
+    except Exception as e:
+        return False, f"YAML Syntax Error in {filename} -> {str(e)}"
+
+
+def validate_sql_syntax(source: str, filename: str = "query.sql") -> Tuple[bool, Optional[str]]:
+    """Validates SQL quote, comment, and parenthesis balance."""
+    if not source.strip():
+        return True, None
+    in_single = False
+    in_double = False
+    in_line_comment = False
+    in_block_comment = False
+    paren_depth = 0
+    i = 0
+    n = len(source)
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+        if in_line_comment:
+            if ch == "\n":
+                in_line_comment = False
+            i += 1
+            continue
+        if in_block_comment:
+            if ch == "*" and nxt == "/":
+                in_block_comment = False
+                i += 2
+                continue
+            i += 1
+            continue
+        if in_single:
+            if ch == "'" and nxt == "'":
+                i += 2
+                continue
+            if ch == "'":
+                in_single = False
+            i += 1
+            continue
+        if in_double:
+            if ch == '"' and nxt == '"':
+                i += 2
+                continue
+            if ch == '"':
+                in_double = False
+            i += 1
+            continue
+        if ch == "-" and nxt == "-":
+            in_line_comment = True
+            i += 2
+            continue
+        if ch == "/" and nxt == "*":
+            in_block_comment = True
+            i += 2
+            continue
+        if ch == "'":
+            in_single = True
+        elif ch == '"':
+            in_double = True
+        elif ch == "(":
+            paren_depth += 1
+        elif ch == ")":
+            paren_depth -= 1
+            if paren_depth < 0:
+                return False, f"SQL Syntax Error in {filename} -> Unmatched closing ')'"
+        i += 1
+
+    if in_block_comment:
+        return False, f"SQL Syntax Error in {filename} -> Unclosed block comment"
+    if in_single or in_double:
+        return False, f"SQL Syntax Error in {filename} -> Unterminated string/identifier quote"
+    if paren_depth != 0:
+        return False, f"SQL Syntax Error in {filename} -> Unclosed '(' parenthesis"
+    return True, None
 
 
 def validate_delimiter_balance(source: str, filename: str = "code.kt") -> Tuple[bool, Optional[str]]:
@@ -167,15 +268,15 @@ def validate_delimiter_balance(source: str, filename: str = "code.kt") -> Tuple[
     return True, None
 
 
-def validate_file_syntax(path: Path) -> Tuple[bool, Optional[str]]:
+def validate_file_syntax(path: Path, content: Optional[str] = None) -> Tuple[bool, Optional[str]]:
     """Main entrypoint routing to appropriate parser based on extension."""
-    if not path.exists() or not path.is_file():
-        return False, f"File does not exist: {path}"
-
-    try:
-        content = path.read_text(encoding="utf-8", errors="replace")
-    except Exception as e:
-        return False, f"Failed to read file: {e}"
+    if content is None:
+        if not path.exists() or not path.is_file():
+            return False, f"File does not exist: {path}"
+        try:
+            content = path.read_text(encoding="utf-8", errors="replace")
+        except Exception as e:
+            return False, f"Failed to read file: {e}"
 
     suffix = path.suffix.lower()
 
@@ -183,6 +284,12 @@ def validate_file_syntax(path: Path) -> Tuple[bool, Optional[str]]:
         return validate_python_syntax(content, filename=path.name)
     elif suffix == ".json":
         return validate_json_syntax(content, filename=path.name)
+    elif suffix == ".toml":
+        return validate_toml_syntax(content, filename=path.name)
+    elif suffix in {".yaml", ".yml"}:
+        return validate_yaml_syntax(content, filename=path.name)
+    elif suffix == ".sql":
+        return validate_sql_syntax(content, filename=path.name)
     elif suffix in {".kt", ".kts", ".rs"}:
         return validate_delimiter_balance(content, filename=path.name)
 

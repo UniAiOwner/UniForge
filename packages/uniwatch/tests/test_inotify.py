@@ -2,10 +2,13 @@
 Tests for UniWatch Native Inotify Wrapper.
 """
 
+import sys
 from pathlib import Path
+import pytest
 from uniwatch.inotify import NativeInotify
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Requires Linux inotify syscall")
 def test_native_inotify_lifecycle(tmp_path: Path):
     inotify = NativeInotify()
     assert inotify.available is True

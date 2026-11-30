@@ -4,9 +4,9 @@ UniWatch Event Loop & Debounced Reflex Dispatcher.
 
 import time
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Callable
+from typing import Dict, List, Optional, Tuple, Callable, Generator
 
-from uniwatch.config import MONITORED_EXTENSIONS, DEFAULT_DEBOUNCE_MS, MAX_SCAN_BYTES
+from uniwatch.config import MONITORED_EXTENSIONS, IGNORED_DIRECTORIES, DEFAULT_DEBOUNCE_MS, MAX_SCAN_BYTES
 from uniwatch.inotify import NativeInotify
 from uniwatch.parsers import validate_file_syntax
 from uniwatch.sentinel import (
@@ -46,7 +46,7 @@ def audit_file(path: Path) -> FileWatchAuditResult:
         return FileWatchAuditResult(path, False, [f"Failed to read file: {e}"], [])
 
     # 1. Delimiter & Syntax Validation
-    syntax_ok, syntax_err = validate_file_syntax(path)
+    syntax_ok, syntax_err = validate_file_syntax(path, content=content)
     if not syntax_ok and syntax_err:
         errors.append(syntax_err)
 
@@ -84,21 +84,64 @@ class WatcherLoop:
         self.inotify = NativeInotify()
         self.is_running = False
         self.last_seen_times: Dict[str, float] = {}
+        self._mtime_snapshot: Dict[str, float] = {}
         self.total_scans = 0
         self.total_violations = 0
 
-    def start(self, max_events: Optional[int] = None):
-        """Starts monitoring. If max_events is set, stops after processing N events (for testing)."""
-        if not self.inotify.available:
-            raise RuntimeError("Linux inotify is unavailable on this system")
+    def _snapshot_tree_mtimes(self) -> Dict[str, float]:
+        snapshot: Dict[str, float] = {}
+        if not self.root_dir.exists():
+            return snapshot
+        for item in self.root_dir.rglob("*"):
+            if not item.is_file():
+                continue
+            rel_parts = item.relative_to(self.root_dir).parts[:-1]
+            if any(part in IGNORED_DIRECTORIES or part.startswith(".") for part in rel_parts):
+                continue
+            if item.suffix.lower() not in MONITORED_EXTENSIONS:
+                continue
+            try:
+                snapshot[str(item)] = item.stat().st_mtime
+            except OSError:
+                continue
+        return snapshot
 
-        count = self.inotify.add_watch_recursive(self.root_dir)
+    def _iter_events(self) -> Generator[str, None, None]:
+        if self.inotify.available:
+            for full_path, _ in self.inotify.read_events(timeout_seconds=0.05):
+                yield full_path
+            return
+
+        time.sleep(0.1)
+        current = self._snapshot_tree_mtimes()
+        for path_str, mtime in current.items():
+            prev = self._mtime_snapshot.get(path_str)
+            if prev is None or mtime > prev:
+                yield path_str
+        self._mtime_snapshot = current
+
+    def _prune_debounce_cache(self, now: float):
+        if len(self.last_seen_times) <= 5000:
+            return
+        max_age = max(5.0, (self.debounce_ms / 1000.0) * 10.0)
+        self.last_seen_times = {
+            k: v for k, v in self.last_seen_times.items()
+            if (now - v) < max_age and Path(k).exists()
+        }
+
+    def start(self, max_events: Optional[int] = None):
+        """Starts monitoring (Linux inotify, or mtime polling fallback on Windows/macOS)."""
+        if self.inotify.available:
+            self.inotify.add_watch_recursive(self.root_dir)
+        else:
+            self._mtime_snapshot = self._snapshot_tree_mtimes()
+
         self.is_running = True
         events_processed = 0
 
         try:
             while self.is_running:
-                for full_path, mask in self.inotify.read_events(timeout_seconds=0.05):
+                for full_path in self._iter_events():
                     p = Path(full_path)
                     if p.suffix.lower() not in MONITORED_EXTENSIONS:
                         continue
@@ -109,6 +152,7 @@ class WatcherLoop:
                     if (now - last_time) * 1000.0 < self.debounce_ms:
                         continue
                     self.last_seen_times[full_path] = now
+                    self._prune_debounce_cache(now)
 
                     # Audit
                     res = audit_file(p)

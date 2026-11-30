@@ -9,13 +9,28 @@ import json
 import socket
 import asyncio
 from pathlib import Path
-from typing import Set, Dict, Any, Optional, AsyncGenerator
+from typing import Set, Dict, Any, Optional, AsyncGenerator, Tuple
 
 from unibus.config import CANONICAL_SOCKET_PATH, MAX_EVENT_BYTES
 
 
+def _is_posix_uds() -> bool:
+    return sys.platform != "win32" and hasattr(asyncio, "start_unix_server")
+
+
+def _read_tcp_endpoint(socket_path: Path) -> Optional[Tuple[str, int]]:
+    if not socket_path.exists():
+        return None
+    try:
+        raw = socket_path.read_text(encoding="utf-8").strip()
+        host, port_str = raw.rsplit(":", 1)
+        return host, int(port_str)
+    except Exception:
+        return None
+
+
 class UDSServer:
-    """Async Unix Domain Socket Broadcast Server."""
+    """Async Unix Domain Socket Broadcast Server (with 127.0.0.1 loopback fallback on Windows)."""
 
     def __init__(self, socket_path: Path = CANONICAL_SOCKET_PATH):
         self.socket_path = Path(socket_path)
@@ -24,7 +39,7 @@ class UDSServer:
         self._is_running = False
 
     async def start(self):
-        # Clean up stale socket file if it exists
+        # Clean up stale socket/endpoint file if it exists
         if self.socket_path.exists():
             try:
                 self.socket_path.unlink()
@@ -33,15 +48,24 @@ class UDSServer:
 
         self.socket_path.parent.mkdir(parents=True, exist_ok=True)
 
-        self._server = await asyncio.start_unix_server(
-            self._handle_client,
-            path=str(self.socket_path)
-        )
-        # Enforce strict user-only permissions (0600)
-        try:
-            os.chmod(self.socket_path, 0o600)
-        except OSError:
-            pass
+        if _is_posix_uds():
+            self._server = await asyncio.start_unix_server(
+                self._handle_client,
+                path=str(self.socket_path)
+            )
+            # Enforce strict user-only permissions (0600)
+            try:
+                os.chmod(self.socket_path, 0o600)
+            except OSError:
+                pass
+        else:
+            self._server = await asyncio.start_server(
+                self._handle_client,
+                host="127.0.0.1",
+                port=0
+            )
+            port = self._server.sockets[0].getsockname()[1]
+            self.socket_path.write_text(f"127.0.0.1:{port}", encoding="utf-8")
 
         self._is_running = True
 
@@ -52,6 +76,8 @@ class UDSServer:
                 line = await reader.readline()
                 if not line:
                     break
+                if len(line) > MAX_EVENT_BYTES:
+                    continue
                 # If a client sends an event into the server, broadcast it to all other subscribers
                 try:
                     payload = json.loads(line.decode("utf-8"))
@@ -70,6 +96,8 @@ class UDSServer:
 
     async def broadcast(self, event_packet: Dict[str, Any]):
         raw_bytes = json.dumps(event_packet).encode("utf-8") + b"\n"
+        if len(raw_bytes) > MAX_EVENT_BYTES:
+            return
         dead_writers = set()
 
         for writer in list(self.subscribers):
@@ -109,14 +137,29 @@ class UDSServer:
                 pass
 
 
-def is_uds_server_alive(socket_path: Path = CANONICAL_SOCKET_PATH) -> bool:
-    """Checks if the UDS socket exists and accepts connections."""
+def _connect_sync_socket(socket_path: Path, timeout: float) -> Optional[socket.socket]:
     if not socket_path.exists():
-        return False
-    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    sock.settimeout(0.2)
-    try:
+        return None
+    if _is_posix_uds():
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.settimeout(timeout)
         sock.connect(str(socket_path))
+        return sock
+    endpoint = _read_tcp_endpoint(socket_path)
+    if not endpoint:
+        return None
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.settimeout(timeout)
+    sock.connect(endpoint)
+    return sock
+
+
+def is_uds_server_alive(socket_path: Path = CANONICAL_SOCKET_PATH) -> bool:
+    """Checks if the UDS socket (or Windows loopback endpoint) accepts connections."""
+    try:
+        sock = _connect_sync_socket(socket_path, timeout=0.2)
+        if sock is None:
+            return False
         sock.close()
         return True
     except (ConnectionRefusedError, socket.timeout, OSError):
@@ -125,14 +168,14 @@ def is_uds_server_alive(socket_path: Path = CANONICAL_SOCKET_PATH) -> bool:
 
 def publish_uds_sync(event_packet: Dict[str, Any], socket_path: Path = CANONICAL_SOCKET_PATH) -> bool:
     """Synchronous fast-path publisher to the UDS daemon."""
-    if not socket_path.exists():
+    raw_bytes = (json.dumps(event_packet) + "\n").encode("utf-8")
+    if len(raw_bytes) > MAX_EVENT_BYTES:
         return False
-    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    sock.settimeout(0.5)
     try:
-        sock.connect(str(socket_path))
-        raw_data = json.dumps(event_packet) + "\n"
-        sock.sendall(raw_data.encode("utf-8"))
+        sock = _connect_sync_socket(socket_path, timeout=0.5)
+        if sock is None:
+            return False
+        sock.sendall(raw_bytes)
         sock.close()
         return True
     except (ConnectionRefusedError, socket.timeout, OSError):
@@ -141,12 +184,21 @@ def publish_uds_sync(event_packet: Dict[str, Any], socket_path: Path = CANONICAL
 
 async def subscribe_uds_events(socket_path: Path = CANONICAL_SOCKET_PATH) -> AsyncGenerator[Dict[str, Any], None]:
     """Async generator streaming events from the UDS server."""
-    reader, writer = await asyncio.open_unix_connection(str(socket_path))
+    if _is_posix_uds():
+        reader, writer = await asyncio.open_unix_connection(str(socket_path))
+    else:
+        endpoint = _read_tcp_endpoint(socket_path)
+        if not endpoint:
+            raise ConnectionError(f"UDS loopback endpoint not found: {socket_path}")
+        reader, writer = await asyncio.open_connection(endpoint[0], endpoint[1])
+
     try:
         while True:
             line = await reader.readline()
             if not line:
                 break
+            if len(line) > MAX_EVENT_BYTES:
+                continue
             try:
                 packet = json.loads(line.decode("utf-8"))
                 yield packet

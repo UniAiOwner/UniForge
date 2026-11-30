@@ -95,7 +95,8 @@ class WorkingMemoryManager:
         )
 
     def list_active(self, project_scope: Optional[str] = None, limit: int = MAX_WORKING_ITEMS) -> List[WorkingMemoryItem]:
-        """Lists active unexpired working context items."""
+        """Lists active unexpired working context items (auto-pruning expired entries)."""
+        self.prune_expired()
         conn = self._get_conn()
         cur = conn.cursor()
         now_str = datetime.now(timezone.utc).isoformat()

@@ -52,3 +52,11 @@ def test_list_constraints_by_domain(bus: UniBus):
 
     all_items = bus.list_constraints()
     assert len(all_items) == 3
+
+
+def test_string_numeric_constraint_preserves_type(bus: UniBus):
+    rec = bus.set_constraint("STRING_PORT", "8080", domain="NETWORK")
+    parsed = rec.get_parsed_value()
+    assert parsed == "8080"
+    assert isinstance(parsed, str)
+

@@ -76,21 +76,42 @@ class UniCortexFrontalLobe:
             ratified_count = sum(1 for v in council_votes.values() if v.is_ratified)
             avg_score = sum(v.consensus_score for v in council_votes.values()) / len(council_votes)
 
-            # 2. UniVerify Formal Verification
+            # 2. UniVerify Formal Verification (Invariants + Z3 SMT + Artifact Score)
             artifact_score = 1.0
             z3_proved = True
+            gate_blockers: List[str] = []
             if UNIVERIFY_AVAILABLE:
-                scorer = DeterministicArtifactScorer()
-                score_res = scorer.score_code_artifact(code_text=clean_code)
-                artifact_score = score_res.total_score
+                gate_res = Gatekeeper().verify_code(code_text=clean_code, filename="proposal.py")
+                artifact_score = gate_res.level3_artifact_score.total_score if gate_res.level3_artifact_score else 1.0
+                z3_proved = gate_res.is_passed
+                gate_blockers = list(gate_res.blockers)
 
-            # 3. Consensus Decision: >= 4/5 Councils must ratify AND artifact score >= 0.75
+            # 3. Consensus Decision: >= 4/5 Councils must ratify AND artifact score >= 0.75 AND Gatekeeper passed
             is_ratified = (ratified_count >= 4) and (artifact_score >= 0.75) and z3_proved
 
-            # Aggregate directives from all councils
+            # Aggregate directives from all councils (+ any Gatekeeper blockers)
             directives: List[str] = []
             for v in council_votes.values():
                 directives.extend(v.actionable_directives)
+            directives.extend(gate_blockers)
+
+            # 3b. UniMemory Recall & Decision Persistence
+            if UNIMEMORY_AVAILABLE:
+                try:
+                    mem = get_memory_engine()
+                    recall_res = mem.recall(query=topic, top_k=2)
+                    for lesson in getattr(recall_res, "lessons", [])[:2]:
+                        title = getattr(lesson, "title", None) or getattr(lesson, "summary", None)
+                        if title:
+                            directives.append(f"UniMemory Lesson: {title}")
+                    mem.store_fact(
+                        subject=f"deliberation:{topic[:80]}",
+                        predicate="plenary_verdict",
+                        target_object="RATIFIED" if is_ratified else "REJECTED",
+                        confidence=round(avg_score, 2),
+                    )
+                except Exception:
+                    pass
 
             duration_ms = (time.perf_counter() - start_t) * 1000.0
 

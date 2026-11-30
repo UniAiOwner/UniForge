@@ -39,7 +39,22 @@ app.add_typer(agent_app)
 app.add_typer(daemon_app)
 
 console = Console()
-bus = UniBus()
+_BUS_INSTANCE: Optional[UniBus] = None
+
+
+def get_bus() -> UniBus:
+    global _BUS_INSTANCE
+    if _BUS_INSTANCE is None:
+        _BUS_INSTANCE = UniBus()
+    return _BUS_INSTANCE
+
+
+class _LazyBusProxy:
+    def __getattr__(self, name: str):
+        return getattr(get_bus(), name)
+
+
+bus = _LazyBusProxy()
 
 
 @app.callback(invoke_without_command=True)
@@ -244,6 +259,20 @@ def lease_release(
         console.print(f"[bold yellow]⚠ No active lease found to release for {resource_id}[/bold yellow]")
 
 
+@lease_app.command(name="renew")
+def lease_renew(
+    resource_id: str = typer.Argument(..., help="Resource identifier"),
+    owner: str = typer.Option("system", "--owner", "-o", help="Current lease owner agent"),
+    ttl: int = typer.Option(60, "--ttl", "-t", help="New TTL in seconds from now")
+):
+    """Renew an active work lease owned by the specified agent."""
+    ok, lease, reason = bus.renew_lease(resource_id=resource_id, owner_agent=owner, ttl_seconds=ttl)
+    if not ok:
+        console.print(f"[bold red]✘ Lease Renewal Failed:[/bold red] {reason}")
+        raise typer.Exit(code=1)
+    console.print(f"[bold green]✔ Lease Renewed:[/bold green] [bold cyan]{resource_id}[/bold cyan] for '{owner}' (expires {lease.expires_at[:19]})")
+
+
 @lease_app.command(name="list")
 def lease_list(
     all_leases: bool = typer.Option(False, "--all", "-a", help="Include expired leases")
@@ -343,6 +372,27 @@ def event_resolve(
         console.print(f"[bold green]✔ Event Resolved:[/bold green] [{event_id}]")
     else:
         console.print(f"[bold yellow]⚠ Event [{event_id}] not found or already resolved[/bold yellow]")
+
+
+@event_app.command(name="nack")
+def event_nack(
+    event_id: str = typer.Argument(..., help="Event ID"),
+    agent: Optional[str] = typer.Option(None, "--agent", "-a", help="Optional claiming agent check")
+):
+    """Release a claimed event back to PENDING."""
+    if bus.nack_event(event_id=event_id, agent_name=agent):
+        console.print(f"[bold green]✔ Event Requeued:[/bold green] [{event_id}]")
+    else:
+        console.print(f"[bold yellow]⚠ Event [{event_id}] not claimed or owner mismatch[/bold yellow]")
+
+
+@event_app.command(name="purge")
+def event_purge(
+    older_than_seconds: int = typer.Option(86400, "--older-than", help="Purge resolved/expired events older than N seconds")
+):
+    """Delete old RESOLVED and EXPIRED events."""
+    count = bus.purge_resolved_events(older_than_seconds=older_than_seconds)
+    console.print(f"[bold green]✔ Purged {count} old event(s).[/bold green]")
 
 
 # ==========================================

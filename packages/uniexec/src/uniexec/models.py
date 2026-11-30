@@ -25,7 +25,7 @@ class ExecutionResult(BaseModel):
     def to_readable_summary(self) -> str:
         status_sym = "✔ SUCCESS" if self.status == "SUCCESS" else f"❌ {self.status}"
         lines = [
-            f"=== UNIBREAK EXECUTION RESULT: {status_sym} ({self.execution_time_ms:.2f}ms) ===",
+            f"=== UNIEXEC EXECUTION RESULT: {status_sym} ({self.execution_time_ms:.2f}ms) ===",
             f"Status: {self.status}",
             f"Estimated Token Savings: {self.token_savings_percent:.1f}% (vs plain JSON-RPC)"
         ]

@@ -118,11 +118,21 @@ class SovereignCouncilsEngine:
         directives = []
         score = 0.95
 
-        # Check for @Suppress (Law-000)
-        if "@Suppress" in spec_or_code or "@file:Suppress" in spec_or_code:
-            critiques.append("Strict Invariant Violation: '@Suppress' annotation detected under Law-000.")
+        # Check for @Suppress or Python suppressions (Law-000)
+        if (
+            "@Suppress" in spec_or_code
+            or "@file:Suppress" in spec_or_code
+            or re.search(r"#\s*(?:type:\s*ignore|noqa)\b", spec_or_code)
+        ):
+            critiques.append("Strict Invariant Violation: Suppression annotation ('@Suppress' / '# type: ignore') detected under Law-000.")
             directives.append("Refactor structural types to eliminate suppress annotations.")
             score -= 0.40
+
+        # Check for unsafe dynamic execution
+        if re.search(r"\b(?:eval|exec)\s*\(", spec_or_code):
+            critiques.append("Unsafe dynamic execution (eval/exec) detected.")
+            directives.append("Replace eval/exec with deterministic typed logic.")
+            score -= 0.35
 
         # Check for cleartext traffic
         if "usesCleartextTraffic=\"true\"" in spec_or_code:

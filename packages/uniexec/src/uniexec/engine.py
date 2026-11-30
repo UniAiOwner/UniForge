@@ -5,6 +5,7 @@ High-level API for the Sovereign Sandboxed Code Mode Runtime.
 Coordinates AST inspection, container isolation, and resource quotas.
 """
 
+import sys
 import time
 import shutil
 from typing import Dict, Any, Optional
@@ -62,7 +63,7 @@ class UniExecEngine:
         res = self.execute(test_script, timeout_seconds=5)
         exec_ok = (res.status == "SUCCESS" and res.result == 42)
 
-        is_healthy = bwrap_ok and prlimit_ok and exec_ok
+        is_healthy = exec_ok if sys.platform == "win32" else (bwrap_ok and prlimit_ok and exec_ok)
 
         return {
             "bwrap_available": bwrap_ok,
@@ -71,6 +72,7 @@ class UniExecEngine:
             "prlimit_path": prlimit_path,
             "sandbox_micro_execution": exec_ok,
             "execution_latency_ms": res.execution_time_ms,
+            "backend": "windows_isolated_subprocess" if sys.platform == "win32" else "linux_bwrap",
             "is_healthy": is_healthy
         }
 

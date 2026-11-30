@@ -46,14 +46,14 @@ def check_unibeacon_drift(file_path: Path, intent: str = "Filesystem Mutation") 
 def check_univerify_invariants(code_text: str, file_path: Path) -> Tuple[bool, List[str]]:
     """Checks Law-000 invariants (zero-suppress, zero fake mocks, zero secrets) via UniVerify."""
     try:
-        from univerify.invariants import check_all_invariants
-        res = check_all_invariants(code_text, filename=file_path.name)
+        from univerify.invariants import InvariantGuard
+        res = InvariantGuard.check_code(code_text, filename=file_path.name)
         if not res.passed:
-            violations = [f"[{v.rule_id}] {v.message}" for v in res.violations]
+            violations = [f"[{v.rule_name}] {v.explanation}" for v in res.violations]
             return False, violations
         return True, []
-    except Exception:
-        # Fallback regex checks if univerify is unavailable
+    except ImportError:
+        # Fallback regex checks only if univerify package is not installed
         violations = []
         if "@Suppress" in code_text or "@SuppressWarnings" in code_text:
             violations.append("[LAW-000-SUPPRESS] @Suppress annotation strictly forbidden")

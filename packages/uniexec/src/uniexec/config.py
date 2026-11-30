@@ -47,4 +47,5 @@ ENGINE_MODULE_PATHS = [
     str(_PACKAGES_ROOT / "unimemory" / "src"),
     str(_PACKAGES_ROOT / "univerify" / "src"),
     str(_PACKAGES_ROOT / "uniexec" / "src"),
+    str(_PACKAGES_ROOT / "unibus" / "src"),
 ]

@@ -169,6 +169,8 @@ class SemanticGraphManager:
                 if not neighbors or p[u] == 0:
                     continue
                 deg = sum(w for _, w in neighbors)
+                if deg == 0:
+                    continue
                 for v, w in neighbors:
                     p_next[v] += damping * p[u] * (w / deg)
             p = p_next

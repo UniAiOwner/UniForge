@@ -2,10 +2,17 @@
 Tests for UniBus Unix Domain Socket Transport.
 """
 
+import sys
 import json
 import asyncio
 from pathlib import Path
-from unibus.uds import UDSServer, publish_uds_sync, is_uds_server_alive
+import pytest
+from unibus.uds import (
+    UDSServer,
+    publish_uds_sync,
+    is_uds_server_alive,
+    subscribe_uds_events,
+)
 
 
 def test_uds_server_lifecycle_and_broadcast(tmp_path: Path):
@@ -18,28 +25,28 @@ def test_uds_server_lifecycle_and_broadcast(tmp_path: Path):
         assert sock_path.exists()
         assert is_uds_server_alive(sock_path) is True
 
-        # Connect client receiver
-        reader, writer = await asyncio.open_unix_connection(str(sock_path))
-        # Yield control briefly so server registers client into subscribers
+        received_events = []
+
+        async def _consume_one():
+            async for pkt in subscribe_uds_events(sock_path):
+                received_events.append(pkt)
+                break
+
+        consumer_task = asyncio.create_task(_consume_one())
         await asyncio.sleep(0.05)
 
         # Broadcast event from server
         test_packet = {"topic": "test.broadcast", "payload": {"val": 42}}
         await server.broadcast(test_packet)
 
-        # Receiver reads packet
-        line = await asyncio.wait_for(reader.readline(), timeout=2.0)
-        received = json.loads(line.decode("utf-8"))
-        assert received["topic"] == "test.broadcast"
-        assert received["payload"]["val"] == 42
+        await asyncio.wait_for(consumer_task, timeout=2.0)
+        assert len(received_events) == 1
+        assert received_events[0]["topic"] == "test.broadcast"
+        assert received_events[0]["payload"]["val"] == 42
 
         # Test sync publisher to server
         sync_ok = publish_uds_sync({"topic": "client.ping", "data": "hello"}, socket_path=sock_path)
         assert sync_ok is True
-
-        # Cleanup receiver
-        writer.close()
-        await writer.wait_closed()
 
         # Stop server
         await server.stop()

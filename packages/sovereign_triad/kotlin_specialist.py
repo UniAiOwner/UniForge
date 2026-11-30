@@ -21,7 +21,7 @@ from .models import (
 
 # UniWatch delimiter parser integration
 try:
-    from uniwatch.parsers import check_delimiter_balance
+    from uniwatch.parsers import validate_delimiter_balance
     UNIWATCH_AVAILABLE = True
 except ImportError:
     UNIWATCH_AVAILABLE = False
@@ -48,7 +48,7 @@ class KotlinSpecialist:
 
         # 1. Delimiter Syntax Check (UniWatch)
         if UNIWATCH_AVAILABLE:
-            delim_valid, delim_msg = check_delimiter_balance(code_text, language="kotlin")
+            delim_valid, delim_msg = validate_delimiter_balance(code_text, filename=file_path)
             if not delim_valid:
                 findings.append(CodeFinding(
                     rule_id="KT-DELIMITER-CORRUPT",

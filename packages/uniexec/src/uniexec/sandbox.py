@@ -25,17 +25,29 @@ from uniexec.config import (
     ENGINE_MODULE_PATHS,
     SITE_PACKAGES_PATHS,
 )
+from uniexec.ast_guard import FORBIDDEN_MODULES
 from uniexec.models import ExecutionResult
 
 
 def _get_worker_bootstrap() -> str:
     host_site_pkgs = [p for p in sys.path if 'site-packages' in p or 'dist-packages' in p]
+    forbidden_mods = sorted(FORBIDDEN_MODULES.keys())
     return r'''import json, sys, io
 engine_paths = ''' + json.dumps(ENGINE_MODULE_PATHS) + r'''
 site_pkgs = ''' + json.dumps(host_site_pkgs) + r'''
 sys.path = engine_paths + site_pkgs + [p for p in sys.path if p not in engine_paths and p not in site_pkgs]
 
 from uniexec.prelude import UniExecPrelude
+
+_FORBIDDEN_MODULES = set(''' + json.dumps(forbidden_mods) + r''')
+_REAL_IMPORT = __import__
+_MAX_OUT = ''' + str(int(MAX_OUTPUT_CHARS)) + r'''
+
+def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
+    root_mod = str(name).split(".")[0]
+    if root_mod in _FORBIDDEN_MODULES:
+        raise ImportError(f"Sandbox runtime policy blocks module '{root_mod}'")
+    return _REAL_IMPORT(name, globals, locals, fromlist, level)
 
 stdout_capture = io.StringIO()
 stderr_capture = io.StringIO()
@@ -48,10 +60,10 @@ safe_globals = {
         "bool": bool, "list": list, "dict": dict, "set": set, "tuple": tuple,
         "round": round, "sorted": sorted, "enumerate": enumerate, "zip": zip,
         "any": any, "all": all, "abs": abs, "map": map, "filter": filter,
-        "open": open, "type": type, "__import__": __import__,
+        "open": open, "type": type, "__import__": _safe_import,
         "Exception": Exception, "ValueError": ValueError, "TypeError": TypeError,
         "KeyError": KeyError, "RuntimeError": RuntimeError, "OSError": OSError,
-        "PermissionError": PermissionError
+        "PermissionError": PermissionError, "ImportError": ImportError
     },
     "memory_recall": UniExecPrelude.memory_recall,
     "memory_store_fact": UniExecPrelude.memory_store_fact,
@@ -87,7 +99,7 @@ res_val = safe_globals.get("result")
 output_payload = {
     "status": status,
     "result": res_val,
-    "stdout": stdout_capture.getvalue()[:4000],
+    "stdout": stdout_capture.getvalue()[:_MAX_OUT],
     "stderr": stderr_capture.getvalue()[:1000],
     "error": error_msg
 }
@@ -170,20 +182,36 @@ class SandboxOrchestrator:
         script_code: str,
         timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS
     ) -> ExecutionResult:
-        """Executes Python script within the isolated Bubblewrap container."""
+        """Executes Python script within an isolated sandbox (bwrap on Linux, isolated subprocess on Windows)."""
         start = time.perf_counter()
         timeout_seconds = max(1, min(int(timeout_seconds), 60))
 
         try:
-            cmd = cls.build_bwrap_command(timeout_seconds)
-            proc = subprocess.run(
-                cmd,
-                input=script_code,
-                capture_output=True,
-                text=True,
-                timeout=timeout_seconds,
-                check=False
-            )
+            run_kwargs: Dict[str, Any] = {
+                "input": script_code,
+                "capture_output": True,
+                "text": True,
+                "timeout": timeout_seconds,
+                "check": False,
+            }
+            if sys.platform == "win32":
+                import os
+                import tempfile
+                cmd = [sys.executable, "-I", "-c", _get_worker_bootstrap()]
+                clean_env = {
+                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", r"C:\Windows"),
+                    "USERPROFILE": os.environ.get("USERPROFILE", str(Path.home())),
+                    "PATH": os.environ.get("PATH", ""),
+                    "PYTHONDONTWRITEBYTECODE": "1",
+                    "UNICORTEX_HOME": str(Path.home() / ".unicortex"),
+                }
+                run_kwargs["env"] = clean_env
+                with tempfile.TemporaryDirectory() as tmpdir:
+                    run_kwargs["cwd"] = tmpdir
+                    proc = subprocess.run(cmd, **run_kwargs)
+            else:
+                cmd = cls.build_bwrap_command(timeout_seconds)
+                proc = subprocess.run(cmd, **run_kwargs)
             elapsed_ms = (time.perf_counter() - start) * 1000.0
 
             raw_out = proc.stdout.strip()

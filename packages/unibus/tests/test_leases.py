@@ -95,3 +95,35 @@ def test_reap_expired_leases(bus: UniBus):
     remaining = bus.list_leases(active_only=False)
     assert len(remaining) == 1
     assert remaining[0].resource_id == "res_2"
+
+
+def test_lease_ttl_clamped_to_bounds(bus: UniBus):
+    ok_low, low_lease, _ = bus.acquire_lease("res_low", "agent_a", ttl_seconds=-50)
+    assert ok_low is True
+    assert low_lease.ttl_seconds == 1
+
+    ok_high, high_lease, _ = bus.acquire_lease("res_high", "agent_b", ttl_seconds=999999)
+    assert ok_high is True
+    assert high_lease.ttl_seconds == 3600
+
+
+def test_renew_lease_lifecycle(bus: UniBus):
+    ok, _, _ = bus.acquire_lease("res_renew", "agent_owner", ttl_seconds=10)
+    assert ok is True
+
+    # Wrong owner rejected
+    ok_wrong, _, reason_wrong = bus.renew_lease("res_renew", "agent_intruder", ttl_seconds=30)
+    assert ok_wrong is False
+    assert "agent_owner" in reason_wrong
+
+    # Right owner renewed
+    ok_right, renewed, _ = bus.renew_lease("res_renew", "agent_owner", ttl_seconds=120)
+    assert ok_right is True
+    assert renewed is not None
+    assert renewed.ttl_seconds == 120
+
+    # Missing lease rejected
+    ok_missing, _, _ = bus.renew_lease("res_nonexistent", "agent_owner", ttl_seconds=30)
+    assert ok_missing is False
+
+

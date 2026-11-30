@@ -64,3 +64,37 @@ def test_claim_and_resolve_lifecycle(bus: UniBus):
 
     claimed_events = bus.poll_events(status=EventStatus.CLAIMED)
     assert len(claimed_events) == 0
+
+
+def test_oversized_event_payload_rejected(bus: UniBus):
+    huge_payload = {"blob": "x" * 1_100_000}
+    with pytest.raises(ValueError, match="MAX_EVENT_BYTES"):
+        bus.publish_event("system.overflow", huge_payload)
+
+
+def test_claim_next_event_nack_expire_and_purge(bus: UniBus):
+    bus.publish_event("build.low", {"id": 1}, priority=EventPriority.LOW)
+    bus.publish_event("build.crit", {"id": 2}, priority=EventPriority.CRITICAL)
+
+    # Atomic pop-and-claim picks CRITICAL first
+    claimed = bus.claim_next_event("worker_1", topic="build.*")
+    assert claimed is not None
+    assert claimed.priority == EventPriority.CRITICAL
+    assert claimed.claimed_by == "worker_1"
+
+    # Wrong owner cannot nack; right owner requeues to PENDING
+    assert bus.nack_event(claimed.event_id, agent_name="wrong_worker") is False
+    assert bus.nack_event(claimed.event_id, agent_name="worker_1") is True
+
+    # Re-claim & resolve, then expire remaining pending and purge all
+    reclaimed = bus.claim_next_event("worker_2", topic="build.crit")
+    assert reclaimed is not None and reclaimed.event_id == claimed.event_id
+    assert bus.resolve_event(reclaimed.event_id) is True
+
+    expired_count = bus.expire_old_events(ttl_seconds=0)
+    assert expired_count == 1
+
+    purged_count = bus.purge_resolved_events(older_than_seconds=0)
+    assert purged_count == 2
+
+
