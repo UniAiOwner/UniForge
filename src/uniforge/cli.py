@@ -12,6 +12,12 @@ app = typer.Typer(
     help="UniForge: Sovereign Autonomous Developer Suite & Engineering Machine",
     no_args_is_help=True,
 )
+repo_app = typer.Typer(
+    name="repo",
+    help="GitHub Repo Manager: Pre-push secret guard, .gitignore hardener & safe push",
+    no_args_is_help=True,
+)
+app.add_typer(repo_app, name="repo")
 console = Console()
 
 
@@ -309,6 +315,67 @@ def research_cmd(
     res = run_research(project_root=path, topic=topic, online=online, write_report=not no_report)
     if res.get("report_path"):
         console.print(f"[bold green]✓ Research Report:[/bold green] {res['report_path']}")
+
+
+@repo_app.command("audit")
+def repo_audit_cmd(
+    path: Path = typer.Argument(Path("."), help="Git repository path to audit"),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
+):
+    """Audit tracked/staged files for secret leaks, build bloat, and Windows path hazards."""
+    from uniforge.repo_manager import GitHubRepoManager
+
+    report = GitHubRepoManager(path).audit()
+    if json_output:
+        typer.echo(report.model_dump_json())
+        if not report.passed:
+            raise typer.Exit(code=1)
+        return
+
+    if report.passed and not report.issues:
+        console.print(f"[bold green]✓ CLEAN:[/bold green] {report.tracked_files_count} tracked files audited with zero issues.")
+        return
+
+    for issue in report.issues:
+        color = "red" if issue.severity == "CRITICAL" else "yellow"
+        console.print(f"[{color}][{issue.severity}] {issue.category}[/{color}] {issue.path} — {issue.message}")
+    if not report.passed:
+        raise typer.Exit(code=1)
+
+
+@repo_app.command("harden")
+def repo_harden_cmd(
+    path: Path = typer.Argument(Path("."), help="Git repository path to harden"),
+    fix: bool = typer.Option(False, "--fix", help="Untrack (git rm --cached) flagged secret/build files while keeping local copies"),
+):
+    """Harden .gitignore, enable core.longpaths, and optionally untrack leaked files."""
+    from uniforge.repo_manager import GitHubRepoManager
+
+    res = GitHubRepoManager(path).harden(fix_tracked=fix)
+    console.print(
+        f"[bold green]✓ Hardened:[/bold green] .gitignore updated={res['gitignore_updated']}, "
+        f"untracked={res['untracked_count']} file(s)."
+    )
+
+
+@repo_app.command("push")
+def repo_push_cmd(
+    path: Path = typer.Argument(Path("."), help="Git repository path to push"),
+    remote: str = typer.Option("origin", "--remote", "-r", help="Git remote name"),
+    branch: Optional[str] = typer.Option(None, "--branch", "-b", help="Branch name (defaults to current HEAD)"),
+    force_unsafe: bool = typer.Option(False, "--force-unsafe", help="Bypass pre-push secret & bloat gate"),
+):
+    """Run pre-push secret/bloat gate and push cleanly to GitHub."""
+    from uniforge.repo_manager import GitHubRepoManager
+
+    res = GitHubRepoManager(path).safe_push(remote=remote, branch=branch, force_unsafe=force_unsafe)
+    if res.get("blocked"):
+        console.print(f"[bold red]✘ PUSH BLOCKED:[/bold red] {res['reason']}")
+        raise typer.Exit(code=1)
+    if not res.get("pushed"):
+        console.print(f"[bold red]✘ Push Failed:[/bold red] {res.get('stderr') or res.get('stdout')}")
+        raise typer.Exit(code=1)
+    console.print(f"[bold green]✓ Pushed cleanly:[/bold green] {res['remote']}/{res['branch']}")
 
 
 if __name__ == "__main__":
