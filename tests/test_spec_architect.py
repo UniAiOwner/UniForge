@@ -69,3 +69,24 @@ def test_file_graph_dag_blocks_cycles_and_layer_violations(tmp_path: Path):
     assert len(bad_audit.cycles) >= 1
     assert len(bad_audit.orphan_files) == 1
 
+
+def test_scaffold_graph_and_verify_wiring(tmp_path: Path):
+    architect = SpecArchitect()
+    py_graph = architect.build_python_cli_graph("SampleTool")
+    assert architect.audit_file_graph(py_graph).passed is True
+
+    created = architect.scaffold_graph_stubs(py_graph, tmp_path)
+    assert len(created) == len(py_graph.nodes)
+
+    ok_report = architect.verify_wiring(py_graph, tmp_path)
+    assert ok_report.passed is True
+    assert ok_report.existing_count == len(py_graph.nodes)
+
+    # Inject forbidden domain -> data import
+    model_file = tmp_path / "src" / "sampletool" / "models.py"
+    model_file.write_text("from sampletool.data.db import x\n", encoding="utf-8")
+    bad_report = architect.verify_wiring(py_graph, tmp_path)
+    assert bad_report.passed is False
+    assert len(bad_report.layer_import_violations) == 1
+
+

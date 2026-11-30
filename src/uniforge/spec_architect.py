@@ -65,6 +65,16 @@ class FileGraphAuditReport(BaseModel):
     build_waves: List[List[str]] = Field(default_factory=list)
 
 
+class WiringVerificationReport(BaseModel):
+    project_name: str
+    repo_root: str
+    total_planned: int
+    existing_count: int
+    missing_files: List[str] = Field(default_factory=list)
+    layer_import_violations: List[str] = Field(default_factory=list)
+    passed: bool
+
+
 class SpecArchitect:
     """Principal Engineering Doc Designer persona for UniForge."""
 
@@ -413,3 +423,84 @@ Define exact Kotlin/Python models, MVI UiState/UiIntent/UiEffect, Room DDL, or A
             f"| Layer | File Path | Single Responsibility | Depends On | Wired To |\n"
             f"|---|---|---|---|---|\n" + "\n".join(rows) + "\n"
         )
+
+    def build_python_cli_graph(self, project_name: str) -> FileGraphBlueprint:
+        slug = re.sub(r"[^a-z0-9_]+", "_", project_name.lower()).strip("_") or "app"
+        nodes = [
+            FileNode(file_id="domain_models", path=f"src/{slug}/models.py", layer="domain", responsibility="Pydantic domain models", depends_on=[], wired_to=["domain_core", "cli_entry", "unit_tests"]),
+            FileNode(file_id="domain_core", path=f"src/{slug}/engine.py", layer="domain", responsibility="Pure core business engine", depends_on=["domain_models"], wired_to=["cli_entry", "unit_tests"]),
+            FileNode(file_id="data_store", path=f"src/{slug}/storage.py", layer="data", responsibility="SQLite WAL / JSON persistence", depends_on=["domain_models"], wired_to=["cli_entry"]),
+            FileNode(file_id="cli_entry", path=f"src/{slug}/cli.py", layer="app", responsibility="Typer CLI entrypoint wiring engine & storage", depends_on=["domain_models", "domain_core", "data_store"], wired_to=["unit_tests"]),
+            FileNode(file_id="unit_tests", path=f"tests/test_{slug}.py", layer="test", responsibility="Pytest regression suite", depends_on=["domain_models", "domain_core", "cli_entry"], wired_to=[]),
+        ]
+        return FileGraphBlueprint(project_name=project_name, stack="python_cli", nodes=nodes)
+
+    def build_nextjs_graph(self, project_name: str) -> FileGraphBlueprint:
+        nodes = [
+            FileNode(file_id="domain_types", path="src/domain/types.ts", layer="domain", responsibility="TypeScript domain models & Zod schemas", depends_on=[], wired_to=["data_db", "ui_page"]),
+            FileNode(file_id="data_db", path="src/data/db.ts", layer="data", responsibility="Postgres / Prisma repository client", depends_on=["domain_types"], wired_to=["api_route"]),
+            FileNode(file_id="api_route", path="src/app/api/health/route.ts", layer="di", responsibility="Next.js App Router API handler", depends_on=["data_db"], wired_to=["ui_page"]),
+            FileNode(file_id="ui_page", path="src/app/page.tsx", layer="presentation", responsibility="Primary React Server/Client page", depends_on=["domain_types", "api_route"], wired_to=["e2e_test"]),
+            FileNode(file_id="e2e_test", path="tests/app.test.ts", layer="test", responsibility="Integration & contract tests", depends_on=["ui_page"], wired_to=[]),
+        ]
+        return FileGraphBlueprint(project_name=project_name, stack="nextjs_postgres", nodes=nodes)
+
+    def verify_wiring(self, graph: FileGraphBlueprint, repo_root: Path) -> WiringVerificationReport:
+        root = Path(repo_root).resolve()
+        missing: List[str] = []
+        existing_count = 0
+        import_violations: List[str] = []
+
+        for node in graph.nodes:
+            target = root / node.path
+            if not target.is_file():
+                missing.append(node.path)
+                continue
+            existing_count += 1
+            text = target.read_text(encoding="utf-8", errors="ignore")
+            if node.layer == "domain":
+                if re.search(r"(?:\bfrom|\bimport)\s+[^\n]*(?:\.data\.|\.presentation\.|\.di\.)", text):
+                    import_violations.append(f"{node.path} (domain) imports forbidden data/presentation/di layer")
+            elif node.layer == "presentation":
+                if re.search(r"(?:\bfrom|\bimport)\s+[^\n]*\.data\.", text):
+                    import_violations.append(f"{node.path} (presentation) directly imports data layer")
+
+        passed = (len(missing) == 0 and len(import_violations) == 0)
+        return WiringVerificationReport(
+            project_name=graph.project_name,
+            repo_root=str(root),
+            total_planned=len(graph.nodes),
+            existing_count=existing_count,
+            missing_files=missing,
+            layer_import_violations=import_violations,
+            passed=passed,
+        )
+
+    def scaffold_graph_stubs(
+        self,
+        graph: FileGraphBlueprint,
+        repo_root: Path,
+        force: bool = False,
+    ) -> List[str]:
+        root = Path(repo_root).resolve()
+        created: List[str] = []
+        for node in graph.nodes:
+            target = root / node.path
+            if target.exists() and not force:
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if node.path.endswith(".kt"):
+                # Derive package from java/<pkg>/...
+                parts = node.path.replace("\\", "/").split("/java/")
+                pkg_line = ""
+                if len(parts) == 2:
+                    pkg_dir = parts[1].rsplit("/", 1)[0].replace("/", ".")
+                    pkg_line = f"package {pkg_dir}\n\n"
+                content = f"{pkg_line}// Responsibility: {node.responsibility}\n// Layer: {node.layer}\n"
+            elif node.path.endswith(".py"):
+                content = f'"""{node.responsibility} (Layer: {node.layer})."""\n'
+            else:
+                content = f"// {node.responsibility} (Layer: {node.layer})\n"
+            target.write_text(content, encoding="utf-8")
+            created.append(node.path)
+        return created

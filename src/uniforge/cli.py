@@ -456,5 +456,107 @@ def spec_scaffold_cmd(
     console.print(f"[bold green]✓ SpecArchitect blueprint created:[/bold green] {out}")
 
 
+@spec_app.command("plan-graph")
+def spec_plan_graph_cmd(
+    project: str = typer.Argument(..., help="Project name (e.g. UniLedger)"),
+    stack: str = typer.Option("android_compose_room", "--stack", "-s", help="Stack: android_compose_room, python_cli, or nextjs_postgres"),
+    out_dir: Path = typer.Option(Path("Project Plan"), "--out-dir", "-o", help="Output directory for file_graph.json & ARCHITECTURE_FILE_GRAPH.md"),
+):
+    """Pre-decide complete module/file structure, wiring diagram, and verify zero cycles/layer violations."""
+    from uniforge.spec_architect import SpecArchitect
+
+    architect = SpecArchitect()
+    if stack == "python_cli":
+        graph = architect.build_python_cli_graph(project)
+    elif stack == "nextjs_postgres":
+        graph = architect.build_nextjs_graph(project)
+    else:
+        graph = architect.build_android_clean_graph(project)
+    audit = architect.audit_file_graph(graph)
+    md_text = architect.export_file_graph_markdown(graph, audit)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json_path = out_dir / "file_graph.json"
+    md_path = out_dir / "ARCHITECTURE_FILE_GRAPH.md"
+    json_path.write_text(graph.model_dump_json(indent=2), encoding="utf-8")
+    md_path.write_text(md_text, encoding="utf-8")
+
+    console.print(
+        f"[bold green]✓ File-Graph Blueprint Generated:[/bold green] {audit.total_files} files | "
+        f"DAG Audit: {'PASS' if audit.passed else 'FAIL'}\n"
+        f"  • {md_path}\n  • {json_path}"
+    )
+    if not audit.passed:
+        raise typer.Exit(code=1)
+
+
+@spec_app.command("graph-audit")
+def spec_graph_audit_cmd(
+    graph_json: Path = typer.Argument(..., help="Path to file_graph.json"),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
+):
+    """Audit a file_graph.json for circular dependencies, layer boundary violations, and dangling refs."""
+    from uniforge.spec_architect import FileGraphBlueprint, SpecArchitect
+
+    graph = FileGraphBlueprint.model_validate_json(graph_json.read_text(encoding="utf-8"))
+    report = SpecArchitect().audit_file_graph(graph)
+    if json_output:
+        typer.echo(report.model_dump_json())
+        if not report.passed:
+            raise typer.Exit(code=1)
+        return
+
+    if report.passed:
+        console.print(f"[bold green]✓ DAG CLEAN:[/bold green] {report.total_files} files verified (0 cycles, 0 layer violations).")
+        return
+
+    for err in report.cycles + report.layer_violations + report.dangling_deps + report.orphan_files:
+        console.print(f"[red]✘ {err}[/red]")
+    raise typer.Exit(code=1)
+
+
+@spec_app.command("verify-wiring")
+def spec_verify_wiring_cmd(
+    graph_json: Path = typer.Argument(..., help="Path to file_graph.json"),
+    repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Repository root containing source files"),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
+):
+    """Verify live source files against file_graph.json (missing files & forbidden layer imports)."""
+    from uniforge.spec_architect import FileGraphBlueprint, SpecArchitect
+
+    graph = FileGraphBlueprint.model_validate_json(graph_json.read_text(encoding="utf-8"))
+    report = SpecArchitect().verify_wiring(graph, repo_root)
+    if json_output:
+        typer.echo(report.model_dump_json())
+        if not report.passed:
+            raise typer.Exit(code=1)
+        return
+
+    console.print(
+        f"[bold cyan]Wiring Verification:[/bold cyan] {report.existing_count}/{report.total_planned} planned files present"
+    )
+    for m in report.missing_files:
+        console.print(f"  [yellow]• MISSING:[/yellow] {m}")
+    for v in report.layer_import_violations:
+        console.print(f"  [red]✘ LAYER VIOLATION:[/red] {v}")
+    if not report.passed:
+        raise typer.Exit(code=1)
+    console.print("[bold green]✓ WIRING VERIFIED: All planned files exist with zero layer violations.[/bold green]")
+
+
+@spec_app.command("scaffold-graph")
+def spec_scaffold_graph_cmd(
+    graph_json: Path = typer.Argument(..., help="Path to file_graph.json"),
+    repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository root"),
+    force: bool = typer.Option(False, "--force", "-f", help="Overwrite existing files"),
+):
+    """Create clean package/docstring stubs for all missing files in file_graph.json."""
+    from uniforge.spec_architect import FileGraphBlueprint, SpecArchitect
+
+    graph = FileGraphBlueprint.model_validate_json(graph_json.read_text(encoding="utf-8"))
+    created = SpecArchitect().scaffold_graph_stubs(graph, repo_root, force=force)
+    console.print(f"[bold green]✓ Scaffolded {len(created)} file stub(s) from {graph_json.name}.[/bold green]")
+
+
 if __name__ == "__main__":
     app()
