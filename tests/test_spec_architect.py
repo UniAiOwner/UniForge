@@ -41,3 +41,31 @@ def test_spec_cli_audit_json(tmp_path: Path):
     data = json.loads(res.stdout)
     assert data["passed"] is False
     assert data["failed_docs"] == 1
+
+
+def test_file_graph_dag_blocks_cycles_and_layer_violations(tmp_path: Path):
+    from uniforge.spec_architect import FileGraphBlueprint, FileNode
+
+    architect = SpecArchitect()
+    clean_graph = architect.build_android_clean_graph("UniLedger")
+    clean_audit = architect.audit_file_graph(clean_graph)
+    assert clean_audit.passed is True
+    assert clean_audit.total_files >= 30
+    assert len(clean_audit.orphan_files) == 0
+    assert len(clean_audit.build_waves) >= 5
+
+    bad_graph = FileGraphBlueprint(
+        project_name="BrokenApp",
+        stack="android_compose_room",
+        nodes=[
+            FileNode(file_id="ui_home", path="ui/Home.kt", layer="presentation", responsibility="UI", depends_on=["dao_tx"]),
+            FileNode(file_id="dao_tx", path="data/Dao.kt", layer="data", responsibility="DAO", depends_on=["ui_home"]),
+            FileNode(file_id="orphan_helper", path="domain/Unused.kt", layer="domain", responsibility="Unused", depends_on=[]),
+        ],
+    )
+    bad_audit = architect.audit_file_graph(bad_graph)
+    assert bad_audit.passed is False
+    assert len(bad_audit.layer_violations) >= 1
+    assert len(bad_audit.cycles) >= 1
+    assert len(bad_audit.orphan_files) == 1
+
