@@ -1,6 +1,7 @@
 """UniForge CLI: Master entrypoint for the Sovereign Developer Suite.
 """
 
+import json
 import sys
 import typer
 from pathlib import Path
@@ -639,6 +640,51 @@ def task_implement_cmd(
         f"[bold green]✓ Wave Implementation Complete:[/bold green] {total_impl} task(s) implemented | "
         f"Progress: {board.completed}/{board.total_tasks} COMPLETED ({board.ready} READY)"
     )
+
+
+@task_app.command("schedule")
+def task_schedule(
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository path"),
+    max_workers: int = typer.Option(4, "--max-workers", "-w", help="Max READY tasks to schedule"),
+    agent: str = typer.Option("worker", "--agent", "-a", help="Owner agent name for task leases"),
+    json_out: bool = typer.Option(False, "--json", help="Output scheduled batch as JSON"),
+) -> None:
+    """Schedule the next priority batch of READY tasks (domain -> data -> di -> presentation -> app -> test)."""
+    from uniforge.task_engine import TaskEngine
+
+    engine = TaskEngine(repo.resolve())
+    batch = engine.schedule_next_batch(max_workers=max_workers, owner_agent=agent)
+    if json_out:
+        typer.echo(json.dumps([item.model_dump() for item in batch], indent=2))
+        return
+
+    if not batch:
+        console.print("[dim]No READY tasks available to schedule.[/dim]")
+        return
+
+    console.print(f"[bold cyan]Scheduled {len(batch)} task(s) for '{agent}':[/bold cyan]")
+    for item in batch:
+        files_str = ", ".join(item.affected_files) if item.affected_files else ""
+        console.print(f"  -> [bold]{item.task_id}[/bold] {item.title} ({files_str})")
+
+
+@task_app.command("fail")
+def task_fail(
+    task_id: str = typer.Argument(..., help="Task ID to mark failed / retry"),
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository path"),
+    reason: str = typer.Option("execution error", "--reason", help="Failure reason"),
+    max_retries: int = typer.Option(2, "--max-retries", help="Max retries before dead-letter FAILED"),
+) -> None:
+    """Record a task failure; requeues to READY if within retry budget, else marks FAILED."""
+    from uniforge.task_engine import TaskEngine
+
+    engine = TaskEngine(repo.resolve())
+    new_status = engine.fail_task(task_id=task_id, reason=reason, max_retries=max_retries)
+    if new_status == "NOT_FOUND":
+        console.print(f"[bold red]✗ Task not found:[/bold red] {task_id}")
+        raise typer.Exit(code=1)
+    color = "yellow" if new_status == "READY" else "red"
+    console.print(f"[{color}]Task '{task_id}' -> {new_status}[/{color}] ({reason})")
 
 
 if __name__ == "__main__":

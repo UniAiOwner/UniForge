@@ -26,6 +26,18 @@ class TaskItem(BaseModel):
     target_files: List[str] = Field(default_factory=list)
     verify_cmd: Optional[str] = None
     status: str
+    retry_count: int = 0
+    last_error: Optional[str] = None
+
+
+LAYER_PRIORITY = {
+    "domain": 1,
+    "data": 2,
+    "di": 3,
+    "presentation": 4,
+    "app": 5,
+    "test": 6,
+}
 
 
 class TaskBoardSummary(BaseModel):
@@ -71,6 +83,13 @@ class TaskEngine:
             );
             """
         )
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(tasks)").fetchall()}
+        if "retry_count" not in cols:
+            conn.execute("ALTER TABLE tasks ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0")
+        if "last_error" not in cols:
+            conn.execute("ALTER TABLE tasks ADD COLUMN last_error TEXT")
+        if "assigned_agent" not in cols:
+            conn.execute("ALTER TABLE tasks ADD COLUMN assigned_agent TEXT")
         return conn
 
     def plan_from_graph(self, graph: FileGraphBlueprint) -> dict:
@@ -199,6 +218,8 @@ class TaskEngine:
                             target_files=files,
                             verify_cmd=r["verify_cmd"],
                             status=st,
+                            retry_count=int(r["retry_count"] or 0),
+                            last_error=r["last_error"],
                         )
                     )
             return TaskBoardSummary(
@@ -224,9 +245,16 @@ class TaskEngine:
             )
             self._promote_ready_tasks(conn)
             conn.commit()
-            return cur.rowcount > 0
+            updated = cur.rowcount > 0
         finally:
             conn.close()
+        if updated:
+            try:
+                from unibus.bus import UniBus
+                UniBus().release_lease(self._lease_key(task_id))
+            except Exception:
+                pass
+        return updated
 
     def implement_next_wave(self, graph: FileGraphBlueprint, scaffold_missing: bool = True) -> dict:
         """Executes the next READY wave: scaffolds missing file stubs & verifies wiring."""
@@ -259,3 +287,73 @@ class TaskEngine:
             "remaining_ready": updated_board.ready,
             "total_tasks": updated_board.total_tasks,
         }
+
+    def _lease_key(self, task_id: str) -> str:
+        return f"task:{self.repo_root.resolve()}:{task_id}"
+
+    @staticmethod
+    def _layer_rank(title: str) -> int:
+        if title.startswith("[") and "]" in title:
+            layer = title[1:title.index("]")].strip().lower()
+            return LAYER_PRIORITY.get(layer, 99)
+        return 99
+
+    def schedule_next_batch(self, max_workers: int = 4, owner_agent: str = "worker") -> List[TaskItem]:
+        """Schedules up to max_workers READY tasks ordered by layer priority and acquires optional UniBus leases."""
+        max_workers = max(1, int(max_workers))
+        board = self.get_board()
+        if not board.next_ready_tasks:
+            return []
+
+        ordered = sorted(board.next_ready_tasks, key=lambda t: (self._layer_rank(t.title), t.task_id))
+        selected: List[TaskItem] = []
+
+        try:
+            from unibus.bus import UniBus
+            bus = UniBus()
+        except Exception:
+            bus = None
+
+        conn = self._connect()
+        try:
+            for item in ordered:
+                if len(selected) >= max_workers:
+                    break
+                if bus is not None:
+                    ok, _, _ = bus.acquire_lease(self._lease_key(item.task_id), owner_agent=owner_agent, ttl_seconds=120)
+                    if not ok:
+                        continue
+                cur = conn.execute(
+                    "UPDATE tasks SET status = 'IN_PROGRESS', assigned_agent = ? WHERE task_id = ? AND status = 'READY'",
+                    (owner_agent, item.task_id),
+                )
+                if cur.rowcount > 0:
+                    selected.append(item.model_copy(update={"status": "IN_PROGRESS"}))
+            conn.commit()
+            return selected
+        finally:
+            conn.close()
+
+    def fail_task(self, task_id: str, reason: str, max_retries: int = 2) -> str:
+        """Records failure; requeues to READY if retries remain, else marks FAILED (dead-letter)."""
+        conn = self._connect()
+        try:
+            row = conn.execute("SELECT retry_count FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+            if not row:
+                return "NOT_FOUND"
+            next_retry = int(row["retry_count"] or 0) + 1
+            new_status = "READY" if next_retry <= max_retries else "FAILED"
+            conn.execute(
+                "UPDATE tasks SET status = ?, retry_count = ?, last_error = ?, assigned_agent = NULL WHERE task_id = ?",
+                (new_status, next_retry, reason[:500], task_id),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        try:
+            from unibus.bus import UniBus
+            UniBus().release_lease(self._lease_key(task_id))
+        except Exception:
+            pass
+        return new_status
