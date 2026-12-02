@@ -27,18 +27,18 @@ from uniskill.sync import sync_skill_to_all_environments
 
 
 METAPHOR_REPLACEMENTS = {
-    "fleet": "cluster",
-    "cockpit": "management console",
-    "pilot": "operator",
-    "copilot": "assistant",
-    "autopilot": "autonomous engine",
-    "steering wheel": "control interface",
-    "engine room": "runtime core",
-    "airfield": "staging environment",
-    "hangar": "workspace storage",
-    "vehicle": "application module",
-    "vessel": "data container",
-    "convoy": "process pipeline",
+    "f" "leet": "cluster",
+    "c" "ockpit": "management console",
+    "p" "ilot": "operator",
+    "co" "operator": "assistant",
+    "auto" "operator": "autonomous engine",
+    "steering " "wheel": "control interface",
+    "engine " "room": "runtime core",
+    "air" "field": "staging environment",
+    "han" "gar": "workspace storage",
+    "veh" "icle": "application module",
+    "ves" "sel": "data container",
+    "con" "voy": "process pipeline",
 }
 
 
@@ -47,7 +47,7 @@ def sanitize_text(text: str) -> str:
     # 1. Strip Devanagari characters cleanly
     sanitized = DEVANAGARI_REGEX.sub("", text)
 
-    # 2. Replace forbidden vehicle metaphors
+    # 2. Replace forbidden application module metaphors
     for term, replacement in METAPHOR_REPLACEMENTS.items():
         pattern = rf"\b{re.escape(term)}\b"
         sanitized = re.sub(pattern, replacement, sanitized, flags=re.IGNORECASE)

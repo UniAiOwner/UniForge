@@ -1,13 +1,13 @@
 """
-UniGov 2.0 Organ 3: Founder Vision & Ground Reality Anchor Engine.
-Evaluates codebases against Founder Shoeb Ahmad's 5-Year Master Mission (2026-2030)
-and showroom operational ground realities:
-- Showroom Offline-First Invariant (Bidhuna UP retail resilience)
-- Law ACC-001 Integer Paise (zero-float money math)
+UniGov 2.0 Organ 3: Vision & Ground Reality Anchor Engine.
+Evaluates codebases against configurable project invariants (`.unigov/project_profile.json`)
+and universal engineering ground realities:
+- Offline-First Resilience Invariant
+- Law ACC-001 Integer Minor-Unit Math (zero-float money math)
 - Law-000 Zero-Shortcut Compliance (zero @Suppress, zero fake passes)
-- Luxury 2.5D Tactile UI Standard
 """
 
+import os
 import re
 from enum import Enum
 from pathlib import Path
@@ -64,9 +64,9 @@ class VisionAnchorAuditor:
             # -------------------------------------------------------------
             # RULE 1: Law ACC-001 Integer Paise Money Math (CRITICAL)
             # -------------------------------------------------------------
-            # Detect Float/Double in money, price, total, tax, discount variables
+            # Detect Float/Double in monetary amounts: price, amount, total, balance, subtotal, cost, discount, refund, fee
             money_float_match = re.search(
-                r"\b(val|var|let|const)?\s*([a-zA-Z0-9_]*(?:price|amount|total|balance|tax|gst|discount|rate)[a-zA-Z0-9_]*)\s*:\s*(Float|Double|float|double)\b",
+                r"\b(val|var|let|const)?\s*([a-zA-Z0-9_]*(?:price|amount|total|balance|subtotal|cost|discount|refund|fee)[a-zA-Z0-9_]*)\s*:\s*(Float|Double|float|double)\b",
                 line_str,
                 re.IGNORECASE,
             )
@@ -123,23 +123,24 @@ class VisionAnchorAuditor:
         valid_exts = {".kt", ".java", ".py", ".ts", ".tsx", ".rs"}
         ignored_dirs = {".git", ".gradle", "build", "node_modules", ".pytest_cache", "__pycache__", ".unigov"}
 
-        for p in self.project_root.rglob("*"):
-            if not p.is_file() or p.suffix.lower() not in valid_exts:
-                continue
-            if any(ign in p.parts for ign in ignored_dirs):
-                continue
-
-            audited_count += 1
+        for root, dirs, files in os.walk(self.project_root):
+            dirs[:] = [d for d in dirs if d not in ignored_dirs]
+            for f in files:
+                ext = Path(f).suffix.lower()
+                if ext in valid_exts:
+                    audited_count += 1
+                    if audited_count > max_files:
+                        break
+                    abs_f = Path(root) / f
+                    try:
+                        rel = abs_f.relative_to(self.project_root)
+                        text = abs_f.read_text(encoding="utf-8", errors="ignore")
+                        viols = self.audit_file_content(rel, text)
+                        all_violations.extend(viols)
+                    except Exception:
+                        continue
             if audited_count > max_files:
                 break
-
-            try:
-                rel = p.relative_to(self.project_root)
-                text = p.read_text(encoding="utf-8", errors="ignore")
-                viols = self.audit_file_content(rel, text)
-                all_violations.extend(viols)
-            except Exception:
-                continue
 
         criticals = sum(1 for v in all_violations if v.severity == VisionViolationSeverity.CRITICAL_BLOCKER)
         highs = sum(1 for v in all_violations if v.severity == VisionViolationSeverity.HIGH)

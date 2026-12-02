@@ -192,6 +192,7 @@ def index_all_skills(
 def get_skill(name: str, db_path: Path = DEFAULT_DB_PATH) -> Optional[Dict[str, Any]]:
     """Retrieves a single skill record by name."""
     conn = sqlite3.connect(db_path)
+    _ensure_catalog_columns(conn)
     conn.row_factory = sqlite3.Row
     row = conn.execute("SELECT * FROM skills_catalog WHERE name = ?", (name,)).fetchone()
     conn.close()
@@ -205,6 +206,7 @@ def get_skill(name: str, db_path: Path = DEFAULT_DB_PATH) -> Optional[Dict[str, 
 def list_skills(category: Optional[str] = None, db_path: Path = DEFAULT_DB_PATH) -> List[Dict[str, Any]]:
     """Lists skills, optionally filtered by domain category."""
     conn = sqlite3.connect(db_path)
+    _ensure_catalog_columns(conn)
     conn.row_factory = sqlite3.Row
     if category:
         rows = conn.execute("SELECT * FROM skills_catalog WHERE category = ? ORDER BY name ASC", (category,)).fetchall()
@@ -222,6 +224,7 @@ def list_skills(category: Optional[str] = None, db_path: Path = DEFAULT_DB_PATH)
 def get_catalog_stats(db_path: Path = DEFAULT_DB_PATH) -> Dict[str, Any]:
     """Returns total skill count, domain breakdowns, and last indexed timestamp."""
     conn = sqlite3.connect(db_path)
+    _ensure_catalog_columns(conn)
     total = conn.execute("SELECT COUNT(*) FROM skills_catalog").fetchone()[0]
     domains = conn.execute("SELECT category, COUNT(*) FROM skills_catalog GROUP BY category").fetchall()
     conn.close()
@@ -241,7 +244,26 @@ def get_catalog_stats(db_path: Path = DEFAULT_DB_PATH) -> Dict[str, Any]:
 
 
 def _ensure_catalog_columns(conn: sqlite3.Connection) -> None:
-    """Auto-migrates schema to ensure empirical reliability tracking columns exist."""
+    """Auto-creates and migrates skills_catalog schema for empirical reliability tracking."""
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS skills_catalog (
+            id TEXT PRIMARY KEY,
+            name TEXT UNIQUE NOT NULL,
+            category TEXT NOT NULL,
+            description TEXT,
+            version TEXT,
+            sha256_hash TEXT,
+            status TEXT DEFAULT 'ACTIVE',
+            compatibility_matrix_json TEXT DEFAULT '{}',
+            file_path TEXT,
+            last_audited_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            success_count INTEGER DEFAULT 0,
+            failure_count INTEGER DEFAULT 0,
+            reliability_score REAL DEFAULT 100.0
+        );
+        """
+    )
     cols = [r[1] for r in conn.execute("PRAGMA table_info(skills_catalog);").fetchall()]
     if cols:
         if "success_count" not in cols:
@@ -250,7 +272,7 @@ def _ensure_catalog_columns(conn: sqlite3.Connection) -> None:
             conn.execute("ALTER TABLE skills_catalog ADD COLUMN failure_count INTEGER DEFAULT 0;")
         if "reliability_score" not in cols:
             conn.execute("ALTER TABLE skills_catalog ADD COLUMN reliability_score REAL DEFAULT 100.0;")
-        conn.commit()
+    conn.commit()
 
 
 def record_skill_execution_outcome(skill_name: str, passed: bool, db_path: Path = DEFAULT_DB_PATH) -> Dict[str, Any]:

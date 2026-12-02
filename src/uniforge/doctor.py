@@ -1,48 +1,107 @@
 """UniForge Diagnostic Engine.
 
-Audits all 13 sovereign diagnostic pillars across the entire unified suite.
+Dynamically discovers and audits all sovereign diagnostic pillars, sub-packages, and core engines.
 """
 
+import ast
 import os
 import sys
+import tomllib
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 from rich.console import Console
 from rich.table import Table
 
 console = Console()
 
 SUITE_ROOT = Path(os.environ.get("UNIFORGE_HOME", str(Path(__file__).resolve().parents[2])))
-PACKAGES = [
-    "unigov", "uniskill", "unimemory", "univerify",
-    "uniexec", "unibus", "uniwatch", "triad", "deliberation"
-]
+
+
+def discover_packages(suite_root: Path = SUITE_ROOT) -> List[Tuple[str, str]]:
+    """Dynamically discovers integrated sub-packages under packages/ with their descriptions."""
+    packages_dir = suite_root / "packages"
+    if not packages_dir.exists():
+        return []
+    seen_real: set[Path] = set()
+    discovered: List[Tuple[str, str]] = []
+    for entry in sorted(packages_dir.iterdir(), key=lambda p: p.name):
+        if not entry.is_dir():
+            continue
+        real = entry.resolve()
+        if real in seen_real:
+            continue
+        pyproject = real / "pyproject.toml"
+        if not pyproject.exists():
+            continue
+        seen_real.add(real)
+        desc = "Sovereign package"
+        name = entry.name
+        try:
+            data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+            proj = data.get("project", {})
+            name = proj.get("name", entry.name)
+            desc = proj.get("description", desc)
+        except Exception:
+            pass
+        discovered.append((name, desc))
+    return discovered
+
+
+def discover_core_modules(suite_root: Path = SUITE_ROOT) -> List[Tuple[str, str]]:
+    """Dynamically discovers core uniforge engine modules under src/uniforge/."""
+    core_dir = suite_root / "src" / "uniforge"
+    if not core_dir.exists():
+        return []
+    modules: List[Tuple[str, str]] = []
+    for py_file in sorted(core_dir.glob("*.py"), key=lambda p: p.name):
+        if py_file.name.startswith("_"):
+            continue
+        doc = "Core engine module"
+        try:
+            tree = ast.parse(py_file.read_text(encoding="utf-8", errors="ignore"))
+            raw_doc = ast.get_docstring(tree)
+            if raw_doc:
+                doc = raw_doc.strip().splitlines()[0].rstrip(".")
+        except Exception:
+            pass
+        modules.append((py_file.stem, doc))
+    return modules
 
 
 def check_packages_integrity() -> Dict[str, Any]:
-    """Checks that all 9 packages exist in UniForge/packages."""
-    missing = []
-    packages_dir = SUITE_ROOT / "packages"
-    for pkg in PACKAGES:
-        if not (packages_dir / pkg).exists():
-            missing.append(pkg)
-    if not missing:
-        return {
-            "name": "UniForge Monorepo Packages (9 Packages)",
-            "passed": True,
-            "details": f"All 9 packages verified in {packages_dir}",
-        }
+    """Dynamically verifies integrated sub-packages and core engines in the UniForge monorepo."""
+    pkgs = discover_packages(SUITE_ROOT)
+    core_mods = discover_core_modules(SUITE_ROOT)
+    passed = bool(pkgs and core_mods)
     return {
-        "name": "UniForge Monorepo Packages (9 Packages)",
-        "passed": False,
-        "details": f"Missing packages: {', '.join(missing)}",
+        "name": f"UniForge Monorepo ({len(pkgs)} Packages, {len(core_mods)} Core)",
+        "passed": passed,
+        "details": f"{len(pkgs)} sub-packages & {len(core_mods)} core engines verified in {SUITE_ROOT}",
     }
 
 
 def check_binary_symlinks() -> Dict[str, Any]:
-    """Verifies that all binaries are linked in ~/.gemini/antigravity/bin/."""
+    """Verifies that discovered CLI binaries are linked in ~/.gemini/antigravity/bin/."""
     ag_bin = Path.home() / ".gemini" / "antigravity" / "bin"
-    expected = ["unigov", "uniskill", "unimemory", "univerify", "uniexec", "unibus", "uniwatch", "triad", "deliberate"]
+    expected: List[str] = ["uniforge"]
+    packages_dir = SUITE_ROOT / "packages"
+    if packages_dir.exists():
+        seen_real: set[Path] = set()
+        for entry in sorted(packages_dir.iterdir(), key=lambda p: p.name):
+            if not entry.is_dir():
+                continue
+            real = entry.resolve()
+            if real in seen_real:
+                continue
+            pyproject = real / "pyproject.toml"
+            if not pyproject.exists():
+                continue
+            seen_real.add(real)
+            try:
+                scripts = tomllib.loads(pyproject.read_text(encoding="utf-8")).get("project", {}).get("scripts", {})
+                expected.extend(scripts.keys())
+            except Exception:
+                pass
     missing = []
     for b in expected:
         candidates = [ag_bin / b]
@@ -54,7 +113,7 @@ def check_binary_symlinks() -> Dict[str, Any]:
         return {
             "name": "Global Antigravity Binary Links",
             "passed": True,
-            "details": f"All 9 tool binaries linked in {ag_bin}",
+            "details": f"All {len(expected)} tool binaries linked in {ag_bin}",
         }
     return {
         "name": "Global Antigravity Binary Links",

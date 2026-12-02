@@ -86,7 +86,11 @@ def analyze_target_project(project_root: Path = Path(".")) -> dict:
         physical_code_files.add(norm_p)
         total_code_files += 1
         ext_counts[p.suffix] = ext_counts.get(p.suffix, 0) + 1
-        is_test = "test" in p.parts or "androidTest" in p.parts
+        is_test = (
+            any(part in {"test", "tests", "androidTest", "__tests__"} for part in p.parts)
+            or p.name.startswith("test_")
+            or p.name.endswith(("Test.kt", "Tests.kt", "_test.py"))
+        )
         try:
             line_count = sum(1 for _ in p.open("r", encoding="utf-8", errors="ignore"))
             if is_test:

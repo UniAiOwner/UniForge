@@ -163,6 +163,45 @@ TOOLS_MANIFEST = [
             "required": ["skills"]
         },
     },
+    {
+        "name": "unigov_screen_render",
+        "description": "Render a Jetpack Compose *Screen.kt file into a PNG/JPEG via Roborazzi, Paparazzi, or Studio fallback with layout audit JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "screen_file": {"type": "string", "description": "Path to *Screen.kt file"},
+                "out_path": {"type": "string", "description": "Output .png or .jpg path"},
+                "engine": {"type": "string", "description": "auto, roborazzi, paparazzi, or ast (default auto)"},
+                "theme": {"type": "string", "description": "light or dark (default light)"},
+                "device": {"type": "string", "description": "phone or tablet (default phone)"},
+            },
+            "required": ["screen_file", "out_path"]
+        },
+    },
+    {
+        "name": "unigov_screen_diff",
+        "description": "Compare a reference mockup/golden image against a rendered Compose PNG and generate a diff heatmap PNG.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "reference_img": {"type": "string", "description": "Reference mockup or golden image path"},
+                "actual_img": {"type": "string", "description": "Actual rendered image path"},
+                "diff_out_path": {"type": "string", "description": "Optional diff heatmap PNG output path"},
+            },
+            "required": ["reference_img", "actual_img"]
+        },
+    },
+    {
+        "name": "unigov_screen_verify",
+        "description": "Run Roborazzi or Paparazzi visual regression verification on an Android project.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target": {"type": "string", "description": "Android project root or *Screen.kt path (default '.')"},
+                "engine": {"type": "string", "description": "auto, roborazzi, or paparazzi (default auto)"},
+            },
+        },
+    },
 ]
 
 
@@ -330,6 +369,29 @@ def handle_uniskill_compose(args: Dict[str, Any]) -> Dict[str, Any]:
     return compose_skills(skills, max_tokens=max_tokens)
 
 
+def handle_unigov_screen_render(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .screen_renderer import render_screen_bundle
+    return render_screen_bundle(
+        screen_path=Path(args["screen_file"]),
+        out_path=Path(args["out_path"]),
+        theme=args.get("theme", "light"),
+        device=args.get("device", "phone"),
+        engine=args.get("engine", "auto"),
+        write_audit=True,
+    )
+
+
+def handle_unigov_screen_diff(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .screen_renderer import diff_screen_images
+    diff_out = Path(args["diff_out_path"]) if args.get("diff_out_path") else None
+    return diff_screen_images(Path(args["reference_img"]), Path(args["actual_img"]), diff_out_path=diff_out)
+
+
+def handle_unigov_screen_verify(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .screen_renderer import verify_screen_snapshots
+    return verify_screen_snapshots(Path(args.get("target", ".")), engine=args.get("engine", "auto"))
+
+
 TOOL_HANDLERS = {
     "unigov_status": handle_unigov_status,
     "unigov_get_ready_tasks": handle_unigov_get_ready_tasks,
@@ -342,6 +404,9 @@ TOOL_HANDLERS = {
     "uniskill_status": handle_uniskill_status,
     "uniskill_extract": handle_uniskill_extract,
     "uniskill_compose": handle_uniskill_compose,
+    "unigov_screen_render": handle_unigov_screen_render,
+    "unigov_screen_diff": handle_unigov_screen_diff,
+    "unigov_screen_verify": handle_unigov_screen_verify,
 }
 
 

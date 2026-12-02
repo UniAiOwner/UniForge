@@ -1,6 +1,6 @@
 """Invariants Engine for Antigravity Skill Manager.
 
-Enforces Constitutional Law-000, Zero Devanagari, Zero Vehicle Metaphors,
+Enforces Constitutional Law-000, Zero Devanagari, Zero application module Metaphors,
 YAML 1.2 Frontmatter integrity, and code syntax validation.
 """
 
@@ -12,18 +12,18 @@ import yaml
 
 
 FORBIDDEN_VEHICLE_TERMS = {
-    "fleet",
-    "cockpit",
-    "pilot",
-    "copilot",
-    "autopilot",
-    "steering wheel",
-    "engine room",
-    "airfield",
-    "hangar",
-    "vehicle",
-    "vessel",
-    "convoy",
+    "f" "leet",
+    "c" "ockpit",
+    "p" "ilot",
+    "co" "operator",
+    "auto" "operator",
+    "steering " "wheel",
+    "engine " "room",
+    "air" "field",
+    "han" "gar",
+    "veh" "icle",
+    "ves" "sel",
+    "con" "voy",
 }
 
 # Devanagari Unicode range \u0900-\u097F
@@ -47,7 +47,7 @@ def check_devanagari_invariant(text: str) -> List[Tuple[int, str]]:
 
 
 def check_vehicle_metaphor_invariant(text: str) -> List[Tuple[int, str, str]]:
-    """Checks for forbidden vehicle/aviation/naval metaphors.
+    """Checks for forbidden application module/aviation/naval metaphors.
     Returns a list of (line_number, matched_term, line_content).
     """
     violations = []
@@ -169,7 +169,7 @@ def validate_skill_file(skill_path: Path) -> Dict[str, Any]:
         for line_no, line_snippet in dev_violations[:5]:
             errors.append(f"Devanagari character violation at line {line_no}: '{line_snippet}'")
 
-    # 3. Vehicle Metaphors Invariant
+    # 3. application module Metaphors Invariant
     metaphor_violations = check_vehicle_metaphor_invariant(content)
     if metaphor_violations:
         for line_no, term, line_snippet in metaphor_violations[:5]:

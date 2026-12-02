@@ -78,7 +78,7 @@ def activate_cmd(
 
 @app.command("doctor")
 def doctor_cmd():
-    """Run full diagnostic audit across all 13 sovereign pillars and 9 packages."""
+    """Run full dynamic diagnostic audit across all sovereign pillars, packages, and core engines."""
     from uniforge.doctor import run_full_diagnosis
     passed = run_full_diagnosis()
     if not passed:
@@ -184,25 +184,19 @@ def test_cmd(
 
 @app.command("version")
 def version_cmd():
-    """Show UniForge suite version and integrated package manifest."""
+    """Show UniForge suite version and dynamically discovered module manifest."""
     from uniforge import __version__, __suite_name__
+    from uniforge.doctor import SUITE_ROOT, discover_core_modules, discover_packages
+
+    pkgs = discover_packages(SUITE_ROOT)
+    core_mods = discover_core_modules(SUITE_ROOT)
     console.print(f"[bold cyan]{__suite_name__}[/bold cyan] version [bold green]v{__version__}[/bold green]")
-    console.print("[dim]Integrated Packages (9):[/dim]")
-    packages = [
-        ("unigov", "Pillar 1: Sovereign Governance & Tasks DAG"),
-        ("uniskill", "Pillar 2: Surgical Skills Router & Economizer"),
-        ("unimemory", "Pillar 3: 5-Tier Holographic Living Memory"),
-        ("univerify", "Pillar 4: Z3 SMT Gatekeeper & Law-000 Guard"),
-        ("uniexec", "Pillar 5: bwrap Sandboxed Code-Mode Runtime"),
-        ("unibus", "Pillar 6: Real-time IPC & File Work Mutex Bus"),
-        ("uniwatch", "Pillar 7: Linux Inotify Sentinel & Watchdog"),
-        ("triad", "Sovereign Coding Triad (Python+Kotlin+Security)"),
-        ("deliberation", "Frontal Lobe Deliberative Councils & MCTS"),
-        ("synthesizer", "Pillar 10: Multi-Repo AST Synthesizer & Code Transplanter"),
-        ("planner", "Pillar 11: Sovereign Architectural Roadmap & Task DAG Synthesizer"),
-    ]
-    for name, desc in packages:
-        console.print(f"  • [bold white]{name:<14}[/bold white] - [cyan]{desc}[/cyan]")
+    console.print(f"[dim]Sub-Packages ({len(pkgs)}):[/dim]")
+    for name, desc in pkgs:
+        console.print(f"  • [bold white]{name:<18}[/bold white] - [cyan]{desc}[/cyan]")
+    console.print(f"[dim]Core Engines ({len(core_mods)}):[/dim]")
+    for name, desc in core_mods:
+        console.print(f"  • [bold white]{name:<18}[/bold white] - [cyan]{desc}[/cyan]")
 
 
 @app.command("synthesize")
@@ -685,6 +679,114 @@ def task_fail(
         raise typer.Exit(code=1)
     color = "yellow" if new_status == "READY" else "red"
     console.print(f"[{color}]Task '{task_id}' -> {new_status}[/{color}] ({reason})")
+
+
+@app.command("screen-render")
+def screen_render_cmd(
+    screen_file: Path = typer.Argument(..., help="Path to Jetpack Compose *Screen.kt file."),
+    out: Optional[Path] = typer.Option(None, "--out", "-o", help="Output .png or .jpg path."),
+    theme: str = typer.Option("light", "--theme", help="Theme: light or dark."),
+    device: str = typer.Option("phone", "--device", help="Form factor: phone or tablet."),
+    exact: bool = typer.Option(False, "--exact", help="Attempt pixel-exact Compose @Preview render via android CLI."),
+    engine: str = typer.Option("auto", "--engine", help="Render engine: auto, roborazzi, paparazzi, or ast."),
+    no_daemon: bool = typer.Option(False, "--no-daemon", help="Disable Gradle daemon for clean cold runs."),
+    json_out: bool = typer.Option(False, "--json", help="Emit structured JSON bundle + audit telemetry."),
+):
+    """Render a Jetpack Compose Screen.kt file into a PNG/JPEG visual mockup or real snapshot."""
+    import json as _json
+    from unigov.screen_renderer import render_screen_bundle
+
+    target_out = out or (screen_file.parent / f"{screen_file.stem}_preview.png")
+    bundle = render_screen_bundle(
+        screen_file,
+        target_out,
+        theme=theme,
+        device=device,
+        exact=exact,
+        engine=engine,
+        no_daemon=no_daemon,
+        write_audit=json_out,
+    )
+    if json_out:
+        typer.echo(_json.dumps(bundle, indent=2))
+    else:
+        console.print(f"[bold green]✓ Screen Rendered:[/bold green] {bundle['output_path']} ({bundle['engine']})")
+
+
+@app.command("screen-diff")
+def screen_diff_cmd(
+    reference_img: Path = typer.Argument(..., help="Reference mockup or golden PNG/JPEG."),
+    actual_img: Path = typer.Argument(..., help="Actual rendered PNG/JPEG to compare."),
+    out: Optional[Path] = typer.Option(None, "--out", "-o", help="Output diff heatmap PNG path."),
+    json_out: bool = typer.Option(False, "--json", help="Emit structured JSON diff telemetry."),
+):
+    """Compare a mockup/golden image against a rendered Compose PNG and emit a diff heatmap."""
+    import json as _json
+    from unigov.screen_renderer import diff_screen_images
+
+    diff_target = out or (actual_img.parent / f"{actual_img.stem}_diff.png")
+    res = diff_screen_images(reference_img, actual_img, diff_out_path=diff_target)
+    if json_out:
+        typer.echo(_json.dumps(res, indent=2))
+    else:
+        color = "green" if res["passed"] else "yellow"
+        console.print(f"[bold {color}]✓ Visual Match:[/bold {color}] {res['match_percent']}% | Heatmap: {res['diff_image']}")
+
+
+@app.command("screen-setup")
+def screen_setup_cmd(
+    project_root: Path = typer.Argument(Path("."), help="Path to Android Gradle project root."),
+    engine: str = typer.Option("roborazzi", "--engine", help="Screenshot engine to configure: roborazzi or paparazzi."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Preview changes without modifying files."),
+):
+    """Configure Roborazzi or Paparazzi screenshot testing in an Android project."""
+    from unigov.screen_renderer import setup_screenshot_engine
+
+    res = setup_screenshot_engine(project_root, engine=engine, write=not dry_run)
+    console.print(f"[bold green]✓ Screen Setup ({res['engine']}):[/bold green] {len(res['changed_files'])} file(s) {'planned' if dry_run else 'updated'}")
+    for f in res["changed_files"]:
+        console.print(f"  • {f}")
+
+
+@app.command("screen-verify")
+def screen_verify_cmd(
+    target: Path = typer.Argument(Path("."), help="Android project root or *Screen.kt file."),
+    engine: str = typer.Option("auto", "--engine", help="Verification engine: auto, roborazzi, or paparazzi."),
+    json_out: bool = typer.Option(False, "--json", help="Emit structured JSON verification output."),
+):
+    """Run Roborazzi or Paparazzi visual regression verification."""
+    import json as _json
+    from unigov.screen_renderer import verify_screen_snapshots
+
+    res = verify_screen_snapshots(target, engine=engine)
+    if json_out:
+        typer.echo(_json.dumps(res, indent=2))
+        if not res["ok"]:
+            raise typer.Exit(code=1)
+        return
+    if res["ok"]:
+        console.print(f"[bold green]✓ {res['engine'].title()} Verify Passed[/bold green] ({len(res['snapshots'])} snapshots)")
+    else:
+        console.print(f"[bold red]✗ {res['engine'].title()} Verify Failed:[/bold red] {res['message']}")
+        raise typer.Exit(code=1)
+
+
+@app.command("screen-live")
+def screen_live_cmd(
+    screen_file: Path = typer.Argument(..., help="Path to Jetpack Compose *Screen.kt file."),
+    out: Optional[Path] = typer.Option(None, "--out", "-o", help="Output interactive HTML5 simulator path."),
+    serve: bool = typer.Option(False, "--serve", help="Start hot-reload local preview server."),
+    port: int = typer.Option(8765, "--port", help="Port for --serve hot-reload server."),
+):
+    """Generate an interactive HTML5 Phone/Tablet simulator for a Compose Screen.kt."""
+    from unigov.screen_renderer import render_interactive_preview, serve_interactive_preview
+
+    target_out = out or (screen_file.parent / f"{screen_file.stem}_studio.html")
+    if serve:
+        serve_interactive_preview(screen_file, target_out, port=port)
+    else:
+        saved = render_interactive_preview(screen_file, target_out, watch=False)
+        console.print(f"[bold green]✓ Interactive Simulator Ready:[/bold green] {saved}")
 
 
 if __name__ == "__main__":

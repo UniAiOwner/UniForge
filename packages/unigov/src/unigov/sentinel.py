@@ -125,7 +125,7 @@ def check_file_invariants(file_path: Path, rel_path: str) -> List[InvariantViola
                 InvariantViolation(
                     rule_id="NOMEN-001",
                     file_path=rel_path,
-                    message=f"Forbidden vehicle metaphor '{metas[0][1]}' detected at line {metas[0][0]}",
+                    message=f"Forbidden application module metaphor '{metas[0][1]}' detected at line {metas[0][0]}",
                     severity="HIGH",
                 )
             )

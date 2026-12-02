@@ -158,6 +158,15 @@ class DeadCodeScanner:
 
         return symbols
 
+    def _has_python_entrypoint_decorator(self, node: ast.AST) -> bool:
+        py_entry_decorators = {"command", "callback", "fixture", "route", "get", "post", "put", "delete", "patch", "hook"}
+        for dec in getattr(node, "decorator_list", []):
+            target = dec.func if isinstance(dec, ast.Call) else dec
+            name = getattr(target, "attr", None) or getattr(target, "id", "")
+            if name in py_entry_decorators:
+                return True
+        return False
+
     def _extract_python_declarations(self, content: str, path: Path) -> List[Tuple[str, str, int, int]]:
         symbols = []
         try:
@@ -167,10 +176,11 @@ class DeadCodeScanner:
                     sym_type = "Class"
                     line_count = (getattr(node, 'end_lineno', node.lineno) - node.lineno + 1)
                     symbols.append((node.name, sym_type, node.lineno, line_count))
-                elif isinstance(node, ast.FunctionDef) or isinstance(node, ast.AsyncFunctionDef):
-                    if not node.name.startswith("__"):
-                        line_count = (getattr(node, 'end_lineno', node.lineno) - node.lineno + 1)
-                        symbols.append((node.name, "Function", node.lineno, line_count))
+                elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    if node.name.startswith("__") or node.name.startswith("test_") or self._has_python_entrypoint_decorator(node):
+                        continue
+                    line_count = (getattr(node, 'end_lineno', node.lineno) - node.lineno + 1)
+                    symbols.append((node.name, "Function", node.lineno, line_count))
         except Exception:
             pass
         return symbols

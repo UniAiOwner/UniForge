@@ -146,6 +146,37 @@ def activate_project(root_path: Path = Path(".")) -> Dict[str, Any]:
             ingest_specification_document(c, abs_root / "AGENTS.md")
             c.commit()
             task_count = c.execute("SELECT count(*) FROM tasks").fetchone()[0]
+        # Auto-sync orphan code files into BASELINE-AUTO-SYNC so DAG coverage stays 100%
+        from unigov.constants import is_code_file, normalize_posix_path
+        from unigov.baseline import load_unigovernor_ignores, should_ignore_path
+        ignores = load_unigovernor_ignores(abs_root)
+        tracked: set[str] = set()
+        for row in c.execute("SELECT target_files_json FROM tasks").fetchall():
+            for tf in json.loads(row[0] or "[]"):
+                tracked.add(normalize_posix_path(tf))
+        unmapped = []
+        for p in abs_root.rglob("*"):
+            if not p.is_file() or not is_code_file(p):
+                continue
+            rel = p.relative_to(abs_root)
+            if should_ignore_path(rel, ignores):
+                continue
+            norm = normalize_posix_path(rel)
+            if norm and norm not in tracked:
+                unmapped.append(norm)
+        if unmapped:
+            existing_base = c.execute("SELECT target_files_json FROM tasks WHERE task_id = 'BASELINE-AUTO-SYNC'").fetchone()
+            if existing_base:
+                merged = sorted(set(json.loads(existing_base[0] or "[]")) | set(unmapped))
+                c.execute("UPDATE tasks SET target_files_json = ? WHERE task_id = 'BASELINE-AUTO-SYNC'", (json.dumps(merged),))
+            else:
+                c.execute(
+                    "INSERT INTO tasks (task_id, level, layer, title, description, status, target_files_json, is_baseline) "
+                    "VALUES ('BASELINE-AUTO-SYNC', 1, 'CORE', 'Auto-Synced Codebase Baseline', 'Auto-registered workspace files', 'COMPLETED', ?, 1)",
+                    (json.dumps(sorted(unmapped)),),
+                )
+            c.commit()
+            task_count = c.execute("SELECT count(*) FROM tasks").fetchone()[0]
         c.close()
     except Exception:
         pass

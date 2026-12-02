@@ -4,6 +4,7 @@ Autonomously parses Jetpack Compose and Next.js/React UI source code to extract
 screen wireframes, layout hierarchies, navigation components, and spatial invariants.
 """
 
+import os
 import re
 from enum import Enum
 from pathlib import Path
@@ -144,16 +145,21 @@ class ScreenIntelligenceScanner:
     def scan_all_screens(self) -> List[ScreenLayoutModel]:
         """Discovers and parses all screen components across the project."""
         screens: List[ScreenLayoutModel] = []
-        for p in self.project_root.rglob("*.kt"):
-            try:
-                rel_p = p.relative_to(self.project_root)
-                rel_str = str(rel_p).replace("\\", "/").lower()
-                if "/test" in rel_str or rel_str.startswith("test") or "test_" in rel_str:
-                    continue
-                text = p.read_text(encoding="utf-8", errors="ignore")
-                parsed = self.parse_compose_screen(rel_p, text)
-                if parsed:
-                    screens.append(parsed)
-            except Exception:
-                continue
+        ignored_dirs = {".git", ".gradle", "build", "node_modules", ".pytest_cache", "__pycache__", ".unigov"}
+        for root, dirs, files in os.walk(self.project_root):
+            dirs[:] = [d for d in dirs if d not in ignored_dirs]
+            for f in files:
+                if f.endswith(".kt") or f.endswith(".tsx"):
+                    abs_p = Path(root) / f
+                    try:
+                        rel_p = abs_p.relative_to(self.project_root)
+                        rel_str = str(rel_p).replace("\\", "/").lower()
+                        if "/test" in rel_str or rel_str.startswith("test") or "test_" in rel_str:
+                            continue
+                        text = abs_p.read_text(encoding="utf-8", errors="ignore")
+                        parsed = self.parse_compose_screen(rel_p, text)
+                        if parsed:
+                            screens.append(parsed)
+                    except Exception:
+                        continue
         return screens

@@ -327,11 +327,11 @@ async def test_dashboard_app_headless(isolated_workspace):
     from unigov.tui import AntigravityDashboardApp
 
     app = AntigravityDashboardApp()
-    async with app.run_test() as pilot:
+    async with app.run_test() as operator:
         assert app.is_running
         table = app.query_one("DataTable")
         assert table is not None
-        await pilot.press("q")
+        await operator.press("q")
 
 
 def test_reconcile_find_candidates_and_cascade(isolated_workspace):
