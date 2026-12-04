@@ -482,3 +482,29 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-05 — Design + Learning Engine & Research + Invention Engine
+
+### 🚀 Major Achievements:
+- **Design & Learning Engine (`src/uniforge/design_engine.py`):**
+  - Context-driven UI/UX compiler supporting `TACTILE_SHOP_POS`, `PHARMACY_PRECISION`, `FINTECH_LEDGER`, `LINEAR_MINIMAL_WORKSPACE`, and `HIGH_CONTRAST_CLI` archetypes.
+  - Built-in WCAG 2.2 relative luminance & contrast ratio math (`contrast_ratio`, `ensure_contrast`) auto-healing foreground colors below `4.5:1`.
+  - Emits W3C DTCG `design_tokens.json` + stack-native themes/starter screens (`Color.kt` + Compose `Screen.kt` with `Modifier.weight(1f)` & `48.dp` targets, Next.js `design-tokens.css`, or Rich CLI `ui_theme.py`).
+  - `DesignLearningEngine` (`uniforge design learn` / `knowledge`) learns verified UI patterns from public online docs (Material 3, Android Compose, Tailwind) with offline 2026 baseline fallback and `UniMemory` sync.
+  - Upgraded `Genesis.suggest_ui_ux()` to delegate directly to `DesignEngine` (zero duplicated presets).
+- **Research & New Invention Engine (`src/uniforge/invention_engine.py`):**
+  - Live public research integration (OpenAlex + arXiv + local `unigov.researcher` stack scan) with offline cache fallback (`uniforge invent research`).
+  - Feasibility & Law-000 gated invention synthesizer (`uniforge invent propose --export-specs`) emitting Principal-grade `PLANNING/INV-*.md` specs passing `SpecArchitect.audit_spec_file(..., strict_sections=True)`.
+
+### 🧪 Verification:
+- `pytest tests/`: `29 passed` (including `tests/test_design_engine.py`, `tests/test_invention_engine.py`, `tests/test_genesis.py`, `tests/test_e2e_pipeline.py`), including Screen Studio v4 `render_screen_image()` verification of generated Compose UI.
+
+### 📌 Current State:
+- Core Design, Learning, Research, and Invention engines integrated into `uniforge` CLI and verified.
+
+### 📝 Next Steps:
+- Pull on Windows (`git pull origin master`) and test `uniforge design` & `uniforge invent` against live projects (`UniLedger-V2`, `UniMed`).
+
+---
+*Signed by: Shoeb Ahmad*

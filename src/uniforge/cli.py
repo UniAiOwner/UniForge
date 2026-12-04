@@ -33,10 +33,22 @@ android_app = typer.Typer(
     help="AndroidEngine: Toolchain check, Android 15/16 compliance, Gradle build/test & ADB QA",
     no_args_is_help=True,
 )
+design_app = typer.Typer(
+    name="design",
+    help="DesignEngine & Learning Engine: Context-driven UI/UX compiler, WCAG audit & online learner",
+    no_args_is_help=True,
+)
+invent_app = typer.Typer(
+    name="invent",
+    help="Research & Invention Engine: Live arXiv/OpenAlex research & feasibility-gated invention specs",
+    no_args_is_help=True,
+)
 app.add_typer(repo_app, name="repo")
 app.add_typer(spec_app, name="spec")
 app.add_typer(task_app, name="task")
 app.add_typer(android_app, name="android")
+app.add_typer(design_app, name="design")
+app.add_typer(invent_app, name="invent")
 console = Console()
 
 
@@ -1080,6 +1092,133 @@ def review_cmd(
             console.print(f"  [{iss.rule_id}] (-{iss.penalty}) {iss.file_path}: {iss.message}")
     if not res.achieved:
         raise typer.Exit(code=1)
+
+
+@design_app.command("generate")
+def design_generate_cmd(
+    vision: str = typer.Argument(..., help="App vision / domain context"),
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository directory"),
+    name: str = typer.Option("UniApp", "--name", "-n", help="Project name"),
+    stack: str = typer.Option("kotlin_android", "--stack", "-s", help="kotlin_android | nextjs_postgres | python_cli"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Generate DTCG design tokens, WCAG-verified palettes, and stack-native starter UI."""
+    from uniforge.design_engine import DesignEngine
+
+    res = DesignEngine(repo).generate(vision=vision, project_name=name, stack=stack)
+    if json_out:
+        typer.echo(res.model_dump_json(indent=2))
+    else:
+        console.print(f"[bold green]✓ Design System Generated:[/bold green] {res.spec.archetype} ({len(res.generated_files)} file(s))")
+    if not res.audit.passed:
+        raise typer.Exit(code=1)
+
+
+@design_app.command("audit")
+def design_audit_cmd(
+    vision: str = typer.Argument("General workspace", help="App vision context"),
+    stack: str = typer.Option("kotlin_android", "--stack", "-s", help="Target stack"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Audit generated design tokens for WCAG 2.2 contrast and 48dp touch bounds."""
+    from uniforge.design_engine import DesignEngine
+
+    eng = DesignEngine()
+    spec = eng.build_spec(vision=vision, stack=stack)
+    rep = eng.audit_spec(spec)
+    if json_out:
+        typer.echo(rep.model_dump_json(indent=2))
+    else:
+        console.print(f"[bold cyan]Design Audit:[/bold cyan] passed={rep.passed} ({len(rep.contrast_checks)} checks)")
+    if not rep.passed:
+        raise typer.Exit(code=1)
+
+
+@design_app.command("learn")
+def design_learn_cmd(
+    topic: Optional[str] = typer.Option(None, "--topic", "-t", help="Optional design topic filter"),
+    url: Optional[str] = typer.Option(None, "--url", "-u", help="Optional public design doc URL"),
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository directory"),
+    offline_only: bool = typer.Option(False, "--offline-only", help="Seed verified 2026 baselines without network"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Learn verified UI/UX patterns from trusted online docs and sync to UniMemory."""
+    import json as _json
+    from uniforge.design_engine import DesignLearningEngine
+
+    res = DesignLearningEngine(repo).learn_curated(topic=topic, custom_url=url, offline_seed_only=offline_only)
+    if json_out:
+        typer.echo(_json.dumps(res, indent=2))
+    else:
+        console.print(
+            f"[bold green]✓ Design Knowledge Updated:[/bold green] online={res['online_fetched']}, "
+            f"seeded={res['seeded_baselines']}, total={res['total_patterns']}"
+        )
+
+
+@design_app.command("knowledge")
+def design_knowledge_cmd(
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository directory"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """List learned UI/UX design pattern cards."""
+    import json as _json
+    from uniforge.design_engine import DesignLearningEngine
+
+    cards = DesignLearningEngine(repo).load_patterns()
+    if json_out:
+        typer.echo(_json.dumps([c.model_dump() for c in cards], indent=2))
+    else:
+        console.print(f"[bold cyan]Learned Design Patterns ({len(cards)}):[/bold cyan]")
+        for c in cards:
+            console.print(f"  • [bold]{c.pattern_id}[/bold] — {c.title} ({c.source_url})")
+
+
+@invent_app.command("research")
+def invent_research_cmd(
+    query: str = typer.Argument(..., help="Research topic query"),
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository directory"),
+    limit: int = typer.Option(4, "--limit", "-l", help="Max findings"),
+    offline_only: bool = typer.Option(False, "--offline-only", help="Use local stack + offline cache only"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Query OpenAlex, arXiv, and local stack context for engineering research signals."""
+    import json as _json
+    from uniforge.invention_engine import InventionEngine
+
+    findings = InventionEngine(repo).research_topic(query, max_results=limit, offline_only=offline_only)
+    if json_out:
+        typer.echo(_json.dumps([f.model_dump() for f in findings], indent=2))
+    else:
+        console.print(f"[bold cyan]Research Findings ({len(findings)}):[/bold cyan]")
+        for f in findings:
+            console.print(f"  • [{f.source}] {f.title}")
+
+
+@invent_app.command("propose")
+def invent_propose_cmd(
+    domain: str = typer.Argument(..., help="Problem domain (e.g. 'Retail POS', 'Pharmacy Sync')"),
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository directory"),
+    stack: str = typer.Option("kotlin_android", "--stack", "-s", help="Target stack"),
+    export_specs: bool = typer.Option(False, "--export-specs", help="Write PLANNING/INV-*.md files for accepted proposals"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Synthesize feasibility-gated invention proposals from research & stack constraints."""
+    import json as _json
+    from uniforge.invention_engine import InventionEngine
+
+    eng = InventionEngine(repo)
+    proposals = eng.propose_inventions(problem_domain=domain, stack=stack)
+    if export_specs:
+        for p in proposals:
+            if p.accepted:
+                eng.export_invention_spec(p)
+    if json_out:
+        typer.echo(_json.dumps([p.model_dump() for p in proposals], indent=2))
+    else:
+        for p in proposals:
+            tag = "[green]ACCEPTED[/green]" if p.accepted else "[red]REJECTED[/red]"
+            console.print(f"  • {p.invention_id} {tag} ({p.overall_score}): {p.title}")
 
 
 if __name__ == "__main__":

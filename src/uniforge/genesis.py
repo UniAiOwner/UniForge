@@ -373,53 +373,28 @@ class VisionGenesisArchitect:
     def suggest_ui_ux(
         self, profile: VisionProfile, stack: TechStackRecommendation
     ) -> UiUxSuggestion:
-        """Step 4: Recommend visual direction, palette, typography, and screen specs."""
-        if stack.stack_id == "python_cli":
-            return UiUxSuggestion(
-                visual_style="High-Contrast Terminal UI (Rich Panels, Tables & Trees)",
-                color_palette={"Primary": "Cyan", "Success": "Emerald Green", "Warning": "Amber", "Error": "Red"},
-                typography="Monospace Terminal Font (JetBrains Mono / Fira Code)",
-                screens=[
-                    ScreenSpec(name="CLI Status Dashboard", purpose="Show workspace health, constraints, and active tasks"),
-                    ScreenSpec(name="Interactive Wizard", purpose="Collect user inputs with validation & clear feedback"),
-                ],
-            )
+        """Step 4: Delegate to DesignEngine for context-driven visual direction, WCAG-verified palette, and screen specs."""
+        from uniforge.design_engine import DesignEngine
 
-        if profile.domain in ("RETAIL_POS", "HEALTHCARE"):
-            style = "Tactile Soft-Surface POS (High Contrast, 48dp+ Touch Targets, Zero Clutter)"
-            palette = {
-                "Primary": "#0F766E (Teal Emerald)",
-                "Accent": "#2563EB (Electric Blue)",
-                "Background": "#F8FAFC (Warm Off-White)",
-                "Error": "#DC2626 (Crisp Red)",
-            }
-            screens = [
-                ScreenSpec(name="Home Dashboard", purpose="Daily summary, quick actions & alerts"),
-                ScreenSpec(name="Primary Operations / Billing", purpose="Fast scan/search, cart & checkout"),
-                ScreenSpec(name="Inventory / Stock In", purpose="Catalog selection, batch/serial inward & review"),
-                ScreenSpec(name="Records & Ledger", purpose="Searchable history, dues & statements"),
-                ScreenSpec(name="Settings & Sync", purpose="Profile, hardware & backup controls"),
-            ]
-        else:
-            style = "Clean Minimalist Workspace (Linear/Stripe Clarity, Card Hierarchy)"
-            palette = {
-                "Primary": "#2563EB (Royal Blue)",
-                "Accent": "#10B981 (Emerald)",
-                "Background": "#F9FAFB (Neutral Canvas)",
-                "Error": "#EF4444 (Rose Red)",
-            }
-            screens = [
-                ScreenSpec(name="Overview Dashboard", purpose="Key metrics, status & primary CTA"),
-                ScreenSpec(name="Core Workspace View", purpose=f"Manage {', '.join(profile.key_entities[:2])}"),
-                ScreenSpec(name="Detail & Edit Inspector", purpose="View/update item details with validation"),
-                ScreenSpec(name="Settings & Access", purpose="Configuration, roles & preferences"),
-            ]
-
+        spec = DesignEngine().build_spec(
+            vision=profile.raw_vision,
+            project_name=profile.project_name,
+            stack=stack.stack_id,
+            domain=profile.domain,
+        )
+        pal = spec.colors_light
         return UiUxSuggestion(
-            visual_style=style,
-            color_palette=palette,
-            typography="Inter / Plus Jakarta Sans (Tabular numerals for prices & counts)",
-            screens=screens,
+            visual_style=f"{spec.archetype}: {spec.ergonomics}",
+            color_palette={
+                "Primary": pal.primary,
+                "Secondary": pal.secondary,
+                "Background": pal.background,
+                "Surface": pal.surface,
+                "Error": pal.error,
+                "Success": pal.success,
+            },
+            typography=spec.typography,
+            screens=[ScreenSpec(name=s["name"], purpose=s["purpose"]) for s in spec.screens],
         )
 
     def build_roadmap(
