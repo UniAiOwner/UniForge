@@ -33,3 +33,21 @@ def test_review_loop_scores_and_auto_fixes_to_target(tmp_path: Path) -> None:
     assert payload["final_score"] >= 9.5
     assert payload["iterations_run"] >= 2
     assert "# type: ignore" not in bad_file.read_text(encoding="utf-8")
+
+
+def test_review_catches_empty_click_handlers_empty_list_and_bridge_stubs(tmp_path: Path) -> None:
+    ui_dir = tmp_path / "app" / "src" / "main" / "java" / "com" / "app" / "presentation"
+    ui_dir.mkdir(parents=True)
+    (ui_dir / "Screen.kt").write_text(
+        'fun Screen() { Btn(onAddClick = {}); Export(transactions = emptyList()) }\n// Bridge point for SDK\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_ok.py").write_text("def test_ok(): assert True\n", encoding="utf-8")
+
+    report = QualityReviewEngine().review_repo(tmp_path, target_score=9.5)
+    rule_ids = {i.rule_id for i in report.issues}
+    assert "WIRE-001" in rule_ids
+    assert "WIRE-002" in rule_ids
+    assert "STUB-002" in rule_ids
+    assert report.score < 9.5

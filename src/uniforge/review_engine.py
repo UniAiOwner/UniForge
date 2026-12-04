@@ -124,6 +124,40 @@ class QualityReviewEngine:
                         )
                     )
 
+            # Evolved Feature-Completeness & Wiring Rules (learned from real app audits)
+            if "/presentation/" in f"/{rel}" or rel.endswith(".kt"):
+                if re.search(r"\bon[A-Z][A-Za-z0-9_]*Click\s*=\s*\{\s*\}", stripped):
+                    issues.append(
+                        ReviewIssue(
+                            rule_id="WIRE-001",
+                            penalty=1.0,
+                            file_path=rel,
+                            message="Empty UI click handler (= {}) detected; wire real action or remove dead button.",
+                            auto_fixable=False,
+                        )
+                    )
+                if re.search(r"\b(?:transactions|parties|items|workspaces)\s*=\s*emptyList\(\)", stripped):
+                    issues.append(
+                        ReviewIssue(
+                            rule_id="WIRE-002",
+                            penalty=1.5,
+                            file_path=rel,
+                            message="Hardcoded emptyList() passed to UI/export call; wire real data flow.",
+                            auto_fixable=False,
+                        )
+                    )
+            if "Bridge point for " in raw or re.search(r"\bTODO\b", raw):
+                issues.append(
+                    ReviewIssue(
+                        rule_id="STUB-002",
+                        severity="WARNING",
+                        penalty=0.5,
+                        file_path=rel,
+                        message="Unfinished bridge/TODO marker detected in production code.",
+                        auto_fixable=False,
+                    )
+                )
+
         if code_files and not has_tests:
             issues.append(
                 ReviewIssue(
