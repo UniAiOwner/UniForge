@@ -63,7 +63,7 @@ D --> E["Pre-Commit Gate"]
 | **5. Execution** | `packages/uniexec` | `uniexec` | Linux Bubblewrap (`bwrap`) Sandboxed Code-Mode Micro-Runtime |
 | **6. IPC Bus** | `packages/unibus` | `unibus` | Real-Time Unix Domain Socket IPC & File Work Mutex Bus |
 | **7. Watchdog** | `packages/uniwatch` | `uniwatch` | Linux Inotify Continuous Sentinel & Balanced AST Watchdog |
-| **8. Coding Triad** | `packages/sovereign_triad` | `triad` | Python + Kotlin + Security AppSec Specialist Council |
+| **8. Coding Triad** | `packages/triad` | `triad` | Python + Kotlin + Security AppSec Specialist Council |
 | **9. Deliberation** | `packages/deliberation` | `deliberate` | Frontal Lobe Deliberative Councils (5) & MCTS Code Planner |
 
 ---
@@ -141,7 +141,7 @@ UniForge/
 │   ├── uniexec/           # Bubblewrap Sandboxed Execution
 │   ├── unibus/            # UDS IPC & Work Mutex Bus
 │   ├── uniwatch/          # Inotify AST Sentinel
-│   ├── sovereign_triad/   # 3-Specialist Coding Triad
+│   ├── triad/             # 3-Specialist Coding Triad
 │   └── deliberation/      # 5 Councils + MCTS Planner
 ├── PLANNING/              # Architectural plans, GSIE reviews & cognitive brain state
 ├── pyproject.toml         # Package configuration

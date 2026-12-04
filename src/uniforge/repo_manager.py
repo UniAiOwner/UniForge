@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import os
 import re
 import subprocess
@@ -110,7 +111,20 @@ class GitHubRepoManager:
                     files.append(norm)
         return files
 
-    def audit(self) -> RepoAuditReport:
+    def _load_uniforgeignore(self) -> List[str]:
+        ignore_file = self.repo_root / ".uniforgeignore"
+        if not ignore_file.is_file():
+            return []
+        return [
+            ln.strip()
+            for ln in ignore_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+            if ln.strip() and not ln.strip().startswith("#")
+        ]
+
+    def _is_allowlisted(self, rel_path: str, allow_patterns: List[str]) -> bool:
+        return any(fnmatch.fnmatch(rel_path, pat) for pat in allow_patterns)
+
+    def audit(self, scan_history: bool = False, max_history_blob_bytes: int = 5 * 1024 * 1024) -> RepoAuditReport:
         if not (self.repo_root / ".git").exists():
             return RepoAuditReport(
                 repo_root=str(self.repo_root),
@@ -124,9 +138,12 @@ class GitHubRepoManager:
             )
 
         candidates = self._get_candidate_files()
+        allow_patterns = self._load_uniforgeignore()
         issues: List[RepoIssue] = []
 
         for rel in candidates:
+            if self._is_allowlisted(rel, allow_patterns):
+                continue
             rel_lower = rel.lower()
             is_bloat = any(rel_lower.startswith(seg) or f"/{seg}" in rel_lower for seg in BUILD_BLOAT_SEGMENTS)
             if is_bloat:
@@ -176,6 +193,44 @@ class GitHubRepoManager:
                 except OSError:
                     pass
 
+        if scan_history:
+            rev = self._run_git(["rev-list", "--objects", "--all"])
+            if rev.returncode == 0:
+                for line in rev.stdout.splitlines():
+                    parts = line.split(" ", 1)
+                    if len(parts) != 2:
+                        continue
+                    oid, obj_path = parts[0].strip(), parts[1].strip().replace("\\", "/")
+                    if self._is_allowlisted(obj_path, allow_patterns):
+                        continue
+                    obj_lower = obj_path.lower()
+                    if any(obj_lower.startswith(seg) or f"/{seg}" in obj_lower for seg in BUILD_BLOAT_SEGMENTS):
+                        issues.append(RepoIssue(
+                            category="HISTORY_BLOAT",
+                            severity="CRITICAL",
+                            path=obj_path,
+                            message="Historical git commit contains build/runtime bloat.",
+                        ))
+                        continue
+                    if any(p.search(obj_path) for p in SECRET_FILENAME_PATTERNS) and not obj_lower.endswith(ALLOWED_ENV_EXAMPLES):
+                        issues.append(RepoIssue(
+                            category="HISTORY_SECRET",
+                            severity="CRITICAL",
+                            path=obj_path,
+                            message="Historical git commit contains sensitive secret file.",
+                        ))
+                        continue
+                    sz_res = self._run_git(["cat-file", "-s", oid])
+                    if sz_res.returncode == 0 and sz_res.stdout.strip().isdigit():
+                        blob_sz = int(sz_res.stdout.strip())
+                        if blob_sz > max_history_blob_bytes:
+                            issues.append(RepoIssue(
+                                category="HISTORY_LARGE_BLOB",
+                                severity="WARNING",
+                                path=obj_path,
+                                message=f"Historical blob size {blob_sz} bytes exceeds {max_history_blob_bytes} bytes.",
+                            ))
+
         has_critical = any(i.severity == "CRITICAL" for i in issues)
         return RepoAuditReport(
             repo_root=str(self.repo_root),
@@ -183,6 +238,23 @@ class GitHubRepoManager:
             tracked_files_count=len(candidates),
             issues=issues,
         )
+
+    def install_hooks(self) -> Path:
+        """Install cross-platform .git/hooks/pre-push running uniforge repo audit."""
+        hook_dir = self.repo_root / ".git" / "hooks"
+        hook_dir.mkdir(parents=True, exist_ok=True)
+        hook_path = hook_dir / "pre-push"
+        hook_script = (
+            "#!/usr/bin/env bash\n"
+            "set -e\n"
+            "uniforge repo audit .\n"
+        )
+        hook_path.write_text(hook_script, encoding="utf-8")
+        try:
+            os.chmod(hook_path, 0o755)
+        except OSError:
+            pass
+        return hook_path
 
     def harden(self, fix_tracked: bool = False) -> dict:
         gitignore_path = self.repo_root / ".gitignore"

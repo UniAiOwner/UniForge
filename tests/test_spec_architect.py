@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typer.testing import CliRunner
 from uniforge.cli import app
-from uniforge.spec_architect import SpecArchitect
+from uniforge.spec_architect import FileGraphBlueprint, FileNode, SpecArchitect
 
 
 def test_spec_architect_rejects_shallow_and_accepts_deep_spec(tmp_path: Path):
@@ -88,5 +88,66 @@ def test_scaffold_graph_and_verify_wiring(tmp_path: Path):
     bad_report = architect.verify_wiring(py_graph, tmp_path)
     assert bad_report.passed is False
     assert len(bad_report.layer_import_violations) == 1
+
+
+def test_strict_ast_detects_unwired_entrypoint_and_missing_exports(tmp_path: Path):
+    architect = SpecArchitect()
+    graph = FileGraphBlueprint(
+        project_name="LedgerApp",
+        stack="kotlin_android",
+        nodes=[
+            FileNode(
+                file_id="nav_host",
+                path="app/NavHost.kt",
+                layer="presentation",
+                responsibility="Nav graph",
+                depends_on=[],
+                wired_to=["main_activity"],
+                exports=["UniLedgerNavHost"],
+            ),
+            FileNode(
+                file_id="main_activity",
+                path="app/MainActivity.kt",
+                layer="app",
+                responsibility="Entrypoint",
+                depends_on=["nav_host"],
+                wired_to=[],
+                exports=["MainActivity"],
+            ),
+        ],
+    )
+    (tmp_path / "app").mkdir(parents=True)
+    # NavHost missing export UniLedgerNavHost, MainActivity is a placeholder
+    (tmp_path / "app" / "NavHost.kt").write_text("package com.app\nfun Other() {}\n", encoding="utf-8")
+    (tmp_path / "app" / "MainActivity.kt").write_text("package com.app\nclass MainActivity {}\n", encoding="utf-8")
+
+    strict_report = architect.verify_wiring(graph, tmp_path, strict_ast=True)
+    assert strict_report.passed is False
+    assert any("UniLedgerNavHost" in x for x in strict_report.missing_exports)
+    assert any("MainActivity.kt" in x for x in strict_report.unwired_entrypoints)
+
+    # Fix both
+    (tmp_path / "app" / "NavHost.kt").write_text("package com.app\nfun UniLedgerNavHost() {}\n", encoding="utf-8")
+    (tmp_path / "app" / "MainActivity.kt").write_text(
+        "package com.app\nimport com.app.UniLedgerNavHost\nclass MainActivity { fun onCreate() { UniLedgerNavHost() } }\n",
+        encoding="utf-8",
+    )
+    ok_report = architect.verify_wiring(graph, tmp_path, strict_ast=True)
+    assert ok_report.passed is True
+
+
+def test_audit_spec_file_strict_sections(tmp_path: Path):
+    architect = SpecArchitect()
+    spec = tmp_path / "PLAN.md"
+    spec.write_text(
+        "# Plan\n\n## Edge Cases\nOffline rollback.\n\n## Acceptance\nVerify test assert.\n\n```kotlin\nval x = 1L\n```\n"
+        + ("detail " * 800),
+        encoding="utf-8",
+    )
+    res = architect.audit_spec_file(spec, strict_sections=True)
+    assert res.passed is False
+    assert "Architecture" in res.missing_sections
+    assert "Invariants" in res.missing_sections
+    assert "Verification" in res.missing_sections
 
 

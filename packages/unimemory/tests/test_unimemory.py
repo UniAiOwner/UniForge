@@ -213,3 +213,16 @@ def test_stark_punctuation_and_incremental_python_ast_vfs(temp_engine, tmp_path)
     temp_engine.working.set("expired_key", "old", ttl_hours=-1)
     active = temp_engine.working.list_active()
     assert all(w.key != "expired_key" for w in active)
+
+
+def test_idempotent_jsonl_sync_deduplicates_facts(temp_engine, tmp_path):
+    temp_engine.store_fact("UniForge", "runs_on", "Linux_And_Windows", confidence=1.0)
+    sync_file = tmp_path / "sync.jsonl"
+    exported = temp_engine.semantic.export_sync_jsonl(sync_file)
+    assert exported >= 1
+    assert sync_file.exists()
+
+    # Re-importing into the same DB skips duplicates cleanly
+    r1 = temp_engine.semantic.import_sync_jsonl(sync_file)
+    assert r1["imported"] == 0
+    assert r1["skipped_duplicates"] >= 1

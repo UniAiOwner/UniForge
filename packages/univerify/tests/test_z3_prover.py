@@ -121,3 +121,18 @@ def test_double_entry_balance_drift():
     assert not res.is_satisfied
     assert res.proof_status == "VIOLATION_DETECTED"
     assert res.counter_example["drift_paise"] == 50
+
+
+def test_ledger_net_balance_proven_and_violation():
+    prover = FormalZ3Prover()
+    res_ok = prover.prove_ledger_net_balance(
+        debits=[15000, 5000], credits=[8000], expected_net_balance=12000, require_non_negative=True
+    )
+    assert res_ok.is_satisfied
+    assert res_ok.proof_status == "PROVEN"
+
+    res_bad = prover.prove_ledger_net_balance(
+        debits=[5000], credits=[8000], expected_net_balance=-3000, require_non_negative=True
+    )
+    assert not res_bad.is_satisfied
+    assert res_bad.proof_status == "VIOLATION_DETECTED"

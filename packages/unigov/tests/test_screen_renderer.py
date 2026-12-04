@@ -86,6 +86,29 @@ def test_extract_blueprint_and_render_png_jpg_and_interactive_html(tmp_path: Pat
     assert "HeroNewSaleCard" in html_text
 
 
+def test_screen_diff_dpi_aspect_normalization_and_report_pruning(tmp_path: Path) -> None:
+    from unigov.db import prune_reports_dir
+
+    ref = tmp_path / "ref.png"
+    act = tmp_path / "act.png"
+    diff_out = tmp_path / "diff.png"
+    Image.new("RGB", (360, 800), (16, 185, 129)).save(ref)
+    Image.new("RGB", (1080, 2400), (16, 185, 129)).save(act)
+
+    res = diff_screen_images(ref, act, diff_out_path=diff_out)
+    assert res["resized_reference"] is True
+    assert res["match_percent"] >= 99.0
+    assert diff_out.exists()
+
+    rep_dir = tmp_path / "reports"
+    rep_dir.mkdir()
+    for i in range(30):
+        (rep_dir / f"rep_{i:02d}.json").write_text("{}", encoding="utf-8")
+    removed = prune_reports_dir(rep_dir, keep_latest=25)
+    assert removed == 5
+    assert len(list(rep_dir.iterdir())) == 25
+
+
 def test_screen_render_and_live_cli_registered() -> None:
     runner = CliRunner()
     assert runner.invoke(app, ["screen-render", "--help"]).exit_code == 0

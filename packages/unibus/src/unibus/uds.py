@@ -3,11 +3,14 @@ UniBus High-Speed Unix Domain Socket (UDS) Transport.
 Sub-0.1ms Linux kernel IPC with non-blocking fan-out and zero network exposure.
 """
 
-import os
-import sys
-import json
-import socket
 import asyncio
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import socket
+import sys
 from pathlib import Path
 from typing import Set, Dict, Any, Optional, AsyncGenerator, Tuple
 
@@ -27,6 +30,24 @@ def _read_tcp_endpoint(socket_path: Path) -> Optional[Tuple[str, int]]:
         return host, int(port_str)
     except Exception:
         return None
+
+
+def sign_ipc_payload(payload: Dict[str, Any], secret_token: str) -> Dict[str, Any]:
+    """Attach HMAC-SHA256 signature to an IPC payload for authenticated TCP loopback transport."""
+    body = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    sig = hmac.new(secret_token.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    return {"payload": payload, "hmac": sig}
+
+
+def verify_ipc_payload(envelope: Dict[str, Any], secret_token: str) -> Optional[Dict[str, Any]]:
+    """Verify HMAC-SHA256 signature on an IPC payload; returns None if tampered or unauthenticated."""
+    if not isinstance(envelope, dict) or "payload" not in envelope or "hmac" not in envelope:
+        return None
+    body = json.dumps(envelope["payload"], sort_keys=True, separators=(",", ":")).encode("utf-8")
+    expected = hmac.new(secret_token.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(str(envelope["hmac"]), expected):
+        return None
+    return envelope["payload"]
 
 
 class UDSServer:

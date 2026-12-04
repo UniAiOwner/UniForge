@@ -288,3 +288,58 @@ class FormalZ3Prover:
                 counter_example={"total_debits": sum_debits, "total_credits": sum_credits, "drift_paise": diff},
                 mathematical_rationale=f"Double-entry imbalance detected! Debits={sum_debits}, Credits={sum_credits}, Diff={diff} paise."
             )
+
+    @staticmethod
+    def prove_ledger_net_balance(
+        debits: List[int],
+        credits: List[int],
+        expected_net_balance: int,
+        require_non_negative: bool = False,
+    ) -> Z3ProofResult:
+        """
+        Formally proves that sum(debits) - sum(credits) == expected_net_balance
+        and optionally that the resulting balance is non-negative.
+        """
+        sum_debits = sum(debits)
+        sum_credits = sum(credits)
+
+        solver = z3.Solver()
+        d = z3.Int("debits_sum")
+        c = z3.Int("credits_sum")
+        net = z3.Int("net_balance")
+
+        solver.add(d == sum_debits)
+        solver.add(c == sum_credits)
+        solver.add(net == expected_net_balance)
+
+        violations = [d - c != net]
+        if require_non_negative:
+            violations.append(net < 0)
+        solver.add(z3.Or(*violations))
+
+        if solver.check() == z3.unsat:
+            return Z3ProofResult(
+                invariant_name="LEDGER-NET-BALANCE-INVARIANT",
+                is_satisfied=True,
+                proof_status="PROVEN",
+                counter_example=None,
+                mathematical_rationale=(
+                    f"Formally proven: Debits ({sum_debits}) - Credits ({sum_credits}) == {expected_net_balance} paise"
+                    + (" and net >= 0." if require_non_negative else ".")
+                ),
+            )
+
+        return Z3ProofResult(
+            invariant_name="LEDGER-NET-BALANCE-INVARIANT",
+            is_satisfied=False,
+            proof_status="VIOLATION_DETECTED",
+            counter_example={
+                "total_debits": sum_debits,
+                "total_credits": sum_credits,
+                "expected_net_balance": expected_net_balance,
+                "actual_net": sum_debits - sum_credits,
+            },
+            mathematical_rationale=(
+                f"Ledger net balance invariant violated: {sum_debits} - {sum_credits} != {expected_net_balance}."
+            ),
+        )

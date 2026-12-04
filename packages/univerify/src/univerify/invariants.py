@@ -31,18 +31,92 @@ FAKE_PASS_PATTERNS = {
 
 CURRENCY_KEYWORDS = {"price", "amount", "balance", "tax", "discount", "paise", "total", "fee", "subtotal"}
 
+TAUTOLOGY_PATTERNS = {
+    "Python Tautology": re.compile(r"\bassert\s+True\b"),
+    "JUnit Tautology": re.compile(r"\bassertTrue\s*\(\s*true\s*\)"),
+    "JS Tautology": re.compile(r"\bexpect\s*\(\s*true\s*\)\s*\.toBe\s*\(\s*true\s*\)"),
+}
+
+VALID_ASSERTION_REGEX = re.compile(
+    r"(?:\bassert\s+(?!True\b)|\bassert(?:Equals|NotEquals|True|False|Null|NotNull|Throws|FailsWith|That|Contains|Same)\s*\("
+    r"|\bpytest\.raises\s*\(|\bexpect\s*\(|\b(?:co)?[Vv]erify(?:Order)?\s*\(|\bconfirmVerified\s*\()"
+)
+
+TEST_DECL_REGEX = re.compile(
+    r"(?:^\s*(?:async\s+)?def\s+test_|\s*@Test\b|^\s*(?:it|test)\s*\()"
+    , re.MULTILINE
+)
+
+
+def strip_code_comments(text: str, ext: str = "") -> str:
+    """Strip comments/docstrings while preserving line count for accurate line-number reporting."""
+    ext_norm = ext.lower().lstrip(".")
+
+    def _preserve_newlines(match: re.Match) -> str:
+        return "\n" * match.group(0).count("\n")
+
+    result = text
+    if ext_norm in ("kt", "kts", "java", "ts", "tsx", "js", "jsx", "rs", "go", "c", "cpp", ""):
+        result = re.sub(r"/\*.*?\*/", _preserve_newlines, result, flags=re.DOTALL)
+        result = re.sub(r"//[^\r\n]*", "", result)
+    if ext_norm in ("py", ""):
+        result = re.sub(r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'', _preserve_newlines, result)
+        result = re.sub(r"#[^\r\n]*", "", result)
+    return result
+
 
 class InvariantGuard:
+
+    @classmethod
+    def check_test_quality(cls, code: str, filename: str = "test_file.py") -> InvariantCheckResult:
+        """LAW-TEST-001: Reject assertion-free or tautological unit test files."""
+        violations: List[InvariantViolation] = []
+        ext = filename.rsplit(".", 1)[-1] if "." in filename else ""
+        stripped = strip_code_comments(code, ext=ext)
+
+        for idx, line in enumerate(stripped.splitlines(), start=1):
+            for name, regex in TAUTOLOGY_PATTERNS.items():
+                if regex.search(line):
+                    violations.append(
+                        InvariantViolation(
+                            rule_name="LAW-TEST-001-TAUTOLOGY",
+                            severity="CRITICAL",
+                            line_number=idx,
+                            snippet=line.strip()[:120],
+                            explanation=f"{name} detected. Tests must assert real domain behavior.",
+                        )
+                    )
+
+        has_tests = bool(TEST_DECL_REGEX.search(stripped))
+        has_real_assertions = bool(VALID_ASSERTION_REGEX.search(stripped))
+        if has_tests and not has_real_assertions:
+            violations.append(
+                InvariantViolation(
+                    rule_name="LAW-TEST-001-EMPTY-ASSERTIONS",
+                    severity="CRITICAL",
+                    line_number=1,
+                    snippet=filename,
+                    explanation="Test file declares test cases but contains zero real assertions.",
+                )
+            )
+
+        return InvariantCheckResult(
+            passed=not any(v.severity == "CRITICAL" for v in violations),
+            violations=violations,
+        )
 
     @classmethod
     def check_code(cls, code_or_patch: str, filename: str = "code") -> InvariantCheckResult:
         """Runs Level 1 checks across the input code or patch string."""
         violations: List[InvariantViolation] = []
         lines = code_or_patch.splitlines()
+        ext = filename.rsplit(".", 1)[-1] if "." in filename else ""
+        stripped_lines = strip_code_comments(code_or_patch, ext=ext).splitlines()
 
         for idx, line in enumerate(lines):
             line_no = idx + 1
             trimmed = line.strip()
+            stripped_trimmed = stripped_lines[idx].strip() if idx < len(stripped_lines) else ""
             if not trimmed:
                 continue
 
@@ -78,27 +152,27 @@ class InvariantGuard:
                         explanation=f"Potential hardcoded {secret_name} detected in diff/source."
                     ))
 
-            # 4. Unsafe Code Execution (skip pure comment lines)
-            if not trimmed.startswith(("#", "//", "/*", "*")):
+            # 4. Unsafe Code Execution (skip comments/docstrings)
+            if stripped_trimmed:
                 for unsafe_name, regex in UNSAFE_PATTERNS.items():
-                    if regex.search(trimmed):
+                    if regex.search(stripped_trimmed):
                         violations.append(InvariantViolation(
                             rule_name="UNSAFE-DYNAMIC-EXEC",
                             severity="CRITICAL",
                             line_number=line_no,
-                            snippet=trimmed[:120],
+                            snippet=stripped_trimmed[:120],
                             explanation=f"Dangerous dynamic execution or destructive call: {unsafe_name}."
                         ))
 
-            # 5. Law ACC-001 Integer Paise (Floating-Point Currency Detection)
-            trimmed_lower = trimmed.lower()
-            if any(k in trimmed_lower for k in CURRENCY_KEYWORDS):
-                if re.search(r":\s*(?:Double|Float|float)\b", trimmed) or re.search(r"\b(?:double|float)\s+[a-zA-Z0-9_]*[Pp]rice", trimmed):
+            # 5. Law ACC-001 Integer Paise (Floating-Point Currency Detection, comment-aware)
+            stripped_lower = stripped_trimmed.lower()
+            if stripped_lower and any(k in stripped_lower for k in CURRENCY_KEYWORDS):
+                if re.search(r":\s*(?:Double|Float|float)\b", stripped_trimmed) or re.search(r"\b(?:double|float)\s+[a-zA-Z0-9_]*[Pp]rice", stripped_trimmed):
                     violations.append(InvariantViolation(
                         rule_name="LAW-ACC-001-INTEGER-PAISE",
                         severity="CRITICAL",
                         line_number=line_no,
-                        snippet=trimmed[:120],
+                        snippet=stripped_trimmed[:120],
                         explanation="Floating-point Double/Float/float currency type detected. Law ACC-001 strictly mandates Integer Paise (Long/Int) to prevent rounding drift."
                     ))
 

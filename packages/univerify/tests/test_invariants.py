@@ -3,7 +3,7 @@ Unit tests for UniVerify Level 1: Invariant & Security Code Guard
 """
 
 import pytest
-from univerify.invariants import InvariantGuard
+from univerify.invariants import InvariantGuard, strip_code_comments
 
 
 def test_suppress_annotation_violation():
@@ -83,3 +83,50 @@ def test_clean_code_passes():
     res = guard.check_code(clean_code, filename="savings.py")
     assert res.passed
     assert len(res.violations) == 0
+
+
+def test_kdoc_comment_no_false_positive_on_currency():
+    guard = InvariantGuard()
+    kt_code = """
+    /**
+     * Previously used price: Double, migrated to Long paise.
+     * Note: eval() is forbidden in runtime.
+     */
+    data class InvoiceLine(val unitPricePaise: Long)
+    """
+    res = guard.check_code(kt_code, filename="InvoiceLine.kt")
+    assert res.passed
+    assert len(res.violations) == 0
+    assert "Double" not in strip_code_comments(kt_code, ext="kt")
+
+
+def test_law_test_001_rejects_empty_and_tautological_tests():
+    empty_test = """
+    def test_creates_invoice():
+        x = 1 + 1
+    """
+    res_empty = InvariantGuard.check_test_quality(empty_test, filename="test_invoice.py")
+    assert not res_empty.passed
+    assert any(v.rule_name == "LAW-TEST-001-EMPTY-ASSERTIONS" for v in res_empty.violations)
+
+    tautology_test = """
+    def test_always_true():
+        assert True
+    """
+    res_taut = InvariantGuard.check_test_quality(tautology_test, filename="test_taut.py")
+    assert not res_taut.passed
+    assert any(v.rule_name == "LAW-TEST-001-TAUTOLOGY" for v in res_taut.violations)
+
+
+def test_law_test_001_accepts_mockk_and_assert_throws():
+    kt_test = """
+    @Test
+    fun `rejects negative paise`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            LedgerEntry(-100L)
+        }
+        coVerify { repo.save(any()) }
+    }
+    """
+    res = InvariantGuard.check_test_quality(kt_test, filename="LedgerTest.kt")
+    assert res.passed

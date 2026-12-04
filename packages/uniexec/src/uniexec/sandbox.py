@@ -5,13 +5,14 @@ Spawns an unprivileged, network-isolated Bubblewrap container with read-only
 system mounts, POSIX resource quotas (prlimit), and captive execution bootstrap.
 """
 
-import sys
+import json
+import os
 import shutil
 import subprocess
+import sys
 import time
-import json
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
 
 from uniexec.config import (
     MAX_RAM_BYTES,
@@ -117,6 +118,31 @@ except Exception as exc:
 class SandboxOrchestrator:
 
     @staticmethod
+    def build_sandbox_env(platform: Optional[str] = None) -> Dict[str, str]:
+        """Single-source-of-truth sandbox environment builder for Linux bwrap and Windows isolated subprocess."""
+        plat = platform or sys.platform
+        unicortex_home = os.environ.get("UNICORTEX_HOME", str(Path.home() / ".unicortex"))
+        env: Dict[str, str] = {
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "UNICORTEX_HOME": unicortex_home,
+            "GIT_OPTIONAL_LOCKS": "0",
+            "GIT_CONFIG_NOSYSTEM": "1",
+        }
+        if "UNICORTEX_BRAIN_MEMORY_DB" in os.environ:
+            env["UNICORTEX_BRAIN_MEMORY_DB"] = os.environ["UNICORTEX_BRAIN_MEMORY_DB"]
+
+        if plat == "win32":
+            env["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", r"C:\Windows")
+            env["USERPROFILE"] = os.environ.get("USERPROFILE", str(Path.home()))
+            env["PATH"] = os.environ.get("PATH", "")
+        else:
+            local_bin = str(Path.home() / ".local" / "bin")
+            env["HOME"] = "/tmp"
+            env["PATH"] = f"{local_bin}:/usr/local/bin:/usr/bin:/bin"
+            env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+        return env
+
+    @staticmethod
     def build_bwrap_command(timeout_seconds: int) -> List[str]:
         bwrap = shutil.which("bwrap")
         prlimit = shutil.which("prlimit")
@@ -149,18 +175,9 @@ class SandboxOrchestrator:
             if Path(source).exists():
                 cmd.extend(["--ro-bind", source, source])
 
-        # Environment configuration
-        local_bin = str(Path.home() / ".local" / "bin")
-        unicortex_home = str(Path.home() / ".unicortex")
-        cmd.extend([
-            "--setenv", "HOME", "/tmp",
-            "--setenv", "UNICORTEX_HOME", unicortex_home,
-            "--setenv", "PATH", f"{local_bin}:/usr/local/bin:/usr/bin:/bin",
-            "--setenv", "PYTHONDONTWRITEBYTECODE", "1",
-            "--setenv", "GIT_OPTIONAL_LOCKS", "0",
-            "--setenv", "GIT_CONFIG_NOSYSTEM", "1",
-            "--setenv", "GIT_CONFIG_GLOBAL", "/dev/null",
-        ])
+        # Environment configuration (shared builder)
+        for k, v in SandboxOrchestrator.build_sandbox_env("linux").items():
+            cmd.extend(["--setenv", k, v])
 
         # Resource limits via prlimit
         cmd.extend([
@@ -195,18 +212,9 @@ class SandboxOrchestrator:
                 "check": False,
             }
             if sys.platform == "win32":
-                import os
                 import tempfile
                 cmd = [sys.executable, "-I", "-c", _get_worker_bootstrap()]
-                clean_env = {
-                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", r"C:\Windows"),
-                    "USERPROFILE": os.environ.get("USERPROFILE", str(Path.home())),
-                    "PATH": os.environ.get("PATH", ""),
-                    "PYTHONDONTWRITEBYTECODE": "1",
-                    "UNICORTEX_HOME": os.environ.get("UNICORTEX_HOME", str(Path.home() / ".unicortex")),
-                    **({"UNICORTEX_BRAIN_MEMORY_DB": os.environ["UNICORTEX_BRAIN_MEMORY_DB"]} if "UNICORTEX_BRAIN_MEMORY_DB" in os.environ else {}),
-                }
-                run_kwargs["env"] = clean_env
+                run_kwargs["env"] = cls.build_sandbox_env("win32")
                 with tempfile.TemporaryDirectory() as tmpdir:
                     run_kwargs["cwd"] = tmpdir
                     proc = subprocess.run(cmd, **run_kwargs)

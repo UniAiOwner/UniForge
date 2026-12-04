@@ -49,3 +49,24 @@ def test_repo_manager_detects_secrets_bloat_and_hardens(tmp_path: Path):
     # Re-audit should now pass
     post_report = mgr.audit()
     assert post_report.passed is True
+
+
+def test_repo_manager_history_audit_uniforgeignore_and_hooks(tmp_path: Path):
+    _init_git_repo(tmp_path)
+    (tmp_path / ".uniforgeignore").write_text("assets/*.ttf\n", encoding="utf-8")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "font.ttf").write_bytes(b"0" * 64)
+    (tmp_path / "build").mkdir()
+    (tmp_path / "build" / "stale.bin").write_text("x", encoding="utf-8")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-m", "initial"], check=True, capture_output=True)
+
+    mgr = GitHubRepoManager(tmp_path)
+    hist_report = mgr.audit(scan_history=True)
+    assert hist_report.passed is False
+    assert any(i.category == "HISTORY_BLOAT" for i in hist_report.issues)
+    assert not any(i.path == "assets/font.ttf" for i in hist_report.issues)
+
+    hook = mgr.install_hooks()
+    assert hook.exists()
+    assert "uniforge repo audit" in hook.read_text(encoding="utf-8")

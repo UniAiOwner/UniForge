@@ -239,5 +239,27 @@ def beacon_complete():
         console.print("[yellow]No active beacon was found to complete.[/yellow]")
 
 
+@app.command(name="export-sync")
+def export_sync_cmd(
+    out_file: str = typer.Option("unimemory_sync.jsonl", "--out", "-o", help="Output JSONL sync file"),
+):
+    """Export semantic facts to deterministic JSONL for cross-machine sync."""
+    engine = get_engine()
+    count = engine.semantic.export_sync_jsonl(out_file)
+    console.print(f"[bold green]✔ Exported {count} semantic fact(s) to {out_file}[/bold green]")
+
+
+@app.command(name="import-sync")
+def import_sync_cmd(
+    in_file: str = typer.Argument(..., help="Input JSONL sync file"),
+):
+    """Idempotently merge semantic facts from JSONL with zero duplicates."""
+    engine = get_engine()
+    res = engine.semantic.import_sync_jsonl(in_file)
+    console.print(
+        f"[bold green]✔ Synced:[/bold green] imported={res['imported']}, skipped_duplicates={res['skipped_duplicates']}"
+    )
+
+
 if __name__ == "__main__":
     app()

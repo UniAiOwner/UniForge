@@ -21,4 +21,4 @@ triad = "sovereign_triad.cli:app"
 packages = ["sovereign_triad"]
 
 [tool.setuptools.package-dir]
-sovereign_triad = "."
+sovereign_triad = "sovereign_triad"

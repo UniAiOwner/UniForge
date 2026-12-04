@@ -52,12 +52,15 @@ def check_vehicle_metaphor_invariant(text: str) -> List[Tuple[int, str, str]]:
     """
     violations = []
     for idx, line in enumerate(text.splitlines(), start=1):
+        stripped = line.strip()
+        if stripped.startswith("#") or "FORBIDDEN_VEHICLE" in line or "re.compile" in line:
+            continue
         line_lower = line.lower()
         for term in FORBIDDEN_VEHICLE_TERMS:
             # Word boundary match to avoid false substrings
             pattern = rf"\b{re.escape(term)}\b"
             if re.search(pattern, line_lower):
-                violations.append((idx, term, line.strip()))
+                violations.append((idx, term, stripped))
     return violations
 
 

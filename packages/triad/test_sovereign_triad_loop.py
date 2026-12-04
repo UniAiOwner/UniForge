@@ -8,8 +8,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-# Add parent directory to sys.path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# Add package directory to sys.path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from sovereign_triad.models import FindingSeverity, TriadLanguage
 from sovereign_triad.python_specialist import PythonSpecialist

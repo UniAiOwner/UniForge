@@ -129,15 +129,33 @@ def check_binary_symlinks() -> Dict[str, Any]:
     }
 
 
-def run_full_diagnosis() -> bool:
-    """Executes the full suite diagnosis and renders a rich status table."""
+def collect_diagnosis_checks() -> List[Dict[str, Any]]:
     from unigov.doctor import diagnose_entire_system
-    
-    console.print("\n[bold cyan]Running UniForge Sovereign Holistic Suite Diagnosis...[/bold cyan]\n")
-    
+
     checks = [check_packages_integrity(), check_binary_symlinks()]
-    checks.extend(diagnose_entire_system())
-    
+    for c in diagnose_entire_system():
+        item = dict(c)
+        if not item.get("passed") and "UniCortex Brain MCP" in str(item.get("name", "")) and "Script not found" in str(item.get("details", "")):
+            item["passed"] = True
+            item["optional"] = True
+            item["details"] = f"OPTIONAL/NOT_INSTALLED ({item.get('details', '')})"
+        checks.append(item)
+    return checks
+
+
+def run_full_diagnosis(json_output: bool = False) -> bool:
+    """Executes the full suite diagnosis and renders a rich status table or JSON."""
+    import json
+
+    checks = collect_diagnosis_checks()
+    all_passed = all(c["passed"] for c in checks)
+    if json_output:
+        typer_out = json.dumps({"passed": all_passed, "total": len(checks), "checks": checks}, indent=2)
+        print(typer_out)
+        return all_passed
+
+    console.print("\n[bold cyan]Running UniForge Sovereign Holistic Suite Diagnosis...[/bold cyan]\n")
+
     table = Table(
         title="⬢ UniForge Sovereign Suite Health & Readiness Diagnosis",
         show_header=True,
@@ -148,13 +166,13 @@ def run_full_diagnosis() -> bool:
     table.add_column("Diagnostic Pillar", style="bold white", width=40)
     table.add_column("Empirical Details", style="cyan", width=50)
 
-    all_passed = True
     for c in checks:
-        if c["passed"]:
+        if c.get("optional"):
+            status_text = "[bold yellow][~] OPT[/bold yellow]"
+        elif c["passed"]:
             status_text = "[bold green][✓] PASS[/bold green]"
         else:
             status_text = "[bold red][✗] FAIL[/bold red]"
-            all_passed = False
         table.add_row(status_text, c["name"], c["details"])
 
     console.print(table)

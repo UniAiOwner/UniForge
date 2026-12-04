@@ -53,3 +53,16 @@ result = content
     res = engine.execute(script, timeout_seconds=5)
     assert res.status == "SUCCESS"
     assert res.result == "temporary scratchpad"
+
+
+def test_build_sandbox_env_cross_os_parity(monkeypatch):
+    from uniexec.sandbox import SandboxOrchestrator
+
+    monkeypatch.setenv("UNICORTEX_BRAIN_MEMORY_DB", "/tmp/custom_brain.db")
+    win_env = SandboxOrchestrator.build_sandbox_env("win32")
+    lin_env = SandboxOrchestrator.build_sandbox_env("linux")
+
+    assert win_env["UNICORTEX_BRAIN_MEMORY_DB"] == "/tmp/custom_brain.db"
+    assert lin_env["UNICORTEX_BRAIN_MEMORY_DB"] == "/tmp/custom_brain.db"
+    assert win_env["PYTHONDONTWRITEBYTECODE"] == "1"
+    assert lin_env["PYTHONDONTWRITEBYTECODE"] == "1"

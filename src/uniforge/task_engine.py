@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import subprocess
 import time
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -92,7 +94,7 @@ class TaskEngine:
             conn.execute("ALTER TABLE tasks ADD COLUMN assigned_agent TEXT")
         return conn
 
-    def plan_from_graph(self, graph: FileGraphBlueprint) -> dict:
+    def plan_from_graph(self, graph: FileGraphBlueprint, include_verification_wave: bool = False) -> dict:
         architect = SpecArchitect()
         audit = architect.audit_file_graph(graph)
         if not audit.passed:
@@ -151,6 +153,57 @@ class TaskEngine:
                             (task_id, f"FILE-{dep_fid}"),
                         )
                         inserted_deps += 1
+
+            total_waves = len(audit.build_waves)
+            if include_verification_wave:
+                # Identify leaf FILE-* tasks (no other node depends on them)
+                depended_on = {dep for n in graph.nodes for dep in n.depends_on}
+                leaf_ids = [f"FILE-{n.file_id}" for n in graph.nodes if n.file_id not in depended_on]
+                if not leaf_ids:
+                    leaf_ids = [f"FILE-{n.file_id}" for n in graph.nodes]
+
+                final_wave_id = "WAVE-FINAL"
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO tasks
+                    (task_id, parent_id, level, title, description, target_files_json, verify_cmd, status, created_at)
+                    VALUES (?, NULL, 'MODULE', ?, ?, '[]', NULL, 'PENDING', ?)
+                    """,
+                    (
+                        final_wave_id,
+                        "Wave Final: Verification Gate",
+                        "Compile, wiring, and repository compliance gates",
+                        now,
+                    ),
+                )
+                build_cmd = (
+                    "uniforge android build"
+                    if "android" in graph.stack.lower() or "kotlin" in graph.stack.lower()
+                    else "pytest"
+                )
+                verify_specs = [
+                    ("VERIFY-WIRING", "[verify] Wiring & AST Check", "Verify FileGraph wiring", "uniforge spec verify-wiring --strict-ast"),
+                    ("VERIFY-BUILD", "[verify] Build & Unit Tests", "Compile and execute unit tests", build_cmd),
+                    ("VERIFY-REPO", "[verify] Repo Compliance Audit", "Run RepoManager compliance audit", "uniforge repo audit"),
+                ]
+                for v_id, v_title, v_desc, v_cmd in verify_specs:
+                    conn.execute(
+                        """
+                        INSERT OR REPLACE INTO tasks
+                        (task_id, parent_id, level, title, description, target_files_json, verify_cmd, status, created_at)
+                        VALUES (?, ?, 'TASK', ?, ?, '[]', ?, 'PENDING', ?)
+                        """,
+                        (v_id, final_wave_id, v_title, v_desc, v_cmd, now),
+                    )
+                    inserted_tasks += 1
+                    for leaf_tid in leaf_ids:
+                        conn.execute(
+                            "INSERT OR IGNORE INTO task_dependencies (task_id, depends_on_task_id) VALUES (?, ?)",
+                            (v_id, leaf_tid),
+                        )
+                        inserted_deps += 1
+                total_waves += 1
+
             conn.commit()
             self._promote_ready_tasks(conn)
             conn.commit()
@@ -158,7 +211,7 @@ class TaskEngine:
             conn.close()
 
         return {
-            "waves": len(audit.build_waves),
+            "waves": total_waves,
             "tasks_planned": inserted_tasks,
             "dependencies_locked": inserted_deps,
         }
@@ -357,3 +410,114 @@ class TaskEngine:
         except Exception:
             pass
         return new_status
+
+    def reclaim_stale_tasks(self, stale_after_seconds: int = 120) -> dict:
+        """Reclaim expired IN_PROGRESS tasks back to READY and detect deadlocked PENDING tasks."""
+        conn = self._connect()
+        reclaimed: List[str] = []
+        deadlocked: List[str] = []
+        now_ts = time.time()
+        try:
+            in_prog = conn.execute(
+                "SELECT task_id, retry_count, created_at FROM tasks WHERE level = 'TASK' AND status = 'IN_PROGRESS'"
+            ).fetchall()
+            for row in in_prog:
+                tid = str(row["task_id"])
+                created_str = row["created_at"]
+                expired = False
+                if stale_after_seconds <= 0:
+                    expired = True
+                elif created_str:
+                    try:
+                        dt = datetime.strptime(created_str, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                        if (now_ts - dt.timestamp()) >= stale_after_seconds:
+                            expired = True
+                    except ValueError:
+                        pass
+                if expired:
+                    next_retry = int(row["retry_count"] or 0) + 1
+                    conn.execute(
+                        "UPDATE tasks SET status = 'READY', retry_count = ?, assigned_agent = NULL, "
+                        "last_error = 'stale lease reclaimed' WHERE task_id = ?",
+                        (next_retry, tid),
+                    )
+                    reclaimed.append(tid)
+
+            # Detect deadlocked PENDING tasks (blocked by FAILED dependencies or zero active progress)
+            pending_rows = conn.execute(
+                "SELECT task_id FROM tasks WHERE level = 'TASK' AND status = 'PENDING'"
+            ).fetchall()
+            for prow in pending_rows:
+                tid = str(prow["task_id"])
+                failed_dep = conn.execute(
+                    """
+                    SELECT COUNT(*) AS cnt FROM task_dependencies d
+                    JOIN tasks dep ON dep.task_id = d.depends_on_task_id
+                    WHERE d.task_id = ? AND dep.status IN ('FAILED', 'DEADLOCKED')
+                    """,
+                    (tid,),
+                ).fetchone()["cnt"]
+                if failed_dep > 0:
+                    conn.execute(
+                        "UPDATE tasks SET status = 'DEADLOCKED', last_error = 'blocked by failed dependency' WHERE task_id = ?",
+                        (tid,),
+                    )
+                    deadlocked.append(tid)
+
+            conn.commit()
+        finally:
+            conn.close()
+
+        return {"reclaimed": reclaimed, "deadlocked": deadlocked}
+
+    def run_autonomous_loop(
+        self,
+        worker_fn: Callable[[TaskItem], bool],
+        max_workers: int = 4,
+        max_cycles: int = 20,
+        use_git_checkpoint: bool = True,
+    ) -> dict:
+        """Execute scheduled batches with optional Git checkpoint rollback on worker failure."""
+        completed_ids: List[str] = []
+        failed_ids: List[str] = []
+        has_git = use_git_checkpoint and (self.repo_root / ".git").exists()
+
+        for _ in range(max_cycles):
+            batch = self.schedule_next_batch(max_workers=max_workers, owner_agent="auto-loop")
+            if not batch:
+                break
+            for item in batch:
+                checkpoint_ref: Optional[str] = None
+                if has_git:
+                    chk = subprocess.run(
+                        ["git", "rev-parse", "HEAD"],
+                        cwd=str(self.repo_root),
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    if chk.returncode == 0:
+                        checkpoint_ref = chk.stdout.strip()
+                ok = False
+                err_reason = "worker returned False"
+                try:
+                    ok = bool(worker_fn(item))
+                except Exception as exc:
+                    err_reason = str(exc)
+                    ok = False
+
+                if ok:
+                    self.complete_task(item.task_id)
+                    completed_ids.append(item.task_id)
+                else:
+                    if checkpoint_ref:
+                        subprocess.run(
+                            ["git", "checkout", "--", "."],
+                            cwd=str(self.repo_root),
+                            capture_output=True,
+                            check=False,
+                        )
+                    self.fail_task(item.task_id, reason=err_reason)
+                    failed_ids.append(item.task_id)
+
+        return {"completed": completed_ids, "failed": failed_ids}

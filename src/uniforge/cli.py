@@ -83,12 +83,96 @@ def activate_cmd(
 
 
 @app.command("doctor")
-def doctor_cmd():
+def doctor_cmd(
+    json_out: bool = typer.Option(False, "--json", help="Emit structured JSON diagnostic report"),
+):
     """Run full dynamic diagnostic audit across all sovereign pillars, packages, and core engines."""
     from uniforge.doctor import run_full_diagnosis
-    passed = run_full_diagnosis()
+    passed = run_full_diagnosis(json_output=json_out)
     if not passed:
         raise typer.Exit(1)
+
+
+@app.command("auto-build")
+def auto_build_cmd(
+    vision: str = typer.Argument(..., help="High-level product vision prompt"),
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository directory"),
+    name: str = typer.Option("UniApp", "--name", "-n", help="Project name"),
+    stack: str = typer.Option("python_cli", "--stack", "-s", help="Target stack (python_cli, kotlin_android, nextjs_postgres)"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Plan and audit without writing scaffold files"),
+    from_stage: int = typer.Option(1, "--from-stage", min=1, max=4, help="Resume pipeline from stage 1..4"),
+    json_out: bool = typer.Option(False, "--json", help="Emit structured JSON summary"),
+):
+    """Resumable Master Pipeline: Genesis -> SpecArchitect -> TaskEngine -> Verification."""
+    import json as _json
+    from uniforge.genesis import VisionGenesisArchitect
+    from uniforge.spec_architect import FileGraphBlueprint, SpecArchitect
+    from uniforge.task_engine import TaskEngine
+    from uniforge.repo_manager import GitHubRepoManager
+
+    repo_root = repo.resolve()
+    repo_root.mkdir(parents=True, exist_ok=True)
+    state_file = repo_root / ".unigov" / "auto_build_state.json"
+    state_file.parent.mkdir(parents=True, exist_ok=True)
+    state: dict = _json.loads(state_file.read_text(encoding="utf-8")) if state_file.is_file() else {}
+    state["vision"] = vision
+    state["project_name"] = name
+    state["stack"] = stack
+
+    architect = SpecArchitect()
+    graph_file = repo_root / "file_graph.json"
+
+    if from_stage <= 1:
+        genesis = VisionGenesisArchitect()
+        bp = genesis.generate_blueprint(vision=vision, project_name=name)
+        if not dry_run:
+            genesis.export_blueprint_markdown(bp, repo_root / "PLANNING" / "GENESIS_BLUEPRINT.md")
+        state["last_completed_stage"] = 1
+        state_file.write_text(_json.dumps(state, indent=2), encoding="utf-8")
+
+    if from_stage <= 2:
+        if "android" in stack.lower() or "kotlin" in stack.lower():
+            graph = architect.build_android_graph(name)
+        elif "next" in stack.lower():
+            graph = architect.build_nextjs_graph(name)
+        else:
+            graph = architect.build_python_cli_graph(name)
+        graph_audit = architect.audit_file_graph(graph)
+        if not graph_audit.passed:
+            raise typer.Exit(code=1)
+        if not dry_run:
+            graph_file.write_text(graph.model_dump_json(indent=2), encoding="utf-8")
+        state["last_completed_stage"] = 2
+        state["planned_files"] = len(graph.nodes)
+        state_file.write_text(_json.dumps(state, indent=2), encoding="utf-8")
+    else:
+        graph = FileGraphBlueprint.model_validate_json(graph_file.read_text(encoding="utf-8"))
+
+    engine = TaskEngine(repo_root)
+    if from_stage <= 3:
+        if not dry_run:
+            plan_res = engine.plan_from_graph(graph, include_verification_wave=True)
+            state["tasks_planned"] = plan_res["tasks_planned"]
+        state["last_completed_stage"] = 3
+        state_file.write_text(_json.dumps(state, indent=2), encoding="utf-8")
+
+    if from_stage <= 4:
+        if not dry_run:
+            architect.scaffold_graph_stubs(graph, repo_root)
+            wiring = architect.verify_wiring(graph, repo_root)
+            state["wiring_passed"] = wiring.passed
+            mgr = GitHubRepoManager(repo_root)
+            mgr.harden(fix_tracked=False)
+            if (repo_root / ".git").exists():
+                state["repo_audit_passed"] = mgr.audit().passed
+        state["last_completed_stage"] = 4
+        state["dry_run"] = dry_run
+        state_file.write_text(_json.dumps(state, indent=2), encoding="utf-8")
+
+    if json_out:
+        typer.echo(_json.dumps(state, indent=2))
+    else:
+        console.print(f"[bold green]✓ Auto-Build Stage {state.get('last_completed_stage')}/4 complete[/bold green] (dry_run={dry_run})")
 
 
 @app.command("status")
@@ -341,12 +425,13 @@ def research_cmd(
 @repo_app.command("audit")
 def repo_audit_cmd(
     path: Path = typer.Argument(Path("."), help="Git repository path to audit"),
+    history: bool = typer.Option(False, "--history", help="Also scan git commit history for past bloat/secrets"),
     json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
 ):
     """Audit tracked/staged files for secret leaks, build bloat, and Windows path hazards."""
     from uniforge.repo_manager import GitHubRepoManager
 
-    report = GitHubRepoManager(path).audit()
+    report = GitHubRepoManager(path).audit(scan_history=history)
     if json_output:
         typer.echo(report.model_dump_json())
         if not report.passed:
@@ -397,6 +482,17 @@ def repo_push_cmd(
         console.print(f"[bold red]✘ Push Failed:[/bold red] {res.get('stderr') or res.get('stdout')}")
         raise typer.Exit(code=1)
     console.print(f"[bold green]✓ Pushed cleanly:[/bold green] {res['remote']}/{res['branch']}")
+
+
+@repo_app.command("install-hooks")
+def repo_install_hooks_cmd(
+    path: Path = typer.Argument(Path("."), help="Git repository path"),
+):
+    """Install .git/hooks/pre-push running uniforge repo audit."""
+    from uniforge.repo_manager import GitHubRepoManager
+
+    hook = GitHubRepoManager(path).install_hooks()
+    console.print(f"[bold green]✓ Installed pre-push hook:[/bold green] {hook}")
 
 
 @spec_app.command("audit")
@@ -534,13 +630,14 @@ def spec_graph_audit_cmd(
 def spec_verify_wiring_cmd(
     graph_json: Path = typer.Argument(..., help="Path to file_graph.json"),
     repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Repository root containing source files"),
+    strict_ast: bool = typer.Option(False, "--strict-ast", help="Enforce AST import, export, and entrypoint wiring checks"),
     json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
 ):
     """Verify live source files against file_graph.json (missing files & forbidden layer imports)."""
     from uniforge.spec_architect import FileGraphBlueprint, SpecArchitect
 
     graph = FileGraphBlueprint.model_validate_json(graph_json.read_text(encoding="utf-8"))
-    report = SpecArchitect().verify_wiring(graph, repo_root)
+    report = SpecArchitect().verify_wiring(graph, repo_root, strict_ast=strict_ast)
     if json_output:
         typer.echo(report.model_dump_json())
         if not report.passed:
@@ -554,6 +651,10 @@ def spec_verify_wiring_cmd(
         console.print(f"  [yellow]• MISSING:[/yellow] {m}")
     for v in report.layer_import_violations:
         console.print(f"  [red]✘ LAYER VIOLATION:[/red] {v}")
+    for u in report.unwired_entrypoints:
+        console.print(f"  [red]✘ UNWIRED ENTRYPOINT:[/red] {u}")
+    for e in report.missing_exports:
+        console.print(f"  [red]✘ MISSING EXPORT:[/red] {e}")
     if not report.passed:
         raise typer.Exit(code=1)
     console.print("[bold green]✓ WIRING VERIFIED: All planned files exist with zero layer violations.[/bold green]")
@@ -884,13 +985,14 @@ def android_qa(
     repo: Path = typer.Option(Path("."), "--repo", "-r", help="Android project path"),
     package: str = typer.Option("com.uniledger.app", "--package", "-p", help="Android applicationId"),
     apk: Optional[Path] = typer.Option(None, "--apk", help="Path to APK (defaults to app/build/outputs/apk/debug/app-debug.apk)"),
+    screenshot: Optional[Path] = typer.Option(None, "--screenshot", help="Save live screencap + run uiautomator bounds audit"),
     json_out: bool = typer.Option(False, "--json", help="Output JSON"),
 ) -> None:
     """Install APK on connected ADB device, launch app, and scan logcat for crashes/ANRs."""
     from uniforge.android_engine import AndroidEngine
 
     apk_path = apk or (repo.resolve() / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk")
-    report = AndroidEngine().adb_qa(apk_path, package_name=package)
+    report = AndroidEngine().adb_qa(apk_path, package_name=package, screenshot_out=screenshot)
     if json_out:
         typer.echo(report.model_dump_json(indent=2))
         if not report.passed:
@@ -900,6 +1002,44 @@ def android_qa(
         console.print(f"[bold green]✓ ADB QA Passed[/bold green] on {report.device_serial}: {report.message}")
     else:
         console.print(f"[bold yellow]! ADB QA:[/bold yellow] {report.message}")
+        raise typer.Exit(code=1)
+
+
+@android_app.command("screencap")
+def android_screencap(
+    out_png: Path = typer.Option(Path("screen_audit.png"), "--out", "-o", help="Output PNG path"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Capture live ADB screencap + uiautomator XML bounds audit."""
+    from uniforge.android_engine import AndroidEngine
+
+    report = AndroidEngine().screencap_and_uiautomator_audit(out_png)
+    if json_out:
+        typer.echo(report.model_dump_json(indent=2))
+    else:
+        console.print(f"[bold cyan]ADB UI Audit:[/bold cyan] {report.message} (clickable={report.clickable_count})")
+    if not report.passed:
+        raise typer.Exit(code=1)
+
+
+@android_app.command("release-check")
+def android_release_check(
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Android project path"),
+    bundle: bool = typer.Option(False, "--bundle", help="Run :app:bundleRelease and verify AAB size budget"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Audit R8 minification, secret hygiene, and optional release AAB bundle."""
+    from uniforge.android_engine import AndroidEngine
+
+    report = AndroidEngine().release_check(repo, run_bundle=bundle)
+    if json_out:
+        typer.echo(report.model_dump_json(indent=2))
+    else:
+        status = "[bold green]PASSED[/bold green]" if report.passed else "[bold red]FAILED[/bold red]"
+        console.print(f"[bold cyan]Android Release Check:[/bold cyan] {status}")
+        for v in report.violations:
+            console.print(f"  [red]✘[/red] {v}")
+    if not report.passed:
         raise typer.Exit(code=1)
 
 

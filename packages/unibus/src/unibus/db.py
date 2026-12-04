@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS work_leases (
     acquired_at TEXT NOT NULL,
     expires_at TEXT NOT NULL,
     ttl_seconds INTEGER NOT NULL DEFAULT 60,
+    scope TEXT NOT NULL DEFAULT 'global',
     metadata_json TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS idx_leases_expires ON work_leases(expires_at);
@@ -114,6 +115,9 @@ class DatabaseManager:
         try:
             conn.execute("PRAGMA journal_mode = WAL;")
             conn.executescript(SCHEMA_SQL)
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(work_leases)").fetchall()}
+            if "scope" not in cols:
+                conn.execute("ALTER TABLE work_leases ADD COLUMN scope TEXT NOT NULL DEFAULT 'global';")
             conn.commit()
         finally:
             conn.close()

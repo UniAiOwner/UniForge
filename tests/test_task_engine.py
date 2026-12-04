@@ -124,3 +124,43 @@ def test_task_scheduler_priority_and_retry_dead_letter(tmp_path: Path) -> None:
     assert board.in_progress == 1  # presentation task still IN_PROGRESS
     assert board.ready == 1        # test task still READY
 
+
+def test_task_engine_verification_wave_and_stale_deadlock_recovery(tmp_path: Path):
+    architect = SpecArchitect()
+    py_graph = architect.build_python_cli_graph("GateApp")
+    engine = TaskEngine(tmp_path)
+    plan_res = engine.plan_from_graph(py_graph, include_verification_wave=True)
+    # 5 file tasks + 3 verification gate tasks (VERIFY-WIRING, VERIFY-BUILD, VERIFY-REPO)
+    assert plan_res["tasks_planned"] == 8
+
+    # Schedule a task, simulate stale lease, reclaim it
+    batch = engine.schedule_next_batch(max_workers=1, owner_agent="crashed_worker")
+    assert len(batch) == 1
+    tid = batch[0].task_id
+    rec = engine.reclaim_stale_tasks(stale_after_seconds=0)
+    assert tid in rec["reclaimed"]
+
+    # Exhaust retries -> downstream tasks blocked by FAILED dependency are flagged DEADLOCKED
+    engine.fail_task(tid, reason="permanent error", max_retries=0)
+    dl = engine.reclaim_stale_tasks(stale_after_seconds=120)
+    assert len(dl["deadlocked"]) >= 1
+
+
+def test_task_engine_autonomous_loop(tmp_path: Path):
+    architect = SpecArchitect()
+    py_graph = architect.build_python_cli_graph("LoopApp")
+    engine = TaskEngine(tmp_path)
+    engine.plan_from_graph(py_graph)
+
+    def _worker(task):
+        for rel in task.target_files:
+            p = tmp_path / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("# implemented\n", encoding="utf-8")
+        return True
+
+    res = engine.run_autonomous_loop(_worker, max_workers=2, use_git_checkpoint=False)
+    assert len(res["completed"]) == 5
+    assert len(res["failed"]) == 0
+    assert engine.get_board().completed == 5
+

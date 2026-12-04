@@ -185,7 +185,7 @@ def extract_screen_blueprint(screen_path: Path) -> ScreenBlueprint:
     screen_name = comp_match.group(1) if comp_match else sp.stem
     preview_funcs = re.findall(r"@Preview[^\n]*\n\s*(?:@Composable\s*\n\s*)?(?:private\s+|internal\s+)?fun\s+(\w+)", text)
 
-    sheets = sorted(set(re.findall(r"(\w+Sheet)\s*\(", text)))
+    sheets = sorted(set(re.findall(r"(\w+Sheet|ModalBottomSheet|AlertDialog)\s*\(", text)))
     nav_targets = sorted(set(re.findall(r"onNavigateTo(\w+)", text)))
     sibling_screens = sorted(k for k in comp_index if k.endswith("Screen") and k != sp.stem)
 
@@ -202,7 +202,11 @@ def extract_screen_blueprint(screen_path: Path) -> ScreenBlueprint:
         call = m.group(1)
         if call in skip_calls or call == screen_name or call.endswith("Sheet") or call in seen_calls:
             continue
-        if call in comp_index or any(k in call.lower() for k in ("bar", "card", "grid", "row", "feed", "section", "header", "queue")):
+        if (
+            call in comp_index
+            or call in {"LazyRow", "ModalBottomSheet", "AlertDialog"}
+            or any(k in call.lower() for k in ("bar", "card", "grid", "row", "feed", "section", "header", "queue", "balance"))
+        ):
             seen_calls.add(call)
             child_file = comp_index.get(call)
             child_text = child_file.read_text(encoding="utf-8", errors="ignore") if child_file else ""
@@ -374,8 +378,9 @@ def diff_screen_images(
     actual_path: Path,
     diff_out_path: Optional[Path] = None,
     threshold: int = 18,
+    normalize_aspect: bool = True,
 ) -> Dict[str, Any]:
-    """Compare two UI images, compute match percentage, and generate a visual diff heatmap PNG."""
+    """Compare two UI images with DPI/aspect normalization and emit a visual diff heatmap PNG."""
     ref_p = Path(reference_path).resolve()
     act_p = Path(actual_path).resolve()
     with Image.open(ref_p) as ref_im, Image.open(act_p) as act_im:
@@ -383,7 +388,16 @@ def diff_screen_images(
         ref_rgb = ref_im.convert("RGB")
         resized = ref_rgb.size != act_rgb.size
         if resized:
-            ref_rgb = ref_rgb.resize(act_rgb.size, Image.Resampling.LANCZOS)
+            if normalize_aspect and ref_rgb.size[0] > 0 and ref_rgb.size[1] > 0:
+                scale = min(act_rgb.size[0] / ref_rgb.size[0], act_rgb.size[1] / ref_rgb.size[1])
+                scaled_w = max(1, int(round(ref_rgb.size[0] * scale)))
+                scaled_h = max(1, int(round(ref_rgb.size[1] * scale)))
+                fitted = ref_rgb.resize((scaled_w, scaled_h), Image.Resampling.LANCZOS)
+                canvas = Image.new("RGB", act_rgb.size, (0, 0, 0))
+                canvas.paste(fitted, ((act_rgb.size[0] - scaled_w) // 2, (act_rgb.size[1] - scaled_h) // 2))
+                ref_rgb = canvas
+            else:
+                ref_rgb = ref_rgb.resize(act_rgb.size, Image.Resampling.LANCZOS)
 
         diff = ImageChops.difference(ref_rgb, act_rgb)
         diff_data = list(diff.get_flattened_data() if hasattr(diff, "get_flattened_data") else diff.getdata())

@@ -102,7 +102,9 @@ def init_workspace_folders(project_root: Path = Path(".")) -> Path:
     (gov_dir / "docs").mkdir(exist_ok=True)
     (gov_dir / "adrs").mkdir(exist_ok=True)
     (gov_dir / "contracts").mkdir(exist_ok=True)
-    (gov_dir / "reports").mkdir(exist_ok=True)
+    reports_dir = gov_dir / "reports"
+    reports_dir.mkdir(exist_ok=True)
+    prune_reports_dir(reports_dir, keep_latest=25)
 
     # Git-Ignored runtime directories
     (gov_dir / "backups").mkdir(exist_ok=True)
@@ -122,6 +124,25 @@ cache/
         gitignore_path.write_text(gitignore_content, encoding="utf-8")
 
     return gov_dir
+
+
+def prune_reports_dir(reports_dir: Path, keep_latest: int = 25) -> int:
+    """Keep only the latest N files in .unigov/reports/ to bound artifact growth."""
+    if not reports_dir.is_dir() or keep_latest < 0:
+        return 0
+    files = sorted(
+        (p for p in reports_dir.iterdir() if p.is_file()),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    removed = 0
+    for old_file in files[keep_latest:]:
+        try:
+            old_file.unlink()
+            removed += 1
+        except OSError:
+            pass
+    return removed
 
 
 def migrate_legacy_store(project_root: Path = Path(".")) -> Tuple[bool, str]:

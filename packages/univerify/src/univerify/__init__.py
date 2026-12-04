@@ -15,7 +15,7 @@ from univerify.models import (
     TestRunResult,
     GateResult,
 )
-from univerify.invariants import InvariantGuard
+from univerify.invariants import InvariantGuard, strip_code_comments
 from univerify.z3_prover import FormalZ3Prover
 from univerify.artifact_scorer import DeterministicArtifactScorer
 from univerify.test_runner import TestRunner
@@ -29,6 +29,7 @@ __all__ = [
     "TestRunResult",
     "GateResult",
     "InvariantGuard",
+    "strip_code_comments",
     "FormalZ3Prover",
     "DeterministicArtifactScorer",
     "TestRunner",

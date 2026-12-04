@@ -8,9 +8,10 @@ Enforces zero-guesswork engineering specifications:
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Set
 
 from pydantic import BaseModel, Field
 
@@ -28,6 +29,7 @@ class SpecAuditItem(BaseModel):
     has_placeholders: bool
     passed: bool
     gaps: List[str] = Field(default_factory=list)
+    missing_sections: List[str] = Field(default_factory=list)
 
 
 class SpecDirectoryReport(BaseModel):
@@ -46,6 +48,7 @@ class FileNode(BaseModel):
     responsibility: str
     depends_on: List[str] = Field(default_factory=list)
     wired_to: List[str] = Field(default_factory=list)
+    exports: List[str] = Field(default_factory=list)
 
 
 class FileGraphBlueprint(BaseModel):
@@ -72,6 +75,8 @@ class WiringVerificationReport(BaseModel):
     existing_count: int
     missing_files: List[str] = Field(default_factory=list)
     layer_import_violations: List[str] = Field(default_factory=list)
+    unwired_entrypoints: List[str] = Field(default_factory=list)
+    missing_exports: List[str] = Field(default_factory=list)
     passed: bool
 
 
@@ -83,7 +88,9 @@ class SpecArchitect:
         "with exact schemas, MVI state contracts, edge-case matrices, and test criteria."
     )
 
-    def audit_spec_file(self, path: Path, min_bytes: int = 4096) -> SpecAuditItem:
+    def audit_spec_file(
+        self, path: Path, min_bytes: int = 4096, strict_sections: bool = False
+    ) -> SpecAuditItem:
         p = Path(path)
         if not p.exists() or not p.is_file():
             return SpecAuditItem(
@@ -119,6 +126,14 @@ class SpecArchitect:
         if has_placeholders:
             gaps.append("Contains unresolved placeholder markers (TODO/TBD/FIXME).")
 
+        missing_sections: List[str] = []
+        if strict_sections:
+            for req in ("Architecture", "Invariants", "Verification"):
+                if not re.search(rf"^#+\s+.*{req}", text, re.IGNORECASE | re.MULTILINE):
+                    missing_sections.append(req)
+            if missing_sections:
+                gaps.append(f"Missing required headings: {', '.join(missing_sections)}.")
+
         return SpecAuditItem(
             file_path=str(p),
             size_bytes=size_bytes,
@@ -129,6 +144,7 @@ class SpecArchitect:
             has_placeholders=has_placeholders,
             passed=(len(gaps) == 0),
             gaps=gaps,
+            missing_sections=missing_sections,
         )
 
     def audit_spec_dir(self, plan_dir: Path, min_bytes: int = 4096) -> SpecDirectoryReport:
@@ -445,11 +461,44 @@ Define exact Kotlin/Python models, MVI UiState/UiIntent/UiEffect, Room DDL, or A
         ]
         return FileGraphBlueprint(project_name=project_name, stack="nextjs_postgres", nodes=nodes)
 
-    def verify_wiring(self, graph: FileGraphBlueprint, repo_root: Path) -> WiringVerificationReport:
+    @staticmethod
+    def _extract_imports_and_symbols(text: str, ext: str) -> tuple[List[str], Set[str]]:
+        """Extract imports and declared symbol names using Python AST or Kotlin/TS patterns."""
+        imports: List[str] = []
+        symbols: Set[str] = set()
+        if ext == ".py":
+            try:
+                tree = ast.parse(text)
+                for stmt in ast.walk(tree):
+                    if isinstance(stmt, ast.Import):
+                        imports.extend(alias.name for alias in stmt.names)
+                    elif isinstance(stmt, ast.ImportFrom) and stmt.module:
+                        imports.append(stmt.module)
+                    elif isinstance(stmt, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                        symbols.add(stmt.name)
+                return imports, symbols
+            except SyntaxError:
+                pass
+
+        for m in re.finditer(r"^\s*(?:import|from)\s+([A-Za-z0-9_.\/*{},\s'\"]+)", text, re.MULTILINE):
+            imports.append(m.group(1).strip())
+        for m in re.finditer(
+            r"\b(?:class|interface|object|fun|function|const|type|enum)\s+([A-Za-z_][A-Za-z0-9_]*)",
+            text,
+        ):
+            symbols.add(m.group(1))
+        return imports, symbols
+
+    def verify_wiring(
+        self, graph: FileGraphBlueprint, repo_root: Path, strict_ast: bool = False
+    ) -> WiringVerificationReport:
         root = Path(repo_root).resolve()
         missing: List[str] = []
         existing_count = 0
         import_violations: List[str] = []
+        unwired_entrypoints: List[str] = []
+        missing_exports: List[str] = []
+        node_by_id = {n.file_id: n for n in graph.nodes}
 
         for node in graph.nodes:
             target = root / node.path
@@ -458,14 +507,46 @@ Define exact Kotlin/Python models, MVI UiState/UiIntent/UiEffect, Room DDL, or A
                 continue
             existing_count += 1
             text = target.read_text(encoding="utf-8", errors="ignore")
+            imports, symbols = self._extract_imports_and_symbols(text, target.suffix.lower())
+            import_blob = "\n".join(imports) + "\n" + text
+
             if node.layer == "domain":
-                if re.search(r"(?:\bfrom|\bimport)\s+[^\n]*(?:\.data\.|\.presentation\.|\.di\.)", text):
+                if re.search(r"(?:\bfrom|\bimport)\s+[^\n]*(?:\.data\.|\.presentation\.|\.di\.|/data/|/presentation/|/di/)", import_blob):
                     import_violations.append(f"{node.path} (domain) imports forbidden data/presentation/di layer")
             elif node.layer == "presentation":
-                if re.search(r"(?:\bfrom|\bimport)\s+[^\n]*\.data\.", text):
+                if re.search(r"(?:\bfrom|\bimport)\s+[^\n]*(?:\.data\.|/data/)", import_blob):
                     import_violations.append(f"{node.path} (presentation) directly imports data layer")
 
-        passed = (len(missing) == 0 and len(import_violations) == 0)
+            if strict_ast:
+                for exp in node.exports:
+                    if exp not in symbols:
+                        missing_exports.append(f"{node.path} missing expected export '{exp}'")
+
+                is_entrypoint = node.layer == "app" or Path(node.path).name in {
+                    "MainActivity.kt",
+                    "main.py",
+                    "layout.tsx",
+                    "App.kt",
+                }
+                if is_entrypoint and (node.depends_on or node.wired_to):
+                    expected_refs = [node_by_id[ref] for ref in (node.depends_on + node.wired_to) if ref in node_by_id]
+                    referenced = False
+                    for ref_node in expected_refs:
+                        stem = Path(ref_node.path).stem
+                        if stem in text or any(exp in text for exp in ref_node.exports):
+                            referenced = True
+                            break
+                    if expected_refs and not referenced:
+                        unwired_entrypoints.append(
+                            f"{node.path} entrypoint does not reference any planned dependency/navigation target"
+                        )
+
+        passed = (
+            len(missing) == 0
+            and len(import_violations) == 0
+            and len(unwired_entrypoints) == 0
+            and len(missing_exports) == 0
+        )
         return WiringVerificationReport(
             project_name=graph.project_name,
             repo_root=str(root),
@@ -473,6 +554,8 @@ Define exact Kotlin/Python models, MVI UiState/UiIntent/UiEffect, Room DDL, or A
             existing_count=existing_count,
             missing_files=missing,
             layer_import_violations=import_violations,
+            unwired_entrypoints=unwired_entrypoints,
+            missing_exports=missing_exports,
             passed=passed,
         )
 

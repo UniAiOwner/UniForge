@@ -182,3 +182,67 @@ class SemanticGraphManager:
         ]
         ranked.sort(key=lambda x: x[1], reverse=True)
         return ranked[:top_k]
+
+    def export_sync_jsonl(self, out_path) -> int:
+        """Export current semantic facts to deterministic JSONL with content_hash for cross-machine sync."""
+        from pathlib import Path
+        conn = self._get_conn()
+        rows = conn.execute(
+            "SELECT fact_id, subject, predicate, object, confidence, valid_from, valid_to, is_current "
+            "FROM semantic_triplets ORDER BY valid_from ASC, fact_id ASC"
+        ).fetchall()
+        p = Path(out_path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        lines: List[str] = []
+        for r in rows:
+            content_hash = hashlib.sha256(f"{r[1]}|{r[2]}|{r[3]}".encode("utf-8")).hexdigest()[:16]
+            rec = {
+                "fact_id": r[0],
+                "subject": r[1],
+                "predicate": r[2],
+                "object": r[3],
+                "confidence": r[4],
+                "valid_from": r[5],
+                "valid_to": r[6],
+                "is_current": bool(r[7]),
+                "content_hash": content_hash,
+            }
+            lines.append(json.dumps(rec, ensure_ascii=False))
+        p.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+        return len(lines)
+
+    def import_sync_jsonl(self, in_path) -> Dict[str, int]:
+        """Idempotently merge JSONL semantic facts using content_hash + valid_from deduplication."""
+        from pathlib import Path
+        p = Path(in_path)
+        if not p.is_file():
+            return {"imported": 0, "skipped_duplicates": 0}
+        conn = self._get_conn()
+        cur = conn.cursor()
+        existing_hashes: Set[str] = set()
+        for r in cur.execute("SELECT subject, predicate, object FROM semantic_triplets").fetchall():
+            existing_hashes.add(hashlib.sha256(f"{r[0]}|{r[1]}|{r[2]}".encode("utf-8")).hexdigest()[:16])
+
+        imported = 0
+        skipped = 0
+        for raw_line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            rec = json.loads(line)
+            h = rec.get("content_hash") or hashlib.sha256(
+                f"{rec['subject']}|{rec['predicate']}|{rec['object']}".encode("utf-8")
+            ).hexdigest()[:16]
+            if h in existing_hashes:
+                skipped += 1
+                continue
+            existing_hashes.add(h)
+            self.add_fact(
+                subject=rec["subject"],
+                predicate=rec["predicate"],
+                target_object=rec["object"],
+                confidence=float(rec.get("confidence", 1.0)),
+                fact_id=rec.get("fact_id"),
+            )
+            imported += 1
+        return {"imported": imported, "skipped_duplicates": skipped}

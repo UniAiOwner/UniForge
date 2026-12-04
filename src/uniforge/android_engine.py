@@ -7,8 +7,9 @@ import re
 import shutil
 import subprocess
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -61,8 +62,43 @@ class AdbQaReport(BaseModel):
     installed: bool = False
     launched: bool = False
     crash_lines: List[str] = Field(default_factory=list)
+    screenshot_path: Optional[str] = None
+    touch_target_violations: List[str] = Field(default_factory=list)
     passed: bool = False
     message: str = ""
+
+
+class UiAuditReport(BaseModel):
+    device_serial: Optional[str] = None
+    screenshot_path: Optional[str] = None
+    dump_xml_path: Optional[str] = None
+    density_dpi: int = 420
+    clickable_count: int = 0
+    touch_target_violations: List[str] = Field(default_factory=list)
+    overlap_violations: List[str] = Field(default_factory=list)
+    passed: bool = False
+    message: str = ""
+
+
+class BuildHealReport(BaseModel):
+    repo_root: str
+    task: str
+    attempts: int
+    healed: bool
+    rolled_back: bool = False
+    initial_error_count: int
+    final_error_count: int
+    message: str = ""
+
+
+class ReleaseCheckReport(BaseModel):
+    repo_root: str
+    minify_enabled: bool = False
+    google_services_gitignored: bool = True
+    artifact_path: Optional[str] = None
+    artifact_size_mb: Optional[float] = None
+    violations: List[str] = Field(default_factory=list)
+    passed: bool = False
 
 
 class AndroidEngine:
@@ -288,8 +324,9 @@ class AndroidEngine:
             for kt in src_main.rglob("*.kt"):
                 rel = str(kt.relative_to(abs_root)).replace("\\", "/")
                 content = kt.read_text(encoding="utf-8", errors="ignore")
-                code_only = re.sub(r"/\*.*?\*/", "", content, flags=re.DOTALL)
-                code_only = re.sub(r"//[^\r\n]*", "", code_only)
+                from univerify.invariants import strip_code_comments
+
+                code_only = strip_code_comments(content, ext="kt")
                 if "fallbackToDestructiveMigration" in code_only:
                     violations.append(
                         ComplianceViolation(
@@ -388,7 +425,9 @@ class AndroidEngine:
                 devices.append(parts[0])
         return devices
 
-    def adb_qa(self, apk_path: Path, package_name: str) -> AdbQaReport:
+    def adb_qa(
+        self, apk_path: Path, package_name: str, screenshot_out: Optional[Path] = None
+    ) -> AdbQaReport:
         tc = self.detect_toolchain()
         if not tc.adb_path:
             return AdbQaReport(apk_path=str(apk_path), message="adb binary not found in ANDROID_HOME/platform-tools")
@@ -417,6 +456,13 @@ class AndroidEngine:
             if ("FATAL EXCEPTION" in ln or "ANR in" in ln) and package_name in (logs.stdout or "")
         ]
         launched = launch.returncode == 0
+        touch_violations: List[str] = []
+        saved_shot: Optional[str] = None
+        if screenshot_out is not None and launched:
+            ui_audit = self.screencap_and_uiautomator_audit(screenshot_out, serial=serial)
+            saved_shot = ui_audit.screenshot_path
+            touch_violations = ui_audit.touch_target_violations
+
         passed = launched and len(crash_lines) == 0
         return AdbQaReport(
             device_serial=serial,
@@ -424,6 +470,228 @@ class AndroidEngine:
             installed=True,
             launched=launched,
             crash_lines=crash_lines[:10],
+            screenshot_path=saved_shot,
+            touch_target_violations=touch_violations,
             passed=passed,
             message="ADB smoke launch passed with zero fatal crashes" if passed else "Launch or logcat fatal error detected",
+        )
+
+    @staticmethod
+    def audit_uiautomator_xml(xml_text: str, density_dpi: int = 420) -> tuple[int, List[str], List[str]]:
+        """Parse uiautomator XML bounds for <48dp touch targets and overlapping clickable elements."""
+        scale = max(density_dpi, 160) / 160.0
+        touch_violations: List[str] = []
+        overlap_violations: List[str] = []
+        clickable_boxes: List[tuple[str, int, int, int, int]] = []
+        bounds_re = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+
+        root = ET.fromstring(xml_text)
+        for node in root.iter("node"):
+            if node.attrib.get("clickable") != "true":
+                continue
+            m = bounds_re.match(node.attrib.get("bounds", ""))
+            if not m:
+                continue
+            x1, y1, x2, y2 = int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))
+            w_dp = (x2 - x1) / scale
+            h_dp = (y2 - y1) / scale
+            label = node.attrib.get("resource-id") or node.attrib.get("content-desc") or node.attrib.get("text") or "clickable_node"
+            if w_dp < 48.0 or h_dp < 48.0:
+                touch_violations.append(f"{label} ({w_dp:.1f}x{h_dp:.1f}dp < 48dp)")
+            for prev_label, px1, py1, px2, py2 in clickable_boxes:
+                if x1 < px2 and x2 > px1 and y1 < py2 and y2 > py1:
+                    overlap_violations.append(f"{label} overlaps {prev_label}")
+            clickable_boxes.append((label, x1, y1, x2, y2))
+
+        return len(clickable_boxes), touch_violations, overlap_violations
+
+    def screencap_and_uiautomator_audit(
+        self, out_png: Path, serial: Optional[str] = None
+    ) -> UiAuditReport:
+        tc = self.detect_toolchain()
+        if not tc.adb_path:
+            return UiAuditReport(message="adb binary not found")
+        devices = self.adb_devices()
+        target_serial = serial or (devices[0] if devices else None)
+        if not target_serial:
+            return UiAuditReport(message="No online ADB devices connected")
+
+        out_png = Path(out_png).resolve()
+        out_png.parent.mkdir(parents=True, exist_ok=True)
+        shot_proc = subprocess.run(
+            [tc.adb_path, "-s", target_serial, "exec-out", "screencap", "-p"],
+            capture_output=True,
+            timeout=20,
+        )
+        if shot_proc.returncode != 0 or not shot_proc.stdout:
+            return UiAuditReport(device_serial=target_serial, message="adb screencap failed")
+        out_png.write_bytes(shot_proc.stdout)
+
+        dpi_proc = subprocess.run(
+            [tc.adb_path, "-s", target_serial, "shell", "wm", "density"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        density_dpi = 420
+        m_dpi = re.search(r"(\d+)", dpi_proc.stdout or "")
+        if m_dpi:
+            density_dpi = int(m_dpi.group(1))
+
+        dump_xml_path = out_png.with_suffix(".xml")
+        subprocess.run(
+            [tc.adb_path, "-s", target_serial, "shell", "uiautomator", "dump", "/sdcard/window_dump.xml"],
+            capture_output=True,
+            timeout=20,
+        )
+        subprocess.run(
+            [tc.adb_path, "-s", target_serial, "pull", "/sdcard/window_dump.xml", str(dump_xml_path)],
+            capture_output=True,
+            timeout=20,
+        )
+
+        clickable_count = 0
+        touch_v: List[str] = []
+        overlap_v: List[str] = []
+        if dump_xml_path.exists():
+            clickable_count, touch_v, overlap_v = self.audit_uiautomator_xml(
+                dump_xml_path.read_text(encoding="utf-8", errors="ignore"),
+                density_dpi=density_dpi,
+            )
+
+        passed = len(touch_v) == 0 and len(overlap_v) == 0
+        return UiAuditReport(
+            device_serial=target_serial,
+            screenshot_path=str(out_png),
+            dump_xml_path=str(dump_xml_path) if dump_xml_path.exists() else None,
+            density_dpi=density_dpi,
+            clickable_count=clickable_count,
+            touch_target_violations=touch_v,
+            overlap_violations=overlap_v,
+            passed=passed,
+            message="UI bounds audit passed" if passed else "Touch target or overlap violation detected",
+        )
+
+    def build_heal(
+        self,
+        repo_root: Path,
+        task: str = "assembleDebug",
+        max_attempts: int = 3,
+        patch_fn: Optional[Callable[[List[GradleErrorItem]], bool]] = None,
+        build_fn: Optional[Callable[[Path, str], AndroidBuildReport]] = None,
+    ) -> BuildHealReport:
+        """Bounded build-heal retry loop with Git rollback if errors fail to decrease."""
+        abs_root = Path(repo_root).resolve()
+        runner = build_fn or self.run_gradle
+        has_git = (abs_root / ".git").exists()
+
+        initial_report = runner(abs_root, task)
+        initial_err_count = len(initial_report.errors) if not initial_report.passed else 0
+        if initial_report.passed:
+            return BuildHealReport(
+                repo_root=str(abs_root),
+                task=task,
+                attempts=1,
+                healed=True,
+                initial_error_count=0,
+                final_error_count=0,
+                message="Build already clean",
+            )
+
+        current = initial_report
+        rolled_back = False
+        attempts = 0
+        for _ in range(max_attempts):
+            attempts += 1
+            if patch_fn is None or not patch_fn(current.errors):
+                break
+            next_report = runner(abs_root, task)
+            if next_report.passed:
+                return BuildHealReport(
+                    repo_root=str(abs_root),
+                    task=task,
+                    attempts=attempts,
+                    healed=True,
+                    rolled_back=rolled_back,
+                    initial_error_count=initial_err_count,
+                    final_error_count=0,
+                    message=f"Healed build in {attempts} attempt(s)",
+                )
+            if len(next_report.errors) >= len(current.errors):
+                if has_git:
+                    subprocess.run(
+                        ["git", "checkout", "--", "."],
+                        cwd=str(abs_root),
+                        capture_output=True,
+                        check=False,
+                    )
+                rolled_back = True
+                return BuildHealReport(
+                    repo_root=str(abs_root),
+                    task=task,
+                    attempts=attempts,
+                    healed=False,
+                    rolled_back=True,
+                    initial_error_count=initial_err_count,
+                    final_error_count=len(next_report.errors),
+                    message="Patch did not reduce Gradle errors; rolled back safely",
+                )
+            current = next_report
+
+        return BuildHealReport(
+            repo_root=str(abs_root),
+            task=task,
+            attempts=attempts,
+            healed=False,
+            rolled_back=rolled_back,
+            initial_error_count=initial_err_count,
+            final_error_count=len(current.errors),
+            message="Build-heal exhausted attempts without clean build",
+        )
+
+    def release_check(self, repo_root: Path, run_bundle: bool = False, max_size_mb: float = 50.0) -> ReleaseCheckReport:
+        """Verify R8 minifyEnabled, google-services.json gitignore hygiene, and optional release bundle."""
+        abs_root = Path(repo_root).resolve()
+        violations: List[str] = []
+
+        app_gradle = abs_root / "app" / "build.gradle.kts"
+        if not app_gradle.exists():
+            app_gradle = abs_root / "app" / "build.gradle"
+        minify_enabled = False
+        if app_gradle.exists():
+            txt = app_gradle.read_text(encoding="utf-8", errors="ignore")
+            minify_enabled = bool(re.search(r"(?:isMinifyEnabled|minifyEnabled)\s*=?\s*true", txt))
+        if not minify_enabled:
+            violations.append("Release R8 shrinking (isMinifyEnabled = true) is not enabled in app/build.gradle(.kts).")
+
+        gs_file = abs_root / "app" / "google-services.json"
+        gs_gitignored = True
+        if gs_file.exists():
+            gi = abs_root / ".gitignore"
+            gi_txt = gi.read_text(encoding="utf-8", errors="ignore") if gi.exists() else ""
+            if "google-services.json" not in gi_txt:
+                gs_gitignored = False
+                violations.append("app/google-services.json exists but is missing from .gitignore.")
+
+        artifact_path: Optional[str] = None
+        artifact_size_mb: Optional[float] = None
+        if run_bundle:
+            rep = self.run_gradle(abs_root, ":app:bundleRelease")
+            if not rep.passed:
+                violations.append(f":app:bundleRelease failed with exit code {rep.exit_code}")
+            aab = abs_root / "app" / "build" / "outputs" / "bundle" / "release" / "app-release.aab"
+            if aab.exists():
+                artifact_path = str(aab)
+                artifact_size_mb = round(aab.stat().st_size / (1024 * 1024), 2)
+                if artifact_size_mb > max_size_mb:
+                    violations.append(f"Release AAB size {artifact_size_mb}MB exceeds {max_size_mb}MB budget.")
+
+        return ReleaseCheckReport(
+            repo_root=str(abs_root),
+            minify_enabled=minify_enabled,
+            google_services_gitignored=gs_gitignored,
+            artifact_path=artifact_path,
+            artifact_size_mb=artifact_size_mb,
+            violations=violations,
+            passed=len(violations) == 0,
         )
