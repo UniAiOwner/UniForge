@@ -11,14 +11,14 @@
                                |___/
 ```
 
-### **Sovereign Autonomous Developer Suite & Engineering Machine**
+### **Local-First, All-in-One Autonomous Engineering Workbench**
 
 [![Version](https://img.shields.io/badge/UniGov-v1.1.0_(100%2F100_Audit)-8b5cf6?style=for-the-badge)]()
-[![Tests](https://img.shields.io/badge/Tests-236%2F236_Passing-emerald?style=for-the-badge)]()
+[![Tests](https://img.shields.io/badge/Tests-241%2F241_Passing-emerald?style=for-the-badge)]()
 [![Doctor](https://img.shields.io/badge/Doctor-15%2F15_Pillars_Healthy-0ea5e9?style=for-the-badge)]()
 [![Python](https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge)]()
 
-*Consolidating 7 Sovereign Developer Services, the Sovereign Coding Triad, and the Frontal Lobe Deliberative Engine into one unified CLI and monorepo.*
+*UniForge unifies task governance (`UniGov`), codebase memory (`UniMemory`), mathematical & invariant verification (`UniVerify`), sandboxed execution (`UniExec`), live file watching (`UniWatch`), smart skill routing (`UniSkill`), and zero-device Compose UI rendering (`Screen Studio`) into one deterministic CLI and MCP server.*
 
 </div>
 
