@@ -1043,5 +1043,44 @@ def android_release_check(
         raise typer.Exit(code=1)
 
 
+@app.command("review")
+def review_cmd(
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository to review & rate (1-10)"),
+    target: float = typer.Option(9.5, "--target", "-t", help="Target quality rating (default: 9.5)"),
+    max_iters: int = typer.Option(5, "--max-iters", "-m", help="Maximum review/fix loop iterations"),
+    auto_fix: bool = typer.Option(True, "--auto-fix/--no-fix", help="Automatically fix detected issues in loop"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON review loop report"),
+) -> None:
+    """Self-review code (1-10 rating) and loop auto-fixes until 9.5-10 rating is achieved."""
+    from uniforge.review_engine import QualityReviewEngine
+
+    res = QualityReviewEngine().run_review_loop(
+        repo_root=repo.resolve(),
+        target_score=target,
+        max_iterations=max_iters,
+        auto_fix=auto_fix,
+    )
+    if json_out:
+        typer.echo(res.model_dump_json(indent=2))
+        if not res.achieved:
+            raise typer.Exit(code=1)
+        return
+
+    color = "green" if res.achieved else "yellow"
+    console.print(
+        f"[bold {color}]UniForge Quality Review: {res.final_score}/10.0[/bold {color}] "
+        f"(target >= {res.target_score}, iterations={res.iterations_run}, fixes={len(res.fixes_applied)})"
+    )
+    if res.fixes_applied:
+        for fx in res.fixes_applied:
+            console.print(f"  [cyan]• Fixed:[/cyan] {fx}")
+    if res.history and res.history[-1].issues:
+        console.print("[bold]Remaining Issues:[/bold]")
+        for iss in res.history[-1].issues[:15]:
+            console.print(f"  [{iss.rule_id}] (-{iss.penalty}) {iss.file_path}: {iss.message}")
+    if not res.achieved:
+        raise typer.Exit(code=1)
+
+
 if __name__ == "__main__":
     app()
