@@ -1,17 +1,6 @@
 <div align="center">
 
-```text
-  _    _       _ ______
- | |  | |     (_)  ____|
- | |  | |_ __  _| |__ ___  _ __ __ _  ___
- | |  | | '_ \| |  __/ _ \| '__/ _` |/ _ \
- | |__| | | | | | | | (_) | | | (_| |  __/
-  \____/|_| |_|_|_|  \___/|_|  \__, |\___|
-                                __/ |
-                               |___/
-```
-
-### **Local-First, All-in-One Autonomous Engineering Workbench**
+<img src="assets/uniforge_banner.svg" alt="UniForge — Local-First, All-in-One Autonomous Engineering Workbench" width="100%"/>
 
 [![Version](https://img.shields.io/badge/UniGov-v1.1.0_(100%2F100_Audit)-8b5cf6?style=for-the-badge)]()
 [![Tests](https://img.shields.io/badge/Tests-241%2F241_Passing-emerald?style=for-the-badge)]()
