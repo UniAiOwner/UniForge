@@ -103,10 +103,17 @@ def check_binary_symlinks() -> Dict[str, Any]:
             except Exception:
                 pass
     missing = []
+    scripts_dir = Path(sys.executable).resolve().parent
     for b in expected:
         candidates = [ag_bin / b]
         if sys.platform == "win32":
-            candidates.extend([ag_bin / f"{b}.cmd", ag_bin / f"{b}.bat", ag_bin / f"{b}.exe"])
+            candidates.extend([
+                ag_bin / f"{b}.cmd",
+                ag_bin / f"{b}.bat",
+                ag_bin / f"{b}.exe",
+                scripts_dir / f"{b}.exe",
+                scripts_dir / f"{b}.cmd",
+            ])
         if not any(c.exists() for c in candidates):
             missing.append(b)
     if not missing:

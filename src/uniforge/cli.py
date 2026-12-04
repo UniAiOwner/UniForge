@@ -170,12 +170,20 @@ def test_cmd(
     all_passed = True
     for pkg in targets:
         pkg_dir = suite_root / pkg
-        if not pkg_dir.exists():
-            console.print(f"[bold red]Package '{pkg}' not found in {suite_root}[/bold red]")
+        if not pkg_dir.is_dir():
+            console.print(f"[dim]Skipping '{pkg}' (not a directory on this host)[/dim]")
             continue
             
         console.print(f"\n[bold cyan]=== Testing {pkg} ===[/bold cyan]")
         cmd = [python_bin, "-m", "pytest", str(pkg_dir)]
+        if sys.platform == "win32":
+            import tempfile
+            win_tmp_root = Path(tempfile.gettempdir()) / "uniforge_pytest" / pkg
+            win_cache = win_tmp_root / "cache"
+            win_basetemp = win_tmp_root / "tmp"
+            win_cache.mkdir(parents=True, exist_ok=True)
+            win_tmp_root.mkdir(parents=True, exist_ok=True)
+            cmd.extend(["-o", f"cache_dir={win_cache}", f"--basetemp={win_basetemp}"])
         # For packages without top-level tests, check subfolder
         res = subprocess.run(cmd, cwd=str(pkg_dir))
         if res.returncode != 0:
