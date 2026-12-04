@@ -22,7 +22,9 @@ result = {
     assert res.result.get("status") in ("ACTIVE", "NONE")
 
 
-def test_prelude_check_drift_allowed():
+def test_prelude_check_drift_allowed(monkeypatch, tmp_path):
+    monkeypatch.setenv("UNICORTEX_HOME", str(tmp_path))
+    monkeypatch.setenv("UNICORTEX_BRAIN_MEMORY_DB", str(tmp_path / "brain_memory.db"))
     engine = get_engine()
     script = """
 chk = check_drift(target_path="uniexec/sandbox.py", intent_summary="build sandbox")

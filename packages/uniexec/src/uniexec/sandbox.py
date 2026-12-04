@@ -203,7 +203,8 @@ class SandboxOrchestrator:
                     "USERPROFILE": os.environ.get("USERPROFILE", str(Path.home())),
                     "PATH": os.environ.get("PATH", ""),
                     "PYTHONDONTWRITEBYTECODE": "1",
-                    "UNICORTEX_HOME": str(Path.home() / ".unicortex"),
+                    "UNICORTEX_HOME": os.environ.get("UNICORTEX_HOME", str(Path.home() / ".unicortex")),
+                    **({"UNICORTEX_BRAIN_MEMORY_DB": os.environ["UNICORTEX_BRAIN_MEMORY_DB"]} if "UNICORTEX_BRAIN_MEMORY_DB" in os.environ else {}),
                 }
                 run_kwargs["env"] = clean_env
                 with tempfile.TemporaryDirectory() as tmpdir:

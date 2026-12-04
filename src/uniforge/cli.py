@@ -28,9 +28,15 @@ task_app = typer.Typer(
     help="TaskEngine: Graph-driven Task Planner, DAG Manager & Wave Implementor",
     no_args_is_help=True,
 )
+android_app = typer.Typer(
+    name="android",
+    help="AndroidEngine: Toolchain check, Android 15/16 compliance, Gradle build/test & ADB QA",
+    no_args_is_help=True,
+)
 app.add_typer(repo_app, name="repo")
 app.add_typer(spec_app, name="spec")
 app.add_typer(task_app, name="task")
+app.add_typer(android_app, name="android")
 console = Console()
 
 
@@ -787,6 +793,106 @@ def screen_live_cmd(
     else:
         saved = render_interactive_preview(screen_file, target_out, watch=False)
         console.print(f"[bold green]✓ Interactive Simulator Ready:[/bold green] {saved}")
+
+
+@android_app.command("doctor")
+def android_doctor(
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Android project path"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Inspect JDK 21/17, Android SDK, ADB, and Gradle wrapper readiness."""
+    from uniforge.android_engine import AndroidEngine
+
+    info = AndroidEngine().detect_toolchain(repo.resolve())
+    if json_out:
+        typer.echo(info.model_dump_json(indent=2))
+        if not info.ready:
+            raise typer.Exit(code=1)
+        return
+    status = "[green]READY[/green]" if info.ready else "[red]MISSING_TOOLS[/red]"
+    console.print(f"Android Toolchain: {status}")
+    console.print(f"  JAVA_HOME:    {info.java_home} ({info.java_version})")
+    console.print(f"  ANDROID_HOME: {info.android_home}")
+    console.print(f"  ADB:          {info.adb_path}")
+    console.print(f"  Gradlew:      {info.gradlew_path}")
+    if not info.ready:
+        raise typer.Exit(code=1)
+
+
+@android_app.command("check")
+def android_check(
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Android project path"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Run static Android 15/16, Room migration, Law-000 & ACC-001 compliance gate."""
+    from uniforge.android_engine import AndroidEngine
+
+    report = AndroidEngine().check_compliance(repo.resolve())
+    if json_out:
+        typer.echo(report.model_dump_json(indent=2))
+        if not report.passed:
+            raise typer.Exit(code=1)
+        return
+    if report.passed:
+        console.print(
+            f"[bold green]✓ Android Compliance Passed[/bold green] "
+            f"(compileSdk={report.compile_sdk}, targetSdk={report.target_sdk}, warnings={len(report.violations)})"
+        )
+    else:
+        console.print(f"[bold red]✗ Android Compliance Failed ({len(report.violations)} issue(s)):[/bold red]")
+        for v in report.violations:
+            console.print(f"  [{v.severity}] {v.rule_id} {v.file_path}: {v.message}")
+        raise typer.Exit(code=1)
+
+
+@android_app.command("build")
+def android_build(
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Android project path"),
+    task: str = typer.Option(":app:testDebugUnitTest", "--task", "-t", help="Gradle task (e.g. :app:assembleDebug)"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Run Gradle build/test with auto-detected JDK/SDK and structured error parsing."""
+    from uniforge.android_engine import AndroidEngine
+
+    report = AndroidEngine().run_gradle(repo.resolve(), task=task)
+    if json_out:
+        typer.echo(report.model_dump_json(indent=2))
+        if not report.passed:
+            raise typer.Exit(code=1)
+        return
+    if report.passed:
+        console.print(f"[bold green]✓ Gradle {task} PASSED[/bold green] in {report.duration_sec}s")
+        if report.apk_path:
+            console.print(f"  APK: {report.apk_path}")
+    else:
+        console.print(f"[bold red]✗ Gradle {task} FAILED[/bold red] ({len(report.errors)} parsed error(s)):")
+        for err in report.errors:
+            console.print(f"  [{err.category}] {err.file_path or ''}:{err.line or ''} — {err.message}")
+        raise typer.Exit(code=1)
+
+
+@android_app.command("qa")
+def android_qa(
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Android project path"),
+    package: str = typer.Option("com.uniledger.app", "--package", "-p", help="Android applicationId"),
+    apk: Optional[Path] = typer.Option(None, "--apk", help="Path to APK (defaults to app/build/outputs/apk/debug/app-debug.apk)"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Install APK on connected ADB device, launch app, and scan logcat for crashes/ANRs."""
+    from uniforge.android_engine import AndroidEngine
+
+    apk_path = apk or (repo.resolve() / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk")
+    report = AndroidEngine().adb_qa(apk_path, package_name=package)
+    if json_out:
+        typer.echo(report.model_dump_json(indent=2))
+        if not report.passed:
+            raise typer.Exit(code=1)
+        return
+    if report.passed:
+        console.print(f"[bold green]✓ ADB QA Passed[/bold green] on {report.device_serial}: {report.message}")
+    else:
+        console.print(f"[bold yellow]! ADB QA:[/bold yellow] {report.message}")
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":
