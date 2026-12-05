@@ -178,3 +178,16 @@ def test_engine_rejects_session_manager_with_different_audit_sink():
     import pytest
     with pytest.raises(ValueError, match="same audit sink"):
         UniExecEngine(audit_sink=engine_audit, session_manager=manager)
+
+
+def test_engine_requires_session_manager_for_granted_capabilities():
+    policy = ExecutionPolicy(allowed_capabilities=frozenset({"workspace.read"}))
+    backend = FakeBackend()
+    engine = UniExecEngine(policy_broker=PolicyBroker(policy), backend=backend)
+    request = req(requested_capabilities=frozenset({"workspace.read"}))
+
+    result = engine.execute(request, ctx())
+
+    assert result.status is ExecutionStatus.BLOCKED
+    assert result.error_code == "SESSION_MANAGER_REQUIRED"
+    assert backend.called is False
