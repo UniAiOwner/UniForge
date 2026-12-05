@@ -89,8 +89,11 @@ def test_command_recreates_usr_merge_runtime_symlink_aliases(
 
     command = backend._build_command(request(), 5.0)
 
-    alias_index = command.index("--symlink")
-    assert command[alias_index + 1 : alias_index + 3] == ["/usr/lib64", "/lib64"]
+    assert any(
+        command[index : index + 3] == ["--symlink", "/usr/lib64", "/lib64"]
+        for index, item in enumerate(command)
+        if item == "--symlink"
+    )
     assert command[command.index("--ro-bind") + 1 : command.index("--ro-bind") + 3] == [
         "/usr", "/usr"
     ]
