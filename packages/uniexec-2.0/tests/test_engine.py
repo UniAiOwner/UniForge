@@ -80,3 +80,10 @@ def test_policy_requires_approval_before_backend_invocation():
     result = engine.execute(req(), ctx())
     assert result.status is ExecutionStatus.BLOCKED
     assert backend.called is False
+
+def test_engine_rejects_malformed_backend_result():
+    backend = FakeBackend(result=object())
+    engine = UniExecEngine(backend=backend)
+    result = engine.execute(req(), ctx())
+    assert result.status is ExecutionStatus.ERROR
+    assert result.error_code == "BACKEND_ERROR"
