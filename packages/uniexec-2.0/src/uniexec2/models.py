@@ -1,9 +1,9 @@
 """Typed, immutable contracts shared by the UniExec 2.0 core."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
-from collections.abc import Mapping
 from typing import Any
 
 
