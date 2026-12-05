@@ -28,7 +28,15 @@ def test_live_bubblewrap_cgroup_and_seccomp_boundary(
     )
     request = ExecutionRequest(
         source=(
-            "import ctypes, errno\n"
+            "import ctypes, errno, os\n"
+            "assert 'UNIEXEC_TEST_HOST_SECRET' not in os.environ\n"
+            "assert not os.path.exists('/etc/passwd')\n"
+            "try:\n"
+            "    open('/uniexec-write-probe', 'w').write('blocked')\n"
+            "except OSError:\n"
+            "    pass\n"
+            "else:\n"
+            "    raise AssertionError('sandbox root is writable')\n"
             "libc = ctypes.CDLL(None, use_errno=True)\n"
             "result = libc.unshare(0x00020000)\n"
             "assert result == -1\n"
