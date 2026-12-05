@@ -486,6 +486,11 @@ class DesignEngine:
         archetype = self.select_archetype(vision, stack=stack, domain=domain)
         preset = ARCHETYPE_PRESETS[archetype]
         all_patterns = self.learner.load_patterns()
+        if not all_patterns:
+            all_patterns = [
+                DesignPatternCard(**item, fetched_at="2026-12-05T00:00:00Z", verified=True)
+                for item in BUILTIN_LEARNED_PATTERNS
+            ]
         stack_hint = "compose" if ("android" in stack.lower() or "kotlin" in stack.lower()) else "css"
         prioritized = sorted(
             all_patterns,
