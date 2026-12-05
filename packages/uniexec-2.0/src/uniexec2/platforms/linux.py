@@ -1,8 +1,8 @@
 """Linux-first Bubblewrap backend with fail-closed startup and bounded I/O.
 
 This is an initial isolation layer, not a production security certification.
-It does not yet provide cgroups v2, seccomp, durable audit, or aggregate
-process-tree resource accounting.
+It now integrates cgroup v2 CPU, memory, and PID limits. Seccomp, durable audit,
+and target-host adversarial verification remain outstanding.
 """
 from __future__ import annotations
 
