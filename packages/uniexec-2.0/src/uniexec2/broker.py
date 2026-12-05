@@ -136,6 +136,9 @@ class CapabilityBroker:
         except CapabilityError as exc:
             self._audit(task_id, actor_id, action_id, "DENIED", type(exc).__name__)
             raise
+        except Exception as exc:
+            self._audit(task_id, actor_id, action_id, "DENIED", "SCOPE_RESOLUTION_FAILED")
+            raise CapabilityError("host action scope resolution failed") from exc
 
         # Audit authorization before crossing the host-action boundary. If the
         # sink fails, dispatch stops rather than executing unaudited work.
