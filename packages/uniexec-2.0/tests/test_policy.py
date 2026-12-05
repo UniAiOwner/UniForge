@@ -78,3 +78,20 @@ def test_policy_denies_mixed_approval_and_policy_violation():
         request(timeout_seconds=100, requested_capabilities=frozenset({"workspace.write"})), context()
     )
     assert decision.effect is DecisionEffect.DENY
+
+def test_nan_timeout_is_denied():
+    decision = PolicyBroker().evaluate(request(timeout_seconds=float("nan")), context())
+    assert decision.effect is DecisionEffect.DENY
+    assert "TIMEOUT_POLICY_VIOLATION" in decision.reasons
+
+
+def test_zero_request_source_limit_is_denied():
+    decision = PolicyBroker().evaluate(request(max_source_bytes=0), context())
+    assert decision.effect is DecisionEffect.DENY
+    assert "SOURCE_SIZE_LIMIT_EXCEEDED" in decision.reasons
+
+
+def test_invalid_utf8_surrogate_source_is_denied():
+    decision = PolicyBroker().evaluate(request(source="\\ud800"), context())
+    assert decision.effect is DecisionEffect.DENY
+    assert "SOURCE_ENCODING_INVALID" in decision.reasons
