@@ -107,3 +107,9 @@ def test_non_numeric_timeout_is_denied():
     decision = PolicyBroker().evaluate(request(timeout_seconds="fast"), context())
     assert decision.effect is DecisionEffect.DENY
     assert "TIMEOUT_POLICY_VIOLATION" in decision.reasons
+
+def test_allowed_decision_is_bound_to_actor_and_task() -> None:
+    decision = PolicyBroker().evaluate(request(), context())
+    assert decision.effect is DecisionEffect.ALLOW
+    assert decision.actor_id == "agent-a"
+    assert decision.task_id == "task-1"
