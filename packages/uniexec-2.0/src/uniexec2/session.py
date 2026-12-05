@@ -170,6 +170,10 @@ class ExecutionSessionManager:
         self._audit_sink = audit_sink
         self._grant_ttl_seconds = grant_ttl_seconds
 
+    def is_bound_to(self, audit_sink: AuditSink) -> bool:
+        """Check that engine lifecycle events and session events share one audit sink."""
+        return self._audit_sink is audit_sink
+
     def open(
         self,
         request: ExecutionRequest,
