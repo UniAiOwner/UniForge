@@ -63,7 +63,7 @@ class UniExecEngine:
                 decision_id=decision.decision_id, error_code="EXECUTION_TIMEOUT",
                 error_message="Execution exceeded its enforced time budget.",
             )
-        except Exception:
+        except Exception:  # noqa: BLE001 - isolate backend failures at the supervisor boundary
             self._audit(request, "EXECUTION_FINISHED", decision.decision_id, "BACKEND_ERROR")
             return ExecutionResult(
                 status=ExecutionStatus.ERROR, task_id=request.task_id,
