@@ -50,7 +50,6 @@ def make_session(handler=None):
         request,
         decision,
         {"workspace.read": "/workspace/project-a"},
-        now=100,
     )
     session.activate()
     return session, audit
