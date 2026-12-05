@@ -179,6 +179,10 @@ def test_workload_bootstrap_exposes_rpc_helper_only_for_session_commands(
     assert "def uniexec_rpc(action_id, arguments):" in session_bootstrap
     assert "UNIEXEC_RPC_FD" in session_bootstrap
     assert "RPC response correlation failed" in session_bootstrap
+    assert "object_pairs_hook=_rpc_unique_object" in session_bootstrap
+    assert "_rpc_validate_json(response)" in session_bootstrap
+    assert "RPC JSON nesting limit exceeded" in session_bootstrap
+    assert "non-finite RPC JSON number" in session_bootstrap
     compile(session_bootstrap, "<uniexec-rpc-bootstrap>", "exec")
 
 
