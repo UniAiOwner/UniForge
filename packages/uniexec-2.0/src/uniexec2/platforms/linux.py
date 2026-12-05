@@ -136,18 +136,44 @@ class LinuxBubblewrapBackend:
                 created_dirs.add(mount_name)
             args.extend(["--ro-bind", mount_name, mount_name])
         cpu_seconds = max(1, math.ceil(timeout_seconds))
-        bootstrap = (
-            "import resource, sys; "
-            "resource.setrlimit(resource.RLIMIT_CORE, (0, 0)); "
-            f"resource.setrlimit(resource.RLIMIT_CPU, ({cpu_seconds}, {cpu_seconds})); "
-            f"resource.setrlimit(resource.RLIMIT_FSIZE, "
-            f"({self.config.max_file_bytes}, {self.config.max_file_bytes})); "
-            f"resource.setrlimit(resource.RLIMIT_NOFILE, "
-            f"({self.config.max_open_files}, {self.config.max_open_files})); "
-            f"resource.setrlimit(resource.RLIMIT_AS, "
-            f"({self.config.max_memory_bytes}, {self.config.max_memory_bytes})); "
-            "exec(compile(sys.stdin.read(), '<untrusted>', 'exec'))"
-        )
+        bootstrap_lines = [
+            "import ctypes, errno, resource, sys",
+            "resource.setrlimit(resource.RLIMIT_CORE, (0, 0))",
+            f"resource.setrlimit(resource.RLIMIT_CPU, ({cpu_seconds}, {cpu_seconds}))",
+            f"resource.setrlimit(resource.RLIMIT_FSIZE, ({self.config.max_file_bytes}, {self.config.max_file_bytes}))",
+            f"resource.setrlimit(resource.RLIMIT_NOFILE, ({self.config.max_open_files}, {self.config.max_open_files}))",
+            f"resource.setrlimit(resource.RLIMIT_AS, ({self.config.max_memory_bytes}, {self.config.max_memory_bytes}))",
+            "libc = ctypes.CDLL(None, use_errno=True)",
+            "libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]",
+            "libc.prctl.restype = ctypes.c_int",
+            "if libc.prctl(38, 1, 0, 0, 0) != 0: raise OSError(ctypes.get_errno(), 'PR_SET_NO_NEW_PRIVS failed')",
+            "seccomp = ctypes.CDLL('libseccomp.so.2', use_errno=True)",
+            "seccomp.seccomp_init.argtypes = [ctypes.c_uint32]",
+            "seccomp.seccomp_init.restype = ctypes.c_void_p",
+            "seccomp.seccomp_syscall_resolve_name.argtypes = [ctypes.c_char_p]",
+            "seccomp.seccomp_syscall_resolve_name.restype = ctypes.c_int",
+            "seccomp.seccomp_rule_add.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int, ctypes.c_uint]",
+            "seccomp.seccomp_rule_add.restype = ctypes.c_int",
+            "seccomp.seccomp_load.argtypes = [ctypes.c_void_p]",
+            "seccomp.seccomp_load.restype = ctypes.c_int",
+            "seccomp.seccomp_release.argtypes = [ctypes.c_void_p]",
+            "seccomp.seccomp_release.restype = None",
+            "ctx = seccomp.seccomp_init(0x7fff0000)",
+            "if not ctx: raise RuntimeError('seccomp_init failed')",
+            "blocked = ('mount', 'umount2', 'pivot_root', 'setns', 'unshare', 'ptrace', 'process_vm_readv', 'process_vm_writev', 'kexec_load', 'kexec_file_load', 'init_module', 'finit_module', 'delete_module', 'bpf', 'perf_event_open', 'keyctl', 'add_key', 'request_key', 'open_by_handle_at', 'userfaultfd', 'io_uring_setup', 'reboot', 'swapon', 'swapoff', 'syslog', 'acct', 'quotactl', 'name_to_handle_at', 'fanotify_init', 'fanotify_mark', 'chroot', 'capset', 'iopl', 'ioperm')",
+            "try:",
+            "    for name in blocked:",
+            "        number = seccomp.seccomp_syscall_resolve_name(name.encode())",
+            "        if number >= 0:",
+            "            result = seccomp.seccomp_rule_add(ctx, 0x00050000 | errno.EPERM, number, 0)",
+            "            if result != 0: raise OSError(-result, 'seccomp rule rejected: ' + name)",
+            "    result = seccomp.seccomp_load(ctx)",
+            "    if result != 0: raise OSError(-result, 'seccomp_load failed')",
+            "finally:",
+            "    seccomp.seccomp_release(ctx)",
+            "exec(compile(sys.stdin.read(), '<untrusted>', 'exec'))",
+        ]
+        bootstrap = "\\n".join(bootstrap_lines)
         args.extend([
             "--proc", "/proc",
             "--dev", "/dev",
