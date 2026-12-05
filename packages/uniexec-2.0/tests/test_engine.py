@@ -5,13 +5,13 @@ from uniexec2.policy import ExecutionPolicy, PolicyBroker, PolicyContext
 
 
 def req(**overrides):
-    values = dict(source="result = 42", actor_id="agent-a", task_id="task-1")
+    values = {"source": "result = 42", "actor_id": "agent-a", "task_id": "task-1"}
     values.update(overrides)
     return ExecutionRequest(**values)
 
 
 def ctx(**overrides):
-    values = dict(actor_id="agent-a", task_id="task-1")
+    values = {"actor_id": "agent-a", "task_id": "task-1"}
     values.update(overrides)
     return PolicyContext(**values)
 
