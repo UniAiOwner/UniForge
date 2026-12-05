@@ -1,4 +1,5 @@
-from uniexec2.audit import SQLiteAuditSink\nfrom uniexec2.backend import BackendResult
+from uniexec2.audit import SQLiteAuditSink
+from uniexec2.backend import BackendResult
 from uniexec2.engine import UniExecEngine
 from uniexec2.models import ExecutionRequest, ExecutionStatus
 from uniexec2.policy import ExecutionPolicy, PolicyBroker, PolicyContext
