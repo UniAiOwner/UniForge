@@ -57,6 +57,8 @@ def test_command_contains_isolation_and_no_inherited_environment(
     assert any("libseccomp.so.2" in part for part in command)
     assert any("PR_SET_NO_NEW_PRIVS" in part for part in command)
     assert any("seccomp_load" in part for part in command)
+    bootstrap = command[command.index("-c") + 1]
+    compile(bootstrap, "<uniexec-bootstrap>", "exec")
     assert str(executable) in command
 
 
@@ -103,4 +105,5 @@ def test_gate_launcher_waits_for_explicit_cgroup_attach_token() -> None:
     assert "os.read(fd, 1)" in program
     assert "token != b'G'" in program
     assert "os.execv(sys.argv[2], sys.argv[2:])" in program
+    compile(program, "<uniexec-gate>", "exec")
     assert launcher[-len(command):] == command
