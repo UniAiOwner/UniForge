@@ -1,0 +1,94 @@
+# UniExec 2.0 — Architecture Baseline
+
+**Document state:** Proposed baseline. This file describes intended controls; it does not claim they are implemented.
+
+## 1. Trust model
+### Trusted computing base (TCB)
+Keep the TCB small and explicit:
+- UniExec supervisor / engine
+- Policy decision and capability issuance code
+- Platform isolation backend
+- Resource enforcement controller
+- Minimal bootstrap and I/O boundary
+
+The submitted program, generated code, imported packages, task payloads, and tool outputs are untrusted.
+
+### Core invariants
+1. Untrusted code never decides its own permissions.
+2. No ambient authority: access is granted only through explicit, scoped capabilities.
+3. Deny by default.
+4. Policy evaluation occurs before workload creation.
+5. Required isolation unavailable = execution denied.
+6. Resource budgets apply to the complete workload/process tree.
+7. The supervisor remains outside the workload's writable namespace.
+8. Human approval is required for configured high-impact actions.
+9. Every decision and execution outcome is attributable to a task and policy version.
+
+## 2. Request lifecycle
+Request → Validate → Policy Decision → Capability Grant → Isolated Launch → Supervise → Collect Bounded Result → Audit
+
+Any failed mandatory stage terminates before untrusted code runs. Runtime failures trigger process-tree termination, cleanup, and an audit outcome.
+
+## 3. Planned modules
+| Module | Responsibility |
+|---|---|
+| api.py | Stable request/result contracts |
+| engine.py | Lifecycle orchestration |
+| policy.py | Default-deny policy evaluation |
+| capabilities.py | Scoped capability definitions and grants |
+| platforms/base.py | Platform backend contract |
+| platforms/linux.py | Linux namespace/mount/cgroup/seccomp integration |
+| resource_controller.py | Workload-wide resource budgets |
+| io_gateway.py | Bounded stdin/stdout/stderr and file exchange |
+| audit.py | Structured execution decision and outcome records |
+| integrity.py | Runtime/bootstrap/dependency identity checks |
+
+Names and boundaries may change during implementation, but the invariants must not be weakened without an explicit design review.
+
+## 4. Linux-first isolation target
+The first real backend should use defense in depth:
+- User, mount, PID, IPC, UTS, and network namespaces as required by policy.
+- Minimal filesystem assembled from explicit mounts.
+- Explicit environment allowlist; inherited host environment is not passed through.
+- Dedicated unprivileged identity and carefully controlled namespace mappings.
+- cgroup v2 workload-level CPU, memory, PID, and I/O controls where available.
+- seccomp syscall filtering, designed and tested for the supported runtime.
+- Bounded tmpfs / scratch storage and output streaming limits.
+- Process-tree supervision, timeout handling, and reliable cleanup.
+
+Bubblewrap may be used as one component, but its presence alone is not a security proof. Each required property needs a direct test on the target kernel and configuration.
+
+## 5. Capability model
+Capabilities are explicit, narrow, task-scoped, and time-bounded. Examples:
+- workspace.read — read only within an authorized workspace.
+- workspace.write — write only to an approved task output area.
+- network.egress — disabled by default; if enabled, destination and protocol constrained.
+- memory.read / memory.write — broker-mediated, scoped access.
+- event.publish — publish only approved event types to an authorized bus.
+- lease.acquire / lease.release — constrained by resource and task identity.
+
+A capability grant must identify issuer, subject/task, scope, expiry, and policy version. A tool exposed to a workload is not automatically authorized merely because it exists in the host process.
+
+## 6. Resource budget
+The policy must define limits for wall-clock duration, aggregate CPU, aggregate memory, process count, open file descriptors, per-file and total writable storage, input size, output bytes (enforced while streaming), and optional I/O bandwidth.
+
+Per-process rlimits may supplement but must not be mistaken for aggregate workload limits.
+
+## 7. Platform policy
+Linux is the initial supported untrusted-execution target. Other platforms must report their actual isolation guarantees. A platform that cannot satisfy the selected policy must reject untrusted execution rather than silently downgrade to a normal subprocess.
+
+## 8. Verification matrix
+- Policy default-deny and capability scope
+- Environment-variable and secret-file non-disclosure
+- Filesystem allowlist and write-boundary enforcement
+- Network isolation and explicit egress policy
+- Process creation and process-tree cleanup
+- Aggregate CPU, memory, PID, storage, and output exhaustion
+- Timeout, cancellation, supervisor crash, and cleanup behavior
+- Import/call obfuscation and AST guard regression (defense-in-depth only)
+- Malformed request and serialization fuzzing
+- Runtime integrity and dependency reproducibility
+- Platform capability detection and fail-closed behavior
+
+## 9. Promotion criteria
+No security rating or production-readiness claim is made from code inspection alone. Promotion requires repeatable tests, target-laptop verification, documented residual risks, and a side-by-side comparison with UniExec 1.x.
