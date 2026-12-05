@@ -59,7 +59,9 @@ class UniExecEngine:
                 error_message="No verified isolation backend is configured; execution was not started.",
             )
 
-        if self.session_manager is None and scope_by_capability:
+        if self.session_manager is None and (
+            scope_by_capability or decision.granted_capabilities
+        ):
             self._audit(request, "EXECUTION_DENIED", decision.decision_id, "SESSION_MANAGER_REQUIRED")
             return ExecutionResult(
                 status=ExecutionStatus.BLOCKED,
