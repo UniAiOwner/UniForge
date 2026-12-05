@@ -49,6 +49,7 @@ def test_command_contains_isolation_and_no_inherited_environment(
     assert "--clearenv" in command
     assert "--cap-drop" not in command
     assert "--ro-bind" in command
+    assert command.count("--remount-ro") == 3
     assert "--tmpfs" not in command
     assert "--chdir" in command and "/" in command
     assert "--unshare-net" not in command  # --unshare-all includes the network namespace
