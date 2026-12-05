@@ -42,6 +42,7 @@ class LinuxSandboxConfig:
     max_file_bytes: int = 1 * 1024 * 1024
     max_open_files: int = 64
     max_output_bytes: int = 1 * 1024 * 1024
+    allow_unverified_for_testing: bool = False
 
     def __post_init__(self) -> None:
         if not self.bubblewrap_path:
@@ -77,7 +78,7 @@ class LinuxBubblewrapBackend:
 
     @property
     def security_profile(self) -> str:
-        return "linux-bubblewrap-unshare-all-rlimits-bounded-io-v1"
+        return "linux-bubblewrap-unshare-all-rlimits-bounded-io-experimental-v1"
 
     def _build_command(self, request: ExecutionRequest) -> list[str]:
         bwrap = shutil.which(self.config.bubblewrap_path)
@@ -141,6 +142,10 @@ class LinuxBubblewrapBackend:
     def execute(self, request: ExecutionRequest) -> BackendResult:
         if sys.platform != "linux":
             raise LinuxIsolationUnavailable("Linux Bubblewrap backend requires Linux")
+        if not self.config.allow_unverified_for_testing:
+            raise LinuxIsolationUnavailable(
+                "Backend is experimental and disabled; explicit testing opt-in is required"
+            )
         source = request.source.encode("utf-8")
         if len(source) > request.max_source_bytes:
             raise ValueError("Source exceeds request byte limit")
