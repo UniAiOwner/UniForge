@@ -44,7 +44,7 @@ def test_command_contains_isolation_and_no_inherited_environment(
     monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
     monkeypatch.setattr("uniexec2.platforms.linux.sys.executable", "/usr/bin/python3")
     executable = Path("/usr/bin/python3").resolve()
-    command = backend._build_command(request())
+    command = backend._build_command(request(), 5.0)
     assert "--unshare-all" in command
     assert "--clearenv" in command
     assert "--cap-drop" not in command
@@ -60,7 +60,7 @@ def test_missing_bubblewrap_fails_closed(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: None)
     monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
     with pytest.raises(LinuxIsolationUnavailable, match="not found"):
-        backend._build_command(request())
+        backend._build_command(request(), 5.0)
 
 
 def test_backend_execution_is_disabled_without_explicit_testing_opt_in(
