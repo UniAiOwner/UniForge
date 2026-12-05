@@ -9,9 +9,11 @@ from __future__ import annotations
 import math
 import os
 import selectors
+import socket
 import shutil
 import signal
 import subprocess
+import threading
 import sys
 import time
 from dataclasses import dataclass
@@ -19,6 +21,8 @@ from pathlib import Path
 
 from uniexec2.backend import BackendResult
 from uniexec2.models import ExecutionRequest
+from uniexec2.rpc import HostRPCTransport, create_rpc_socketpair
+from uniexec2.session import ExecutionSession
 from uniexec2.platforms.cgroups import CgroupV2Config, CgroupV2Manager, CgroupV2Unavailable
 
 
@@ -93,7 +97,13 @@ class LinuxBubblewrapBackend:
     def security_profile(self) -> str:
         return "linux-bubblewrap-cgroupv2-seccomp-denylist-unshare-all-rlimits-bounded-io-experimental-v3"
 
-    def _build_command(self, request: ExecutionRequest, timeout_seconds: float) -> list[str]:
+    def _build_command(
+        self,
+        request: ExecutionRequest,
+        timeout_seconds: float,
+        *,
+        preserve_rpc_fd: bool = False,
+    ) -> list[str]:
         bwrap = shutil.which(self.config.bubblewrap_path)
         if bwrap is None:
             raise LinuxIsolationUnavailable("Bubblewrap executable was not found")
@@ -180,6 +190,8 @@ class LinuxBubblewrapBackend:
             "exec(compile(sys.stdin.read(), '<untrusted>', 'exec'))",
         ]
         bootstrap = "\n".join(bootstrap_lines)
+        if preserve_rpc_fd:
+            args.extend(["--preserve-fds", "1"])
         args.extend([
             "--proc", "/proc",
             "--dev", "/dev",
@@ -191,6 +203,10 @@ class LinuxBubblewrapBackend:
             "--setenv", "HOME", "/nonexistent",
             "--setenv", "TMPDIR", "/nonexistent",
             "--setenv", "LANG", "C.UTF-8",
+        ])
+        if preserve_rpc_fd:
+            args.extend(["--setenv", "UNIEXEC_RPC_FD", "3"])
+        args.extend([
             "--",
             str(executable),
             "-I",
@@ -201,20 +217,58 @@ class LinuxBubblewrapBackend:
         return args
 
     @staticmethod
-    def _build_gate_launcher(command: list[str], gate_fd: int) -> list[str]:
-        """Keep the workload launcher dormant until its PID is cgroup-attached."""
+    def _build_gate_launcher(
+        command: list[str],
+        gate_fd: int,
+        workload_fd: int | None = None,
+    ) -> list[str]:
+        """Wait for cgroup attachment, then map only the RPC endpoint to fd 3."""
         gate_program = (
-            "import os, sys\n"
-            "fd = int(sys.argv[1])\n"
-            "token = os.read(fd, 1)\n"
-            "os.close(fd)\n"
-            "if token != b'G':\n"
-            "    os._exit(125)\n"
-            "os.execv(sys.argv[2], sys.argv[2:])\n"
+            "import os, sys\\n"
+            "gate_fd = int(sys.argv[1])\\n"
+            "token = os.read(gate_fd, 1)\\n"
+            "os.close(gate_fd)\\n"
+            "if token != b'G':\\n"
+            "    os._exit(125)\\n"
         )
-        return [sys.executable, "-I", "-c", gate_program, str(gate_fd), *command]
+        command_index = 2
+        if workload_fd is not None:
+            gate_program += (
+                "rpc_fd = int(sys.argv[2])\\n"
+                "if rpc_fd != 3: os.dup2(rpc_fd, 3, inheritable=True)\\n"
+                "else: os.set_inheritable(3, True)\\n"
+                "if rpc_fd != 3: os.close(rpc_fd)\\n"
+            )
+            command_index = 3
+        gate_program += "os.execv(sys.argv[%d], sys.argv[%d:])\\n" % (
+            command_index, command_index
+        )
+        launcher_args = [sys.executable, "-I", "-c", gate_program, str(gate_fd)]
+        if workload_fd is not None:
+            launcher_args.append(str(workload_fd))
+        return [*launcher_args, *command]
 
     def execute(self, request: ExecutionRequest) -> BackendResult:
+        return self._execute(request, session=None)
+
+    def execute_with_session(
+        self,
+        request: ExecutionRequest,
+        session: ExecutionSession,
+    ) -> BackendResult:
+        """Execute with a host-owned RPC gateway bound to the active session."""
+        if not isinstance(session, ExecutionSession):
+            raise TypeError("an active host execution session is required")
+        if session.state.value != "ACTIVE":
+            raise LinuxIsolationUnavailable("Host execution session is not active")
+        return self._execute(request, session=session)
+
+    def _execute(
+        self,
+        request: ExecutionRequest,
+        *,
+        session: ExecutionSession | None,
+    ) -> BackendResult:
         if sys.platform != "linux":
             raise LinuxIsolationUnavailable("Linux Bubblewrap backend requires Linux")
         if not self.config.allow_unverified_for_testing:
@@ -239,7 +293,7 @@ class LinuxBubblewrapBackend:
             cpu_period_us=self.config.cpu_period_us,
             pids_max=self.config.max_processes,
         )
-        command = self._build_command(request, timeout)
+        command = self._build_command(request, timeout, preserve_rpc_fd=session is not None)
         cgroup = CgroupV2Manager(cgroup_config).create()
         limits = self.config
         started = time.monotonic()
@@ -249,9 +303,27 @@ class LinuxBubblewrapBackend:
         stderr = bytearray()
         gate_read_fd = -1
         gate_write_fd = -1
+        host_rpc: socket.socket | None = None
+        workload_rpc: socket.socket | None = None
+        rpc_thread: threading.Thread | None = None
+        rpc_errors: list[BaseException] = []
         try:
+            if session is not None:
+                host_rpc, workload_rpc = create_rpc_socketpair()
+                def serve_rpc() -> None:
+                    assert host_rpc is not None
+                    try:
+                        HostRPCTransport(session, timeout_seconds=60.0).serve_connection(host_rpc)
+                    except (OSError, TimeoutError):
+                        return
+                    except BaseException as exc:  # noqa: BLE001 - fail closed on gateway failure
+                        rpc_errors.append(exc)
+                rpc_thread = threading.Thread(target=serve_rpc, name="uniexec-rpc", daemon=True)
+                rpc_thread.start()
             gate_read_fd, gate_write_fd = os.pipe()
-            launcher = self._build_gate_launcher(command, gate_read_fd)
+            workload_fd = workload_rpc.fileno() if workload_rpc is not None else None
+            launcher = self._build_gate_launcher(command, gate_read_fd, workload_fd)
+            pass_fds = (gate_read_fd,) if workload_fd is None else (gate_read_fd, workload_fd)
             try:
                 process = subprocess.Popen(
                     launcher,
@@ -260,13 +332,16 @@ class LinuxBubblewrapBackend:
                     stderr=subprocess.PIPE,
                     bufsize=0,
                     close_fds=True,
-                    pass_fds=(gate_read_fd,),
+                    pass_fds=pass_fds,
                     start_new_session=True,
                     env={"PATH": os.defpath},
                 )
             finally:
                 os.close(gate_read_fd)
                 gate_read_fd = -1
+            if workload_rpc is not None:
+                workload_rpc.close()
+                workload_rpc = None
             # The trusted gate helper has no workload children and waits here.
             # Attach its PID before it execs Bubblewrap or any untrusted workload.
             cgroup.attach(process.pid)
@@ -300,6 +375,8 @@ class LinuxBubblewrapBackend:
             elapsed = (time.monotonic() - started) * 1000
             if return_code != 0:
                 raise RuntimeError(f"Sandbox process exited with status {return_code}")
+            if rpc_errors:
+                raise LinuxIsolationUnavailable("Host RPC gateway failed during execution")
             return BackendResult(
                 stdout=stdout.decode("utf-8", errors="replace"),
                 stderr=stderr.decode("utf-8", errors="replace"),
@@ -318,6 +395,16 @@ class LinuxBubblewrapBackend:
                 process.wait()
             raise
         finally:
+            if workload_rpc is not None:
+                workload_rpc.close()
+            if host_rpc is not None:
+                try:
+                    host_rpc.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+                host_rpc.close()
+            if rpc_thread is not None:
+                rpc_thread.join(timeout=1.0)
             if gate_read_fd >= 0:
                 os.close(gate_read_fd)
             if gate_write_fd >= 0:
