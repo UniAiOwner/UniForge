@@ -41,6 +41,7 @@ class InMemoryAuditSink:
             self._records.append(record)
 
     def snapshot(self) -> tuple[AuditRecord, ...]:
+        self.verify_chain()
         with self._lock:
             return tuple(self._records)
 
@@ -188,12 +189,19 @@ class SQLiteAuditSink:
     def verify_chain(self, expected_head: AuditHead | None = None) -> bool:
         with self._lock:
             rows = self._connection.execute(
-                "SELECT sequence, payload, previous_hash, record_hash, signature "
+                "SELECT sequence, event_id, payload, previous_hash, record_hash, signature "
                 "FROM audit_records ORDER BY sequence ASC"
             ).fetchall()
         previous_hash = self._GENESIS
         expected_sequence = 1
-        for sequence, payload, stored_previous, stored_hash, stored_signature in rows:
+        for (
+            sequence,
+            stored_event_id,
+            payload,
+            stored_previous,
+            stored_hash,
+            stored_signature,
+        ) in rows:
             if int(sequence) != expected_sequence or stored_previous != previous_hash:
                 raise AuditIntegrityError("audit sequence or previous-hash link is invalid")
             try:
@@ -208,6 +216,8 @@ class SQLiteAuditSink:
                 raise AuditIntegrityError("audit payload is not valid canonical JSON") from exc
             if canonical != payload:
                 raise AuditIntegrityError("audit payload is not canonical")
+            if document.get("event_id") != stored_event_id:
+                raise AuditIntegrityError("audit event identifier column mismatch")
             calculated_hash = self._record_hash(expected_sequence, previous_hash, payload)
             if not hmac.compare_digest(str(stored_hash), calculated_hash):
                 raise AuditIntegrityError("audit record hash mismatch")
