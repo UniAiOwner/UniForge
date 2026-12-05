@@ -1,8 +1,9 @@
 """Default-deny policy evaluation. This module authorizes; it never executes code."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
+from math import isfinite
 from uuid import uuid4
 
 from uniexec2.models import ExecutionRequest
@@ -14,17 +15,11 @@ class DecisionEffect(StrEnum):
     REQUIRE_APPROVAL = "REQUIRE_APPROVAL"
 
 
-DEFAULT_CAPABILITIES = frozenset({
-    "workspace.read",
-})
+DEFAULT_CAPABILITIES = frozenset({"workspace.read"})
 
 HIGH_IMPACT_CAPABILITIES = frozenset({
-    "workspace.write",
-    "network.egress",
-    "memory.write",
-    "event.publish",
-    "lease.acquire",
-    "lease.release",
+    "workspace.write", "network.egress", "memory.write",
+    "event.publish", "lease.acquire", "lease.release",
 })
 
 
@@ -36,6 +31,14 @@ class ExecutionPolicy:
     max_timeout_seconds: float = 10.0
     max_source_bytes: int = 256_000
     require_approval_for_execution: bool = False
+
+    def __post_init__(self) -> None:
+        if not self.version.strip():
+            raise ValueError("Policy version must be non-empty")
+        if not isfinite(self.max_timeout_seconds) or self.max_timeout_seconds <= 0:
+            raise ValueError("Policy timeout must be finite and positive")
+        if self.max_source_bytes <= 0:
+            raise ValueError("Policy source limit must be positive")
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,17 +76,29 @@ class PolicyBroker:
         reasons: list[str] = []
         requested = request.requested_capabilities
 
-        if not request.actor_id or request.actor_id != context.actor_id:
+        if not isinstance(request.source, str) or not request.source:
+            reasons.append("EMPTY_OR_INVALID_SOURCE")
+        else:
+            try:
+                source_size = len(request.source.encode("utf-8", errors="strict"))
+            except UnicodeEncodeError:
+                source_size = self._policy.max_source_bytes + 1
+                reasons.append("SOURCE_ENCODING_INVALID")
+            if request.max_source_bytes <= 0 or source_size > min(
+                request.max_source_bytes, self._policy.max_source_bytes
+            ):
+                reasons.append("SOURCE_SIZE_LIMIT_EXCEEDED")
+
+        if not request.actor_id.strip() or request.actor_id != context.actor_id:
             reasons.append("ACTOR_IDENTITY_MISMATCH")
-        if not request.task_id or request.task_id != context.task_id:
+        if not request.task_id.strip() or request.task_id != context.task_id:
             reasons.append("TASK_IDENTITY_MISMATCH")
-        if not request.source:
-            reasons.append("EMPTY_SOURCE")
-        if len(request.source.encode("utf-8")) > min(request.max_source_bytes, self._policy.max_source_bytes):
-            reasons.append("SOURCE_SIZE_LIMIT_EXCEEDED")
-        if request.timeout_seconds <= 0 or request.timeout_seconds > self._policy.max_timeout_seconds:
+        if not isfinite(request.timeout_seconds) or request.timeout_seconds <= 0 or request.timeout_seconds > self._policy.max_timeout_seconds:
             reasons.append("TIMEOUT_POLICY_VIOLATION")
 
+        if not isinstance(requested, frozenset) or any(not isinstance(item, str) or not item for item in requested):
+            reasons.append("CAPABILITY_REQUEST_INVALID")
+            requested = frozenset()
         unknown_or_disallowed = requested - self._policy.allowed_capabilities
         if unknown_or_disallowed:
             reasons.append("CAPABILITY_NOT_ALLOWED:" + ",".join(sorted(unknown_or_disallowed)))
@@ -96,10 +111,11 @@ class PolicyBroker:
             reasons.append("EXECUTION_APPROVAL_REQUIRED")
 
         if reasons:
-            effect = DecisionEffect.REQUIRE_APPROVAL if any(
+            approval_only = all(
                 reason.startswith("HUMAN_APPROVAL_REQUIRED") or reason == "EXECUTION_APPROVAL_REQUIRED"
                 for reason in reasons
-            ) and not any(not (reason.startswith("HUMAN_APPROVAL_REQUIRED") or reason == "EXECUTION_APPROVAL_REQUIRED") for reason in reasons) else DecisionEffect.DENY
+            )
+            effect = DecisionEffect.REQUIRE_APPROVAL if approval_only else DecisionEffect.DENY
             return PolicyDecision(str(uuid4()), effect, self._policy.version, reasons=tuple(reasons))
 
         return PolicyDecision(
