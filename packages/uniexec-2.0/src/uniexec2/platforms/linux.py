@@ -19,6 +19,7 @@ from pathlib import Path
 
 from uniexec2.backend import BackendResult
 from uniexec2.models import ExecutionRequest
+from uniexec2.platforms.cgroups import CgroupV2Config, CgroupV2Manager, CgroupV2Unavailable
 
 
 class LinuxIsolationUnavailable(RuntimeError):
@@ -38,6 +39,10 @@ class LinuxSandboxConfig:
     max_file_bytes: int = 1 * 1024 * 1024
     max_open_files: int = 64
     max_output_bytes: int = 1 * 1024 * 1024
+    cgroup_parent: str | None = None
+    max_processes: int = 32
+    cpu_quota_us: int = 50_000
+    cpu_period_us: int = 100_000
     allow_unverified_for_testing: bool = False
 
     def __post_init__(self) -> None:
@@ -45,9 +50,21 @@ class LinuxSandboxConfig:
             raise ValueError("bubblewrap_path must not be empty")
         if not math.isfinite(self.max_timeout_seconds) or self.max_timeout_seconds <= 0:
             raise ValueError("max_timeout_seconds must be finite and positive")
-        for name in ("max_memory_bytes", "max_file_bytes", "max_open_files", "max_output_bytes"):
+        for name in (
+            "max_memory_bytes",
+            "max_file_bytes",
+            "max_open_files",
+            "max_output_bytes",
+            "max_processes",
+            "cpu_quota_us",
+            "cpu_period_us",
+        ):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be positive")
+        if self.cpu_quota_us > self.cpu_period_us:
+            raise ValueError("cpu quota must not exceed cpu period")
+        if self.cgroup_parent is not None and not Path(self.cgroup_parent).is_absolute():
+            raise ValueError("cgroup_parent must be an absolute delegated path")
         if not self.runtime_mounts:
             raise ValueError("at least one explicit runtime mount is required")
         for mount in self.runtime_mounts:
@@ -74,7 +91,7 @@ class LinuxBubblewrapBackend:
 
     @property
     def security_profile(self) -> str:
-        return "linux-bubblewrap-unshare-all-rlimits-bounded-io-experimental-v1"
+        return "linux-bubblewrap-cgroupv2-unshare-all-rlimits-bounded-io-experimental-v2"
 
     def _build_command(self, request: ExecutionRequest, timeout_seconds: float) -> list[str]:
         bwrap = shutil.which(self.config.bubblewrap_path)
@@ -165,22 +182,38 @@ class LinuxBubblewrapBackend:
         if not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("Execution timeout must be finite and positive")
 
+        if self.config.cgroup_parent is None:
+            raise LinuxIsolationUnavailable(
+                "A delegated cgroup v2 parent is required; workload limits cannot be guaranteed"
+            )
+        cgroup_config = CgroupV2Config(
+            parent=self.config.cgroup_parent,
+            memory_max_bytes=self.config.max_memory_bytes,
+            cpu_quota_us=self.config.cpu_quota_us,
+            cpu_period_us=self.config.cpu_period_us,
+            pids_max=self.config.max_processes,
+        )
+        cgroup = CgroupV2Manager(cgroup_config).create()
         command = self._build_command(request, timeout)
         limits = self.config
         started = time.monotonic()
-        process = subprocess.Popen(
-            command,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            bufsize=0,
-            close_fds=True,
-            start_new_session=True,
-        )
+        process: subprocess.Popen[bytes] | None = None
+        selector = selectors.DefaultSelector()
         stdout = bytearray()
         stderr = bytearray()
-        selector = selectors.DefaultSelector()
         try:
+            process = subprocess.Popen(
+                command,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                bufsize=0,
+                close_fds=True,
+                start_new_session=True,
+            )
+            # The bootstrap blocks on stdin before evaluating user source. Attach
+            # the process to its cgroup before sending any untrusted bytes.
+            cgroup.attach(process.pid)
             assert process.stdin is not None
             process.stdin.write(source)
             process.stdin.close()
@@ -215,13 +248,20 @@ class LinuxBubblewrapBackend:
             )
         except BaseException:
             try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
+                cgroup.kill()
+            except CgroupV2Unavailable:
                 pass
-            process.wait()
+            if process is not None and process.poll() is None:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait()
             raise
         finally:
             selector.close()
-            for stream in (process.stdin, process.stdout, process.stderr):
-                if stream is not None and not stream.closed:
-                    stream.close()
+            if process is not None:
+                for stream in (process.stdin, process.stdout, process.stderr):
+                    if stream is not None and not stream.closed:
+                        stream.close()
+            cgroup.close()
