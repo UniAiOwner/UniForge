@@ -164,7 +164,7 @@ class HostRPCTransport:
                     "result": result,
                 }
                 payload = self._encode_response(response)
-            except (UnicodeDecodeError, json.JSONDecodeError, RPCProtocolError):
+            except (UnicodeDecodeError, json.JSONDecodeError, RPCProtocolError, RecursionError):
                 # Malformed requests are protocol violations: close the channel.
                 raise RPCProtocolError("malformed RPC request")
             except CapabilityError:
