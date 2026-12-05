@@ -36,13 +36,18 @@ def test_config_rejects_empty_mount_list() -> None:
         LinuxSandboxConfig(runtime_mounts=())
 
 
-def test_command_contains_isolation_and_no_inherited_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_command_contains_isolation_and_no_inherited_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     backend = LinuxBubblewrapBackend()
     monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: "/usr/bin/bwrap")
     monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
     executable = Path(__import__("sys").executable).resolve()
     mounts = tuple(path for path in ("/usr", "/lib", "/lib64") if Path(path).is_dir())
-    if not any(executable == Path(m).resolve() or Path(m).resolve() in executable.parents for m in mounts):
+    if not any(
+        executable == Path(m).resolve() or Path(m).resolve() in executable.parents
+        for m in mounts
+    ):
         pytest.skip("Python interpreter is not under configured system runtime roots")
     command = backend._build_command(request())
     assert "--unshare-all" in command
