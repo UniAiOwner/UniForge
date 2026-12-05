@@ -24,6 +24,8 @@ def make_decision() -> PolicyDecision:
         effect=DecisionEffect.ALLOW,
         policy_version="policy-test-1",
         granted_capabilities=frozenset({"workspace.read"}),
+        actor_id="actor-7",
+        task_id="task-42",
     )
 
 
@@ -75,6 +77,8 @@ def test_issue_rejects_grant_not_requested() -> None:
         effect=DecisionEffect.ALLOW,
         policy_version="policy-test-1",
         granted_capabilities=frozenset({"workspace.write"}),
+        actor_id="actor-7",
+        task_id="task-42",
     )
     with pytest.raises(CapabilityError, match="not requested"):
         authority().issue(request, decision, {"workspace.write": "/workspace"})
@@ -196,4 +200,21 @@ def test_verify_rejects_duplicate_json_fields() -> None:
             capability="workspace.read",
             scope="/workspace/task-42/readonly",
             now=1_001,
+        )
+
+
+def test_issue_rejects_decision_bound_to_another_task() -> None:
+    mismatched = PolicyDecision(
+        decision_id="decision-other-task",
+        effect=DecisionEffect.ALLOW,
+        policy_version="policy-test-1",
+        granted_capabilities=frozenset({"workspace.read"}),
+        actor_id="actor-7",
+        task_id="another-task",
+    )
+    with pytest.raises(CapabilityError, match="actor/task binding"):
+        authority().issue(
+            make_request(),
+            mismatched,
+            {"workspace.read": "/workspace/task-42/readonly"},
         )
