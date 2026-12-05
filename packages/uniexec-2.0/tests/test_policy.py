@@ -26,7 +26,8 @@ def test_default_policy_allows_request_with_no_extra_capabilities():
 
 
 def test_high_impact_capability_requires_human_approval():
-    decision = PolicyBroker().evaluate(
+    broker = PolicyBroker(ExecutionPolicy(allowed_capabilities=frozenset({"workspace.write"})))
+    decision = broker.evaluate(
         request(requested_capabilities=frozenset({"workspace.write"})), context()
     )
     assert decision.effect is DecisionEffect.REQUIRE_APPROVAL
@@ -88,7 +89,7 @@ def test_nan_timeout_is_denied():
 def test_zero_request_source_limit_is_denied():
     decision = PolicyBroker().evaluate(request(max_source_bytes=0), context())
     assert decision.effect is DecisionEffect.DENY
-    assert "SOURCE_SIZE_LIMIT_EXCEEDED" in decision.reasons
+    assert "SOURCE_SIZE_LIMIT_INVALID" in decision.reasons
 
 
 def test_invalid_utf8_surrogate_source_is_denied():
