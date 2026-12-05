@@ -26,6 +26,16 @@ def test_config_rejects_unapproved_mount_tree() -> None:
         LinuxSandboxConfig(runtime_mounts=("/home/user",))
 
 
+def test_config_rejects_path_traversal_mount() -> None:
+    with pytest.raises(ValueError, match="restricted"):
+        LinuxSandboxConfig(runtime_mounts=("/usr/../etc",))
+
+
+def test_config_rejects_empty_mount_list() -> None:
+    with pytest.raises(ValueError, match="at least one"):
+        LinuxSandboxConfig(runtime_mounts=())
+
+
 def test_command_contains_isolation_and_no_inherited_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     backend = LinuxBubblewrapBackend()
     monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: "/usr/bin/bwrap")
