@@ -30,7 +30,7 @@ UniExec 2.0 is an independent, from-scratch execution runtime for UniForge. It i
 - Thread-safe in-memory development audit sink.
 - Unit tests for policy decisions, fail-closed behavior, and audit outcomes (not yet run in this environment).
 
-The Linux backend is an early enforcement layer, not a complete security boundary. It does not yet provide cgroups v2 aggregate resource enforcement, seccomp, capability-token issuance, durable audit, storage quotas, or a full adversarial verification suite. Per-process rlimits are not aggregate workload limits. Bubblewrap availability and passing unit tests do not prove isolation. Keep untrusted execution disabled until the remaining controls are implemented and verified on the target host.
+The Linux backend is an early enforcement layer, not a complete security boundary, and its execution path is disabled by default. An explicit testing-only opt-in is required even for controlled execution. It does not yet provide cgroups v2 aggregate resource enforcement, seccomp, capability-token issuance, durable audit, storage quotas, or a full adversarial verification suite. Per-process rlimits are not aggregate workload limits. Bubblewrap availability and passing unit tests do not prove isolation. Keep untrusted execution disabled until the remaining controls are implemented and verified on the target host.
 
 ## Initial architecture
 1. **API / Engine** — validates requests and coordinates execution.
