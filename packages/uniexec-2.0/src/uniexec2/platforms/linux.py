@@ -220,10 +220,10 @@ class LinuxBubblewrapBackend:
                 "            if response.get('ok') is True and set(response) == {'request_id', 'ok', 'result'}: return response['result']",
                 "            if response.get('ok') is False and set(response) == {'request_id', 'ok', 'error'}:",
                 "                error = response['error']",
-                "                if isinstance(error, dict): raise RuntimeError(str(error.get('code', 'RPC_ERROR')) + ': ' + str(error.get('message', 'RPC action failed')))"
+                "                if isinstance(error, dict): raise RuntimeError(str(error.get('code', 'RPC_ERROR')) + ': ' + str(error.get('message', 'RPC action failed')))",
                 "            raise ValueError('invalid RPC response schema')",
             ])
-        bootstrap_lines.append("exec(compile(sys.stdin.read(), '<untrusted>', 'exec'))")        ]
+        bootstrap_lines.append("exec(compile(sys.stdin.read(), '<untrusted>', 'exec'))")
         bootstrap = "\n".join(bootstrap_lines)
         if preserve_rpc_fd:
             args.extend(["--preserve-fds", "1"])
