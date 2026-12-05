@@ -228,3 +228,65 @@ def test_gate_launcher_passes_connected_rpc_descriptor_to_child() -> None:
         if process.poll() is None:
             process.kill()
             process.wait()
+
+def test_preflight_reports_ready_without_mutating_host(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parent = tmp_path / "delegated"
+    parent.mkdir()
+    (parent / "cgroup.controllers").write_text("cpu memory pids\n", encoding="ascii")
+    (parent / "cgroup.subtree_control").write_text("cpu memory pids\n", encoding="ascii")
+    monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
+    monkeypatch.setattr("uniexec2.platforms.linux.sys.executable", "/usr/bin/python3")
+    monkeypatch.setattr("uniexec2.platforms.linux.Path.is_file", lambda self: str(self) == "/usr/bin/python3")
+    monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: "/usr/bin/bwrap")
+    monkeypatch.setattr("uniexec2.platforms.linux.ctypes.util.find_library", lambda _: "libseccomp.so.2")
+    backend = LinuxBubblewrapBackend(
+        LinuxSandboxConfig(cgroup_parent=str(parent), runtime_mounts=("/usr",))
+    )
+
+    report = backend.preflight()
+
+    assert report.ready
+    assert not report.failures
+    assert {check.name for check in report.checks} == {
+        "linux_platform",
+        "bubblewrap",
+        "libseccomp",
+        "python_runtime_mounts",
+        "cgroup_parent",
+        "cgroup_controllers_available",
+        "cgroup_controllers_delegated",
+        "cgroup_parent_permissions",
+    }
+    assert sorted(item.name for item in parent.iterdir()) == [
+        "cgroup.controllers",
+        "cgroup.subtree_control",
+    ]
+
+
+def test_preflight_reports_missing_delegated_controllers(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parent = tmp_path / "delegated"
+    parent.mkdir()
+    (parent / "cgroup.controllers").write_text("memory pids\n", encoding="ascii")
+    (parent / "cgroup.subtree_control").write_text("memory pids\n", encoding="ascii")
+    monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
+    monkeypatch.setattr("uniexec2.platforms.linux.sys.executable", "/usr/bin/python3")
+    monkeypatch.setattr("uniexec2.platforms.linux.Path.is_file", lambda self: str(self) == "/usr/bin/python3")
+    monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: "/usr/bin/bwrap")
+    monkeypatch.setattr("uniexec2.platforms.linux.ctypes.util.find_library", lambda _: "libseccomp.so.2")
+    backend = LinuxBubblewrapBackend(
+        LinuxSandboxConfig(cgroup_parent=str(parent), runtime_mounts=("/usr",))
+    )
+
+    report = backend.preflight()
+
+    assert not report.ready
+    failed = {check.name: check.detail for check in report.failures}
+    assert "cgroup_controllers_available" in failed
+    assert "cpu" in failed["cgroup_controllers_available"]
+    assert "cgroup_controllers_delegated" in failed
