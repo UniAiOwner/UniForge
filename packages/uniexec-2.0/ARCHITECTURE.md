@@ -6,7 +6,7 @@
 ### Trusted computing base (TCB)
 Keep the TCB small and explicit:
 - UniExec supervisor / engine
-- Policy decision and capability issuance code
+- Policy decision, capability issuance, and host capability broker code
 - Platform isolation backend
 - Resource enforcement controller
 - Minimal bootstrap and I/O boundary
@@ -26,6 +26,8 @@ The submitted program, generated code, imported packages, task payloads, and too
 
 ## 2. Request lifecycle
 Request → Validate → Policy Decision → Capability Grant → Isolated Launch → Supervise → Collect Bounded Result → Audit
+
+For host integrations, each individual action follows a separate boundary: trusted caller identity → registered action lookup → scope derivation → grant verification → pre-dispatch audit → trusted host handler. Workload-facing transport is not yet implemented.
 
 Any failed mandatory stage terminates before untrusted code runs. Runtime failures trigger process-tree termination, cleanup, and an audit outcome.
 
