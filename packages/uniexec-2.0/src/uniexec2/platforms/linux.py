@@ -215,7 +215,7 @@ class LinuxBubblewrapBackend:
                 "            return",
                 "        raise ValueError('value is not JSON-compatible')",
                 "    def uniexec_rpc(action_id, arguments):",
-                "        if not isinstance(action_id, str) or not action_id or len(action_id) > 128:",
+                "        if not isinstance(action_id, str) or not action_id or len(action_id) > 128 or any(ord(char) < 33 or ord(char) > 126 for char in action_id):",
                 "            raise ValueError('invalid RPC action_id')",
                 "        if not isinstance(arguments, dict): raise TypeError('RPC arguments must be a dict')",
                 "        _rpc_validate_json(arguments)",
