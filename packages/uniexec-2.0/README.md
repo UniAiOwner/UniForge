@@ -1,6 +1,6 @@
 # UniExec 2.0
 
-**Status:** Core API, policy broker, supervisor orchestration, and an initial Linux Bubblewrap backend are implemented. The backend is not yet fully integrated or security-verified; not production-ready.
+**Status:** Core API, policy broker, supervisor orchestration, and an experimental Linux Bubblewrap plus cgroup v2 backend are implemented. The backend is not yet fully integrated or security-verified; not production-ready.
 
 UniExec 2.0 is an independent, from-scratch execution runtime for UniForge. It is developed alongside the existing packages/uniexec/ implementation. The original package is intentionally untouched.
 
@@ -28,15 +28,15 @@ UniExec 2.0 is an independent, from-scratch execution runtime for UniForge. It i
 - Supervisor orchestration that authorizes before backend invocation.
 - Fail-closed behavior when no backend is configured.
 - Thread-safe in-memory development audit sink.
-- 39 automated tests pass on GitHub Actions with Python 3.11; Ruff checks pass. Target-laptop OS isolation verification remains pending.
+- Automated tests cover policy, Linux backend construction, and cgroup v2 fail-closed configuration. Target-laptop cgroup and OS isolation verification remains pending.
 
-The Linux backend is an early enforcement layer, not a complete security boundary, and its execution path is disabled by default. An explicit testing-only opt-in is required even for controlled execution. It does not yet provide cgroups v2 aggregate resource enforcement, seccomp, capability-token issuance, durable audit, storage quotas, or a full adversarial verification suite. Per-process rlimits are not aggregate workload limits. Bubblewrap availability and passing unit tests do not prove isolation. Keep untrusted execution disabled until the remaining controls are implemented and verified on the target host.
+The Linux backend is an early enforcement layer, not a complete security boundary, and its execution path is disabled by default. An explicit testing-only opt-in is required even for controlled execution. The backend now requires an explicitly delegated cgroup v2 parent and configures aggregate memory, CPU quota, and process-count limits before sending untrusted source to the sandbox. It still does not provide seccomp, capability-token issuance, durable audit, aggregate storage/I/O quotas, or a full adversarial verification suite. Per-process rlimits remain supplementary controls. Bubblewrap availability and passing unit tests do not prove isolation. Keep untrusted execution disabled until the remaining controls are implemented and verified on the target host.
 
 ## Initial architecture
 1. **API / Engine** — validates requests and coordinates execution.
 2. **Policy Broker** — evaluates policy and produces a scoped execution decision.
 3. **Capability Registry** — issues narrow, task-scoped capabilities.
-4. **Platform Backend** — Linux Bubblewrap launcher exists as an initial implementation; remaining hardening and verification are required.
+4. **Platform Backend** — Linux Bubblewrap launcher plus cgroup v2 CPU/memory/PID enforcement are implemented experimentally; seccomp and target-host verification remain required.
 5. **Resource Controller** — enforces workload-level CPU, memory, process, storage, and I/O budgets.
 6. **I/O Gateway** — bounded input/output channels; no ambient host handles.
 7. **Audit Ledger** — records actor, task, policy version, granted capabilities, runtime identity, and outcome.
