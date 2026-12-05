@@ -6,6 +6,7 @@ from uniexec2.capabilities import CapabilityAuthority, CapabilityError, Capabili
 from uniexec2.engine import UniExecEngine
 from uniexec2.models import ExecutionRequest, ExecutionResult, ExecutionStatus
 from uniexec2.policy import ExecutionPolicy, PolicyBroker, PolicyContext
+from uniexec2.rpc import HostRPCTransport, RPCProtocolError
 from uniexec2.session import ExecutionSession, ExecutionSessionManager, ExecutionSessionState
 
 __version__ = "2.0.0a0"
@@ -25,8 +26,10 @@ __all__ = [
     "ExecutionSessionState",
     "ExecutionStatus",
     "HostAction",
+    "HostRPCTransport",
     "PolicyBroker",
     "PolicyContext",
+    "RPCProtocolError",
     "SQLiteAuditSink",
     "UniExecEngine",
 ]
