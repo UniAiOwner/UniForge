@@ -251,7 +251,6 @@ class HostRPCTransport:
             separators=(",", ":"),
             ensure_ascii=True,
         ).encode("utf-8")
-        return payload
 
 
 class RPCRemoteError(RuntimeError):
