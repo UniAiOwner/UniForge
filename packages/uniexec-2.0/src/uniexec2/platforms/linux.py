@@ -222,3 +222,6 @@ class LinuxBubblewrapBackend:
             raise
         finally:
             selector.close()
+            for stream in (process.stdin, process.stdout, process.stderr):
+                if stream is not None and not stream.closed:
+                    stream.close()
