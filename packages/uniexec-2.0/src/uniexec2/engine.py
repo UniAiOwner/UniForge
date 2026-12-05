@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from math import isfinite
 
-from uniexec2.audit import InMemoryAuditSink, new_event_id
+from uniexec2.audit import AuditSink, InMemoryAuditSink, new_event_id
 from uniexec2.backend import BackendResult, ExecutionBackend
 from uniexec2.models import AuditRecord, ExecutionRequest, ExecutionResult, ExecutionStatus
 from uniexec2.policy import PolicyBroker, PolicyContext
@@ -20,7 +20,7 @@ class UniExecEngine:
         self,
         policy_broker: PolicyBroker | None = None,
         backend: ExecutionBackend | None = None,
-        audit_sink: InMemoryAuditSink | None = None,
+        audit_sink: AuditSink | None = None,
     ) -> None:
         self.policy_broker = policy_broker or PolicyBroker()
         self.backend = backend
