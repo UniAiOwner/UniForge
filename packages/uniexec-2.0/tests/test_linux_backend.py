@@ -108,3 +108,56 @@ def test_gate_launcher_waits_for_explicit_cgroup_attach_token() -> None:
     assert "os.execv(sys.argv[2], sys.argv[2:])" in program
     compile(program, "<uniexec-gate>", "exec")
     assert launcher[-len(command):] == command
+
+
+def test_gate_launcher_maps_rpc_fd_to_reserved_descriptor() -> None:
+    command = ["/usr/bin/bwrap", "--preserve-fds", "1"]
+    launcher = LinuxBubblewrapBackend._build_gate_launcher(command, 9, 11)
+    program = launcher[3]
+    assert "os.dup2(rpc_fd, 3, inheritable=True)" in program
+    assert "os.set_inheritable(3, True)" in program
+    assert "os.execv(sys.argv[3], sys.argv[3:])" in program
+    compile(program, "<uniexec-gate>", "exec")
+    assert launcher[-len(command):] == command
+
+
+def test_bubblewrap_preserves_rpc_descriptor_only_when_requested(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend = LinuxBubblewrapBackend()
+    monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: "/usr/bin/bwrap")
+    monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
+    monkeypatch.setattr("uniexec2.platforms.linux.sys.executable", "/usr/bin/python3")
+    command = backend._build_command(request(), 5.0, preserve_rpc_fd=True)
+    assert command[command.index("--preserve-fds") + 1] == "1"
+    assert command[command.index("UNIEXEC_RPC_FD") + 1] == "3"
+
+
+def test_execute_with_session_rejects_inactive_session() -> None:
+    from uniexec2.audit import InMemoryAuditSink
+    from uniexec2.broker import CapabilityBroker
+    from uniexec2.capabilities import CapabilityAuthority
+    from uniexec2.policy import DecisionEffect, PolicyDecision
+    from uniexec2.session import ExecutionSessionManager
+
+    authority = CapabilityAuthority(b"s" * 32, issuer_id="linux-test")
+    audit = InMemoryAuditSink()
+    manager = ExecutionSessionManager(
+        authority=authority,
+        broker=CapabilityBroker(authority, [], audit_sink=audit),
+        audit_sink=audit,
+    )
+    session = manager.open(
+        request(),
+        PolicyDecision(
+            decision_id="inactive",
+            effect=DecisionEffect.ALLOW,
+            policy_version="test",
+            granted_capabilities=frozenset(),
+            actor_id="test",
+            task_id="task-1",
+        ),
+        {},
+    )
+    with pytest.raises(LinuxIsolationUnavailable, match="not active"):
+        LinuxBubblewrapBackend().execute_with_session(request(), session)
