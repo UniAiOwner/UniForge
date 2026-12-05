@@ -1,12 +1,12 @@
 # UniExec 2.0 — Architecture Baseline
 
-**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, Linux Bubblewrap launch, cgroup v2 CPU/memory/PID enforcement, an experimental seccomp denylist, a host-side HMAC capability authority, and a narrow host capability broker are implemented. A SQLite WAL audit ledger with a SHA-256 chain and host-keyed HMAC verification is implemented experimentally. External head checkpoints are needed to detect tail truncation.
+**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, Linux Bubblewrap launch, cgroup v2 CPU/memory/PID enforcement, an experimental seccomp denylist, a host-side HMAC capability authority, a narrow host capability broker, and host-managed execution session lifecycle are implemented. A SQLite WAL audit ledger with a SHA-256 chain and host-keyed HMAC verification is implemented experimentally. External head checkpoints are needed to detect tail truncation.
 
 ## 1. Trust model
 ### Trusted computing base (TCB)
 Keep the TCB small and explicit:
 - UniExec supervisor / engine
-- Policy decision, capability issuance, and host capability broker code
+- Policy decision, capability issuance, execution session, and host capability broker code
 - Platform isolation backend
 - Resource enforcement controller
 - Minimal bootstrap and I/O boundary
@@ -23,11 +23,14 @@ The submitted program, generated code, imported packages, task payloads, and too
 7. The supervisor remains outside the workload's writable namespace.
 8. Human approval is required for configured high-impact actions.
 9. Every decision and execution outcome is attributable to a task and policy version.
+10. Capability tokens and signing keys remain in trusted host memory; they are never exposed through the session API.
 
 ## 2. Request lifecycle
-Request → Validate → Policy Decision → Capability Grant → Isolated Launch → Supervise → Collect Bounded Result → Audit
+Request → Validate → Policy Decision → Capability Grant → Host Execution Session → Isolated Launch → Supervise → Collect Bounded Result → Audit
 
-For host integrations, each individual action follows a separate boundary: trusted caller identity → registered action lookup → scope derivation → grant verification → pre-dispatch audit → trusted host handler. Workload-facing transport is not yet implemented.
+The host-managed session has explicit CREATED → ACTIVE → CLOSED states. It binds actor ID, task ID, policy decision, and the grants issued for that decision. Dispatch is allowed only while ACTIVE; the session derives the action's required capability from the trusted broker registry and supplies the session-bound actor/task identity. Closing the session blocks further dispatch and revokes its grants. Session lifecycle and host-action audit records carry the session ID.
+
+For host integrations, each individual action follows a separate boundary: trusted session identity → registered action lookup → scope derivation → grant verification → pre-dispatch audit → trusted host handler. The broker and session contract are implemented as host-side primitives. Workload-facing transport, Linux backend integration, and engine-managed session lifetime are not implemented yet.
 
 Any failed mandatory stage terminates before untrusted code runs. Runtime failures trigger process-tree termination, cleanup, and an audit outcome.
 
@@ -35,9 +38,10 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 | Module | Responsibility |
 |---|---|
 | models.py | Immutable request/result/audit contracts — implemented |
-| engine.py | Lifecycle orchestration and fail-closed backend gate — implemented |
+| engine.py | Lifecycle orchestration and fail-closed backend gate — implemented; session lifecycle integration pending |
 | policy.py | Default-deny policy evaluation and approval gates — implemented |
 | capabilities.py | Host-side HMAC-signed, task-scoped capability grants and verification — experimental |
+| session.py | Host-managed CREATED/ACTIVE/CLOSED lifecycle, grant custody, scoped dispatch, and close-time revocation — implemented as a host primitive |
 | broker.py | Static host action registry, per-dispatch grant verification, scoped argument handling, and audit-before-dispatch — experimental; workload transport/backend integration pending |
 | platforms/base.py | Platform backend contract |
 | platforms/linux.py | Bubblewrap namespace launcher and read-only runtime mounts — experimental |
@@ -73,7 +77,7 @@ Capabilities are explicit, narrow, task-scoped, and time-bounded. Examples:
 - event.publish — publish only approved event types to an authorized bus.
 - lease.acquire / lease.release — constrained by resource and task identity.
 
-A capability grant identifies issuer, actor, task, scope, expiry, policy version, and the originating decision. The host authority signs canonical claims with HMAC-SHA256; verification binds expected actor/task/capability/scope, checks expiry, and supports in-process revocation. The signing key remains in the host process and must never be exposed to the workload. Revocation state is currently in-memory only. Grant issuance and host-side broker verification now exist. The broker accepts only statically registered host actions, verifies actor/task/capability/scope/expiry/revocation on every dispatch, freezes JSON-like arguments, and records authorization before invoking a handler. The signing key and grant tokens must remain in trusted host memory; they must not be passed into untrusted workloads. The broker is not yet connected to a workload-facing tool transport or Linux backend, and registered handlers remain trusted code that must independently enforce their resolved resource scope.
+A capability grant identifies issuer, actor, task, scope, expiry, policy version, and the originating decision. The host authority signs canonical claims with HMAC-SHA256; verification binds expected actor/task/capability/scope, checks expiry, and supports in-process revocation. The signing key remains in the host process and must never be exposed to the workload. Revocation state is currently in-memory only. Grant issuance and host-side broker verification now exist. The broker accepts only statically registered host actions, verifies actor/task/capability/scope/expiry/revocation on every dispatch, freezes JSON-like arguments, and records authorization before invoking a handler. The execution session holds grants privately and does not expose serialized tokens through its public API. It supplies trusted actor/task identity to the broker and revokes grants when closed. The broker is not yet connected to a workload-facing tool transport or Linux backend, and registered handlers remain trusted code that must independently enforce their resolved resource scope.
 
 ## 6. Resource budget
 The policy must define limits for wall-clock duration, aggregate CPU, aggregate memory, process count, open file descriptors, per-file and total writable storage, input size, output bytes (enforced while streaming), and optional I/O bandwidth.
@@ -85,6 +89,7 @@ Linux is the initial supported untrusted-execution target. Other platforms must 
 
 ## 8. Verification matrix
 - Policy default-deny and capability scope
+- Session lifecycle transitions, task/actor binding, and close-time revocation
 - Environment-variable and secret-file non-disclosure
 - Filesystem allowlist and write-boundary enforcement
 - Network isolation and explicit egress policy
@@ -97,7 +102,7 @@ Linux is the initial supported untrusted-execution target. Other platforms must 
 - Platform capability detection and fail-closed behavior
 
 ## 9. Current implementation boundary
-The engine still returns BLOCKED when no backend is injected. The Linux Bubblewrap backend can be explicitly injected for controlled testing, but must not be enabled for untrusted production workloads until the syscall policy is reviewed and tested on target kernels, capability grants are consumed and enforced by host brokers, the SQLite audit ledger is integrated with an externally stored checkpoint, and target-host adversarial verification passes. The backend protocol is not a proof of isolation. The default audit sink remains in-memory; the optional SQLite ledger detects row tampering with its host-held HMAC key, but tail truncation requires an external checkpoint. Policy approval context must be supplied by a trusted host-side caller; untrusted workload code must never construct or alter that context.
+The engine still returns BLOCKED when no backend is injected. The Linux Bubblewrap backend can be explicitly injected for controlled testing, but must not be enabled for untrusted production workloads until the syscall policy is reviewed and tested on target kernels, capability grants are consumed and enforced by host brokers, the session contract is integrated with a trusted workload transport and engine lifecycle, the SQLite audit ledger is integrated with an externally stored checkpoint, and target-host adversarial verification passes. The backend protocol is not a proof of isolation. The default audit sink remains in-memory; the optional SQLite ledger detects row tampering with its host-held HMAC key, but tail truncation requires an external checkpoint. Policy approval context must be supplied by a trusted host-side caller; untrusted workload code must never construct or alter that context.
 
 ## 10. Promotion criteria
 No security rating or production-readiness claim is made from code inspection alone. Promotion requires repeatable tests, target-laptop verification, documented residual risks, and a side-by-side comparison with UniExec 1.x.
