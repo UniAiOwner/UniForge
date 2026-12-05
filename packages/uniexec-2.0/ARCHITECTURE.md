@@ -1,6 +1,6 @@
 # UniExec 2.0 — Architecture Baseline
 
-**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, and an in-memory development audit sink are implemented. OS isolation, capability-token issuance, aggregate resource enforcement, durable audit, and integrity verification remain planned.
+**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, an in-memory development audit sink, and an initial Linux Bubblewrap launcher are implemented. cgroups v2, seccomp, capability-token issuance, aggregate resource enforcement, durable audit, and integrity verification remain planned.
 
 ## 1. Trust model
 ### Trusted computing base (TCB)
@@ -37,7 +37,7 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 | policy.py | Default-deny policy evaluation and approval gates — implemented |
 | capabilities.py | Scoped capability registry and signed grants — planned |
 | platforms/base.py | Platform backend contract |
-| platforms/linux.py | Linux namespace/mount/cgroup/seccomp integration |
+| platforms/linux.py | Initial Bubblewrap namespace launcher and read-only runtime mounts — implemented; cgroups/seccomp hardening planned |
 | resource_controller.py | Workload-wide resource budgets |
 | io_gateway.py | Bounded stdin/stdout/stderr and file exchange |
 | audit.py | Thread-safe in-memory development audit sink — implemented; durable tamper-evident ledger planned |
@@ -46,7 +46,7 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 Names and boundaries may change during implementation, but the invariants must not be weakened without an explicit design review.
 
 ## 4. Linux-first isolation target
-The first real backend should use defense in depth:
+The Linux backend currently implements an initial Bubblewrap launch profile: `--unshare-all` (including network isolation), read-only configured runtime mounts, private `/tmp`, cleared environment, wall-clock supervision, per-process rlimits, and combined streaming output bounds. It does not yet implement cgroups v2, seccomp, aggregate resource accounting, storage quotas, or a complete adversarial test suite. Treat it as an intermediate engineering milestone, not a production security boundary.\n\nThe complete target remains defense in depth:
 - User, mount, PID, IPC, UTS, and network namespaces as required by policy.
 - Minimal filesystem assembled from explicit mounts.
 - Explicit environment allowlist; inherited host environment is not passed through.
@@ -91,7 +91,7 @@ Linux is the initial supported untrusted-execution target. Other platforms must 
 - Platform capability detection and fail-closed behavior
 
 ## 9. Current implementation boundary
-The current engine has no production execution backend. With no backend injected it returns BLOCKED and does not start execution. The backend protocol is an integration seam, not a proof of isolation. In-memory audit records are not durable or tamper-evident. Policy approval context must be supplied by a trusted host-side caller; untrusted workload code must never construct or alter that context.
+The engine still returns BLOCKED when no backend is injected. The Linux Bubblewrap backend can be explicitly injected for controlled testing, but must not be enabled for untrusted production workloads until cgroups v2, seccomp, capability controls, durable audit, and target-host adversarial verification are complete. The backend protocol is not a proof of isolation. In-memory audit records are not durable or tamper-evident. Policy approval context must be supplied by a trusted host-side caller; untrusted workload code must never construct or alter that context.
 
 ## 10. Promotion criteria
 No security rating or production-readiness claim is made from code inspection alone. Promotion requires repeatable tests, target-laptop verification, documented residual risks, and a side-by-side comparison with UniExec 1.x.
