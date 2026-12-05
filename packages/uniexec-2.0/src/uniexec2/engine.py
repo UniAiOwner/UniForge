@@ -7,10 +7,11 @@ from uniexec2.audit import AuditSink, InMemoryAuditSink, new_event_id
 from uniexec2.backend import BackendResult, ExecutionBackend
 from uniexec2.models import AuditRecord, ExecutionRequest, ExecutionResult, ExecutionStatus
 from uniexec2.policy import PolicyBroker, PolicyContext
+from uniexec2.session import ExecutionSession, ExecutionSessionManager
 
 
 class UniExecEngine:
-    """Coordinates validation, authorization, backend invocation, and audit events.
+    """Coordinates policy, host session lifecycle, backend execution, and audit.
 
     A backend is mandatory for execution. The default engine is intentionally
     non-executing until a verified isolation backend is explicitly injected.
@@ -21,12 +22,22 @@ class UniExecEngine:
         policy_broker: PolicyBroker | None = None,
         backend: ExecutionBackend | None = None,
         audit_sink: AuditSink | None = None,
+        session_manager: ExecutionSessionManager | None = None,
     ) -> None:
         self.policy_broker = policy_broker or PolicyBroker()
         self.backend = backend
         self.audit_sink = audit_sink or InMemoryAuditSink()
+        if session_manager is not None and not session_manager.is_bound_to(self.audit_sink):
+            raise ValueError("engine and session manager must share the same audit sink")
+        self.session_manager = session_manager
 
-    def execute(self, request: ExecutionRequest, context: PolicyContext) -> ExecutionResult:
+    def execute(
+        self,
+        request: ExecutionRequest,
+        context: PolicyContext,
+        *,
+        scope_by_capability: dict[str, str] | None = None,
+    ) -> ExecutionResult:
         decision = self.policy_broker.evaluate(request, context)
         if not decision.allowed:
             self._audit(request, "POLICY_DECISION", decision.decision_id, decision.effect.value)
@@ -48,6 +59,42 @@ class UniExecEngine:
                 error_message="No verified isolation backend is configured; execution was not started.",
             )
 
+        if self.session_manager is None and scope_by_capability:
+            self._audit(request, "EXECUTION_DENIED", decision.decision_id, "SESSION_MANAGER_REQUIRED")
+            return ExecutionResult(
+                status=ExecutionStatus.BLOCKED,
+                task_id=request.task_id,
+                decision_id=decision.decision_id,
+                error_code="SESSION_MANAGER_REQUIRED",
+                error_message="Capability scopes require a configured host session manager.",
+            )
+
+        session: ExecutionSession | None = None
+        if self.session_manager is not None:
+            try:
+                session = self.session_manager.open(
+                    request,
+                    decision,
+                    scope_by_capability if scope_by_capability is not None else {},
+                )
+                session.activate()
+            except Exception:  # noqa: BLE001 - session setup is a fail-closed trust boundary
+                if session is not None:
+                    try:
+                        session.close()
+                    except Exception:  # noqa: BLE001 - preserve the original setup failure
+                        pass
+                self._audit(request, "EXECUTION_FINISHED", decision.decision_id, "SESSION_START_FAILED")
+                return ExecutionResult(
+                    status=ExecutionStatus.ERROR,
+                    task_id=request.task_id,
+                    decision_id=decision.decision_id,
+                    error_code="SESSION_START_FAILED",
+                    error_message="Host execution session could not be safely started.",
+                )
+
+        execution_result: ExecutionResult
+        outcome: str
         try:
             result = self.backend.execute(request)
             if not isinstance(result, BackendResult):
@@ -57,30 +104,50 @@ class UniExecEngine:
             if not isinstance(result.duration_ms, (int, float)) or not isfinite(result.duration_ms) or result.duration_ms < 0:
                 raise ValueError("Backend duration must be finite and non-negative")
         except TimeoutError:
-            self._audit(request, "EXECUTION_FINISHED", decision.decision_id, "TIMEOUT")
-            return ExecutionResult(
-                status=ExecutionStatus.TIMEOUT, task_id=request.task_id,
-                decision_id=decision.decision_id, error_code="EXECUTION_TIMEOUT",
+            outcome = "TIMEOUT"
+            execution_result = ExecutionResult(
+                status=ExecutionStatus.TIMEOUT,
+                task_id=request.task_id,
+                decision_id=decision.decision_id,
+                error_code="EXECUTION_TIMEOUT",
                 error_message="Execution exceeded its enforced time budget.",
             )
         except Exception:  # noqa: BLE001 - isolate backend failures at the supervisor boundary
-            self._audit(request, "EXECUTION_FINISHED", decision.decision_id, "BACKEND_ERROR")
-            return ExecutionResult(
-                status=ExecutionStatus.ERROR, task_id=request.task_id,
-                decision_id=decision.decision_id, error_code="BACKEND_ERROR",
+            outcome = "BACKEND_ERROR"
+            execution_result = ExecutionResult(
+                status=ExecutionStatus.ERROR,
+                task_id=request.task_id,
+                decision_id=decision.decision_id,
+                error_code="BACKEND_ERROR",
                 error_message="Execution backend failed; internal exception details were withheld.",
             )
+        else:
+            outcome = "SUCCESS"
+            execution_result = ExecutionResult(
+                status=ExecutionStatus.SUCCESS,
+                task_id=request.task_id,
+                decision_id=decision.decision_id,
+                stdout=result.stdout,
+                stderr=result.stderr,
+                value=result.value,
+                duration_ms=result.duration_ms,
+            )
 
-        self._audit(request, "EXECUTION_FINISHED", decision.decision_id, "SUCCESS")
-        return ExecutionResult(
-            status=ExecutionStatus.SUCCESS,
-            task_id=request.task_id,
-            decision_id=decision.decision_id,
-            stdout=result.stdout,
-            stderr=result.stderr,
-            value=result.value,
-            duration_ms=result.duration_ms,
-        )
+        if session is not None:
+            try:
+                session.close()
+            except Exception:  # noqa: BLE001 - failed session teardown must not be reported as success
+                self._audit(request, "EXECUTION_FINISHED", decision.decision_id, "SESSION_CLOSE_FAILED")
+                return ExecutionResult(
+                    status=ExecutionStatus.ERROR,
+                    task_id=request.task_id,
+                    decision_id=decision.decision_id,
+                    error_code="SESSION_CLOSE_FAILED",
+                    error_message="Host execution session could not be safely closed.",
+                )
+
+        self._audit(request, "EXECUTION_FINISHED", decision.decision_id, outcome)
+        return execution_result
 
     def _audit(self, request: ExecutionRequest, event_type: str, decision_id: str | None, outcome: str) -> None:
         self.audit_sink.append(AuditRecord(
