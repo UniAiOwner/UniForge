@@ -30,7 +30,7 @@ Request → Validate → Policy Decision → Capability Grant → Host Execution
 
 The host-managed session has explicit CREATED → ACTIVE → CLOSED states. It binds actor ID, task ID, policy decision, and the grants issued for that decision. Dispatch is allowed only while ACTIVE; the session derives the action's required capability from the trusted broker registry and supplies the session-bound actor/task identity. Closing the session blocks further dispatch and revokes its grants. Session lifecycle and host-action audit records carry the session ID.
 
-For host integrations, each individual action follows a separate boundary: trusted session identity → registered action lookup → scope derivation → grant verification → pre-dispatch audit → trusted host handler. The broker and session contract are implemented as host-side primitives. Workload-facing transport, Linux backend integration, and engine-managed session lifetime are not implemented yet.
+For host integrations, each individual action follows a separate boundary: trusted session identity → registered action lookup → scope derivation → grant verification → pre-dispatch audit → trusted host handler. The broker and session contract are implemented as host-side primitives. A sequential, bounded framed-JSON RPC transport now accepts only request ID, registered action ID, and arguments, then dispatches through the host session. It rejects caller-supplied identity/grant fields, duplicate JSON keys, malformed or oversized frames, non-finite values, excessive nesting, and oversized results. It serves an already-established socket only: socketpair creation, descriptor transfer through Bubblewrap, Linux backend integration, and engine-managed session lifetime are not implemented yet.
 
 Any failed mandatory stage terminates before untrusted code runs. Runtime failures trigger process-tree termination, cleanup, and an audit outcome.
 
@@ -42,7 +42,8 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 | policy.py | Default-deny policy evaluation and approval gates — implemented |
 | capabilities.py | Host-side HMAC-signed, task-scoped capability grants and verification — experimental |
 | session.py | Host-managed CREATED/ACTIVE/CLOSED lifecycle, grant custody, scoped dispatch, and close-time revocation — implemented as a host primitive |
-| broker.py | Static host action registry, per-dispatch grant verification, scoped argument handling, and audit-before-dispatch — experimental; workload transport/backend integration pending |
+| broker.py | Static host action registry, per-dispatch grant verification, scoped argument handling, and audit-before-dispatch — experimental; backend integration pending |
+| rpc.py | Bounded sequential framed-JSON transport to an existing host-owned socket — host primitive implemented; socket creation, workload connection, and backend integration pending |
 | platforms/base.py | Platform backend contract |
 | platforms/linux.py | Bubblewrap namespace launcher and read-only runtime mounts — experimental |
 | platforms/cgroups.py | Delegated cgroup v2 CPU, memory, and PID limits — experimental |
