@@ -117,3 +117,23 @@ def test_empty_ledger_has_genesis_head(tmp_path: Path) -> None:
     assert audit.head() == AuditHead(0, "0" * 64)
     assert audit.verify_chain()
     audit.close()
+
+
+def test_sqlite_audit_detects_event_id_column_tampering(tmp_path: Path) -> None:
+    path = tmp_path / "event-id-tampered.sqlite3"
+    audit = sink(path)
+    audit.append(record())
+    audit.close()
+
+    connection = sqlite3.connect(path)
+    connection.execute(
+        "UPDATE audit_records SET event_id = ? WHERE sequence = 1",
+        ("forged-event-id",),
+    )
+    connection.commit()
+    connection.close()
+
+    reopened = sink(path)
+    with pytest.raises(AuditIntegrityError, match="event identifier"):
+        reopened.verify_chain()
+    reopened.close()
