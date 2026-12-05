@@ -168,6 +168,20 @@ class LinuxBubblewrapBackend:
         ])
         return args
 
+    @staticmethod
+    def _build_gate_launcher(command: list[str], gate_fd: int) -> list[str]:
+        """Keep the workload launcher dormant until its PID is cgroup-attached."""
+        gate_program = (
+            "import os, sys\\n"
+            "fd = int(sys.argv[1])\\n"
+            "token = os.read(fd, 1)\\n"
+            "os.close(fd)\\n"
+            "if token != b'G':\\n"
+            "    os._exit(125)\\n"
+            "os.execv(sys.argv[2], sys.argv[2:])\\n"
+        )
+        return [sys.executable, "-I", "-c", gate_program, str(gate_fd), *command]
+
     def execute(self, request: ExecutionRequest) -> BackendResult:
         if sys.platform != "linux":
             raise LinuxIsolationUnavailable("Linux Bubblewrap backend requires Linux")
@@ -201,19 +215,32 @@ class LinuxBubblewrapBackend:
         selector = selectors.DefaultSelector()
         stdout = bytearray()
         stderr = bytearray()
+        gate_read_fd = -1
+        gate_write_fd = -1
         try:
-            process = subprocess.Popen(
-                command,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                bufsize=0,
-                close_fds=True,
-                start_new_session=True,
-            )
-            # The bootstrap blocks on stdin before evaluating user source. Attach
-            # the process to its cgroup before sending any untrusted bytes.
+            gate_read_fd, gate_write_fd = os.pipe()
+            launcher = self._build_gate_launcher(command, gate_read_fd)
+            try:
+                process = subprocess.Popen(
+                    launcher,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    bufsize=0,
+                    close_fds=True,
+                    pass_fds=(gate_read_fd,),
+                    start_new_session=True,
+                    env={"PATH": os.defpath},
+                )
+            finally:
+                os.close(gate_read_fd)
+                gate_read_fd = -1
+            # The trusted gate helper has no workload children and waits here.
+            # Attach its PID before it execs Bubblewrap or any untrusted workload.
             cgroup.attach(process.pid)
+            os.write(gate_write_fd, b"G")
+            os.close(gate_write_fd)
+            gate_write_fd = -1
             assert process.stdin is not None
             process.stdin.write(source)
             process.stdin.close()
@@ -259,6 +286,10 @@ class LinuxBubblewrapBackend:
                 process.wait()
             raise
         finally:
+            if gate_read_fd >= 0:
+                os.close(gate_read_fd)
+            if gate_write_fd >= 0:
+                os.close(gate_write_fd)
             selector.close()
             if process is not None:
                 for stream in (process.stdin, process.stdout, process.stderr):
