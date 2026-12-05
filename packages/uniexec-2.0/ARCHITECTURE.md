@@ -1,6 +1,6 @@
 # UniExec 2.0 — Architecture Baseline
 
-**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, Linux Bubblewrap launch, cgroup v2 CPU/memory/PID enforcement, an experimental seccomp denylist, and a host-side HMAC capability authority are implemented. Durable audit and integrity verification remain planned.
+**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, Linux Bubblewrap launch, cgroup v2 CPU/memory/PID enforcement, an experimental seccomp denylist, and a host-side HMAC capability authority are implemented. A SQLite WAL audit ledger with a SHA-256 chain and host-keyed HMAC verification is implemented experimentally. External head checkpoints are needed to detect tail truncation.
 
 ## 1. Trust model
 ### Trusted computing base (TCB)
@@ -41,7 +41,7 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 | platforms/cgroups.py | Delegated cgroup v2 CPU, memory, and PID limits — experimental |
 | resource_controller.py | Workload-wide resource budgets |
 | io_gateway.py | Bounded stdin/stdout/stderr and file exchange |
-| audit.py | Thread-safe in-memory development audit sink — implemented; durable tamper-evident ledger planned |
+| audit.py | In-memory development sink and SQLite WAL hash-chain/HMAC ledger — implemented experimentally |
 | integrity.py | Runtime/bootstrap/dependency identity checks |
 
 Names and boundaries may change during implementation, but the invariants must not be weakened without an explicit design review.
@@ -94,7 +94,7 @@ Linux is the initial supported untrusted-execution target. Other platforms must 
 - Platform capability detection and fail-closed behavior
 
 ## 9. Current implementation boundary
-The engine still returns BLOCKED when no backend is injected. The Linux Bubblewrap backend can be explicitly injected for controlled testing, but must not be enabled for untrusted production workloads until the syscall policy is reviewed and tested on target kernels, capability grants are consumed and enforced by host brokers, durable audit is complete, and target-host adversarial verification passes. The backend protocol is not a proof of isolation. In-memory audit records are not durable or tamper-evident. Policy approval context must be supplied by a trusted host-side caller; untrusted workload code must never construct or alter that context.
+The engine still returns BLOCKED when no backend is injected. The Linux Bubblewrap backend can be explicitly injected for controlled testing, but must not be enabled for untrusted production workloads until the syscall policy is reviewed and tested on target kernels, capability grants are consumed and enforced by host brokers, durable audit is complete, and target-host adversarial verification passes. The backend protocol is not a proof of isolation. The default audit sink remains in-memory; the optional SQLite ledger detects row tampering with its host-held HMAC key, but tail truncation requires an external checkpoint. Policy approval context must be supplied by a trusted host-side caller; untrusted workload code must never construct or alter that context.
 
 ## 10. Promotion criteria
 No security rating or production-readiness claim is made from code inspection alone. Promotion requires repeatable tests, target-laptop verification, documented residual risks, and a side-by-side comparison with UniExec 1.x.
