@@ -1,7 +1,7 @@
 """Bounded, sequential JSON RPC transport for host-managed execution sessions.
 
-This module is a host-side protocol primitive. It does not create sockets,
-spawn workloads, or expose actor/task identity or capability grants to callers.
+The module provides a host gateway, a workload-side client, and a local socketpair
+factory. It does not spawn workloads or expose actor/task identity or grants.
 """
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ import json
 import math
 import socket
 import struct
+import threading
+import uuid
 from collections.abc import Mapping
 from typing import Any
 
@@ -233,3 +235,136 @@ class HostRPCTransport:
                 b'"error":{"code":"RESULT_TOO_LARGE","message":"Host result exceeded the response limit"}}'
             )
         return payload
+
+
+class RPCRemoteError(RuntimeError):
+    """A sanitized error returned by the trusted host RPC gateway."""
+
+    def __init__(self, code: str, message: str) -> None:
+        self.code = code
+        super().__init__(message)
+
+
+def create_rpc_socketpair() -> tuple[socket.socket, socket.socket]:
+    """Create a private local stream pair as (host endpoint, workload endpoint).
+
+    Both descriptors are non-inheritable by default. A launcher must explicitly
+    arrange descriptor preservation; this helper never changes process inheritance.
+    """
+    host_connection, workload_connection = socket.socketpair()
+    host_connection.set_inheritable(False)
+    workload_connection.set_inheritable(False)
+    return host_connection, workload_connection
+
+
+class WorkloadRPCClient:
+    """Synchronous workload-side client for one already-connected RPC socket.
+
+    Calls are serialized so request/response correlation is unambiguous. The client
+    carries no actor, task, session, capability, or grant identity.
+    """
+
+    def __init__(
+        self,
+        connection: socket.socket,
+        *,
+        max_frame_bytes: int = _DEFAULT_MAX_FRAME_BYTES,
+        timeout_seconds: float = _DEFAULT_TIMEOUT_SECONDS,
+    ) -> None:
+        if not isinstance(connection, socket.socket):
+            raise TypeError("connection must be a socket")
+        if type(max_frame_bytes) is not int or not 256 <= max_frame_bytes <= 1_048_576:
+            raise ValueError("max_frame_bytes must be between 256 and 1048576")
+        if (
+            type(timeout_seconds) not in (int, float)
+            or not math.isfinite(timeout_seconds)
+            or timeout_seconds <= 0
+            or timeout_seconds > 60
+        ):
+            raise ValueError("timeout_seconds must be finite and in (0, 60]")
+        self._connection = connection
+        self._max_frame_bytes = max_frame_bytes
+        self._timeout_seconds = float(timeout_seconds)
+        self._lock = threading.Lock()
+        self._closed = False
+
+    def request(self, action_id: str, arguments: Mapping[str, Any]) -> Any:
+        """Send one action request and return its JSON result or raise RPCRemoteError."""
+        if not isinstance(arguments, Mapping):
+            raise RPCProtocolError("arguments must be a JSON object")
+        request_id = uuid.uuid4().hex
+        request = {
+            "request_id": request_id,
+            "action_id": action_id,
+            "arguments": dict(arguments),
+        }
+        HostRPCTransport._validate_request(request)
+        _validate_json_value(request)
+        try:
+            payload = json.dumps(
+                request,
+                separators=(",", ":"),
+                ensure_ascii=True,
+                allow_nan=False,
+            ).encode("utf-8")
+        except (TypeError, ValueError, RecursionError) as exc:
+            raise RPCProtocolError("request is not JSON-compatible") from exc
+
+        with self._lock:
+            if self._closed:
+                raise RPCProtocolError("RPC client is closed")
+            self._connection.settimeout(self._timeout_seconds)
+            send_frame(
+                self._connection,
+                payload,
+                max_frame_bytes=self._max_frame_bytes,
+            )
+            response_frame = recv_frame(
+                self._connection,
+                max_frame_bytes=self._max_frame_bytes,
+            )
+            if response_frame is None:
+                self._closed = True
+                raise RPCProtocolError("host closed the RPC connection")
+            try:
+                response = json.loads(
+                    response_frame.decode("utf-8"),
+                    object_pairs_hook=_unique_object,
+                    parse_constant=_reject_constant,
+                )
+            except (UnicodeDecodeError, json.JSONDecodeError, RPCProtocolError) as exc:
+                self._closed = True
+                raise RPCProtocolError("host returned a malformed RPC response") from exc
+            return self._validate_response(response, request_id)
+
+    @staticmethod
+    def _validate_response(response: Any, request_id: str) -> Any:
+        if not isinstance(response, dict) or response.get("request_id") != request_id:
+            raise RPCProtocolError("RPC response correlation failed")
+        if response.get("ok") is True and set(response) == {"request_id", "ok", "result"}:
+            _validate_json_value(response["result"])
+            return response["result"]
+        if response.get("ok") is False and set(response) == {"request_id", "ok", "error"}:
+            error = response["error"]
+            if (
+                not isinstance(error, dict)
+                or set(error) != {"code", "message"}
+                or not isinstance(error["code"], str)
+                or not isinstance(error["message"], str)
+            ):
+                raise RPCProtocolError("RPC error response schema is invalid")
+            raise RPCRemoteError(error["code"], error["message"])
+        raise RPCProtocolError("RPC response schema is invalid")
+
+    def close(self) -> None:
+        """Close the workload endpoint; repeated calls are harmless."""
+        with self._lock:
+            if not self._closed:
+                self._closed = True
+                self._connection.close()
+
+    def __enter__(self) -> WorkloadRPCClient:
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, traceback: Any) -> None:
+        self.close()
