@@ -1,6 +1,6 @@
 # UniExec 2.0
 
-**Status:** Core API, policy broker, supervisor orchestration, and an experimental Linux Bubblewrap plus cgroup v2 backend are implemented. The backend is not yet fully integrated or security-verified; not production-ready.
+**Status:** Core API, policy broker, supervisor orchestration, and an experimental Linux Bubblewrap plus cgroup v2 backend are implemented. The backend is integrated experimentally but has not been verified on the target host; it is not production-ready.
 
 UniExec 2.0 is an independent, from-scratch execution runtime for UniForge. It is developed alongside the existing packages/uniexec/ implementation. The original package is intentionally untouched.
 
@@ -32,7 +32,7 @@ UniExec 2.0 is an independent, from-scratch execution runtime for UniForge. It i
 
 The Linux backend is an early enforcement layer, not a complete security boundary, and its execution path is disabled by default. An explicit testing-only opt-in is required even for controlled execution. The backend now requires an explicitly delegated cgroup v2 parent. A trusted gate process is attached to the workload cgroup before it execs Bubblewrap; aggregate memory, CPU quota, PID, swap, and group-wide OOM controls are configured before untrusted source is released. It still does not provide seccomp, capability-token issuance, durable audit, aggregate storage/I/O quotas, or a full adversarial verification suite. Per-process rlimits remain supplementary controls. Bubblewrap availability and passing unit tests do not prove isolation. Keep untrusted execution disabled until the remaining controls are implemented and verified on the target host.
 
-## Initial architecture
+## Linux cgroup v2 prerequisite\nThe experimental backend requires a pre-created delegated cgroup v2 parent. The parent must expose and have enabled the `cpu`, `memory`, and `pids` controllers for child cgroups. UniExec does not modify the host's controller delegation or systemd configuration. Set `LinuxSandboxConfig.cgroup_parent` explicitly; if the path is absent, not delegated, or lacks `cgroup.kill`, execution is rejected. I/O bandwidth and aggregate writable-storage quotas are not implemented yet.\n\n## Initial architecture
 1. **API / Engine** — validates requests and coordinates execution.
 2. **Policy Broker** — evaluates policy and produces a scoped execution decision.
 3. **Capability Registry** — issues narrow, task-scoped capabilities.
