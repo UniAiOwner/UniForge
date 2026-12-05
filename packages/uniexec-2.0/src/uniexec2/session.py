@@ -41,10 +41,10 @@ class ExecutionSession:
         audit_sink: AuditSink,
         policy_version: str,
     ) -> None:
-        self.session_id = session_id
-        self.actor_id = actor_id
-        self.task_id = task_id
-        self.decision_id = decision_id
+        self._session_id = session_id
+        self._actor_id = actor_id
+        self._task_id = task_id
+        self._decision_id = decision_id
         self._grants = {grant.capability: grant for grant in grants}
         self._authority = authority
         self._broker = broker
@@ -52,6 +52,22 @@ class ExecutionSession:
         self._policy_version = policy_version
         self._state = ExecutionSessionState.CREATED
         self._lock = RLock()
+
+    @property
+    def session_id(self) -> str:
+        return self._session_id
+
+    @property
+    def actor_id(self) -> str:
+        return self._actor_id
+
+    @property
+    def task_id(self) -> str:
+        return self._task_id
+
+    @property
+    def decision_id(self) -> str:
+        return self._decision_id
 
     @property
     def state(self) -> ExecutionSessionState:
@@ -87,12 +103,12 @@ class ExecutionSession:
                 raise CapabilityError("execution session does not hold the required capability")
             return self._broker.dispatch(
                 token=grant.to_json(),
-                actor_id=self.actor_id,
-                task_id=self.task_id,
+                actor_id=self._actor_id,
+                task_id=self._task_id,
                 action_id=action_id,
                 arguments=arguments,
                 now=now,
-                session_id=self.session_id,
+                session_id=self._session_id,
             )
 
     def close(self) -> None:
@@ -108,13 +124,13 @@ class ExecutionSession:
     def _audit(self, outcome: str) -> None:
         self._audit_sink.append(AuditRecord(
             event_id=new_event_id(),
-            task_id=self.task_id,
-            actor_id=self.actor_id,
+            task_id=self._task_id,
+            actor_id=self._actor_id,
             event_type="EXECUTION_SESSION",
             policy_version=self._policy_version,
-            decision_id=self.decision_id,
+            decision_id=self._decision_id,
             outcome=outcome,
-            details={"session_id": self.session_id},
+            details={"session_id": self._session_id},
         ))
 
     def __enter__(self) -> Self:
