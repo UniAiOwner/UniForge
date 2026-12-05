@@ -8,7 +8,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from enum import StrEnum
 from threading import RLock
-from typing import Any
+from types import TracebackType
+from typing import Any, Self
 from uuid import uuid4
 
 from uniexec2.audit import AuditSink, new_event_id
@@ -116,11 +117,16 @@ class ExecutionSession:
             details={"session_id": self.session_id},
         ))
 
-    def __enter__(self) -> ExecutionSession:
+    def __enter__(self) -> Self:
         self.activate()
         return self
 
-    def __exit__(self, exc_type: Any, exc: Any, traceback: Any) -> None:
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         self.close()
 
 
