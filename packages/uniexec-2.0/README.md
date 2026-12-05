@@ -1,6 +1,6 @@
 # UniExec 2.0
 
-**Status:** Core API, policy broker, and supervisor orchestration implemented. No production isolation backend exists yet; not verified or production-ready.
+**Status:** Core API, policy broker, supervisor orchestration, and an initial Linux Bubblewrap backend are implemented. The backend is not yet fully integrated or security-verified; not production-ready.
 
 UniExec 2.0 is an independent, from-scratch execution runtime for UniForge. It is developed alongside the existing packages/uniexec/ implementation. The original package is intentionally untouched.
 
@@ -30,13 +30,13 @@ UniExec 2.0 is an independent, from-scratch execution runtime for UniForge. It i
 - Thread-safe in-memory development audit sink.
 - Unit tests for policy decisions, fail-closed behavior, and audit outcomes (not yet run in this environment).
 
-The backend is currently an interface only. The test fake is not an isolation boundary. Do not execute untrusted code through a custom backend until the Linux isolation implementation and its verification suite are complete.
+The Linux backend is an early enforcement layer, not a complete security boundary. It does not yet provide cgroups v2 aggregate resource enforcement, seccomp, capability-token issuance, durable audit, storage quotas, or a full adversarial verification suite. Per-process rlimits are not aggregate workload limits. Bubblewrap availability and passing unit tests do not prove isolation. Keep untrusted execution disabled until the remaining controls are implemented and verified on the target host.
 
 ## Initial architecture
 1. **API / Engine** — validates requests and coordinates execution.
 2. **Policy Broker** — evaluates policy and produces a scoped execution decision.
 3. **Capability Registry** — issues narrow, task-scoped capabilities.
-4. **Platform Backend** — creates the OS isolation boundary (Linux-first).
+4. **Platform Backend** — Linux Bubblewrap launcher exists as an initial implementation; remaining hardening and verification are required.
 5. **Resource Controller** — enforces workload-level CPU, memory, process, storage, and I/O budgets.
 6. **I/O Gateway** — bounded input/output channels; no ambient host handles.
 7. **Audit Ledger** — records actor, task, policy version, granted capabilities, runtime identity, and outcome.
