@@ -122,6 +122,7 @@ class CgroupV2Manager:
                 "cgroup.events",
                 "memory.max",
                 "memory.swap.max",
+                "memory.oom.group",
                 "cpu.max",
                 "pids.max",
             )
@@ -131,6 +132,7 @@ class CgroupV2Manager:
                 f"{self.config.memory_max_bytes}\n", encoding="ascii"
             )
             (child / "memory.swap.max").write_text("0\n", encoding="ascii")
+            (child / "memory.oom.group").write_text("1\n", encoding="ascii")
             (child / "cpu.max").write_text(
                 f"{self.config.cpu_quota_us} {self.config.cpu_period_us}\n",
                 encoding="ascii",
