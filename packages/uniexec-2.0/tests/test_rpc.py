@@ -270,9 +270,13 @@ def test_workload_client_round_trips_through_host_gateway():
 def test_workload_client_surfaces_sanitized_remote_denial():
     session, _ = make_session()
     host, workload = create_rpc_socketpair()
-    thread = threading.Thread(
-        target=lambda: HostRPCTransport(session).serve_connection(host)
-    )
+    def serve():
+        try:
+            HostRPCTransport(session).serve_connection(host)
+        finally:
+            host.close()
+
+    thread = threading.Thread(target=serve)
     thread.start()
     client = WorkloadRPCClient(workload)
     try:
@@ -282,7 +286,6 @@ def test_workload_client_surfaces_sanitized_remote_denial():
         assert "authorized" in str(error.value)
     finally:
         client.close()
-        host.close()
         thread.join(timeout=2)
 
 
