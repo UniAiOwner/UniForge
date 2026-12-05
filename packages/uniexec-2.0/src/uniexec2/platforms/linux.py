@@ -107,9 +107,20 @@ class LinuxBubblewrapBackend:
             "--unshare-all",
             "--clearenv",
         ]
+        created_dirs: set[str] = set()
         for mount in sorted(mounts, key=lambda item: (len(item.parts), str(item))):
-            args.extend(["--dir", str(mount)])
-            args.extend(["--ro-bind", str(mount), str(mount)])
+            for parent in reversed(mount.parents):
+                if parent == Path("/"):
+                    continue
+                parent_name = str(parent)
+                if parent_name not in created_dirs:
+                    args.extend(["--dir", parent_name])
+                    created_dirs.add(parent_name)
+            mount_name = str(mount)
+            if mount_name not in created_dirs:
+                args.extend(["--dir", mount_name])
+                created_dirs.add(mount_name)
+            args.extend(["--ro-bind", mount_name, mount_name])
         args.extend([
             "--proc", "/proc",
             "--dev", "/dev",
