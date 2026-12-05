@@ -147,10 +147,16 @@ class LinuxBubblewrapBackend:
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
             cpu_seconds = max(1, math.ceil(timeout))
             resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
-            resource.setrlimit(resource.RLIMIT_FSIZE, (limits.max_file_bytes, limits.max_file_bytes))
-            resource.setrlimit(resource.RLIMIT_NOFILE, (limits.max_open_files, limits.max_open_files))
+            resource.setrlimit(
+                resource.RLIMIT_FSIZE, (limits.max_file_bytes, limits.max_file_bytes)
+            )
+            resource.setrlimit(
+                resource.RLIMIT_NOFILE, (limits.max_open_files, limits.max_open_files)
+            )
             if hasattr(resource, "RLIMIT_AS"):
-                resource.setrlimit(resource.RLIMIT_AS, (limits.max_memory_bytes, limits.max_memory_bytes))
+                resource.setrlimit(
+                    resource.RLIMIT_AS, (limits.max_memory_bytes, limits.max_memory_bytes)
+                )
 
         started = time.monotonic()
         process = subprocess.Popen(
