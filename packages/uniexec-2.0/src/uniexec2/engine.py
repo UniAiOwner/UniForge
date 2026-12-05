@@ -100,7 +100,11 @@ class UniExecEngine:
         execution_result: ExecutionResult
         outcome: str
         try:
-            result = self.backend.execute(request)
+            session_executor = getattr(self.backend, "execute_with_session", None)
+            if session is not None and callable(session_executor):
+                result = session_executor(request, session)
+            else:
+                result = self.backend.execute(request)
             if not isinstance(result, BackendResult):
                 raise TypeError("Backend returned an invalid result contract")
             if not isinstance(result.stdout, str) or not isinstance(result.stderr, str):
