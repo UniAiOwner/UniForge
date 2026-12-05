@@ -1,6 +1,6 @@
 # UniExec 2.0 — Architecture Baseline
 
-**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, an in-memory development audit sink, and a Linux Bubblewrap launcher and initial cgroup v2 CPU/memory/PID enforcement are implemented experimentally. seccomp, capability-token issuance, durable audit, and integrity verification remain planned.
+**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, an in-memory development audit sink, and a Linux Bubblewrap launcher and initial cgroup v2 CPU/memory/PID enforcement are implemented experimentally. capability-token issuance, durable audit, and integrity verification remain planned. The seccomp implementation is an experimental denylist, not a complete syscall allowlist.
 
 ## 1. Trust model
 ### Trusted computing base (TCB)
@@ -47,7 +47,7 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 Names and boundaries may change during implementation, but the invariants must not be weakened without an explicit design review.
 
 ## 4. Linux-first isolation target
-The Linux backend currently implements an initial Bubblewrap launch profile: `--unshare-all` (including network isolation), read-only configured runtime mounts, no writable scratch mount, cleared environment, wall-clock supervision, per-process rlimits, and combined streaming output bounds. It now requires a delegated cgroup v2 parent, attaches a trusted gate process to the workload cgroup before that process execs Bubblewrap, and configures aggregate memory, CPU quota, PID limits, swap denial, and group-wide OOM behavior before source is sent to the sandbox. It does not yet implement seccomp, aggregate storage/I/O quotas, or a complete adversarial test suite. Its execution path is disabled by default and requires an explicit testing-only opt-in. Treat it as an intermediate engineering milestone, not a production security boundary.
+The Linux backend currently implements an initial Bubblewrap launch profile: `--unshare-all` (including network isolation), read-only configured runtime mounts, no writable scratch mount, cleared environment, wall-clock supervision, per-process rlimits, and combined streaming output bounds. It now requires a delegated cgroup v2 parent, attaches a trusted gate process to the workload cgroup before that process execs Bubblewrap, and configures aggregate memory, CPU quota, PID limits, swap denial, and group-wide OOM behavior before source is sent to the sandbox. The bootstrap now sets `PR_SET_NO_NEW_PRIVS` and loads a libseccomp denylist for selected high-risk syscalls before user code. This is not a complete syscall allowlist. Aggregate storage/I/O quotas and a complete adversarial test suite remain outstanding. Its execution path is disabled by default and requires an explicit testing-only opt-in. Treat it as an intermediate engineering milestone, not a production security boundary.
 
 The complete target remains defense in depth:
 - User, mount, PID, IPC, UTS, and network namespaces as required by policy.
@@ -55,7 +55,7 @@ The complete target remains defense in depth:
 - Explicit environment allowlist; inherited host environment is not passed through.
 - Dedicated unprivileged identity and carefully controlled namespace mappings.
 - cgroup v2 workload-level CPU, memory, and PID controls are implemented experimentally; I/O controls remain pending.
-- seccomp syscall filtering, designed and tested for the supported runtime.
+- An initial libseccomp high-risk syscall denylist is implemented experimentally; a strict allowlist and syscall-surface review remain future hardening.
 - Bounded tmpfs / scratch storage and output streaming limits.
 - Process-tree supervision, timeout handling, and reliable cleanup.
 
@@ -94,7 +94,7 @@ Linux is the initial supported untrusted-execution target. Other platforms must 
 - Platform capability detection and fail-closed behavior
 
 ## 9. Current implementation boundary
-The engine still returns BLOCKED when no backend is injected. The Linux Bubblewrap backend can be explicitly injected for controlled testing, but must not be enabled for untrusted production workloads until seccomp, capability controls, durable audit, and target-host adversarial verification are complete. The backend protocol is not a proof of isolation. In-memory audit records are not durable or tamper-evident. Policy approval context must be supplied by a trusted host-side caller; untrusted workload code must never construct or alter that context.
+The engine still returns BLOCKED when no backend is injected. The Linux Bubblewrap backend can be explicitly injected for controlled testing, but must not be enabled for untrusted production workloads until the syscall policy is reviewed and tested on target kernels, capability controls and durable audit are complete, and target-host adversarial verification passes. The backend protocol is not a proof of isolation. In-memory audit records are not durable or tamper-evident. Policy approval context must be supplied by a trusted host-side caller; untrusted workload code must never construct or alter that context.
 
 ## 10. Promotion criteria
 No security rating or production-readiness claim is made from code inspection alone. Promotion requires repeatable tests, target-laptop verification, documented residual risks, and a side-by-side comparison with UniExec 1.x.
