@@ -1,8 +1,17 @@
-"""UniExec 2.0 — independent execution runtime.
+"""UniExec 2.0 — independent, policy-governed execution runtime."""
 
-This package is an isolated rewrite and does not replace the legacy
-uniexec package. Security guarantees are not claimed until the
-corresponding platform controls and verification tests are implemented.
-"""
+from uniexec2.engine import UniExecEngine
+from uniexec2.models import ExecutionRequest, ExecutionResult, ExecutionStatus
+from uniexec2.policy import ExecutionPolicy, PolicyBroker, PolicyContext
 
 __version__ = "2.0.0a0"
+
+__all__ = [
+    "ExecutionPolicy",
+    "ExecutionRequest",
+    "ExecutionResult",
+    "ExecutionStatus",
+    "PolicyBroker",
+    "PolicyContext",
+    "UniExecEngine",
+]
