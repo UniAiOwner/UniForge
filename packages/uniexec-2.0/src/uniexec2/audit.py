@@ -41,7 +41,6 @@ class InMemoryAuditSink:
             self._records.append(record)
 
     def snapshot(self) -> tuple[AuditRecord, ...]:
-        self.verify_chain()
         with self._lock:
             return tuple(self._records)
 
@@ -238,6 +237,7 @@ class SQLiteAuditSink:
         return True
 
     def snapshot(self) -> tuple[AuditRecord, ...]:
+        self.verify_chain()
         with self._lock:
             rows = self._connection.execute(
                 "SELECT payload FROM audit_records ORDER BY sequence ASC"
