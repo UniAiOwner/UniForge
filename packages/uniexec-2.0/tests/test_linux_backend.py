@@ -54,6 +54,9 @@ def test_command_contains_isolation_and_no_inherited_environment(
     assert "--chdir" in command and "/" in command
     assert "--unshare-net" not in command  # --unshare-all includes the network namespace
     assert any("resource.setrlimit" in part for part in command)
+    assert any("libseccomp.so.2" in part for part in command)
+    assert any("PR_SET_NO_NEW_PRIVS" in part for part in command)
+    assert any("seccomp_load" in part for part in command)
     assert str(executable) in command
 
 
@@ -75,10 +78,11 @@ def test_backend_execution_is_disabled_without_explicit_testing_opt_in(
         backend.execute(request())
 
 
-def test_backend_profile_marks_cgroups_as_experimental_and_seccomp_pending() -> None:
+def test_backend_profile_marks_cgroup_and_seccomp_as_experimental() -> None:
     backend = LinuxBubblewrapBackend()
     assert "cgroupv2" in backend.security_profile
-    assert "seccomp" not in backend.security_profile
+    assert "seccomp-denylist" in backend.security_profile
+    assert "experimental" in backend.security_profile
 
 
 def test_backend_requires_delegated_cgroup_parent_even_with_testing_opt_in(
