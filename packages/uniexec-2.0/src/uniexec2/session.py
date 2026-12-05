@@ -5,6 +5,7 @@ from the public session API or passed to the untrusted workload.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from enum import StrEnum
 from threading import RLock
 from typing import Any
@@ -71,7 +72,7 @@ class ExecutionSession:
     def dispatch(
         self,
         action_id: str,
-        arguments: dict[str, Any],
+        arguments: Mapping[str, Any],
         *,
         now: int | None = None,
     ) -> Any:
@@ -138,6 +139,8 @@ class ExecutionSessionManager:
             raise TypeError("a host CapabilityAuthority is required")
         if not isinstance(broker, CapabilityBroker):
             raise TypeError("a host CapabilityBroker is required")
+        if not broker.is_bound_to(authority, audit_sink):
+            raise ValueError("session manager and broker must share authority and audit sink")
         if not isinstance(grant_ttl_seconds, int) or isinstance(grant_ttl_seconds, bool) or grant_ttl_seconds <= 0:
             raise ValueError("grant_ttl_seconds must be a positive integer")
         self._authority = authority
