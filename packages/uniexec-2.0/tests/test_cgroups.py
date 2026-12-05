@@ -60,3 +60,47 @@ def test_lease_attaches_pid_and_issues_group_kill(tmp_path: Path) -> None:
     lease.kill()
     assert (tmp_path / "cgroup.procs").read_text(encoding="ascii") == "1234\n"
     assert (tmp_path / "cgroup.kill").read_text(encoding="ascii") == "1\n"
+
+
+def test_manager_applies_memory_cpu_pid_and_oom_group_limits(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "cgroup.controllers").write_text(
+        "cpu memory pids\n", encoding="ascii"
+    )
+    (tmp_path / "cgroup.subtree_control").write_text(
+        "cpu memory pids\n", encoding="ascii"
+    )
+    original_mkdir = Path.mkdir
+    control_files = (
+        "cgroup.procs",
+        "cgroup.kill",
+        "cgroup.events",
+        "memory.max",
+        "memory.swap.max",
+        "memory.oom.group",
+        "cpu.max",
+        "pids.max",
+    )
+
+    def fake_mkdir(path: Path, *args: object, **kwargs: object) -> None:
+        original_mkdir(path, *args, **kwargs)
+        if path.parent == tmp_path and path.name.startswith("uniexec-"):
+            for name in control_files:
+                (path / name).touch()
+
+    monkeypatch.setattr(Path, "mkdir", fake_mkdir)
+    limits = CgroupV2Config(
+        parent=str(tmp_path),
+        memory_max_bytes=134_217_728,
+        cpu_quota_us=25_000,
+        cpu_period_us=100_000,
+        pids_max=12,
+    )
+    lease = CgroupV2Manager(limits).create()
+    assert (lease.path / "memory.max").read_text(encoding="ascii") == "134217728\n"
+    assert (lease.path / "memory.swap.max").read_text(encoding="ascii") == "0\n"
+    assert (lease.path / "memory.oom.group").read_text(encoding="ascii") == "1\n"
+    assert (lease.path / "cpu.max").read_text(encoding="ascii") == "25000 100000\n"
+    assert (lease.path / "pids.max").read_text(encoding="ascii") == "12\n"
