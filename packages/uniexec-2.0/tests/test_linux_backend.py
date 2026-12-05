@@ -68,6 +68,12 @@ def test_missing_bubblewrap_fails_closed(monkeypatch: pytest.MonkeyPatch) -> Non
         backend._build_command(request())
 
 
+def test_backend_execution_is_disabled_without_explicit_testing_opt_in() -> None:
+    backend = LinuxBubblewrapBackend()
+    assert backend.config.allow_unverified_for_testing is False
+    assert "experimental" in backend.security_profile
+
+
 def test_backend_does_not_claim_cgroups_or_seccomp() -> None:
     backend = LinuxBubblewrapBackend()
     assert "cgroups" not in backend.security_profile
