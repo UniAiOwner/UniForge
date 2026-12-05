@@ -137,7 +137,7 @@ def test_session_context_manager_activates_and_closes():
 def test_session_manager_rejects_non_allow_decision():
     authority = CapabilityAuthority(b"x" * 32, issuer_id="host")
     audit = InMemoryAuditSink()
-    broker = CapabilityBroker(authority, [])
+    broker = CapabilityBroker(authority, [], audit_sink=audit)
     manager = ExecutionSessionManager(authority=authority, broker=broker, audit_sink=audit)
     request = ExecutionRequest(source="pass", actor_id="agent", task_id="task")
     denied = PolicyDecision(
@@ -150,3 +150,24 @@ def test_session_manager_rejects_non_allow_decision():
     with pytest.raises(CapabilityError, match="ALLOW"):
         manager.open(request, denied, {})
     assert audit.snapshot() == ()
+
+
+def test_session_manager_rejects_broker_with_different_authority():
+    authority = CapabilityAuthority(b"a" * 32, issuer_id="host-a")
+    other_authority = CapabilityAuthority(b"b" * 32, issuer_id="host-b")
+    audit = InMemoryAuditSink()
+    broker = CapabilityBroker(authority, [], audit_sink=audit)
+    with pytest.raises(ValueError, match="share authority and audit sink"):
+        ExecutionSessionManager(
+            authority=other_authority,
+            broker=broker,
+            audit_sink=audit,
+        )
+
+
+def test_session_manager_rejects_broker_without_shared_audit_sink():
+    authority = CapabilityAuthority(b"a" * 32, issuer_id="host-a")
+    audit = InMemoryAuditSink()
+    broker = CapabilityBroker(authority, [])
+    with pytest.raises(ValueError, match="share authority and audit sink"):
+        ExecutionSessionManager(authority=authority, broker=broker, audit_sink=audit)
