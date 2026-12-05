@@ -99,3 +99,82 @@ def test_engine_can_use_durable_sqlite_audit_sink(tmp_path):
     assert len(records) == 1
     assert records[0].outcome == "NO_VERIFIED_BACKEND"
     audit.close()
+
+
+def test_engine_opens_activates_and_closes_session_around_backend():
+    from uniexec2.audit import InMemoryAuditSink
+    from uniexec2.broker import CapabilityBroker
+    from uniexec2.capabilities import CapabilityAuthority
+    from uniexec2.session import ExecutionSessionManager
+
+    audit = InMemoryAuditSink()
+    authority = CapabilityAuthority(b"k" * 32, issuer_id="uniexec-test")
+    broker = CapabilityBroker(authority, [], audit_sink=audit)
+    manager = ExecutionSessionManager(
+        authority=authority,
+        broker=broker,
+        audit_sink=audit,
+    )
+    backend = FakeBackend()
+    engine = UniExecEngine(backend=backend, audit_sink=audit, session_manager=manager)
+
+    result = engine.execute(req(), ctx(), scope_by_capability={})
+
+    assert result.status is ExecutionStatus.SUCCESS
+    session_events = [
+        record.outcome for record in audit.snapshot()
+        if record.event_type == "EXECUTION_SESSION"
+    ]
+    assert session_events == ["SESSION_OPENED", "SESSION_ACTIVATED", "SESSION_CLOSED"]
+    assert audit.snapshot()[-1].outcome == "SUCCESS"
+
+
+def test_engine_does_not_start_backend_when_session_activation_audit_fails():
+    from uniexec2.audit import InMemoryAuditSink
+    from uniexec2.broker import CapabilityBroker
+    from uniexec2.capabilities import CapabilityAuthority
+    from uniexec2.session import ExecutionSessionManager
+
+    class FailingActivationAudit(InMemoryAuditSink):
+        def append(self, record):
+            if record.event_type == "EXECUTION_SESSION" and record.outcome == "SESSION_ACTIVATED":
+                raise OSError("audit unavailable")
+            super().append(record)
+
+    audit = FailingActivationAudit()
+    authority = CapabilityAuthority(b"m" * 32, issuer_id="uniexec-test")
+    broker = CapabilityBroker(authority, [], audit_sink=audit)
+    manager = ExecutionSessionManager(
+        authority=authority,
+        broker=broker,
+        audit_sink=audit,
+    )
+    backend = FakeBackend()
+    engine = UniExecEngine(backend=backend, audit_sink=audit, session_manager=manager)
+
+    result = engine.execute(req(), ctx(), scope_by_capability={})
+
+    assert result.status is ExecutionStatus.ERROR
+    assert result.error_code == "SESSION_START_FAILED"
+    assert backend.called is False
+
+
+def test_engine_rejects_session_manager_with_different_audit_sink():
+    from uniexec2.audit import InMemoryAuditSink
+    from uniexec2.broker import CapabilityBroker
+    from uniexec2.capabilities import CapabilityAuthority
+    from uniexec2.session import ExecutionSessionManager
+
+    authority = CapabilityAuthority(b"n" * 32, issuer_id="uniexec-test")
+    manager_audit = InMemoryAuditSink()
+    engine_audit = InMemoryAuditSink()
+    broker = CapabilityBroker(authority, [], audit_sink=manager_audit)
+    manager = ExecutionSessionManager(
+        authority=authority,
+        broker=broker,
+        audit_sink=manager_audit,
+    )
+
+    import pytest
+    with pytest.raises(ValueError, match="same audit sink"):
+        UniExecEngine(audit_sink=engine_audit, session_manager=manager)
