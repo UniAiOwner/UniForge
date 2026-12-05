@@ -193,8 +193,8 @@ class LinuxBubblewrapBackend:
             cpu_period_us=self.config.cpu_period_us,
             pids_max=self.config.max_processes,
         )
-        cgroup = CgroupV2Manager(cgroup_config).create()
         command = self._build_command(request, timeout)
+        cgroup = CgroupV2Manager(cgroup_config).create()
         limits = self.config
         started = time.monotonic()
         process: subprocess.Popen[bytes] | None = None
