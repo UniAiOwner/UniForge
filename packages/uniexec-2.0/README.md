@@ -48,7 +48,7 @@ The experimental backend requires a pre-created delegated cgroup v2 parent. The 
 ## Initial architecture
 1. **API / Engine** — validates requests and coordinates execution.
 2. **Policy Broker** — evaluates policy and produces a scoped execution decision.
-3. **Capability Authority + Execution Session + Host Capability Broker + RPC Transport** — issues signed grants, holds them in trusted host memory, binds them to an execution session, and verifies every registered host action. A bounded host-side framed-JSON transport primitive exists; workload socket creation, backend wiring, and engine integration remain pending.
+3. **Capability Authority + Execution Session + Host Capability Broker + RPC Transport** — issues signed grants, holds them in trusted host memory, binds them to an execution session, and verifies every registered host action. The host-side framed-JSON transport, workload RPC helper, Linux backend socketpair, and trusted-gate FD pass-through are implemented; live sandbox verification is tracked separately.
 4. **Platform Backend** — Linux Bubblewrap, cgroup v2 CPU/memory/PID enforcement, and an experimental libseccomp denylist are implemented; target-host verification remains required.
 5. **Resource Controller** — enforces workload-level CPU, memory, process, storage, and I/O budgets.
 6. **I/O Gateway** — bounded input/output channels; no ambient host handles.
