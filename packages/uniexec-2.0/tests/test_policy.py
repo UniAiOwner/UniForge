@@ -95,3 +95,14 @@ def test_invalid_utf8_surrogate_source_is_denied():
     decision = PolicyBroker().evaluate(request(source="\ud800"), context())
     assert decision.effect is DecisionEffect.DENY
     assert "SOURCE_ENCODING_INVALID" in decision.reasons
+
+def test_malformed_approval_context_is_denied():
+    decision = PolicyBroker().evaluate(request(), context(approved_capabilities=["workspace.write"]))
+    assert decision.effect is DecisionEffect.DENY
+    assert "APPROVAL_CONTEXT_INVALID" in decision.reasons
+
+
+def test_non_numeric_timeout_is_denied():
+    decision = PolicyBroker().evaluate(request(timeout_seconds="fast"), context())
+    assert decision.effect is DecisionEffect.DENY
+    assert "TIMEOUT_POLICY_VIOLATION" in decision.reasons
