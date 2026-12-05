@@ -1,6 +1,6 @@
 # UniExec 2.0 — Architecture Baseline
 
-**Document state:** Proposed baseline. This file describes intended controls; it does not claim they are implemented.
+**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, and an in-memory development audit sink are implemented. OS isolation, capability-token issuance, aggregate resource enforcement, durable audit, and integrity verification remain planned.
 
 ## 1. Trust model
 ### Trusted computing base (TCB)
@@ -32,15 +32,15 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 ## 3. Planned modules
 | Module | Responsibility |
 |---|---|
-| api.py | Stable request/result contracts |
-| engine.py | Lifecycle orchestration |
-| policy.py | Default-deny policy evaluation |
-| capabilities.py | Scoped capability definitions and grants |
+| models.py | Immutable request/result/audit contracts — implemented |
+| engine.py | Lifecycle orchestration and fail-closed backend gate — implemented |
+| policy.py | Default-deny policy evaluation and approval gates — implemented |
+| capabilities.py | Scoped capability registry and signed grants — planned |
 | platforms/base.py | Platform backend contract |
 | platforms/linux.py | Linux namespace/mount/cgroup/seccomp integration |
 | resource_controller.py | Workload-wide resource budgets |
 | io_gateway.py | Bounded stdin/stdout/stderr and file exchange |
-| audit.py | Structured execution decision and outcome records |
+| audit.py | Thread-safe in-memory development audit sink — implemented; durable tamper-evident ledger planned |
 | integrity.py | Runtime/bootstrap/dependency identity checks |
 
 Names and boundaries may change during implementation, but the invariants must not be weakened without an explicit design review.
@@ -90,5 +90,8 @@ Linux is the initial supported untrusted-execution target. Other platforms must 
 - Runtime integrity and dependency reproducibility
 - Platform capability detection and fail-closed behavior
 
-## 9. Promotion criteria
+## 9. Current implementation boundary
+The current engine has no production execution backend. With no backend injected it returns BLOCKED and does not start execution. The backend protocol is an integration seam, not a proof of isolation. In-memory audit records are not durable or tamper-evident. Policy approval context must be supplied by a trusted host-side caller; untrusted workload code must never construct or alter that context.
+
+## 10. Promotion criteria
 No security rating or production-readiness claim is made from code inspection alone. Promotion requires repeatable tests, target-laptop verification, documented residual risks, and a side-by-side comparison with UniExec 1.x.
