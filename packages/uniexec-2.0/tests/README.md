@@ -23,6 +23,7 @@ UNIEXEC_LIVE_CGROUP_PARENT=/absolute/path/to/delegated/cgroup \
   python -m pytest tests/integration/test_linux_sandbox_live.py -q
 ```
 
-The test exercises the real Bubblewrap launch, cgroup attachment, and a seccomp
-negative check for namespace creation. A passing GitHub CI run does not replace this
+The test exercises the real Bubblewrap launch, cgroup attachment, host-environment
+secrecy, filesystem visibility and write boundaries, and a seccomp negative check for
+namespace creation. A passing GitHub CI run does not replace this
 target-host test. Do not enable untrusted workloads based only on the opt-in test.
