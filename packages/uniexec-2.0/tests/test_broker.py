@@ -123,3 +123,34 @@ def test_audit_failure_blocks_host_action_dispatch():
     with pytest.raises(OSError, match="audit unavailable"):
         dispatch(broker, token)
     assert calls == []
+
+
+
+def test_nested_arguments_are_frozen_before_handler():
+    authority, broker, token, calls = setup_broker()
+    original = {"scope": "/workspace/project-a", "metadata": {"labels": ["safe"]}}
+    action = HostAction(
+        action_id="workspace.read_file",
+        capability="workspace.read",
+        resolve_scope=lambda args: args["scope"],
+        handler=lambda args: args["metadata"]["labels"].append("mutated"),
+    )
+    broker = CapabilityBroker(authority, [action])
+    with pytest.raises(AttributeError):
+        dispatch(broker, token, arguments=original)
+    assert original["metadata"]["labels"] == ["safe"]
+    assert calls == []
+
+
+def test_scope_resolver_failure_is_denied_and_never_dispatches():
+    authority, _, token, calls = setup_broker()
+    action = HostAction(
+        action_id="workspace.read_file",
+        capability="workspace.read",
+        resolve_scope=lambda args: (_ for _ in ()).throw(KeyError("scope")),
+        handler=lambda args: calls.append(args),
+    )
+    broker = CapabilityBroker(authority, [action])
+    with pytest.raises(CapabilityError, match="scope resolution failed"):
+        dispatch(broker, token)
+    assert calls == []
