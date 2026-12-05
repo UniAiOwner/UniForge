@@ -8,10 +8,6 @@ from __future__ import annotations
 
 import math
 import os
-try:
-    import resource
-except ImportError:  # pragma: no cover - unavailable on non-POSIX hosts
-    resource = None  # type: ignore[assignment]
 import selectors
 import shutil
 import signal
@@ -80,7 +76,7 @@ class LinuxBubblewrapBackend:
     def security_profile(self) -> str:
         return "linux-bubblewrap-unshare-all-rlimits-bounded-io-experimental-v1"
 
-    def _build_command(self, request: ExecutionRequest) -> list[str]:
+    def _build_command(self, request: ExecutionRequest, timeout_seconds: float) -> list[str]:
         bwrap = shutil.which(self.config.bubblewrap_path)
         if bwrap is None:
             raise LinuxIsolationUnavailable("Bubblewrap executable was not found")
@@ -122,6 +118,19 @@ class LinuxBubblewrapBackend:
                 args.extend(["--dir", mount_name])
                 created_dirs.add(mount_name)
             args.extend(["--ro-bind", mount_name, mount_name])
+        cpu_seconds = max(1, math.ceil(timeout_seconds))
+        bootstrap = (
+            "import resource, sys; "
+            "resource.setrlimit(resource.RLIMIT_CORE, (0, 0)); "
+            f"resource.setrlimit(resource.RLIMIT_CPU, ({cpu_seconds}, {cpu_seconds})); "
+            f"resource.setrlimit(resource.RLIMIT_FSIZE, "
+            f"({self.config.max_file_bytes}, {self.config.max_file_bytes})); "
+            f"resource.setrlimit(resource.RLIMIT_NOFILE, "
+            f"({self.config.max_open_files}, {self.config.max_open_files})); "
+            f"resource.setrlimit(resource.RLIMIT_AS, "
+            f"({self.config.max_memory_bytes}, {self.config.max_memory_bytes})); "
+            "exec(compile(sys.stdin.read(), '<untrusted>', 'exec'))"
+        )
         args.extend([
             "--proc", "/proc",
             "--dev", "/dev",
@@ -135,7 +144,7 @@ class LinuxBubblewrapBackend:
             "-I",
             "-S",
             "-c",
-            "import sys; exec(compile(sys.stdin.read(), '<untrusted>', 'exec'))",
+            bootstrap,
         ])
         return args
 
@@ -153,27 +162,7 @@ class LinuxBubblewrapBackend:
         if not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("Execution timeout must be finite and positive")
 
-        command = self._build_command(request)
-        limits = self.config
-
-        if resource is None:
-            raise LinuxIsolationUnavailable("POSIX resource limits are unavailable on this host")
-
-        def apply_limits() -> None:
-            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-            cpu_seconds = max(1, math.ceil(timeout))
-            resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
-            resource.setrlimit(
-                resource.RLIMIT_FSIZE, (limits.max_file_bytes, limits.max_file_bytes)
-            )
-            resource.setrlimit(
-                resource.RLIMIT_NOFILE, (limits.max_open_files, limits.max_open_files)
-            )
-            if hasattr(resource, "RLIMIT_AS"):
-                resource.setrlimit(
-                    resource.RLIMIT_AS, (limits.max_memory_bytes, limits.max_memory_bytes)
-                )
-
+        command = self._build_command(request, timeout)
         started = time.monotonic()
         process = subprocess.Popen(
             command,
@@ -183,7 +172,6 @@ class LinuxBubblewrapBackend:
             bufsize=0,
             close_fds=True,
             start_new_session=True,
-            preexec_fn=apply_limits,
         )
         stdout = bytearray()
         stderr = bytearray()
