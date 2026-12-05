@@ -1,6 +1,6 @@
 # UniExec 2.0 — Architecture Baseline
 
-**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, an in-memory development audit sink, and a Linux Bubblewrap launcher and initial cgroup v2 CPU/memory/PID enforcement are implemented experimentally. an experimental host-side HMAC capability authority are implemented. Durable audit and integrity verification remain planned. The seccomp implementation is an experimental denylist, not a complete syscall allowlist.
+**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, Linux Bubblewrap launch, cgroup v2 CPU/memory/PID enforcement, an experimental seccomp denylist, and a host-side HMAC capability authority are implemented. Durable audit and integrity verification remain planned.
 
 ## 1. Trust model
 ### Trusted computing base (TCB)
