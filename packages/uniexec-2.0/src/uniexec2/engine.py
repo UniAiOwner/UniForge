@@ -1,8 +1,10 @@
 """Policy-gated execution orchestration with a fail-closed backend boundary."""
 from __future__ import annotations
 
+from math import isfinite
+
 from uniexec2.audit import InMemoryAuditSink, new_event_id
-from uniexec2.backend import ExecutionBackend
+from uniexec2.backend import BackendResult, ExecutionBackend
 from uniexec2.models import AuditRecord, ExecutionRequest, ExecutionResult, ExecutionStatus
 from uniexec2.policy import PolicyBroker, PolicyContext
 
@@ -48,6 +50,12 @@ class UniExecEngine:
 
         try:
             result = self.backend.execute(request)
+            if not isinstance(result, BackendResult):
+                raise TypeError("Backend returned an invalid result contract")
+            if not isinstance(result.stdout, str) or not isinstance(result.stderr, str):
+                raise TypeError("Backend output streams must be text")
+            if not isinstance(result.duration_ms, (int, float)) or not isfinite(result.duration_ms) or result.duration_ms < 0:
+                raise ValueError("Backend duration must be finite and non-negative")
         except TimeoutError:
             self._audit(request, "EXECUTION_FINISHED", decision.decision_id, "TIMEOUT")
             return ExecutionResult(
