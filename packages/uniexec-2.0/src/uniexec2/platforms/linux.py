@@ -147,7 +147,7 @@ class LinuxBubblewrapBackend:
             args.extend(["--ro-bind", mount_name, mount_name])
         cpu_seconds = max(1, math.ceil(timeout_seconds))
         bootstrap_lines = [
-            "import ctypes, errno, json, os, resource, socket, struct, sys, threading, uuid",
+            "import ctypes, errno, json, math, os, resource, socket, struct, sys, threading, uuid",
             "resource.setrlimit(resource.RLIMIT_CORE, (0, 0))",
             f"resource.setrlimit(resource.RLIMIT_CPU, ({cpu_seconds}, {cpu_seconds}))",
             f"resource.setrlimit(resource.RLIMIT_FSIZE, ({self.config.max_file_bytes}, {self.config.max_file_bytes}))",
