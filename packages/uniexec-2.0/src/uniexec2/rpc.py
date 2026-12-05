@@ -12,7 +12,8 @@ import struct
 import threading
 import uuid
 from collections.abc import Mapping
-from typing import Any
+from types import TracebackType
+from typing import Any, Self
 
 from uniexec2.capabilities import CapabilityError
 from uniexec2.session import ExecutionSession
@@ -363,8 +364,8 @@ class WorkloadRPCClient:
                 self._closed = True
                 self._connection.close()
 
-    def __enter__(self) -> WorkloadRPCClient:
+    def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, exc_type: Any, exc: Any, traceback: Any) -> None:
+    def __exit__(\n        self,\n        exc_type: type[BaseException] | None,\n        exc: BaseException | None,\n        traceback: TracebackType | None,\n    ) -> None:
         self.close()
