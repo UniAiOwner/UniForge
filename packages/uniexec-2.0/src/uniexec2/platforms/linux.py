@@ -9,21 +9,21 @@ from __future__ import annotations
 import math
 import os
 import selectors
-import socket
 import shutil
 import signal
+import socket
 import subprocess
-import threading
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
 from uniexec2.backend import BackendResult
 from uniexec2.models import ExecutionRequest
+from uniexec2.platforms.cgroups import CgroupV2Config, CgroupV2Manager, CgroupV2Unavailable
 from uniexec2.rpc import HostRPCTransport, create_rpc_socketpair
 from uniexec2.session import ExecutionSession
-from uniexec2.platforms.cgroups import CgroupV2Config, CgroupV2Manager, CgroupV2Unavailable
 
 
 class LinuxIsolationUnavailable(RuntimeError):
@@ -240,8 +240,8 @@ class LinuxBubblewrapBackend:
                 "if rpc_fd != 3: os.close(rpc_fd)\n"
             )
             command_index = 3
-        gate_program += "os.execv(sys.argv[%d], sys.argv[%d:])\n" % (
-            command_index, command_index
+        gate_program += (
+            f"os.execv(sys.argv[{command_index}], sys.argv[{command_index}:])\n"
         )
         launcher_args = [sys.executable, "-I", "-c", gate_program, str(gate_fd)]
         if workload_fd is not None:
