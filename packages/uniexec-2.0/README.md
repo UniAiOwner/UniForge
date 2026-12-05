@@ -50,6 +50,30 @@ The experimental backend requires a pre-created delegated cgroup v2 parent. The 
 7. **Audit Ledger** — records actor, task, session, policy version, granted capabilities, runtime identity, and outcome.
 8. **Verification Suite** — adversarial, isolation, resource exhaustion, regression, and platform tests.
 
+## Proposed workload ↔ host RPC flow
+
+The diagram below is the target trust boundary for workload-mediated host actions. The RPC protocol is being implemented incrementally; this diagram is a proposed flow, not a claim that the Linux workload is already connected to it.
+
+Source: [\`docs/workload-host-rpc-flow.mmd\`](docs/workload-host-rpc-flow.mmd)
+
+\`\`\`mermaid
+flowchart TD
+    W["Untrusted Workload"] -->|Framed JSON request| C["Restricted RPC Channel"]
+    C --> G["Host RPC Transport Gateway"]
+    G --> V["Frame + Schema + Size Validation"]
+    V --> S["Host Execution Session"]
+    S --> B["Capability Broker"]
+    B --> R["Registered Action + Scope Resolution"]
+    R --> A["Grant / Actor / Task / Expiry Verification"]
+    A -->|Authorized| H["Trusted Host Handler"]
+    A -->|Denied| D["Bounded Error Response"]
+    H --> L["Audit Ledger"]
+    H --> O["Bounded JSON Result"]
+    O --> C
+    D --> C
+    S -. "Session close / revoke grants" .-> C
+\`\`\`
+
 ## Development policy
 Implementation proceeds in small, reviewable milestones. A security feature is not considered complete until its enforcement and negative tests exist. Documentation must distinguish implemented, tested, and merely planned controls.
 
