@@ -1,0 +1,235 @@
+"""Bounded, sequential JSON RPC transport for host-managed execution sessions.
+
+This module is a host-side protocol primitive. It does not create sockets,
+spawn workloads, or expose actor/task identity or capability grants to callers.
+"""
+from __future__ import annotations
+
+import json
+import math
+import socket
+import struct
+from collections.abc import Mapping
+from typing import Any
+
+from uniexec2.capabilities import CapabilityError
+from uniexec2.session import ExecutionSession
+
+_HEADER = struct.Struct("!I")
+_DEFAULT_MAX_FRAME_BYTES = 64 * 1024
+_DEFAULT_MAX_REQUESTS = 128
+_DEFAULT_TIMEOUT_SECONDS = 2.0
+
+
+class RPCProtocolError(ValueError):
+    """Raised when an RPC frame or request violates the protocol."""
+
+
+def _reject_constant(value: str) -> None:
+    raise RPCProtocolError(f"non-finite JSON number is not allowed: {value}")
+
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise RPCProtocolError("duplicate JSON object key")
+        result[key] = value
+    return result
+
+
+def _validate_json_value(value: Any, *, depth: int = 0) -> None:
+    if depth > 16:
+        raise RPCProtocolError("JSON nesting exceeds the maximum depth")
+    if value is None or type(value) in (str, bool, int):
+        return
+    if type(value) is float:
+        if not math.isfinite(value):
+            raise RPCProtocolError("JSON numbers must be finite")
+        return
+    if isinstance(value, list):
+        for item in value:
+            _validate_json_value(item, depth=depth + 1)
+        return
+    if isinstance(value, dict):
+        if any(not isinstance(key, str) for key in value):
+            raise RPCProtocolError("JSON object keys must be strings")
+        for item in value.values():
+            _validate_json_value(item, depth=depth + 1)
+        return
+    raise RPCProtocolError("value is not JSON-compatible")
+
+
+def _recv_exact(connection: socket.socket, size: int) -> bytes | None:
+    chunks = bytearray()
+    while len(chunks) < size:
+        chunk = connection.recv(size - len(chunks))
+        if not chunk:
+            if not chunks:
+                return None
+            raise RPCProtocolError("connection closed during a frame")
+        chunks.extend(chunk)
+    return bytes(chunks)
+
+
+def recv_frame(
+    connection: socket.socket,
+    *,
+    max_frame_bytes: int = _DEFAULT_MAX_FRAME_BYTES,
+) -> bytes | None:
+    """Read one network-byte-order length-prefixed frame; None means clean EOF."""
+    header = _recv_exact(connection, _HEADER.size)
+    if header is None:
+        return None
+    (length,) = _HEADER.unpack(header)
+    if length == 0 or length > max_frame_bytes:
+        raise RPCProtocolError("frame length is outside the permitted range")
+    payload = _recv_exact(connection, length)
+    if payload is None:
+        raise RPCProtocolError("missing frame payload")
+    return payload
+
+
+def send_frame(
+    connection: socket.socket,
+    payload: bytes,
+    *,
+    max_frame_bytes: int = _DEFAULT_MAX_FRAME_BYTES,
+) -> None:
+    if not isinstance(payload, bytes) or not payload or len(payload) > max_frame_bytes:
+        raise RPCProtocolError("outgoing frame length is outside the permitted range")
+    connection.sendall(_HEADER.pack(len(payload)) + payload)
+
+
+class HostRPCTransport:
+    """Serve bounded RPC requests over one already-established host-owned socket.
+
+    Requests are processed sequentially. The transport never accepts identity,
+    session IDs, capability names, or grant tokens from the peer.
+    """
+
+    def __init__(
+        self,
+        session: ExecutionSession,
+        *,
+        max_frame_bytes: int = _DEFAULT_MAX_FRAME_BYTES,
+        max_requests: int = _DEFAULT_MAX_REQUESTS,
+        timeout_seconds: float = _DEFAULT_TIMEOUT_SECONDS,
+    ) -> None:
+        if not isinstance(session, ExecutionSession):
+            raise TypeError("a host ExecutionSession is required")
+        if type(max_frame_bytes) is not int or not 256 <= max_frame_bytes <= 1_048_576:
+            raise ValueError("max_frame_bytes must be between 256 and 1048576")
+        if type(max_requests) is not int or not 1 <= max_requests <= 10_000:
+            raise ValueError("max_requests must be between 1 and 10000")
+        if (
+            type(timeout_seconds) not in (int, float)
+            or not math.isfinite(timeout_seconds)
+            or timeout_seconds <= 0
+            or timeout_seconds > 60
+        ):
+            raise ValueError("timeout_seconds must be finite and in (0, 60]")
+        self._session = session
+        self._max_frame_bytes = max_frame_bytes
+        self._max_requests = max_requests
+        self._timeout_seconds = float(timeout_seconds)
+
+    def serve_connection(self, connection: socket.socket) -> int:
+        """Serve until EOF, session closure, timeout, or the request budget is met."""
+        if not isinstance(connection, socket.socket):
+            raise TypeError("connection must be a socket")
+        handled = 0
+        connection.settimeout(self._timeout_seconds)
+        while handled < self._max_requests:
+            if self._session.state.value != "ACTIVE":
+                break
+            frame = recv_frame(connection, max_frame_bytes=self._max_frame_bytes)
+            if frame is None:
+                break
+            request_id: str | None = None
+            try:
+                request = json.loads(
+                    frame.decode("utf-8"),
+                    object_pairs_hook=_unique_object,
+                    parse_constant=_reject_constant,
+                )
+                request_id = self._validate_request(request)
+                result = self._session.dispatch(
+                    request["action_id"],
+                    request["arguments"],
+                )
+                response = {
+                    "request_id": request_id,
+                    "ok": True,
+                    "result": result,
+                }
+                payload = self._encode_response(response)
+            except (UnicodeDecodeError, json.JSONDecodeError, RPCProtocolError):
+                # Malformed requests are protocol violations: close the channel.
+                raise RPCProtocolError("malformed RPC request")
+            except CapabilityError:
+                payload = self._encode_response({
+                    "request_id": request_id,
+                    "ok": False,
+                    "error": {"code": "ACTION_DENIED", "message": "Action was not authorized"},
+                })
+            except Exception:
+                payload = self._encode_response({
+                    "request_id": request_id,
+                    "ok": False,
+                    "error": {"code": "ACTION_FAILED", "message": "Host action failed"},
+                })
+            send_frame(connection, payload, max_frame_bytes=self._max_frame_bytes)
+            handled += 1
+        return handled
+
+    @staticmethod
+    def _validate_request(request: Any) -> str:
+        if not isinstance(request, dict) or set(request) != {
+            "request_id",
+            "action_id",
+            "arguments",
+        }:
+            raise RPCProtocolError("request must contain only request_id, action_id, arguments")
+        request_id = request["request_id"]
+        action_id = request["action_id"]
+        arguments = request["arguments"]
+        if (
+            not isinstance(request_id, str)
+            or not request_id
+            or len(request_id) > 64
+            or any(ord(char) < 0x21 or ord(char) > 0x7E for char in request_id)
+        ):
+            raise RPCProtocolError("request_id must be 1-64 printable ASCII characters")
+        if (
+            not isinstance(action_id, str)
+            or not action_id
+            or len(action_id) > 128
+            or any(ord(char) < 0x21 or ord(char) > 0x7E for char in action_id)
+        ):
+            raise RPCProtocolError("action_id must be 1-128 printable ASCII characters")
+        if not isinstance(arguments, dict):
+            raise RPCProtocolError("arguments must be a JSON object")
+        _validate_json_value(arguments)
+        return request_id
+
+    def _encode_response(self, response: Mapping[str, Any]) -> bytes:
+        try:
+            _validate_json_value(dict(response))
+            payload = json.dumps(
+                response,
+                separators=(",", ":"),
+                ensure_ascii=True,
+                allow_nan=False,
+            ).encode("utf-8")
+        except (TypeError, ValueError, RPCProtocolError, RecursionError):
+            payload = (
+                b'{"request_id":null,"ok":false,'
+                b'"error":{"code":"INVALID_RESULT","message":"Host result is not JSON-compatible"}}'
+            )
+        if len(payload) > self._max_frame_bytes:
+            payload = (
+                b'{"request_id":null,"ok":false,'
+                b'"error":{"code":"RESULT_TOO_LARGE","message":"Host result exceeded the response limit"}}'
+            )
+        return payload
