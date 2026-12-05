@@ -1,6 +1,6 @@
 # UniExec 2.0 — Architecture Baseline
 
-**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, Linux Bubblewrap launch, cgroup v2 CPU/memory/PID enforcement, an experimental seccomp denylist, and a host-side HMAC capability authority are implemented. A SQLite WAL audit ledger with a SHA-256 chain and host-keyed HMAC verification is implemented experimentally. External head checkpoints are needed to detect tail truncation.
+**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, Linux Bubblewrap launch, cgroup v2 CPU/memory/PID enforcement, an experimental seccomp denylist, a host-side HMAC capability authority, and a narrow host capability broker are implemented. A SQLite WAL audit ledger with a SHA-256 chain and host-keyed HMAC verification is implemented experimentally. External head checkpoints are needed to detect tail truncation.
 
 ## 1. Trust model
 ### Trusted computing base (TCB)
@@ -35,7 +35,8 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 | models.py | Immutable request/result/audit contracts — implemented |
 | engine.py | Lifecycle orchestration and fail-closed backend gate — implemented |
 | policy.py | Default-deny policy evaluation and approval gates — implemented |
-| capabilities.py | Host-side HMAC-signed, task-scoped capability grants and verification — experimental; backend consumption integration pending |
+| capabilities.py | Host-side HMAC-signed, task-scoped capability grants and verification — experimental |
+| broker.py | Static host action registry, per-dispatch grant verification, scoped argument handling, and audit-before-dispatch — experimental; workload transport/backend integration pending |
 | platforms/base.py | Platform backend contract |
 | platforms/linux.py | Bubblewrap namespace launcher and read-only runtime mounts — experimental |
 | platforms/cgroups.py | Delegated cgroup v2 CPU, memory, and PID limits — experimental |
@@ -70,7 +71,7 @@ Capabilities are explicit, narrow, task-scoped, and time-bounded. Examples:
 - event.publish — publish only approved event types to an authorized bus.
 - lease.acquire / lease.release — constrained by resource and task identity.
 
-A capability grant identifies issuer, actor, task, scope, expiry, policy version, and the originating decision. The host authority signs canonical claims with HMAC-SHA256; verification binds expected actor/task/capability/scope, checks expiry, and supports in-process revocation. The signing key remains in the host process and must never be exposed to the workload. Revocation state is currently in-memory only. Grant issuance exists, but backend/tool consumption and enforcement integration remain pending. A tool exposed to a workload is not automatically authorized merely because it exists in the host process.
+A capability grant identifies issuer, actor, task, scope, expiry, policy version, and the originating decision. The host authority signs canonical claims with HMAC-SHA256; verification binds expected actor/task/capability/scope, checks expiry, and supports in-process revocation. The signing key remains in the host process and must never be exposed to the workload. Revocation state is currently in-memory only. Grant issuance and host-side broker verification now exist. The broker accepts only statically registered host actions, verifies actor/task/capability/scope/expiry/revocation on every dispatch, freezes JSON-like arguments, and records authorization before invoking a handler. The signing key and grant tokens must remain in trusted host memory; they must not be passed into untrusted workloads. The broker is not yet connected to a workload-facing tool transport or Linux backend, and registered handlers remain trusted code that must independently enforce their resolved resource scope.
 
 ## 6. Resource budget
 The policy must define limits for wall-clock duration, aggregate CPU, aggregate memory, process count, open file descriptors, per-file and total writable storage, input size, output bytes (enforced while streaming), and optional I/O bandwidth.
