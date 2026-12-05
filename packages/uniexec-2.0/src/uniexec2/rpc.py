@@ -173,7 +173,7 @@ class HostRPCTransport:
                     "ok": False,
                     "error": {"code": "ACTION_DENIED", "message": "Action was not authorized"},
                 })
-            except Exception:
+            except Exception:  # noqa: BLE001 - keep host exception details off the RPC boundary
                 payload = self._encode_response({
                     "request_id": request_id,
                     "ok": False,
