@@ -91,7 +91,7 @@ class LinuxBubblewrapBackend:
 
     @property
     def security_profile(self) -> str:
-        return "linux-bubblewrap-cgroupv2-unshare-all-rlimits-bounded-io-experimental-v2"
+        return "linux-bubblewrap-cgroupv2-seccomp-denylist-unshare-all-rlimits-bounded-io-experimental-v3"
 
     def _build_command(self, request: ExecutionRequest, timeout_seconds: float) -> list[str]:
         bwrap = shutil.which(self.config.bubblewrap_path)
@@ -173,7 +173,7 @@ class LinuxBubblewrapBackend:
             "    seccomp.seccomp_release(ctx)",
             "exec(compile(sys.stdin.read(), '<untrusted>', 'exec'))",
         ]
-        bootstrap = "\\n".join(bootstrap_lines)
+        bootstrap = "\n".join(bootstrap_lines)
         args.extend([
             "--proc", "/proc",
             "--dev", "/dev",
