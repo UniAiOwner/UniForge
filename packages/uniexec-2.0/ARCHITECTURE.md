@@ -1,6 +1,6 @@
 # UniExec 2.0 — Architecture Baseline
 
-**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, an in-memory development audit sink, and a Linux Bubblewrap launcher and initial cgroup v2 CPU/memory/PID enforcement are implemented experimentally. capability-token issuance, durable audit, and integrity verification remain planned. The seccomp implementation is an experimental denylist, not a complete syscall allowlist.
+**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, an in-memory development audit sink, and a Linux Bubblewrap launcher and initial cgroup v2 CPU/memory/PID enforcement are implemented experimentally. an experimental host-side HMAC capability authority are implemented. Durable audit and integrity verification remain planned. The seccomp implementation is an experimental denylist, not a complete syscall allowlist.
 
 ## 1. Trust model
 ### Trusted computing base (TCB)
@@ -35,7 +35,7 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 | models.py | Immutable request/result/audit contracts — implemented |
 | engine.py | Lifecycle orchestration and fail-closed backend gate — implemented |
 | policy.py | Default-deny policy evaluation and approval gates — implemented |
-| capabilities.py | Scoped capability registry and signed grants — planned |
+| capabilities.py | Host-side HMAC-signed, task-scoped capability grants and verification — experimental; backend consumption integration pending |
 | platforms/base.py | Platform backend contract |
 | platforms/linux.py | Bubblewrap namespace launcher and read-only runtime mounts — experimental |
 | platforms/cgroups.py | Delegated cgroup v2 CPU, memory, and PID limits — experimental |
@@ -70,7 +70,7 @@ Capabilities are explicit, narrow, task-scoped, and time-bounded. Examples:
 - event.publish — publish only approved event types to an authorized bus.
 - lease.acquire / lease.release — constrained by resource and task identity.
 
-A capability grant must identify issuer, subject/task, scope, expiry, and policy version. A tool exposed to a workload is not automatically authorized merely because it exists in the host process.
+A capability grant identifies issuer, actor, task, scope, expiry, policy version, and the originating decision. The host authority signs canonical claims with HMAC-SHA256; verification binds expected actor/task/capability/scope, checks expiry, and supports in-process revocation. The signing key remains in the host process and must never be exposed to the workload. Revocation state is currently in-memory only. Grant issuance exists, but backend/tool consumption and enforcement integration remain pending. A tool exposed to a workload is not automatically authorized merely because it exists in the host process.
 
 ## 6. Resource budget
 The policy must define limits for wall-clock duration, aggregate CPU, aggregate memory, process count, open file descriptors, per-file and total writable storage, input size, output bytes (enforced while streaming), and optional I/O bandwidth.
@@ -94,7 +94,7 @@ Linux is the initial supported untrusted-execution target. Other platforms must 
 - Platform capability detection and fail-closed behavior
 
 ## 9. Current implementation boundary
-The engine still returns BLOCKED when no backend is injected. The Linux Bubblewrap backend can be explicitly injected for controlled testing, but must not be enabled for untrusted production workloads until the syscall policy is reviewed and tested on target kernels, capability controls and durable audit are complete, and target-host adversarial verification passes. The backend protocol is not a proof of isolation. In-memory audit records are not durable or tamper-evident. Policy approval context must be supplied by a trusted host-side caller; untrusted workload code must never construct or alter that context.
+The engine still returns BLOCKED when no backend is injected. The Linux Bubblewrap backend can be explicitly injected for controlled testing, but must not be enabled for untrusted production workloads until the syscall policy is reviewed and tested on target kernels, capability grants are consumed and enforced by host brokers, durable audit is complete, and target-host adversarial verification passes. The backend protocol is not a proof of isolation. In-memory audit records are not durable or tamper-evident. Policy approval context must be supplied by a trusted host-side caller; untrusted workload code must never construct or alter that context.
 
 ## 10. Promotion criteria
 No security rating or production-readiness claim is made from code inspection alone. Promotion requires repeatable tests, target-laptop verification, documented residual risks, and a side-by-side comparison with UniExec 1.x.
