@@ -1,4 +1,4 @@
-from uniexec2.backend import BackendResult
+from uniexec2.audit import SQLiteAuditSink\nfrom uniexec2.backend import BackendResult
 from uniexec2.engine import UniExecEngine
 from uniexec2.models import ExecutionRequest, ExecutionStatus
 from uniexec2.policy import ExecutionPolicy, PolicyBroker, PolicyContext
@@ -87,3 +87,14 @@ def test_engine_rejects_malformed_backend_result():
     result = engine.execute(req(), ctx())
     assert result.status is ExecutionStatus.ERROR
     assert result.error_code == "BACKEND_ERROR"
+
+def test_engine_can_use_durable_sqlite_audit_sink(tmp_path):
+    audit = SQLiteAuditSink(str(tmp_path / "engine-audit.sqlite3"), b"z" * 32)
+    engine = UniExecEngine(audit_sink=audit)
+    result = engine.execute(req(), ctx())
+    assert result.status is ExecutionStatus.BLOCKED
+    assert audit.verify_chain()
+    records = audit.snapshot()
+    assert len(records) == 1
+    assert records[0].outcome == "NO_VERIFIED_BACKEND"
+    audit.close()
