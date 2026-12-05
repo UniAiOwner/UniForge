@@ -37,7 +37,8 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 | policy.py | Default-deny policy evaluation and approval gates — implemented |
 | capabilities.py | Scoped capability registry and signed grants — planned |
 | platforms/base.py | Platform backend contract |
-| platforms/linux.py | Bubblewrap namespace launcher and read-only runtime mounts — experimental |\n| platforms/cgroups.py | Delegated cgroup v2 CPU, memory, and PID limits — experimental |
+| platforms/linux.py | Bubblewrap namespace launcher and read-only runtime mounts — experimental |
+| platforms/cgroups.py | Delegated cgroup v2 CPU, memory, and PID limits — experimental |
 | resource_controller.py | Workload-wide resource budgets |
 | io_gateway.py | Bounded stdin/stdout/stderr and file exchange |
 | audit.py | Thread-safe in-memory development audit sink — implemented; durable tamper-evident ledger planned |
