@@ -108,10 +108,10 @@ class LinuxBubblewrapBackend:
         args.extend([
             "--proc", "/proc",
             "--dev", "/dev",
-            "--tmpfs", "/tmp",
-            "--chdir", "/tmp",
+            "--chdir", "/",
             "--setenv", "PATH", "/usr/bin:/usr/local/bin",
-            "--setenv", "HOME", "/tmp",
+            "--setenv", "HOME", "/nonexistent",
+            "--setenv", "TMPDIR", "/nonexistent",
             "--setenv", "LANG", "C.UTF-8",
             "--",
             str(executable),
