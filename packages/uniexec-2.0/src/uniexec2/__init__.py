@@ -1,6 +1,7 @@
 """UniExec 2.0 — independent, policy-governed execution runtime."""
 
 from uniexec2.audit import AuditHead, AuditIntegrityError, SQLiteAuditSink
+from uniexec2.broker import CapabilityBroker, HostAction
 from uniexec2.capabilities import CapabilityAuthority, CapabilityError, CapabilityGrant
 from uniexec2.engine import UniExecEngine
 from uniexec2.models import ExecutionRequest, ExecutionResult, ExecutionStatus
@@ -12,9 +13,11 @@ __all__ = [
     "AuditHead",
     "AuditIntegrityError",
     "CapabilityAuthority",
+    "CapabilityBroker",
     "CapabilityError",
     "CapabilityGrant",
     "ExecutionPolicy",
+    "HostAction",
     "ExecutionRequest",
     "ExecutionResult",
     "ExecutionStatus",
