@@ -51,11 +51,16 @@ class LinuxSandboxConfig:
         for name in ("max_memory_bytes", "max_file_bytes", "max_open_files", "max_output_bytes"):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be positive")
+        if not self.runtime_mounts:
+            raise ValueError("at least one explicit runtime mount is required")
         for mount in self.runtime_mounts:
             path = Path(mount)
-            if not path.is_absolute() or mount == "/":
-                raise ValueError("runtime mounts must be explicit absolute paths, never root")
-            if path.parts[1] not in {"usr", "lib", "lib64"}:
+            if not path.is_absolute():
+                raise ValueError("runtime mounts must be absolute paths")
+            resolved = path.resolve()
+            if resolved == Path("/"):
+                raise ValueError("runtime mounts must never expose the host root")
+            if len(resolved.parts) < 2 or resolved.parts[1] not in {"usr", "lib", "lib64"}:
                 raise ValueError("runtime mounts are restricted to /usr, /lib, and /lib64 trees")
 
 
