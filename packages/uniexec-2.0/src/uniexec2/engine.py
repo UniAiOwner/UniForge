@@ -81,12 +81,14 @@ class UniExecEngine:
                 )
                 session.activate()
             except Exception:  # noqa: BLE001 - session setup is a fail-closed trust boundary
+                cleanup_failed = False
                 if session is not None:
                     try:
                         session.close()
                     except Exception:  # noqa: BLE001 - preserve the original setup failure
-                        pass
-                self._audit(request, "EXECUTION_FINISHED", decision.decision_id, "SESSION_START_FAILED")
+                        cleanup_failed = True
+                outcome = "SESSION_START_CLEANUP_FAILED" if cleanup_failed else "SESSION_START_FAILED"
+                self._audit(request, "EXECUTION_FINISHED", decision.decision_id, outcome)
                 return ExecutionResult(
                     status=ExecutionStatus.ERROR,
                     task_id=request.task_id,
