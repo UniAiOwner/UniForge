@@ -46,7 +46,9 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 Names and boundaries may change during implementation, but the invariants must not be weakened without an explicit design review.
 
 ## 4. Linux-first isolation target
-The Linux backend currently implements an initial Bubblewrap launch profile: `--unshare-all` (including network isolation), read-only configured runtime mounts, no writable scratch mount, cleared environment, wall-clock supervision, per-process rlimits, and combined streaming output bounds. It does not yet implement cgroups v2, seccomp, aggregate resource accounting, storage quotas, or a complete adversarial test suite. Its execution path is disabled by default and requires an explicit testing-only opt-in. Treat it as an intermediate engineering milestone, not a production security boundary.\n\nThe complete target remains defense in depth:
+The Linux backend currently implements an initial Bubblewrap launch profile: `--unshare-all` (including network isolation), read-only configured runtime mounts, no writable scratch mount, cleared environment, wall-clock supervision, per-process rlimits, and combined streaming output bounds. It does not yet implement cgroups v2, seccomp, aggregate resource accounting, storage quotas, or a complete adversarial test suite. Its execution path is disabled by default and requires an explicit testing-only opt-in. Treat it as an intermediate engineering milestone, not a production security boundary.
+
+The complete target remains defense in depth:
 - User, mount, PID, IPC, UTS, and network namespaces as required by policy.
 - Minimal filesystem assembled from explicit mounts.
 - Explicit environment allowlist; inherited host environment is not passed through.
