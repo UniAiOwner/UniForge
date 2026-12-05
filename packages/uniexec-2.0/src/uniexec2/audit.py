@@ -177,6 +177,7 @@ class SQLiteAuditSink:
                 raise
 
     def head(self) -> AuditHead:
+        self.verify_chain()
         with self._lock:
             row = self._connection.execute(
                 "SELECT sequence, record_hash FROM audit_records "
