@@ -90,3 +90,13 @@ def test_backend_requires_delegated_cgroup_parent_even_with_testing_opt_in(
     monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
     with pytest.raises(LinuxIsolationUnavailable, match="delegated cgroup v2"):
         backend.execute(request())
+
+
+def test_gate_launcher_waits_for_explicit_cgroup_attach_token() -> None:
+    command = ["/usr/bin/bwrap", "--unshare-all"]
+    launcher = LinuxBubblewrapBackend._build_gate_launcher(command, 9)
+    program = launcher[3]
+    assert "os.read(fd, 1)" in program
+    assert "token != b'G'" in program
+    assert "os.execv(sys.argv[2], sys.argv[2:])" in program
+    assert launcher[-len(command):] == command
