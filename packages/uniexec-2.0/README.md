@@ -55,9 +55,9 @@ The experimental backend requires a pre-created delegated cgroup v2 parent. The 
 
 The diagram below is the target trust boundary for workload-mediated host actions. The RPC protocol is being implemented incrementally; this diagram is a proposed flow, not a claim that the Linux workload is already connected to it.
 
-Source: [\`docs/workload-host-rpc-flow.mmd\`](docs/workload-host-rpc-flow.mmd)
+Source: [`docs/workload-host-rpc-flow.mmd`](docs/workload-host-rpc-flow.mmd)
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
     W["Untrusted Workload"] -->|Framed JSON request| C["Restricted RPC Channel"]
     C --> G["Host RPC Transport Gateway"]
@@ -73,7 +73,7 @@ flowchart TD
     O --> C
     D --> C
     S -. "Session close / revoke grants" .-> C
-\`\`\`
+```
 
 ## Development policy
 Implementation proceeds in small, reviewable milestones. A security feature is not considered complete until its enforcement and negative tests exist. Documentation must distinguish implemented, tested, and merely planned controls.
