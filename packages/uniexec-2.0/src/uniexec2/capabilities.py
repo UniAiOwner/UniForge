@@ -8,10 +8,9 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import math
 import secrets
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from uuid import uuid4
 
@@ -177,9 +176,7 @@ class CapabilityAuthority:
                 nonce=secrets.token_hex(16),
                 signature="",
             )
-            signed = CapabilityGrant(
-                **{**grant.__dict__, "signature": self._sign(grant._payload())}
-            )
+            signed = replace(grant, signature=self._sign(grant._payload()))
             grants.append(signed)
         return tuple(grants)
 
