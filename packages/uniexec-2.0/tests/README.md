@@ -1,6 +1,6 @@
 # UniExec 2.0 verification suite
 
-Current tests cover policy decisions, identity binding, approval gates, malformed inputs, fail-closed engine behavior, and backend error handling. The current baseline passes GitHub Actions: 39 tests passed on Python 3.11 and Ruff reported no issues. Laptop-specific OS isolation verification is still pending. Tests will be added alongside each enforcement feature. Planned suites:
+Current tests cover policy decisions, identity binding, approval gates, malformed inputs, fail-closed engine behavior, Bubblewrap command construction, cgroup v2 controller prerequisites, configured resource limits, and pre-exec cgroup gating. The current baseline passes GitHub Actions: 48 tests passed on Python 3.11 and Ruff reported no issues. Laptop-specific OS isolation verification is still pending. Tests will be added alongside each enforcement feature. Planned suites:
 - test_policy.py — default-deny decisions and policy evaluation
 - test_capabilities.py — scope, expiry, issuer, and task binding
 - test_environment_isolation.py — inherited environment and secret non-disclosure
