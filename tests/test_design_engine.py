@@ -69,13 +69,37 @@ def test_design_engine_generate_compose_and_render_with_screen_studio(tmp_path: 
     assert (tmp_path / "design_tokens.json").is_file()
 
     screen_kt = tmp_path / "app" / "src" / "main" / "java" / "com" / "uniforge" / "ui" / "HomeDashboard.kt"
+    theme_dir = tmp_path / "app" / "src" / "main" / "java" / "com" / "uniforge" / "ui" / "theme"
     assert screen_kt.is_file()
+    assert (theme_dir / "Type.kt").is_file()
+    assert (theme_dir / "Motion.kt").is_file()
+    assert (theme_dir / "Theme.kt").is_file()
+    assert "fontFeatureSettings" in (theme_dir / "Type.kt").read_text(encoding="utf-8")
+    screen_txt = screen_kt.read_text(encoding="utf-8")
+    assert "BoxWithConstraints" in screen_txt
+    assert "ModalBottomSheet" in screen_txt
+    assert "UiScreenState.Loading" in screen_txt
+    assert len(data["spec"]["learned_rules"]) >= 1
+
     bp = extract_screen_blueprint(screen_kt)
     assert bp.screen_name == "HomeDashboard"
 
     png_out = tmp_path / "preview.png"
     render_screen_image(screen_kt, png_out)
     assert png_out.is_file()
+
+
+def test_design_audit_repo_catches_missing_weight_and_48dp(tmp_path: Path) -> None:
+    ui_dir = tmp_path / "app" / "src" / "main" / "java" / "ui"
+    ui_dir.mkdir(parents=True)
+    (ui_dir / "BrokenScreen.kt").write_text(
+        "@Composable fun BrokenScreen() { Row() { Text(\"Long\"); Button(onClick = {}) { Text(\"Go\") } } }\n",
+        encoding="utf-8",
+    )
+    rep = DesignEngine(tmp_path).audit_repo_ui()
+    assert rep.passed is False
+    assert any("48.dp" in v for v in rep.violations)
+    assert any("weight(1f)" in v for v in rep.violations)
 
 
 def test_design_cli_learn_knowledge_and_audit(tmp_path: Path) -> None:

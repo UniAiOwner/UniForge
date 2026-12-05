@@ -102,6 +102,7 @@ class DesignSystemSpec(BaseModel):
     colors_light: ColorTokens
     colors_dark: ColorTokens
     applied_patterns: List[str] = Field(default_factory=list)
+    learned_rules: List[str] = Field(default_factory=list)
     screens: List[Dict[str, str]] = Field(default_factory=list)
 
 
@@ -314,15 +315,22 @@ class DesignLearningEngine:
     def __init__(self, repo_root: Optional[Path] = None):
         self.root = Path(repo_root).resolve() if repo_root else Path.cwd().resolve()
         self.store_path = self.root / ".unigov" / "design_knowledge.json"
+        self.global_store_path = Path.home() / ".unicortex" / "design_knowledge.json"
 
-    def load_patterns(self) -> List[DesignPatternCard]:
-        if not self.store_path.is_file():
-            return []
-        try:
-            raw = json.loads(self.store_path.read_text(encoding="utf-8"))
-            return [DesignPatternCard.model_validate(item) for item in raw]
-        except Exception:
-            return []
+    def load_patterns(self, include_global: bool = True) -> List[DesignPatternCard]:
+        merged: Dict[str, DesignPatternCard] = {}
+        paths = [self.global_store_path, self.store_path] if include_global else [self.store_path]
+        for p in paths:
+            if not p.is_file():
+                continue
+            try:
+                raw = json.loads(p.read_text(encoding="utf-8"))
+                for item in raw:
+                    card = DesignPatternCard.model_validate(item)
+                    merged[card.pattern_id] = card
+            except Exception:
+                continue
+        return list(merged.values())
 
     def save_patterns(self, patterns: List[DesignPatternCard]) -> None:
         self.store_path.parent.mkdir(parents=True, exist_ok=True)
@@ -477,7 +485,22 @@ class DesignEngine:
     ) -> DesignSystemSpec:
         archetype = self.select_archetype(vision, stack=stack, domain=domain)
         preset = ARCHETYPE_PRESETS[archetype]
-        learned = [p.title for p in self.learner.load_patterns()[:4]]
+        all_patterns = self.learner.load_patterns()
+        stack_hint = "compose" if ("android" in stack.lower() or "kotlin" in stack.lower()) else "css"
+        prioritized = sorted(
+            all_patterns,
+            key=lambda p: (
+                1 if (stack_hint in p.title.lower() or stack_hint in p.domain.lower() or "accessibility" in p.title.lower()) else 0,
+                len(p.layout_rules),
+            ),
+            reverse=True,
+        )
+        learned = [p.title for p in prioritized[:6]]
+        rules_seen: List[str] = []
+        for p in prioritized[:10]:
+            for r in p.layout_rules:
+                if r not in rules_seen:
+                    rules_seen.append(r)
         return DesignSystemSpec(
             project_name=project_name,
             archetype=archetype,
@@ -489,6 +512,7 @@ class DesignEngine:
             colors_light=self._build_color_tokens(preset["light"]),
             colors_dark=self._build_color_tokens(preset["dark"]),
             applied_patterns=learned,
+            learned_rules=rules_seen[:8],
             screens=preset["screens"],
         )
 
@@ -556,25 +580,115 @@ class DesignEngine:
             )
             out_files.append(str(color_kt.relative_to(self.root)))
 
+            type_kt = theme_dir / "Type.kt"
+            type_kt.write_text(
+                "package com.uniforge.ui.theme\n\n"
+                "import androidx.compose.material3.Typography\n"
+                "import androidx.compose.ui.text.TextStyle\n"
+                "import androidx.compose.ui.text.font.FontWeight\n"
+                "import androidx.compose.ui.unit.sp\n\n"
+                "val UniForgeTypography = Typography(\n"
+                "    headlineMedium = TextStyle(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),\n"
+                "    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),\n"
+                "    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontFeatureSettings = \"tnum\"),\n"
+                "    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = \"tnum\")\n"
+                ")\n",
+                encoding="utf-8",
+            )
+            out_files.append(str(type_kt.relative_to(self.root)))
+
+            motion_kt = theme_dir / "Motion.kt"
+            motion_kt.write_text(
+                "package com.uniforge.ui.theme\n\n"
+                "import androidx.compose.animation.core.Spring\n"
+                "import androidx.compose.animation.core.spring\n\n"
+                "object UniForgeMotion {\n"
+                "    fun <T> crispSpring(reducedMotion: Boolean = false) =\n"
+                "        if (reducedMotion) spring<T>(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioNoBouncy)\n"
+                "        else spring<T>(stiffness = 500f, dampingRatio = 0.85f)\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            out_files.append(str(motion_kt.relative_to(self.root)))
+
+            theme_kt = theme_dir / "Theme.kt"
+            theme_kt.write_text(
+                "package com.uniforge.ui.theme\n\n"
+                "import androidx.compose.foundation.isSystemInDarkTheme\n"
+                "import androidx.compose.foundation.shape.RoundedCornerShape\n"
+                "import androidx.compose.material3.*\n"
+                "import androidx.compose.runtime.Composable\n"
+                "import androidx.compose.ui.unit.dp\n\n"
+                "val UniForgeShapes = Shapes(\n"
+                f"    small = RoundedCornerShape({max(8, spec.corner_radius_dp - 4)}.dp),\n"
+                f"    medium = RoundedCornerShape({spec.corner_radius_dp}.dp),\n"
+                f"    large = RoundedCornerShape({spec.corner_radius_dp + 8}.dp)\n"
+                ")\n\n"
+                "@Composable\n"
+                f"fun {project_name}Theme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {{\n"
+                "    val colors = if (darkTheme) darkColorScheme(primary = DarkPrimary, background = DarkBackground, surface = DarkSurface)\n"
+                "                 else lightColorScheme(primary = LightPrimary, onPrimary = LightOnPrimary, background = LightBackground, surface = LightSurface)\n"
+                "    MaterialTheme(colorScheme = colors, typography = UniForgeTypography, shapes = UniForgeShapes, content = content)\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            out_files.append(str(theme_kt.relative_to(self.root)))
+
             screen_name = spec.screens[0]["name"] if spec.screens else "HomeDashboard"
             screen_kt = ui_dir / f"{screen_name}.kt"
             screen_kt.write_text(
                 "package com.uniforge.ui\n\n"
                 "import androidx.compose.foundation.layout.*\n"
                 "import androidx.compose.material3.*\n"
-                "import androidx.compose.runtime.Composable\n"
+                "import androidx.compose.runtime.*\n"
                 "import androidx.compose.ui.Modifier\n"
                 "import androidx.compose.ui.unit.dp\n\n"
+                "sealed interface UiScreenState {\n"
+                "    data object Loading : UiScreenState\n"
+                "    data object Empty : UiScreenState\n"
+                "    data class Error(val message: String) : UiScreenState\n"
+                "    data class Content(val totalPaise: Long, val offlinePending: Boolean = false) : UiScreenState\n"
+                "}\n\n"
+                "@OptIn(ExperimentalMaterial3Api::class)\n"
                 "@Composable\n"
-                f"fun {screen_name}(onPrimaryAction: () -> Unit = {{}}) {{\n"
-                "    Scaffold {\n"
-                "        Column(modifier = Modifier.fillMaxSize().padding(it).padding(16.dp)) {\n"
-                f"            Text(\"{project_name}\", style = MaterialTheme.typography.headlineMedium)\n"
-                "            Spacer(modifier = Modifier.height(12.dp))\n"
-                "            Row(modifier = Modifier.fillMaxWidth()) {\n"
-                f"                Text(\"{spec.archetype}\", modifier = Modifier.weight(1f))\n"
-                "                Button(onClick = onPrimaryAction, modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)) {\n"
-                "                    Text(\"Continue\")\n"
+                f"fun {screen_name}(state: UiScreenState = UiScreenState.Content(0L), onPrimaryAction: () -> Unit = {{}}, onRetry: () -> Unit = {{}}) {{\n"
+                "    var showFilterSheet by remember { mutableStateOf(false) }\n"
+                "    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {\n"
+                "        val isExpanded = maxWidth >= 600.dp\n"
+                "        Scaffold(\n"
+                "            bottomBar = {\n"
+                "                if (!isExpanded) {\n"
+                "                    Surface(tonalElevation = 2.dp) {\n"
+                "                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp)) {\n"
+                "                            Button(onClick = onPrimaryAction, modifier = Modifier.weight(1f).defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)) {\n"
+                "                                Text(\"Primary Action\")\n"
+                "                            }\n"
+                "                        }\n"
+                "                    }\n"
+                "                }\n"
+                "            }\n"
+                "        ) { padding ->\n"
+                "            Row(modifier = Modifier.fillMaxSize().padding(padding)) {\n"
+                "                if (isExpanded) {\n"
+                "                    NavigationRail { NavigationRailItem(selected = true, onClick = onPrimaryAction, icon = {}, label = { Text(\"Home\") }) }\n"
+                "                }\n"
+                "                Column(modifier = Modifier.weight(1f).padding(16.dp)) {\n"
+                f"                    Text(\"{project_name}\", style = MaterialTheme.typography.headlineMedium)\n"
+                "                    Spacer(modifier = Modifier.height(12.dp))\n"
+                "                    when (state) {\n"
+                "                        UiScreenState.Loading -> CircularProgressIndicator()\n"
+                "                        UiScreenState.Empty -> Button(onClick = onPrimaryAction, modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)) { Text(\"Create First\") }\n"
+                "                        is UiScreenState.Error -> Button(onClick = onRetry, modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)) { Text(\"Retry: ${state.message}\") }\n"
+                "                        is UiScreenState.Content -> Row(modifier = Modifier.fillMaxWidth()) {\n"
+                f"                            Text(\"{spec.archetype} • tnum\", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)\n"
+                "                            Button(onClick = { showFilterSheet = true }, modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)) { Text(\"Filters\") }\n"
+                "                        }\n"
+                "                    }\n"
+                "                }\n"
+                "            }\n"
+                "            if (showFilterSheet) {\n"
+                "                ModalBottomSheet(onDismissRequest = { showFilterSheet = false }) {\n"
+                "                    Column(modifier = Modifier.padding(16.dp)) { Text(\"Quick Filters\") }\n"
                 "                }\n"
                 "            }\n"
                 "        }\n"
@@ -586,7 +700,9 @@ class DesignEngine:
 
         elif "next" in stack.lower() or "web" in stack.lower():
             styles_dir = self.root / "src" / "styles"
+            app_dir = self.root / "src" / "app" / "design-preview"
             styles_dir.mkdir(parents=True, exist_ok=True)
+            app_dir.mkdir(parents=True, exist_ok=True)
             css_path = styles_dir / "design-tokens.css"
             c_l = spec.colors_light
             css_path.write_text(
@@ -597,10 +713,27 @@ class DesignEngine:
                 f"  --color-surface: {c_l.surface};\n"
                 f"  --color-text-primary: {c_l.text_primary};\n"
                 f"  --radius-card: {spec.corner_radius_dp}px;\n"
-                "}\n",
+                "  --motion-spring: cubic-bezier(0.22, 1, 0.36, 1);\n"
+                "}\n"
+                ".tabular-nums { font-variant-numeric: tabular-nums; }\n"
+                "@media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }\n",
                 encoding="utf-8",
             )
             out_files.append(str(css_path.relative_to(self.root)))
+
+            page_tsx = app_dir / "page.tsx"
+            page_tsx.write_text(
+                "export default function DesignPreviewPage() {\n"
+                "  return (\n"
+                "    <main className=\"@container p-4 min-h-screen\">\n"
+                f"      <h1 className=\"text-2xl font-semibold\">{project_name}</h1>\n"
+                "      <p className=\"tabular-nums\">0.00</p>\n"
+                "    </main>\n"
+                "  );\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            out_files.append(str(page_tsx.relative_to(self.root)))
         else:
             src_dir = self.root / "src"
             src_dir.mkdir(parents=True, exist_ok=True)
@@ -617,5 +750,42 @@ class DesignEngine:
             )
             out_files.append(str(py_theme.relative_to(self.root)))
 
-        audit = self.audit_spec(spec, target_label=str(tokens_path))
+        audit = self.audit_repo_ui(spec=spec)
         return DesignGenerateResult(spec=spec, generated_files=out_files, audit=audit)
+
+    def audit_repo_ui(self, spec: Optional[DesignSystemSpec] = None) -> DesignAuditReport:
+        """Audit design tokens + generated .kt/.tsx UI code + Screen Studio blueprint."""
+        violations: List[str] = []
+        checks: List[Dict[str, Any]] = []
+        if spec is not None:
+            tok_rep = self.audit_spec(spec, target_label=str(self.root / "design_tokens.json"))
+            checks.extend(tok_rep.contrast_checks)
+            violations.extend(tok_rep.violations)
+
+        for kt in self.root.rglob("*Screen.kt"):
+            txt = kt.read_text(encoding="utf-8", errors="ignore")
+            if "Button(" in txt and "48.dp" not in txt:
+                violations.append(f"{kt.name}: interactive Button missing explicit 48.dp minimum touch bounds")
+            if "Row(" in txt and "weight(" not in txt:
+                violations.append(f"{kt.name}: horizontal Row missing Modifier.weight(1f) anti-starvation")
+            try:
+                from unigov.screen_renderer import build_screen_audit, extract_screen_blueprint
+
+                bp = extract_screen_blueprint(kt)
+                sa = build_screen_audit(bp)
+                if sa.get("touch_target_issues"):
+                    violations.append(f"{kt.name}: Screen Studio flagged <48dp node(s): {sa['touch_target_issues']}")
+            except Exception:
+                pass
+
+        for tsx in self.root.rglob("*.tsx"):
+            txt = tsx.read_text(encoding="utf-8", errors="ignore")
+            if "tabular-nums" not in txt and ("price" in txt.lower() or "total" in txt.lower()):
+                violations.append(f"{tsx.name}: numeric/currency UI missing tabular-nums")
+
+        return DesignAuditReport(
+            target=str(self.root),
+            passed=len(violations) == 0,
+            contrast_checks=checks,
+            violations=violations,
+        )

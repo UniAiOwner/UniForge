@@ -1117,19 +1117,22 @@ def design_generate_cmd(
 @design_app.command("audit")
 def design_audit_cmd(
     vision: str = typer.Argument("General workspace", help="App vision context"),
+    repo: Optional[Path] = typer.Option(None, "--repo", "-r", help="Audit generated UI files in repository"),
     stack: str = typer.Option("kotlin_android", "--stack", "-s", help="Target stack"),
     json_out: bool = typer.Option(False, "--json", help="Output JSON"),
 ) -> None:
-    """Audit generated design tokens for WCAG 2.2 contrast and 48dp touch bounds."""
+    """Audit generated design tokens and UI code for WCAG 2.2 contrast, 48dp bounds, and layout rules."""
     from uniforge.design_engine import DesignEngine
 
-    eng = DesignEngine()
+    eng = DesignEngine(repo)
     spec = eng.build_spec(vision=vision, stack=stack)
-    rep = eng.audit_spec(spec)
+    rep = eng.audit_repo_ui(spec=spec) if repo is not None else eng.audit_spec(spec)
     if json_out:
         typer.echo(rep.model_dump_json(indent=2))
     else:
-        console.print(f"[bold cyan]Design Audit:[/bold cyan] passed={rep.passed} ({len(rep.contrast_checks)} checks)")
+        console.print(f"[bold cyan]Design Audit:[/bold cyan] passed={rep.passed} ({len(rep.contrast_checks)} contrast checks, {len(rep.violations)} violations)")
+        for v in rep.violations:
+            console.print(f"  [red]✘[/red] {v}")
     if not rep.passed:
         raise typer.Exit(code=1)
 
