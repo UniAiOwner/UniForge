@@ -57,6 +57,7 @@ def test_command_contains_isolation_and_no_inherited_environment(
     assert any("libseccomp.so.2" in part for part in command)
     assert any("PR_SET_NO_NEW_PRIVS" in part for part in command)
     assert any("seccomp_load" in part for part in command)
+    assert any("required seccomp syscall missing" in part for part in command)
     bootstrap = command[command.index("-c") + 1]
     compile(bootstrap, "<uniexec-bootstrap>", "exec")
     assert str(executable) in command
