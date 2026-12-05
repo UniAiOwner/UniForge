@@ -316,3 +316,42 @@ def test_workload_client_rejects_unsafe_configuration():
     finally:
         host.close()
         workload.close()
+
+def test_workload_client_rejects_excessive_json_nesting_before_sending():
+    host, workload = create_rpc_socketpair()
+    client = WorkloadRPCClient(workload)
+    nested = {}
+    cursor = nested
+    for _ in range(18):
+        child = {}
+        cursor["nested"] = child
+        cursor = child
+    try:
+        with pytest.raises(RPCProtocolError, match="nesting"):
+            client.request("workspace.read_file", nested)
+    finally:
+        client.close()
+        host.close()
+
+
+def test_host_transport_rejects_non_finite_json_numbers():
+    session, _ = make_session()
+    host, peer = socket.socketpair()
+    errors = []
+
+    def serve():
+        try:
+            HostRPCTransport(session).serve_connection(host)
+        except Exception as exc:  # noqa: BLE001 - capture protocol failure for assertion
+            errors.append(exc)
+        finally:
+            host.close()
+
+    thread = threading.Thread(target=serve)
+    thread.start()
+    peer.sendall(struct.pack("!I", len(b'{"request_id":"n","action_id":"workspace.read_file","arguments":{"scope":NaN}}')) + b'{"request_id":"n","action_id":"workspace.read_file","arguments":{"scope":NaN}}')
+    peer.shutdown(socket.SHUT_WR)
+    peer.close()
+    thread.join(timeout=2)
+    assert not thread.is_alive()
+    assert errors and isinstance(errors[0], RPCProtocolError)
