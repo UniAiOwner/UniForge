@@ -10,6 +10,7 @@ import hmac
 import json
 import secrets
 import time
+from threading import Lock
 from dataclasses import dataclass, replace
 from typing import Any
 from uuid import uuid4
@@ -95,6 +96,8 @@ class CapabilityAuthority:
         self._secret_key = secret_key
         self.issuer_id = issuer_id
         self.max_ttl_seconds = max_ttl_seconds
+        self._revoked_grants: set[str] = set()
+        self._revocation_lock = Lock()
 
     @staticmethod
     def _canonical(payload: dict[str, Any]) -> bytes:
@@ -180,6 +183,12 @@ class CapabilityAuthority:
             grants.append(signed)
         return tuple(grants)
 
+    def revoke(self, grant_id: str) -> None:
+        if not isinstance(grant_id, str) or not grant_id:
+            raise CapabilityError("grant_id must be a non-empty string")
+        with self._revocation_lock:
+            self._revoked_grants.add(grant_id)
+
     @staticmethod
     def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
         result: dict[str, Any] = {}
@@ -242,8 +251,11 @@ class CapabilityAuthority:
             raise CapabilityError("capability token validity interval is invalid")
         if expires_at - issued_at > self.max_ttl_seconds:
             raise CapabilityError("capability token exceeds maximum lifetime")
-        if issued_at > current_time + 5 or current_time >= expires_at:
+        if current_time < 0 or issued_at > current_time + 5 or current_time >= expires_at:
             raise CapabilityError("capability token is not currently valid")
+        with self._revocation_lock:
+            if document["grant_id"] in self._revoked_grants:
+                raise CapabilityError("capability token has been revoked")
         expected = {
             "actor_id": actor_id,
             "task_id": task_id,
