@@ -11,3 +11,18 @@ Current tests cover policy decisions, identity binding, approval gates, malforme
 - test_platform_fail_closed.py — unsupported or degraded backend rejection
 
 A test must not be marked as proof of a property unless it actually exercises that property on the target OS/kernel.
+
+## Live Linux verification
+
+The live Bubblewrap/cgroup/seccomp integration test is opt-in and is skipped by default.
+On the target Linux host, configure a delegated cgroup v2 parent that has the `cpu`,
+`memory`, and `pids` controllers enabled for children, then run:
+
+```bash
+UNIEXEC_LIVE_CGROUP_PARENT=/absolute/path/to/delegated/cgroup \
+  python -m pytest tests/integration/test_linux_sandbox_live.py -q
+```
+
+The test exercises the real Bubblewrap launch, cgroup attachment, and a seccomp
+negative check for namespace creation. A passing GitHub CI run does not replace this
+target-host test. Do not enable untrusted workloads based only on the opt-in test.
