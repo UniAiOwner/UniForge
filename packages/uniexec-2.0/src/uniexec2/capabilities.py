@@ -125,6 +125,8 @@ class CapabilityAuthority:
     ) -> tuple[CapabilityGrant, ...]:
         if not decision.allowed:
             raise CapabilityError("capabilities require an ALLOW policy decision")
+        if decision.actor_id != request.actor_id or decision.task_id != request.task_id:
+            raise CapabilityError("policy decision actor/task binding does not match request")
         if (
             not isinstance(request.actor_id, str)
             or not request.actor_id.strip()
@@ -149,7 +151,9 @@ class CapabilityAuthority:
                 or not scope.strip()
                 or len(scope) > 1024
             ):
-                raise CapabilityError("capability scopes must be non-empty strings of at most 1024 chars")
+                raise CapabilityError(
+                    "capability scopes must be non-empty strings of at most 1024 chars"
+                )
         if (
             not isinstance(ttl_seconds, int)
             or isinstance(ttl_seconds, bool)
