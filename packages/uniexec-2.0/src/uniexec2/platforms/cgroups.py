@@ -138,6 +138,14 @@ class CgroupV2Manager:
             (child / "pids.max").write_text(f"{self.config.pids_max}\n", encoding="ascii")
             return CgroupV2Lease(child, self.config.cleanup_timeout_seconds)
         except CgroupV2Unavailable:
+            try:
+                child.rmdir()
+            except OSError:
+                pass
             raise
         except OSError as exc:
+            try:
+                child.rmdir()
+            except OSError:
+                pass
             raise CgroupV2Unavailable("failed to configure workload cgroup limits") from exc
