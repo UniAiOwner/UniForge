@@ -16,7 +16,6 @@ class DecisionEffect(StrEnum):
 
 
 DEFAULT_CAPABILITIES = frozenset({"workspace.read"})
-
 HIGH_IMPACT_CAPABILITIES = frozenset({
     "workspace.write", "network.egress", "memory.write",
     "event.publish", "lease.acquire", "lease.release",
@@ -33,12 +32,16 @@ class ExecutionPolicy:
     require_approval_for_execution: bool = False
 
     def __post_init__(self) -> None:
-        if not self.version.strip():
+        if not isinstance(self.version, str) or not self.version.strip():
             raise ValueError("Policy version must be non-empty")
-        if not isfinite(self.max_timeout_seconds) or self.max_timeout_seconds <= 0:
+        if not isinstance(self.max_timeout_seconds, (int, float)) or isinstance(self.max_timeout_seconds, bool) or not isfinite(self.max_timeout_seconds) or self.max_timeout_seconds <= 0:
             raise ValueError("Policy timeout must be finite and positive")
-        if self.max_source_bytes <= 0:
-            raise ValueError("Policy source limit must be positive")
+        if not isinstance(self.max_source_bytes, int) or isinstance(self.max_source_bytes, bool) or self.max_source_bytes <= 0:
+            raise ValueError("Policy source limit must be a positive integer")
+        if not isinstance(self.allowed_capabilities, frozenset) or not all(isinstance(x, str) and x for x in self.allowed_capabilities):
+            raise ValueError("Allowed capabilities must be a frozenset of non-empty strings")
+        if not isinstance(self.approval_required_capabilities, frozenset) or not all(isinstance(x, str) and x for x in self.approval_required_capabilities):
+            raise ValueError("Approval capabilities must be a frozenset of non-empty strings")
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +78,7 @@ class PolicyBroker:
     def evaluate(self, request: ExecutionRequest, context: PolicyContext) -> PolicyDecision:
         reasons: list[str] = []
         requested = request.requested_capabilities
+        approved = context.approved_capabilities
 
         if not isinstance(request.source, str) or not request.source:
             reasons.append("EMPTY_OR_INVALID_SOURCE")
@@ -84,30 +88,39 @@ class PolicyBroker:
             except UnicodeEncodeError:
                 source_size = self._policy.max_source_bytes + 1
                 reasons.append("SOURCE_ENCODING_INVALID")
-            if request.max_source_bytes <= 0 or source_size > min(
-                request.max_source_bytes, self._policy.max_source_bytes
-            ):
+            limit = request.max_source_bytes
+            if not isinstance(limit, int) or isinstance(limit, bool) or limit <= 0:
+                reasons.append("SOURCE_SIZE_LIMIT_INVALID")
+            elif source_size > min(limit, self._policy.max_source_bytes):
                 reasons.append("SOURCE_SIZE_LIMIT_EXCEEDED")
 
-        if not request.actor_id.strip() or request.actor_id != context.actor_id:
+        if not isinstance(request.actor_id, str) or not request.actor_id.strip() or not isinstance(context.actor_id, str) or request.actor_id != context.actor_id:
             reasons.append("ACTOR_IDENTITY_MISMATCH")
-        if not request.task_id.strip() or request.task_id != context.task_id:
+        if not isinstance(request.task_id, str) or not request.task_id.strip() or not isinstance(context.task_id, str) or request.task_id != context.task_id:
             reasons.append("TASK_IDENTITY_MISMATCH")
-        if not isfinite(request.timeout_seconds) or request.timeout_seconds <= 0 or request.timeout_seconds > self._policy.max_timeout_seconds:
+        timeout = request.timeout_seconds
+        if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or not isfinite(timeout) or timeout <= 0 or timeout > self._policy.max_timeout_seconds:
             reasons.append("TIMEOUT_POLICY_VIOLATION")
 
         if not isinstance(requested, frozenset) or any(not isinstance(item, str) or not item for item in requested):
             reasons.append("CAPABILITY_REQUEST_INVALID")
             requested = frozenset()
+        if not isinstance(approved, frozenset) or any(not isinstance(item, str) or not item for item in approved):
+            reasons.append("APPROVAL_CONTEXT_INVALID")
+            approved = frozenset()
+        if not isinstance(context.execution_approved, bool):
+            reasons.append("APPROVAL_CONTEXT_INVALID")
+            execution_approved = False
+        else:
+            execution_approved = context.execution_approved
+
         unknown_or_disallowed = requested - self._policy.allowed_capabilities
         if unknown_or_disallowed:
             reasons.append("CAPABILITY_NOT_ALLOWED:" + ",".join(sorted(unknown_or_disallowed)))
-
-        approval_scope = requested & self._policy.approval_required_capabilities
-        missing_approvals = approval_scope - context.approved_capabilities
+        missing_approvals = (requested & self._policy.approval_required_capabilities) - approved
         if missing_approvals:
             reasons.append("HUMAN_APPROVAL_REQUIRED:" + ",".join(sorted(missing_approvals)))
-        if self._policy.require_approval_for_execution and not context.execution_approved:
+        if self._policy.require_approval_for_execution and not execution_approved:
             reasons.append("EXECUTION_APPROVAL_REQUIRED")
 
         if reasons:
