@@ -161,3 +161,66 @@ def test_execute_with_session_rejects_inactive_session() -> None:
     )
     with pytest.raises(LinuxIsolationUnavailable, match="not active"):
         LinuxBubblewrapBackend().execute_with_session(request(), session)
+
+def test_workload_bootstrap_exposes_rpc_helper_only_for_session_commands(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend = LinuxBubblewrapBackend()
+    monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: "/usr/bin/bwrap")
+    monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
+    monkeypatch.setattr("uniexec2.platforms.linux.sys.executable", "/usr/bin/python3")
+
+    ordinary = backend._build_command(request(), 5.0)
+    session = backend._build_command(request(), 5.0, preserve_rpc_fd=True)
+    ordinary_bootstrap = ordinary[ordinary.index("-c") + 1]
+    session_bootstrap = session[session.index("-c") + 1]
+
+    assert "def uniexec_rpc(action_id, arguments):" not in ordinary_bootstrap
+    assert "def uniexec_rpc(action_id, arguments):" in session_bootstrap
+    assert "UNIEXEC_RPC_FD" in session_bootstrap
+    assert "RPC response correlation failed" in session_bootstrap
+    compile(session_bootstrap, "<uniexec-rpc-bootstrap>", "exec")
+
+
+def test_gate_launcher_passes_connected_rpc_descriptor_to_child() -> None:
+    import os
+    import socket
+    import subprocess
+    import sys
+
+    host, workload = socket.socketpair()
+    gate_read, gate_write = os.pipe()
+    child_code = (
+        "import os, socket; "
+        "s=socket.socket(fileno=3); "
+        "print(os.environ.get('UNIEXEC_RPC_FD')); "
+        "s.sendall(b'ping'); "
+        "print(s.recv(4).decode())"
+    )
+    command = [sys.executable, "-I", "-c", child_code]
+    launcher = LinuxBubblewrapBackend._build_gate_launcher(
+        command, gate_read, workload.fileno()
+    )
+    process = subprocess.Popen(
+        launcher,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        close_fds=True,
+        pass_fds=(gate_read, workload.fileno()),
+    )
+    os.close(gate_read)
+    workload.close()
+    try:
+        os.write(gate_write, b"G")
+        os.close(gate_write)
+        assert host.recv(4) == b"ping"
+        host.sendall(b"pong")
+        stdout, stderr = process.communicate(timeout=5)
+        assert process.returncode == 0, stderr
+        assert stdout.splitlines() == ["None", "pong"]
+    finally:
+        host.close()
+        if process.poll() is None:
+            process.kill()
+            process.wait()
