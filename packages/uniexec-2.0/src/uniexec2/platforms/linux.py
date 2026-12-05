@@ -172,13 +172,13 @@ class LinuxBubblewrapBackend:
     def _build_gate_launcher(command: list[str], gate_fd: int) -> list[str]:
         """Keep the workload launcher dormant until its PID is cgroup-attached."""
         gate_program = (
-            "import os, sys\\n"
-            "fd = int(sys.argv[1])\\n"
-            "token = os.read(fd, 1)\\n"
-            "os.close(fd)\\n"
-            "if token != b'G':\\n"
-            "    os._exit(125)\\n"
-            "os.execv(sys.argv[2], sys.argv[2:])\\n"
+            "import os, sys\n"
+            "fd = int(sys.argv[1])\n"
+            "token = os.read(fd, 1)\n"
+            "os.close(fd)\n"
+            "if token != b'G':\n"
+            "    os._exit(125)\n"
+            "os.execv(sys.argv[2], sys.argv[2:])\n"
         )
         return [sys.executable, "-I", "-c", gate_program, str(gate_fd), *command]
 
