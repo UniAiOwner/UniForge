@@ -17,7 +17,6 @@ from uniexec2.audit import AuditSink, new_event_id
 from uniexec2.capabilities import CapabilityAuthority, CapabilityError
 from uniexec2.models import AuditRecord
 
-
 Arguments = Mapping[str, Any]
 ScopeResolver = Callable[[Arguments], str]
 ActionHandler = Callable[[Arguments], Any]
