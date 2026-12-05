@@ -59,6 +59,8 @@ class PolicyDecision:
     policy_version: str
     granted_capabilities: frozenset[str] = frozenset()
     reasons: tuple[str, ...] = ()
+    actor_id: str = ""
+    task_id: str = ""
 
     @property
     def allowed(self) -> bool:
@@ -129,11 +131,20 @@ class PolicyBroker:
                 for reason in reasons
             )
             effect = DecisionEffect.REQUIRE_APPROVAL if approval_only else DecisionEffect.DENY
-            return PolicyDecision(str(uuid4()), effect, self._policy.version, reasons=tuple(reasons))
+            return PolicyDecision(
+                str(uuid4()),
+                effect,
+                self._policy.version,
+                reasons=tuple(reasons),
+                actor_id=request.actor_id,
+                task_id=request.task_id,
+            )
 
         return PolicyDecision(
             decision_id=str(uuid4()),
             effect=DecisionEffect.ALLOW,
             policy_version=self._policy.version,
             granted_capabilities=requested,
+            actor_id=request.actor_id,
+            task_id=request.task_id,
         )
