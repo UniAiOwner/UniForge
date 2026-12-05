@@ -9,18 +9,15 @@ from uniexec2.models import ExecutionRequest
 from uniexec2.platforms.linux import LinuxBubblewrapBackend, LinuxSandboxConfig
 
 
-_CGROUP_PARENT = os.environ.get("UNIEXEC_LIVE_CGROUP_PARENT")
-_LIVE_ENABLED = sys.platform == "linux" and bool(_CGROUP_PARENT)
-
-
 @pytest.mark.skipif(
-    not _LIVE_ENABLED,
+    sys.platform != "linux" or not os.environ.get("UNIEXEC_LIVE_CGROUP_PARENT"),
     reason="set UNIEXEC_LIVE_CGROUP_PARENT to an explicitly delegated cgroup v2 parent",
 )
 def test_live_bubblewrap_cgroup_and_seccomp_boundary() -> None:
+    cgroup_parent = os.environ["UNIEXEC_LIVE_CGROUP_PARENT"]
     backend = LinuxBubblewrapBackend(
         LinuxSandboxConfig(
-            cgroup_parent=_CGROUP_PARENT,
+            cgroup_parent=cgroup_parent,
             allow_unverified_for_testing=True,
             max_memory_bytes=256 * 1024 * 1024,
             max_processes=16,
