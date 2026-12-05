@@ -66,7 +66,7 @@ def exchange(transport, request):
     def serve():
         try:
             transport.serve_connection(host)
-        except Exception as exc:  # surfaced in the test thread
+        except Exception as exc:  # noqa: BLE001 - capture worker-thread failures for assertions  # surfaced in the test thread
             errors.append(exc)
         finally:
             host.close()
@@ -113,7 +113,7 @@ def test_rpc_rejects_identity_and_grant_fields(extra):
     def serve():
         try:
             transport.serve_connection(host)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - capture worker-thread failures for assertions
             errors.append(exc)
         finally:
             host.close()
@@ -155,7 +155,7 @@ def test_rpc_closes_on_duplicate_json_keys():
     def serve():
         try:
             transport.serve_connection(host)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - capture worker-thread failures for assertions
             errors.append(exc)
         finally:
             host.close()
