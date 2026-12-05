@@ -92,6 +92,13 @@ class CapabilityBroker:
         self._audit_sink = audit_sink
         self._policy_version = policy_version
 
+    def required_capability(self, action_id: str) -> str:
+        """Return the registered capability for an action, without dispatching it."""
+        action = self._actions.get(action_id) if isinstance(action_id, str) else None
+        if action is None:
+            raise CapabilityError("host action is not registered")
+        return action.capability
+
     def dispatch(
         self,
         *,
@@ -101,6 +108,7 @@ class CapabilityBroker:
         action_id: str,
         arguments: Mapping[str, Any],
         now: int | None = None,
+        session_id: str | None = None,
     ) -> Any:
         """Authorize and invoke one registered host action.
 
@@ -112,11 +120,13 @@ class CapabilityBroker:
             raise CapabilityError("trusted actor identity is required")
         if not isinstance(task_id, str) or not task_id.strip():
             raise CapabilityError("trusted task identity is required")
+        if session_id is not None and (not isinstance(session_id, str) or not session_id.strip()):
+            raise CapabilityError("session_id must be non-empty text when supplied")
         if not isinstance(action_id, str) or action_id not in self._actions:
-            self._audit(task_id, actor_id, action_id if isinstance(action_id, str) else "invalid", "DENIED", "UNKNOWN_ACTION")
+            self._audit(task_id, actor_id, action_id if isinstance(action_id, str) else "invalid", "DENIED", "UNKNOWN_ACTION", session_id)
             raise CapabilityError("host action is not registered")
         if not isinstance(arguments, Mapping) or any(not isinstance(key, str) for key in arguments):
-            self._audit(task_id, actor_id, action_id, "DENIED", "INVALID_ARGUMENTS")
+            self._audit(task_id, actor_id, action_id, "DENIED", "INVALID_ARGUMENTS", session_id)
             raise CapabilityError("host action arguments must be a string-keyed mapping")
 
         action = self._actions[action_id]
@@ -134,21 +144,21 @@ class CapabilityBroker:
                 now=now,
             )
         except CapabilityError as exc:
-            self._audit(task_id, actor_id, action_id, "DENIED", type(exc).__name__)
+            self._audit(task_id, actor_id, action_id, "DENIED", type(exc).__name__, session_id)
             raise
         except Exception as exc:
-            self._audit(task_id, actor_id, action_id, "DENIED", "SCOPE_RESOLUTION_FAILED")
+            self._audit(task_id, actor_id, action_id, "DENIED", "SCOPE_RESOLUTION_FAILED", session_id)
             raise CapabilityError("host action scope resolution failed") from exc
 
         # Audit authorization before crossing the host-action boundary. If the
         # sink fails, dispatch stops rather than executing unaudited work.
-        self._audit(task_id, actor_id, action_id, "AUTHORIZED", grant.decision_id)
+        self._audit(task_id, actor_id, action_id, "AUTHORIZED", grant.decision_id, session_id)
         try:
             result = action.handler(safe_arguments)
         except Exception:
-            self._audit(task_id, actor_id, action_id, "HANDLER_ERROR", grant.decision_id)
+            self._audit(task_id, actor_id, action_id, "HANDLER_ERROR", grant.decision_id, session_id)
             raise
-        self._audit(task_id, actor_id, action_id, "COMPLETED", grant.decision_id)
+        self._audit(task_id, actor_id, action_id, "COMPLETED", grant.decision_id, session_id)
         return result
 
     def _audit(
@@ -158,9 +168,13 @@ class CapabilityBroker:
         action_id: str,
         outcome: str,
         detail: str,
+        session_id: str | None = None,
     ) -> None:
         if self._audit_sink is None:
             return
+        details = {"action_id": action_id, "detail": detail}
+        if session_id is not None:
+            details["session_id"] = session_id
         self._audit_sink.append(AuditRecord(
             event_id=new_event_id(),
             task_id=task_id,
@@ -169,5 +183,5 @@ class CapabilityBroker:
             policy_version=self._policy_version,
             decision_id=detail if outcome in {"AUTHORIZED", "COMPLETED", "HANDLER_ERROR"} else None,
             outcome=outcome,
-            details={"action_id": action_id, "detail": detail},
+            details=details,
         ))
