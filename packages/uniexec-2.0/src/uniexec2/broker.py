@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from math import isfinite
 import re
 from types import MappingProxyType
 from typing import Any
@@ -22,6 +23,25 @@ ScopeResolver = Callable[[Arguments], str]
 ActionHandler = Callable[[Arguments], Any]
 
 _ACTION_ID = re.compile(r"^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$")
+
+
+def _freeze(value: Any, depth: int = 0) -> Any:
+    """Copy JSON-like action data into recursively immutable host values."""
+    if depth > 16:
+        raise CapabilityError("host action arguments exceed maximum nesting")
+    if value is None or type(value) in (str, bool, int):
+        return value
+    if type(value) is float:
+        if not isfinite(value):
+            raise CapabilityError("host action arguments must contain finite numbers")
+        return value
+    if isinstance(value, Mapping):
+        if any(not isinstance(key, str) for key in value):
+            raise CapabilityError("host action argument objects require string keys")
+        return MappingProxyType({key: _freeze(item, depth + 1) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze(item, depth + 1) for item in value)
+    raise CapabilityError("host action arguments must contain JSON-like values")
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,7 +120,7 @@ class CapabilityBroker:
             raise CapabilityError("host action arguments must be a string-keyed mapping")
 
         action = self._actions[action_id]
-        safe_arguments = MappingProxyType(dict(arguments))
+        safe_arguments = _freeze(dict(arguments))
         try:
             scope = action.resolve_scope(safe_arguments)
             if not isinstance(scope, str) or not scope.strip() or len(scope) > 1024:
