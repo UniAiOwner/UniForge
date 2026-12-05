@@ -13,8 +13,13 @@ from uniexec2.capabilities import CapabilityAuthority
 from uniexec2.models import ExecutionRequest
 from uniexec2.policy import DecisionEffect, PolicyDecision
 from uniexec2.rpc import (
-    HostRPCTransport, RPCProtocolError, RPCRemoteError, WorkloadRPCClient,
-    create_rpc_socketpair, recv_frame, send_frame,
+    HostRPCTransport,
+    RPCProtocolError,
+    RPCRemoteError,
+    WorkloadRPCClient,
+    create_rpc_socketpair,
+    recv_frame,
+    send_frame,
 )
 from uniexec2.session import ExecutionSessionManager
 
