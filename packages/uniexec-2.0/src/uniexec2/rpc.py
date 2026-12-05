@@ -226,15 +226,31 @@ class HostRPCTransport:
                 allow_nan=False,
             ).encode("utf-8")
         except (TypeError, ValueError, RPCProtocolError, RecursionError):
-            payload = (
-                b'{"request_id":null,"ok":false,'
-                b'"error":{"code":"INVALID_RESULT","message":"Host result is not JSON-compatible"}}'
+            payload = self._encode_error_response(
+                response.get("request_id"),
+                "INVALID_RESULT",
+                "Host result is not JSON-compatible",
             )
         if len(payload) > self._max_frame_bytes:
-            payload = (
-                b'{"request_id":null,"ok":false,'
-                b'"error":{"code":"RESULT_TOO_LARGE","message":"Host result exceeded the response limit"}}'
+            payload = self._encode_error_response(
+                response.get("request_id"),
+                "RESULT_TOO_LARGE",
+                "Host result exceeded the response limit",
             )
+        return payload
+
+    @staticmethod
+    def _encode_error_response(request_id: Any, code: str, message: str) -> bytes:
+        safe_request_id = request_id if isinstance(request_id, str) else None
+        return json.dumps(
+            {
+                "request_id": safe_request_id,
+                "ok": False,
+                "error": {"code": code, "message": message},
+            },
+            separators=(",", ":"),
+            ensure_ascii=True,
+        ).encode("utf-8")
         return payload
 
 
