@@ -92,6 +92,10 @@ class CapabilityBroker:
         self._audit_sink = audit_sink
         self._policy_version = policy_version
 
+    def is_bound_to(self, authority: CapabilityAuthority, audit_sink: AuditSink) -> bool:
+        """Check that a session manager shares this broker's trust and audit roots."""
+        return self._authority is authority and self._audit_sink is audit_sink
+
     def required_capability(self, action_id: str) -> str:
         """Return the registered capability for an action, without dispatching it."""
         action = self._actions.get(action_id) if isinstance(action_id, str) else None
