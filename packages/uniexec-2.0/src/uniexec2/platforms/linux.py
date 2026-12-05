@@ -249,6 +249,20 @@ class LinuxBubblewrapBackend:
                 args.extend(["--dir", mount_name])
                 created_dirs.add(mount_name)
             args.extend(["--ro-bind", mount_name, mount_name])
+        # Preserve standard runtime symlink aliases after mounting their targets.
+        # Path.resolve() above canonicalizes /lib, /lib64, and /bin on usr-merged
+        # systems; without recreating those aliases, ELF PT_INTERP paths such as
+        # /lib64/ld-linux-x86-64.so.2 disappear inside the sandbox.
+        for alias in (Path("/lib"), Path("/lib64"), Path("/bin")):
+            if not alias.is_symlink():
+                continue
+            try:
+                target = alias.resolve(strict=True)
+            except OSError:
+                continue
+            if not any(target == root or root in target.parents for root in mounts):
+                continue
+            args.extend(["--symlink", str(target), str(alias)])
         cpu_seconds = max(1, math.ceil(timeout_seconds))
         bootstrap_lines = [
             "import ctypes, errno, json, math, os, resource, socket, struct, sys, threading, uuid",
