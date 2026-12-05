@@ -1,6 +1,6 @@
 # UniExec 2.0
 
-**Status:** Architecture and scaffold phase — not yet verified or production-ready.
+**Status:** Core API, policy broker, and supervisor orchestration implemented. No production isolation backend exists yet; not verified or production-ready.
 
 UniExec 2.0 is an independent, from-scratch execution runtime for UniForge. It is developed alongside the existing packages/uniexec/ implementation. The original package is intentionally untouched.
 
@@ -20,6 +20,17 @@ UniExec 2.0 is an independent, from-scratch execution runtime for UniForge. It i
 - No Windows untrusted-code execution until a genuine OS isolation backend is implemented and verified.
 - No broad host mounts or implicit access to user home directories.
 - No self-granting permissions or silent privilege escalation.
+
+## Implemented in the current milestone
+- Immutable execution request/result contracts.
+- Default-deny policy broker with actor/task binding, source-size and timeout checks.
+- Human-approval gates for configured high-impact capabilities.
+- Supervisor orchestration that authorizes before backend invocation.
+- Fail-closed behavior when no backend is configured.
+- Thread-safe in-memory development audit sink.
+- Unit tests for policy decisions, fail-closed behavior, and audit outcomes (not yet run in this environment).
+
+The backend is currently an interface only. The test fake is not an isolation boundary. Do not execute untrusted code through a custom backend until the Linux isolation implementation and its verification suite are complete.
 
 ## Initial architecture
 1. **API / Engine** — validates requests and coordinates execution.
