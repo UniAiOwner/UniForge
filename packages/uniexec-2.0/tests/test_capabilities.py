@@ -154,3 +154,46 @@ def test_authority_rejects_ttl_above_maximum() -> None:
             ttl_seconds=301,
             now=1_000,
         )
+
+
+def test_revoked_grant_is_rejected() -> None:
+    signer = authority()
+    grant = signer.issue(
+        make_request(),
+        make_decision(),
+        {"workspace.read": "/workspace/task-42/readonly"},
+        now=1_000,
+    )[0]
+    signer.revoke(grant.grant_id)
+    with pytest.raises(CapabilityError, match="revoked"):
+        signer.verify(
+            grant.to_json(),
+            actor_id="actor-7",
+            task_id="task-42",
+            capability="workspace.read",
+            scope="/workspace/task-42/readonly",
+            now=1_001,
+        )
+
+
+def test_verify_rejects_duplicate_json_fields() -> None:
+    signer = authority()
+    grant = signer.issue(
+        make_request(),
+        make_decision(),
+        {"workspace.read": "/workspace/task-42/readonly"},
+        now=1_000,
+    )[0]
+    token = grant.to_json().replace(
+        '"actor_id":"actor-7"',
+        '"actor_id":"actor-7","actor_id":"attacker"',
+    )
+    with pytest.raises(CapabilityError, match="duplicate"):
+        signer.verify(
+            token,
+            actor_id="actor-7",
+            task_id="task-42",
+            capability="workspace.read",
+            scope="/workspace/task-42/readonly",
+            now=1_001,
+        )
