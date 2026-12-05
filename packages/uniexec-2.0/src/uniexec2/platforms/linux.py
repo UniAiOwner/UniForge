@@ -6,6 +6,7 @@ and target-host adversarial verification remain outstanding.
 """
 from __future__ import annotations
 
+import ctypes.util
 import math
 import os
 import selectors
@@ -32,6 +33,30 @@ class LinuxIsolationUnavailable(RuntimeError):
 
 class OutputLimitExceeded(RuntimeError):
     """Raised when combined stdout/stderr exceeds the configured byte budget."""
+
+
+@dataclass(frozen=True, slots=True)
+class LinuxPreflightCheck:
+    """One read-only host readiness check."""
+
+    name: str
+    passed: bool
+    detail: str
+
+
+@dataclass(frozen=True, slots=True)
+class LinuxPreflightReport:
+    """Read-only assessment of prerequisites for experimental Linux execution."""
+
+    checks: tuple[LinuxPreflightCheck, ...]
+
+    @property
+    def ready(self) -> bool:
+        return all(check.passed for check in self.checks)
+
+    @property
+    def failures(self) -> tuple[LinuxPreflightCheck, ...]:
+        return tuple(check for check in self.checks if not check.passed)
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +117,85 @@ class LinuxBubblewrapBackend:
 
     def __init__(self, config: LinuxSandboxConfig | None = None) -> None:
         self.config = config or LinuxSandboxConfig()
+
+    def preflight(self) -> LinuxPreflightReport:
+        """Inspect host prerequisites without creating cgroups or changing settings."""
+        checks: list[LinuxPreflightCheck] = []
+        is_linux = sys.platform == "linux"
+        checks.append(LinuxPreflightCheck(
+            "linux_platform", is_linux,
+            "Linux host detected" if is_linux else "Linux Bubblewrap requires a Linux host",
+        ))
+        bwrap = shutil.which(self.config.bubblewrap_path)
+        checks.append(LinuxPreflightCheck(
+            "bubblewrap", bwrap is not None,
+            f"Bubblewrap found at {bwrap}" if bwrap else "Bubblewrap executable was not found",
+        ))
+        seccomp_library = ctypes.util.find_library("seccomp")
+        checks.append(LinuxPreflightCheck(
+            "libseccomp", seccomp_library is not None,
+            f"libseccomp resolved as {seccomp_library}" if seccomp_library
+            else "libseccomp shared library could not be resolved",
+        ))
+        executable = Path(sys.executable).resolve()
+        mounts = tuple(Path(item).resolve() for item in self.config.runtime_mounts)
+        runtime_available = (
+            executable.is_file()
+            and any(executable == mount or mount in executable.parents for mount in mounts)
+            and all(mount.is_dir() for mount in mounts)
+        )
+        checks.append(LinuxPreflightCheck(
+            "python_runtime_mounts", runtime_available,
+            "Python executable and configured read-only runtime mounts are available"
+            if runtime_available
+            else "Python executable is outside the configured runtime mounts or a mount is missing",
+        ))
+        parent = Path(self.config.cgroup_parent) if self.config.cgroup_parent else None
+        parent_exists = parent is not None and parent.is_dir()
+        checks.append(LinuxPreflightCheck(
+            "cgroup_parent", parent_exists,
+            f"Configured cgroup parent exists: {parent}" if parent_exists
+            else "An existing explicit cgroup v2 parent is required",
+        ))
+        available: set[str] = set()
+        enabled: set[str] = set()
+        controller_readable = False
+        if parent_exists and parent is not None:
+            try:
+                available = set((parent / "cgroup.controllers").read_text(encoding="ascii").split())
+                enabled = set((parent / "cgroup.subtree_control").read_text(encoding="ascii").split())
+                controller_readable = True
+            except OSError:
+                pass
+        required = {"cpu", "memory", "pids"}
+        missing_available = required - available
+        checks.append(LinuxPreflightCheck(
+            "cgroup_controllers_available",
+            controller_readable and not missing_available,
+            "Required controllers available: cpu, memory, pids"
+            if controller_readable and not missing_available
+            else "Required cgroup controllers are unavailable or cannot be read: "
+            + ", ".join(sorted(missing_available or required)),
+        ))
+        missing_enabled = required - enabled
+        checks.append(LinuxPreflightCheck(
+            "cgroup_controllers_delegated",
+            controller_readable and not missing_enabled,
+            "cpu, memory, and pids are enabled for child cgroups"
+            if controller_readable and not missing_enabled
+            else "Controllers not enabled for delegated children: "
+            + ", ".join(sorted(missing_enabled or required)),
+        ))
+        writable = bool(
+            parent_exists and parent is not None and os.access(parent, os.W_OK | os.X_OK)
+        )
+        checks.append(LinuxPreflightCheck(
+            "cgroup_parent_permissions", writable,
+            "Process has write/search access to the configured parent"
+            if writable
+            else "Configured cgroup parent is not writable/searchable by this process",
+        ))
+        return LinuxPreflightReport(tuple(checks))
 
     @property
     def security_profile(self) -> str:
