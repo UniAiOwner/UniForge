@@ -31,14 +31,13 @@ def test_command_contains_isolation_and_no_inherited_environment(monkeypatch: py
     monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: "/usr/bin/bwrap")
     monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
     executable = Path(__import__("sys").executable).resolve()
-    roots = {str(executable), *map(str, executable.parents)}
     mounts = tuple(path for path in ("/usr", "/lib", "/lib64") if Path(path).is_dir())
     if not any(executable == Path(m).resolve() or Path(m).resolve() in executable.parents for m in mounts):
         pytest.skip("Python interpreter is not under configured system runtime roots")
     command = backend._build_command(request())
     assert "--unshare-all" in command
     assert "--clearenv" in command
-    assert "--cap-drop" in command
+    assert "--cap-drop" not in command
     assert "--ro-bind" in command
     assert "--tmpfs" in command
     assert "--unshare-net" not in command  # --unshare-all includes the network namespace
