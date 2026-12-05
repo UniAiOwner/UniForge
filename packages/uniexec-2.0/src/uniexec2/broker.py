@@ -6,10 +6,10 @@ can be dispatched, and authorization is checked immediately before each call.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from math import isfinite
-import re
 from types import MappingProxyType
 from typing import Any
 
@@ -83,7 +83,7 @@ class CapabilityBroker:
             if not isinstance(action.capability, str) or not action.capability.strip():
                 raise ValueError("action capability must be non-empty")
             if not callable(action.resolve_scope) or not callable(action.handler):
-                raise ValueError("action scope resolver and handler must be callable")
+                raise TypeError("action scope resolver and handler must be callable")
             if action.action_id in registry:
                 raise ValueError(f"duplicate host action: {action.action_id}")
             registry[action.action_id] = action
