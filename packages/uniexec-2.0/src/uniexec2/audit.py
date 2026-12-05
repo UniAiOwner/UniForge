@@ -133,7 +133,7 @@ class SQLiteAuditSink:
         )
 
     def _record_hash(self, sequence: int, previous_hash: str, payload: str) -> str:
-        material = f"{sequence}:{previous_hash}:{payload}".encode("utf-8")
+        material = f"{sequence}:{previous_hash}:{payload}".encode()
         return hashlib.sha256(material).hexdigest()
 
     def _signature(self, sequence: int, previous_hash: str, record_hash: str) -> str:
