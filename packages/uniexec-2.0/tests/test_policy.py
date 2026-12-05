@@ -92,6 +92,6 @@ def test_zero_request_source_limit_is_denied():
 
 
 def test_invalid_utf8_surrogate_source_is_denied():
-    decision = PolicyBroker().evaluate(request(source="\\ud800"), context())
+    decision = PolicyBroker().evaluate(request(source="\ud800"), context())
     assert decision.effect is DecisionEffect.DENY
     assert "SOURCE_ENCODING_INVALID" in decision.reasons
