@@ -163,6 +163,7 @@ class LinuxBubblewrapBackend:
             raise ValueError("Execution timeout must be finite and positive")
 
         command = self._build_command(request, timeout)
+        limits = self.config
         started = time.monotonic()
         process = subprocess.Popen(
             command,
