@@ -53,7 +53,7 @@ def test_command_contains_isolation_and_no_inherited_environment(
     assert "--tmpfs" not in command
     assert "--chdir" in command and "/" in command
     assert "--unshare-net" not in command  # --unshare-all includes the network namespace
-    assert "resource.setrlimit" in command
+    assert any("resource.setrlimit" in part for part in command)
     assert str(executable) in command
 
 
