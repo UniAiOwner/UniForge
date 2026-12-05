@@ -75,7 +75,18 @@ def test_backend_execution_is_disabled_without_explicit_testing_opt_in(
         backend.execute(request())
 
 
-def test_backend_does_not_claim_cgroups_or_seccomp() -> None:
+def test_backend_profile_marks_cgroups_as_experimental_and_seccomp_pending() -> None:
     backend = LinuxBubblewrapBackend()
-    assert "cgroups" not in backend.security_profile
+    assert "cgroupv2" in backend.security_profile
     assert "seccomp" not in backend.security_profile
+
+
+def test_backend_requires_delegated_cgroup_parent_even_with_testing_opt_in(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend = LinuxBubblewrapBackend(
+        LinuxSandboxConfig(allow_unverified_for_testing=True)
+    )
+    monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
+    with pytest.raises(LinuxIsolationUnavailable, match="delegated cgroup v2"):
+        backend.execute(request())
