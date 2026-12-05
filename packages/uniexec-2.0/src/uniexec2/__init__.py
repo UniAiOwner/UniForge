@@ -11,7 +11,6 @@ __version__ = "2.0.0a0"
 __all__ = [
     "AuditHead",
     "AuditIntegrityError",
-    "SQLiteAuditSink",
     "CapabilityAuthority",
     "CapabilityError",
     "CapabilityGrant",
@@ -21,5 +20,6 @@ __all__ = [
     "ExecutionStatus",
     "PolicyBroker",
     "PolicyContext",
+    "SQLiteAuditSink",
     "UniExecEngine",
 ]
