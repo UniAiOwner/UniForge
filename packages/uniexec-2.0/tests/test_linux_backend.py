@@ -239,7 +239,10 @@ def test_preflight_reports_ready_without_mutating_host(
     (parent / "cgroup.subtree_control").write_text("cpu memory pids\n", encoding="ascii")
     monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
     monkeypatch.setattr("uniexec2.platforms.linux.sys.executable", "/usr/bin/python3")
-    monkeypatch.setattr("uniexec2.platforms.linux.Path.is_file", lambda self: str(self) == "/usr/bin/python3")
+    monkeypatch.setattr(
+        "uniexec2.platforms.linux.Path.is_file",
+        lambda self: self.parent == Path("/usr/bin") and self.name.startswith("python3"),
+    )
     monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: "/usr/bin/bwrap")
     monkeypatch.setattr("uniexec2.platforms.linux.ctypes.util.find_library", lambda _: "libseccomp.so.2")
     backend = LinuxBubblewrapBackend(
@@ -248,7 +251,7 @@ def test_preflight_reports_ready_without_mutating_host(
 
     report = backend.preflight()
 
-    assert report.ready
+    assert report.ready, report.failures
     assert not report.failures
     assert {check.name for check in report.checks} == {
         "linux_platform",
@@ -276,7 +279,10 @@ def test_preflight_reports_missing_delegated_controllers(
     (parent / "cgroup.subtree_control").write_text("memory pids\n", encoding="ascii")
     monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
     monkeypatch.setattr("uniexec2.platforms.linux.sys.executable", "/usr/bin/python3")
-    monkeypatch.setattr("uniexec2.platforms.linux.Path.is_file", lambda self: str(self) == "/usr/bin/python3")
+    monkeypatch.setattr(
+        "uniexec2.platforms.linux.Path.is_file",
+        lambda self: self.parent == Path("/usr/bin") and self.name.startswith("python3"),
+    )
     monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: "/usr/bin/bwrap")
     monkeypatch.setattr("uniexec2.platforms.linux.ctypes.util.find_library", lambda _: "libseccomp.so.2")
     backend = LinuxBubblewrapBackend(
