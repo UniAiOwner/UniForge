@@ -13,8 +13,11 @@ from uniexec2.platforms.linux import LinuxBubblewrapBackend, LinuxSandboxConfig
     sys.platform != "linux" or not os.environ.get("UNIEXEC_LIVE_CGROUP_PARENT"),
     reason="set UNIEXEC_LIVE_CGROUP_PARENT to an explicitly delegated cgroup v2 parent",
 )
-def test_live_bubblewrap_cgroup_and_seccomp_boundary() -> None:
+def test_live_bubblewrap_cgroup_and_seccomp_boundary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     cgroup_parent = os.environ["UNIEXEC_LIVE_CGROUP_PARENT"]
+    monkeypatch.setenv("UNIEXEC_TEST_HOST_SECRET", "must-not-enter-sandbox")
     backend = LinuxBubblewrapBackend(
         LinuxSandboxConfig(
             cgroup_parent=cgroup_parent,
