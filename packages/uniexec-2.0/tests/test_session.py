@@ -110,8 +110,9 @@ def test_close_revokes_grants_and_prevents_future_dispatch():
     assert outcomes == ["SESSION_OPENED", "SESSION_ACTIVATED", "SESSION_CLOSED"]
 
 
-def test_session_close_is_idempotent():
-    _, audit, _, _, session = setup_session()
+def test_session_close_is_idempotent_and_revokes_the_signed_grant():
+    authority, audit, _, _, session = setup_session()
+    grant = session._grants["workspace.read"]
     session.close()
     session.close()
     closed = [
@@ -119,6 +120,25 @@ def test_session_close_is_idempotent():
         if record.event_type == "EXECUTION_SESSION" and record.outcome == "SESSION_CLOSED"
     ]
     assert len(closed) == 1
+    with pytest.raises(CapabilityError, match="revoked"):
+        authority.verify(
+            grant.to_json(),
+            actor_id=session.actor_id,
+            task_id=session.task_id,
+            capability="workspace.read",
+            scope="/workspace/project-a",
+            now=110,
+        )
+
+
+def test_session_identity_properties_are_read_only():
+    _, _, _, _, session = setup_session()
+    with pytest.raises(AttributeError):
+        session.actor_id = "attacker"
+    with pytest.raises(AttributeError):
+        session.task_id = "other-task"
+    with pytest.raises(AttributeError):
+        session.session_id = "forged-session"
 
 
 def test_session_context_manager_activates_and_closes():
