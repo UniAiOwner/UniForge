@@ -289,7 +289,7 @@ class LinuxBubblewrapBackend:
             "ctx = seccomp.seccomp_init(0x7fff0000)",
             "if not ctx: raise RuntimeError('seccomp_init failed')",
             "blocked = ('mount', 'umount2', 'pivot_root', 'setns', 'unshare', 'ptrace', 'process_vm_readv', 'process_vm_writev', 'kexec_load', 'kexec_file_load', 'init_module', 'finit_module', 'delete_module', 'bpf', 'perf_event_open', 'keyctl', 'add_key', 'request_key', 'open_by_handle_at', 'userfaultfd', 'io_uring_setup', 'reboot', 'swapon', 'swapoff', 'syslog', 'acct', 'quotactl', 'name_to_handle_at', 'fanotify_init', 'fanotify_mark', 'chroot', 'capset', 'iopl', 'ioperm')",
-            "required = ('mount', 'umount2', 'pivot_root', 'setns', 'unshare', 'ptrace', 'bpf')",
+            "required = {'mount', 'umount2', 'pivot_root', 'setns', 'unshare', 'ptrace', 'bpf'}",
             "try:",
             "    resolved = set()",
             "    for name in blocked:",
