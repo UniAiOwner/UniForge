@@ -12,7 +12,7 @@ from uniexec2.broker import CapabilityBroker, HostAction
 from uniexec2.capabilities import CapabilityAuthority
 from uniexec2.models import ExecutionRequest
 from uniexec2.policy import DecisionEffect, PolicyDecision
-from uniexec2.rpc import HostRPCTransport, RPCProtocolError, recv_frame, send_frame
+from uniexec2.rpc import (\n    HostRPCTransport, RPCProtocolError, RPCRemoteError, WorkloadRPCClient,\n    create_rpc_socketpair, recv_frame, send_frame,\n)
 from uniexec2.session import ExecutionSessionManager
 
 
@@ -216,3 +216,92 @@ def test_constructor_rejects_unsafe_limits():
         HostRPCTransport(session, max_frame_bytes=2)
     with pytest.raises(ValueError):
         HostRPCTransport(session, max_requests=0)
+
+
+
+def test_socketpair_is_local_and_non_inheritable():
+    host, workload = create_rpc_socketpair()
+    try:
+        assert host.family == socket.AF_UNIX
+        assert workload.family == socket.AF_UNIX
+        assert host.get_inheritable() is False
+        assert workload.get_inheritable() is False
+    finally:
+        host.close()
+        workload.close()
+
+
+def test_workload_client_round_trips_through_host_gateway():
+    session, _ = make_session()
+    host, workload = create_rpc_socketpair()
+    errors = []
+
+    def serve():
+        try:
+            HostRPCTransport(session).serve_connection(host)
+        except Exception as exc:  # noqa: BLE001 - capture worker-thread failures for assertions
+            errors.append(exc)
+        finally:
+            host.close()
+
+    thread = threading.Thread(target=serve)
+    thread.start()
+    client = WorkloadRPCClient(workload)
+    try:
+        assert client.request(
+            "workspace.read_file",
+            {"scope": "/workspace/project-a"},
+        ) == {"text": "hello"}
+    finally:
+        client.close()
+        thread.join(timeout=2)
+    assert not thread.is_alive()
+    assert errors == []
+
+
+def test_workload_client_surfaces_sanitized_remote_denial():
+    session, _ = make_session()
+    host, workload = create_rpc_socketpair()
+    thread = threading.Thread(
+        target=lambda: HostRPCTransport(session).serve_connection(host)
+    )
+    thread.start()
+    client = WorkloadRPCClient(workload)
+    try:
+        with pytest.raises(RPCRemoteError) as error:
+            client.request("unknown.action", {})
+        assert error.value.code == "ACTION_DENIED"
+        assert "authorized" in str(error.value)
+    finally:
+        client.close()
+        host.close()
+        thread.join(timeout=2)
+
+
+def test_workload_client_rejects_non_json_arguments_before_sending():
+    host, workload = create_rpc_socketpair()
+    client = WorkloadRPCClient(workload)
+    try:
+        with pytest.raises(RPCProtocolError, match="JSON-compatible"):
+            client.request("workspace.read_file", {"scope": object()})
+    finally:
+        client.close()
+        host.close()
+
+
+def test_workload_client_rejects_invalid_response_correlation():
+    with pytest.raises(RPCProtocolError, match="correlation"):
+        WorkloadRPCClient._validate_response(
+            {"request_id": "other", "ok": True, "result": {}},
+            "expected",
+        )
+
+
+def test_workload_client_rejects_unsafe_configuration():
+    host, workload = create_rpc_socketpair()
+    try:
+        with pytest.raises(ValueError):
+            WorkloadRPCClient(workload, max_frame_bytes=1)
+    finally:
+        host.close()
+        workload.close()
