@@ -206,6 +206,7 @@ def test_response_size_is_bounded_and_sanitized():
     )
     assert errors == []
     assert response["ok"] is False
+    assert response["request_id"] == "req-4"
     assert response["error"]["code"] == "RESULT_TOO_LARGE"
 
 
