@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import math
 import os
-import resource
+try:
+    import resource
+except ImportError:  # pragma: no cover - unavailable on non-POSIX hosts
+    resource = None  # type: ignore[assignment]
 import selectors
 import shutil
 import signal
@@ -79,7 +82,13 @@ class LinuxBubblewrapBackend:
             raise LinuxIsolationUnavailable("Linux Bubblewrap backend requires Linux")
 
         executable = Path(sys.executable).resolve()
-        mounts = [Path(item).resolve() for item in self.config.runtime_mounts]
+        requested_mounts = [Path(item).resolve() for item in self.config.runtime_mounts]
+        # A parent mount already exposes its descendants; avoid nested mounts
+        # that would otherwise try to create targets inside a read-only mount.
+        mounts = [
+            mount for mount in requested_mounts
+            if not any(parent != mount and parent in mount.parents for parent in requested_mounts)
+        ]
         if not any(executable == root or root in executable.parents for root in mounts):
             raise LinuxIsolationUnavailable("Python runtime is outside configured read-only mounts")
         for mount in mounts:
@@ -91,7 +100,6 @@ class LinuxBubblewrapBackend:
             "--die-with-parent",
             "--new-session",
             "--unshare-all",
-            "--cap-drop", "ALL",
             "--clearenv",
         ]
         for mount in sorted(mounts, key=lambda item: (len(item.parts), str(item))):
@@ -126,6 +134,9 @@ class LinuxBubblewrapBackend:
 
         command = self._build_command(request)
         limits = self.config
+
+        if resource is None:
+            raise LinuxIsolationUnavailable("POSIX resource limits are unavailable on this host")
 
         def apply_limits() -> None:
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
