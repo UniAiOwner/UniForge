@@ -134,6 +134,9 @@ class LinuxBubblewrapBackend:
         args.extend([
             "--proc", "/proc",
             "--dev", "/dev",
+            "--remount-ro", "/",
+            "--remount-ro", "/proc",
+            "--remount-ro", "/dev",
             "--chdir", "/",
             "--setenv", "PATH", "/usr/bin:/usr/local/bin",
             "--setenv", "HOME", "/nonexistent",
