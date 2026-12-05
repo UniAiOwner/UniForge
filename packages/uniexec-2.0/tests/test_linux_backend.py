@@ -63,6 +63,39 @@ def test_command_contains_isolation_and_no_inherited_environment(
     assert str(executable) in command
 
 
+def test_command_recreates_usr_merge_runtime_symlink_aliases(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend = LinuxBubblewrapBackend()
+    monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: "/usr/bin/bwrap")
+    monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
+    monkeypatch.setattr("uniexec2.platforms.linux.sys.executable", "/usr/bin/python3")
+
+    original_resolve = Path.resolve
+    original_is_symlink = Path.is_symlink
+
+    def resolve_with_lib64_alias(self: Path, strict: bool = False) -> Path:
+        if self == Path("/lib64"):
+            return Path("/usr/lib64")
+        return original_resolve(self, strict=strict)
+
+    def is_symlink_with_lib64_alias(self: Path) -> bool:
+        if self == Path("/lib64"):
+            return True
+        return original_is_symlink(self)
+
+    monkeypatch.setattr(Path, "resolve", resolve_with_lib64_alias)
+    monkeypatch.setattr(Path, "is_symlink", is_symlink_with_lib64_alias)
+
+    command = backend._build_command(request(), 5.0)
+
+    alias_index = command.index("--symlink")
+    assert command[alias_index + 1 : alias_index + 3] == ["/usr/lib64", "/lib64"]
+    assert command[command.index("--ro-bind") + 1 : command.index("--ro-bind") + 3] == [
+        "/usr", "/usr"
+    ]
+
+
 def test_missing_bubblewrap_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     backend = LinuxBubblewrapBackend()
     monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: None)
