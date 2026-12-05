@@ -224,23 +224,23 @@ class LinuxBubblewrapBackend:
     ) -> list[str]:
         """Wait for cgroup attachment, then map only the RPC endpoint to fd 3."""
         gate_program = (
-            "import os, sys\\n"
-            "gate_fd = int(sys.argv[1])\\n"
-            "token = os.read(gate_fd, 1)\\n"
-            "os.close(gate_fd)\\n"
-            "if token != b'G':\\n"
-            "    os._exit(125)\\n"
+            "import os, sys\n"
+            "fd = int(sys.argv[1])\n"
+            "token = os.read(fd, 1)\n"
+            "os.close(fd)\n"
+            "if token != b'G':\n"
+            "    os._exit(125)\n"
         )
         command_index = 2
         if workload_fd is not None:
             gate_program += (
-                "rpc_fd = int(sys.argv[2])\\n"
-                "if rpc_fd != 3: os.dup2(rpc_fd, 3, inheritable=True)\\n"
-                "else: os.set_inheritable(3, True)\\n"
-                "if rpc_fd != 3: os.close(rpc_fd)\\n"
+                "rpc_fd = int(sys.argv[2])\n"
+                "if rpc_fd != 3: os.dup2(rpc_fd, 3, inheritable=True)\n"
+                "else: os.set_inheritable(3, True)\n"
+                "if rpc_fd != 3: os.close(rpc_fd)\n"
             )
             command_index = 3
-        gate_program += "os.execv(sys.argv[%d], sys.argv[%d:])\\n" % (
+        gate_program += "os.execv(sys.argv[%d], sys.argv[%d:])\n" % (
             command_index, command_index
         )
         launcher_args = [sys.executable, "-I", "-c", gate_program, str(gate_fd)]
