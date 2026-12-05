@@ -17,7 +17,7 @@ def request() -> ExecutionRequest:
 
 
 def test_config_rejects_root_mount() -> None:
-    with pytest.raises(ValueError, match="never root"):
+    with pytest.raises(ValueError, match="host root"):
         LinuxSandboxConfig(runtime_mounts=("/",))
 
 
@@ -42,13 +42,8 @@ def test_command_contains_isolation_and_no_inherited_environment(
     backend = LinuxBubblewrapBackend()
     monkeypatch.setattr("uniexec2.platforms.linux.shutil.which", lambda _: "/usr/bin/bwrap")
     monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
-    executable = Path(__import__("sys").executable).resolve()
-    mounts = tuple(path for path in ("/usr", "/lib", "/lib64") if Path(path).is_dir())
-    if not any(
-        executable == Path(m).resolve() or Path(m).resolve() in executable.parents
-        for m in mounts
-    ):
-        pytest.skip("Python interpreter is not under configured system runtime roots")
+    monkeypatch.setattr("uniexec2.platforms.linux.sys.executable", "/usr/bin/python3")
+    executable = Path("/usr/bin/python3").resolve()
     command = backend._build_command(request())
     assert "--unshare-all" in command
     assert "--clearenv" in command
