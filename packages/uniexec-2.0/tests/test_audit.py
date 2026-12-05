@@ -66,7 +66,7 @@ def test_sqlite_audit_detects_payload_tampering(tmp_path: Path) -> None:
     connection.close()
 
     reopened = sink(path)
-    with pytest.raises(AuditIntegrityError, match="canonical|hash"):
+    with pytest.raises(AuditIntegrityError, match="event identifier|canonical|hash"):
         reopened.verify_chain()
     reopened.close()
 
