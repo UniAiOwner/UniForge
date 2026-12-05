@@ -68,8 +68,8 @@ class LinuxSandboxConfig:
 class LinuxBubblewrapBackend:
     """Execute Python source in a network-isolated Bubblewrap namespace.
 
-    The backend exposes only configured read-only runtime trees and a private
-    tmpfs at /tmp. It never inherits the host environment and never falls back
+    The backend exposes only configured read-only runtime trees and no writable
+    scratch filesystem. It never inherits the host environment and never falls back It never inherits the host environment and never falls back
     to an ordinary subprocess when Bubblewrap is unavailable.
     """
 
