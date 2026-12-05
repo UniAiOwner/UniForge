@@ -1,6 +1,6 @@
 # UniExec 2.0 — Architecture Baseline
 
-**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, an in-memory development audit sink, and an initial Linux Bubblewrap launcher are implemented. cgroups v2, seccomp, capability-token issuance, aggregate resource enforcement, durable audit, and integrity verification remain planned.
+**Document state:** Mixed. Core API, policy evaluation, supervisor orchestration, an in-memory development audit sink, and a Linux Bubblewrap launcher and initial cgroup v2 CPU/memory/PID enforcement are implemented experimentally. seccomp, capability-token issuance, durable audit, and integrity verification remain planned.
 
 ## 1. Trust model
 ### Trusted computing base (TCB)
@@ -37,7 +37,7 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 | policy.py | Default-deny policy evaluation and approval gates — implemented |
 | capabilities.py | Scoped capability registry and signed grants — planned |
 | platforms/base.py | Platform backend contract |
-| platforms/linux.py | Initial Bubblewrap namespace launcher and read-only runtime mounts — implemented; cgroups/seccomp hardening planned |
+| platforms/linux.py | Bubblewrap namespace launcher and read-only runtime mounts — experimental |\n| platforms/cgroups.py | Delegated cgroup v2 CPU, memory, and PID limits — experimental |
 | resource_controller.py | Workload-wide resource budgets |
 | io_gateway.py | Bounded stdin/stdout/stderr and file exchange |
 | audit.py | Thread-safe in-memory development audit sink — implemented; durable tamper-evident ledger planned |
@@ -46,14 +46,14 @@ Any failed mandatory stage terminates before untrusted code runs. Runtime failur
 Names and boundaries may change during implementation, but the invariants must not be weakened without an explicit design review.
 
 ## 4. Linux-first isolation target
-The Linux backend currently implements an initial Bubblewrap launch profile: `--unshare-all` (including network isolation), read-only configured runtime mounts, no writable scratch mount, cleared environment, wall-clock supervision, per-process rlimits, and combined streaming output bounds. It does not yet implement cgroups v2, seccomp, aggregate resource accounting, storage quotas, or a complete adversarial test suite. Its execution path is disabled by default and requires an explicit testing-only opt-in. Treat it as an intermediate engineering milestone, not a production security boundary.
+The Linux backend currently implements an initial Bubblewrap launch profile: `--unshare-all` (including network isolation), read-only configured runtime mounts, no writable scratch mount, cleared environment, wall-clock supervision, per-process rlimits, and combined streaming output bounds. It now requires a delegated cgroup v2 parent and configures aggregate memory, CPU quota, and PID limits before source is sent to the sandbox. It does not yet implement seccomp, aggregate storage/I/O quotas, or a complete adversarial test suite. Its execution path is disabled by default and requires an explicit testing-only opt-in. Treat it as an intermediate engineering milestone, not a production security boundary.
 
 The complete target remains defense in depth:
 - User, mount, PID, IPC, UTS, and network namespaces as required by policy.
 - Minimal filesystem assembled from explicit mounts.
 - Explicit environment allowlist; inherited host environment is not passed through.
 - Dedicated unprivileged identity and carefully controlled namespace mappings.
-- cgroup v2 workload-level CPU, memory, PID, and I/O controls where available.
+- cgroup v2 workload-level CPU, memory, and PID controls are implemented experimentally; I/O controls remain pending.
 - seccomp syscall filtering, designed and tested for the supported runtime.
 - Bounded tmpfs / scratch storage and output streaming limits.
 - Process-tree supervision, timeout handling, and reliable cleanup.
