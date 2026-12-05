@@ -214,6 +214,8 @@ class SQLiteAuditSink:
                 )
             except (TypeError, json.JSONDecodeError) as exc:
                 raise AuditIntegrityError("audit payload is not valid canonical JSON") from exc
+            if not isinstance(document, dict):
+                raise AuditIntegrityError("audit payload must be a JSON object")
             if canonical != payload:
                 raise AuditIntegrityError("audit payload is not canonical")
             if document.get("event_id") != stored_event_id:
