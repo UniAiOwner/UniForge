@@ -45,6 +45,9 @@ The backend is currently an interface only. The test fake is not an isolation bo
 ## Development policy
 Implementation proceeds in small, reviewable milestones. A security feature is not considered complete until its enforcement and negative tests exist. Documentation must distinguish implemented, tested, and merely planned controls.
 
+## Continuous integration
+A GitHub Actions workflow runs the Python 3.11 test suite and Ruff checks for changes to this package. Passing CI is a code-quality checkpoint only; it does not prove OS isolation or security against hostile workloads.
+
 ## Verification and promotion gate
 UniExec 2.0 will be compared against UniExec 1.x on the same laptop and test corpus. Promotion requires:
 - All required tests pass on the target environment.
