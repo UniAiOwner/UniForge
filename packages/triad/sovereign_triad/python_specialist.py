@@ -26,7 +26,7 @@ from .models import (
 
 # UniExec sandbox integration
 try:
-    from uniexec.engine import UniExecEngine
+    from uniexec.runtime import build_default_compat_engine
     UNIEXEC_AVAILABLE = True
 except ImportError:
     UNIEXEC_AVAILABLE = False
@@ -192,7 +192,7 @@ class PythonSpecialist:
         """Executes a Python test script safely inside the UniExec Bubblewrap jail."""
         start_t = time.perf_counter()
         if UNIEXEC_AVAILABLE:
-            engine = UniExecEngine()
+            engine = build_default_compat_engine()
             exec_res = engine.execute(script_code=test_script, timeout_seconds=timeout_sec)
             duration_ms = (time.perf_counter() - start_t) * 1000.0
             exit_code = 0 if exec_res.status == "SUCCESS" else 1

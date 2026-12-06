@@ -42,7 +42,7 @@ except ImportError:
     UNIMEMORY_AVAILABLE = False
 
 try:
-    from uniexec.engine import UniExecEngine
+    from uniexec.runtime import build_default_compat_engine
     UNIEXEC_AVAILABLE = True
 except ImportError:
     UNIEXEC_AVAILABLE = False

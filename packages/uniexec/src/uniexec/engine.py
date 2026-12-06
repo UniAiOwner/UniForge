@@ -1,114 +1,169 @@
-"""
-UniExec Engine Facade
-=====================
-High-level API for the Sovereign Sandboxed Code Mode Runtime.
-Coordinates AST inspection, container isolation, and resource quotas.
-"""
+"""Policy-gated execution orchestration with a fail-closed backend boundary."""
+from __future__ import annotations
 
-import sys
-import time
-import shutil
-from typing import Dict, Any, Optional
+from math import isfinite
 
-from uniexec.models import ExecutionResult
-from uniexec.ast_guard import ASTSafetyGuard
-from uniexec.sandbox import SandboxOrchestrator
-from uniexec.config import DEFAULT_TIMEOUT_SECONDS
+from uniexec.audit import AuditSink, InMemoryAuditSink, new_event_id
+from uniexec.backend import BackendResult, ExecutionBackend
+from uniexec.models import AuditRecord, ExecutionRequest, ExecutionResult, ExecutionStatus
+from uniexec.policy import PolicyBroker, PolicyContext
+from uniexec.session import ExecutionSession, ExecutionSessionManager
 
 
 class UniExecEngine:
-    """Sovereign execution engine orchestrating the 3-tier security sandbox."""
+    """Coordinates policy, host session lifecycle, backend execution, and audit.
 
-    def __init__(self):
-        self.guard = ASTSafetyGuard()
-        self.orchestrator = SandboxOrchestrator()
+    A backend is mandatory for execution. The default engine is intentionally
+    non-executing until a verified isolation backend is explicitly injected.
+    """
+
+    def __init__(
+        self,
+        policy_broker: PolicyBroker | None = None,
+        backend: ExecutionBackend | None = None,
+        audit_sink: AuditSink | None = None,
+        session_manager: ExecutionSessionManager | None = None,
+    ) -> None:
+        self.policy_broker = policy_broker or PolicyBroker()
+        self.backend = backend
+        self.audit_sink = audit_sink or InMemoryAuditSink()
+        if session_manager is not None and not session_manager.is_bound_to(self.audit_sink):
+            raise ValueError("engine and session manager must share the same audit sink")
+        self.session_manager = session_manager
 
     def execute(
         self,
-        script_code: str,
-        timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS
+        request: ExecutionRequest,
+        context: PolicyContext,
+        *,
+        scope_by_capability: dict[str, str] | None = None,
     ) -> ExecutionResult:
-        """
-        Executes an agent Python script through the 3-tier security pipeline:
-        1. Pre-execution AST safety inspection.
-        2. Bubblewrap namespace isolation.
-        3. POSIX resource limit enforcement.
-        """
-        # Tier 1: AST Safety Check
-        guard_res = self.guard.inspect(script_code)
-        if not guard_res.is_safe:
+        decision = self.policy_broker.evaluate(request, context)
+        if not decision.allowed:
+            self._audit(request, "POLICY_DECISION", decision.decision_id, decision.effect.value)
             return ExecutionResult(
-                status="BLOCKED",
-                result=None,
-                stdout="",
-                stderr="",
-                execution_time_ms=0.0,
-                token_savings_percent=0.0,
-                error="Script blocked by AST Safety Guard: " + "; ".join(guard_res.violations)
+                status=ExecutionStatus.BLOCKED,
+                task_id=request.task_id,
+                decision_id=decision.decision_id,
+                error_code=decision.effect.value,
+                error_message="; ".join(decision.reasons),
             )
 
-        # Tier 2 & 3: Sandboxed Execution
-        return self.orchestrator.execute_in_sandbox(script_code, timeout_seconds=timeout_seconds)
+        if self.backend is None:
+            self._audit(request, "EXECUTION_DENIED", decision.decision_id, "NO_VERIFIED_BACKEND")
+            return ExecutionResult(
+                status=ExecutionStatus.BLOCKED,
+                task_id=request.task_id,
+                decision_id=decision.decision_id,
+                error_code="NO_VERIFIED_BACKEND",
+                error_message="No verified isolation backend is configured; execution was not started.",
+            )
 
-    def doctor(self) -> Dict[str, Any]:
-        """Runs comprehensive self-diagnostic checks on sandbox components."""
-        bwrap_path = shutil.which("bwrap")
-        prlimit_path = shutil.which("prlimit")
+        if self.session_manager is None and (
+            scope_by_capability or decision.granted_capabilities
+        ):
+            self._audit(request, "EXECUTION_DENIED", decision.decision_id, "SESSION_MANAGER_REQUIRED")
+            return ExecutionResult(
+                status=ExecutionStatus.BLOCKED,
+                task_id=request.task_id,
+                decision_id=decision.decision_id,
+                error_code="SESSION_MANAGER_REQUIRED",
+                error_message="Capability scopes require a configured host session manager.",
+            )
 
-        bwrap_ok = bwrap_path is not None
-        prlimit_ok = prlimit_path is not None
+        session: ExecutionSession | None = None
+        if self.session_manager is not None:
+            try:
+                session = self.session_manager.open(
+                    request,
+                    decision,
+                    scope_by_capability if scope_by_capability is not None else {},
+                )
+                session.activate()
+            except Exception:  # noqa: BLE001 - session setup is a fail-closed trust boundary
+                cleanup_failed = False
+                if session is not None:
+                    try:
+                        session.close()
+                    except Exception:  # noqa: BLE001 - preserve the original setup failure
+                        cleanup_failed = True
+                outcome = "SESSION_START_CLEANUP_FAILED" if cleanup_failed else "SESSION_START_FAILED"
+                self._audit(request, "EXECUTION_FINISHED", decision.decision_id, outcome)
+                return ExecutionResult(
+                    status=ExecutionStatus.ERROR,
+                    task_id=request.task_id,
+                    decision_id=decision.decision_id,
+                    error_code="SESSION_START_FAILED",
+                    error_message="Host execution session could not be safely started.",
+                )
 
-        # Micro-execution test inside sandbox
-        test_script = "result = 21 * 2"
-        res = self.execute(test_script, timeout_seconds=5)
-        exec_ok = (res.status == "SUCCESS" and res.result == 42)
+        execution_result: ExecutionResult
+        outcome: str
+        try:
+            session_executor = getattr(self.backend, "execute_with_session", None)
+            if session is not None and callable(session_executor):
+                result = session_executor(request, session)
+            else:
+                result = self.backend.execute(request)
+            if not isinstance(result, BackendResult):
+                raise TypeError("Backend returned an invalid result contract")
+            if not isinstance(result.stdout, str) or not isinstance(result.stderr, str):
+                raise TypeError("Backend output streams must be text")
+            if not isinstance(result.duration_ms, (int, float)) or not isfinite(result.duration_ms) or result.duration_ms < 0:
+                raise ValueError("Backend duration must be finite and non-negative")
+        except TimeoutError:
+            outcome = "TIMEOUT"
+            execution_result = ExecutionResult(
+                status=ExecutionStatus.TIMEOUT,
+                task_id=request.task_id,
+                decision_id=decision.decision_id,
+                error_code="EXECUTION_TIMEOUT",
+                error_message="Execution exceeded its enforced time budget.",
+            )
+        except Exception:  # noqa: BLE001 - isolate backend failures at the supervisor boundary
+            outcome = "BACKEND_ERROR"
+            execution_result = ExecutionResult(
+                status=ExecutionStatus.ERROR,
+                task_id=request.task_id,
+                decision_id=decision.decision_id,
+                error_code="BACKEND_ERROR",
+                error_message="Execution backend failed; internal exception details were withheld.",
+            )
+        else:
+            outcome = "SUCCESS"
+            execution_result = ExecutionResult(
+                status=ExecutionStatus.SUCCESS,
+                task_id=request.task_id,
+                decision_id=decision.decision_id,
+                stdout=result.stdout,
+                stderr=result.stderr,
+                value=result.value,
+                duration_ms=result.duration_ms,
+            )
 
-        is_healthy = exec_ok if sys.platform == "win32" else (bwrap_ok and prlimit_ok and exec_ok)
+        if session is not None:
+            try:
+                session.close()
+            except Exception:  # noqa: BLE001 - failed session teardown must not be reported as success
+                self._audit(request, "EXECUTION_FINISHED", decision.decision_id, "SESSION_CLOSE_FAILED")
+                return ExecutionResult(
+                    status=ExecutionStatus.ERROR,
+                    task_id=request.task_id,
+                    decision_id=decision.decision_id,
+                    error_code="SESSION_CLOSE_FAILED",
+                    error_message="Host execution session could not be safely closed.",
+                )
 
-        return {
-            "bwrap_available": bwrap_ok,
-            "bwrap_path": bwrap_path,
-            "prlimit_available": prlimit_ok,
-            "prlimit_path": prlimit_path,
-            "sandbox_micro_execution": exec_ok,
-            "execution_latency_ms": res.execution_time_ms,
-            "backend": "windows_isolated_subprocess" if sys.platform == "win32" else "linux_bwrap",
-            "is_healthy": is_healthy
-        }
+        self._audit(request, "EXECUTION_FINISHED", decision.decision_id, outcome)
+        return execution_result
 
-    def benchmark(self) -> Dict[str, Any]:
-        """Measures Code Mode token savings and latency against plain JSON-RPC baseline."""
-        benchmark_script = """
-b = get_beacon()
-result = {'active': b.get('active_milestone'), 'verified': True}
-"""
-        start = time.perf_counter()
-        res = self.execute(benchmark_script, timeout_seconds=5)
-        duration_ms = (time.perf_counter() - start) * 1000.0
-
-        # Baseline comparison: Plain MCP JSON-RPC requires:
-        # 1. call_tool("unicortex_get_active_beacon") -> 1,200 tokens
-        # 2. agent turns, schema parsing -> 1,800 tokens
-        # Code Mode executes in a single script return -> 45 tokens
-        plain_mcp_tokens = 3000
-        code_mode_tokens = 60
-        savings_percent = round((plain_mcp_tokens - code_mode_tokens) / plain_mcp_tokens * 100.0, 1)
-
-        return {
-            "status": res.status,
-            "execution_time_ms": round(duration_ms, 2),
-            "plain_mcp_estimated_tokens": plain_mcp_tokens,
-            "code_mode_tokens": code_mode_tokens,
-            "token_savings_percent": savings_percent,
-            "result": res.result
-        }
-
-
-# Singleton accessor
-_ENGINE_INSTANCE: Optional[UniExecEngine] = None
-
-def get_engine() -> UniExecEngine:
-    global _ENGINE_INSTANCE
-    if _ENGINE_INSTANCE is None:
-        _ENGINE_INSTANCE = UniExecEngine()
-    return _ENGINE_INSTANCE
+    def _audit(self, request: ExecutionRequest, event_type: str, decision_id: str | None, outcome: str) -> None:
+        self.audit_sink.append(AuditRecord(
+            event_id=new_event_id(),
+            task_id=request.task_id,
+            actor_id=request.actor_id,
+            event_type=event_type,
+            policy_version=self.policy_broker.policy.version,
+            decision_id=decision_id,
+            outcome=outcome,
+        ))

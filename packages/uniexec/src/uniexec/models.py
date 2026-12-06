@@ -1,40 +1,52 @@
-"""
-UniExec Data Models
-===================
-Pydantic data models for sandbox requests, security results, and execution telemetry.
-"""
+"""Typed, immutable contracts shared by the UniExec 2.0 core."""
+from __future__ import annotations
 
-from typing import Dict, Any, List, Optional
-from pydantic import BaseModel, Field
-
-
-class ASTGuardResult(BaseModel):
-    is_safe: bool
-    violations: List[str] = Field(default_factory=list)
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any
 
 
-class ExecutionResult(BaseModel):
-    status: str = "SUCCESS"  # SUCCESS, ERROR, TIMEOUT, BLOCKED
-    result: Any = None
+class ExecutionStatus(StrEnum):
+    SUCCESS = "SUCCESS"
+    BLOCKED = "BLOCKED"
+    ERROR = "ERROR"
+    TIMEOUT = "TIMEOUT"
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionRequest:
+    """A request to execute untrusted source under an explicit identity and scope."""
+
+    source: str
+    actor_id: str
+    task_id: str
+    requested_capabilities: frozenset[str] = frozenset()
+    timeout_seconds: float = 5.0
+    max_source_bytes: int = 256_000
+    metadata: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionResult:
+    status: ExecutionStatus
+    task_id: str
+    decision_id: str | None = None
     stdout: str = ""
     stderr: str = ""
-    execution_time_ms: float = 0.0
-    token_savings_percent: float = 98.0
-    error: Optional[str] = None
+    value: Any = None
+    error_code: str | None = None
+    error_message: str | None = None
+    duration_ms: float = 0.0
 
-    def to_readable_summary(self) -> str:
-        status_sym = "✔ SUCCESS" if self.status == "SUCCESS" else f"❌ {self.status}"
-        lines = [
-            f"=== UNIEXEC EXECUTION RESULT: {status_sym} ({self.execution_time_ms:.2f}ms) ===",
-            f"Status: {self.status}",
-            f"Estimated Token Savings: {self.token_savings_percent:.1f}% (vs plain JSON-RPC)"
-        ]
-        if self.result is not None:
-            lines.append(f"\n📦 Return Value:\n{self.result}")
-        if self.stdout:
-            lines.append(f"\n📄 Stdout:\n{self.stdout}")
-        if self.stderr:
-            lines.append(f"\n⚠️ Stderr:\n{self.stderr}")
-        if self.error:
-            lines.append(f"\n🚫 Error:\n{self.error}")
-        return "\n".join(lines)
+
+@dataclass(frozen=True, slots=True)
+class AuditRecord:
+    event_id: str
+    task_id: str
+    actor_id: str
+    event_type: str
+    policy_version: str
+    decision_id: str | None
+    outcome: str
+    details: Mapping[str, str] = field(default_factory=dict)
