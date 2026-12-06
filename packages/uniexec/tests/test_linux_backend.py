@@ -117,11 +117,10 @@ def test_backend_execution_is_disabled_without_explicit_testing_opt_in(
         backend.execute(request())
 
 
-def test_backend_profile_marks_cgroup_and_seccomp_as_experimental() -> None:
+def test_backend_profile_marks_cgroup_and_seccomp_allowlist() -> None:
     backend = LinuxBubblewrapBackend()
     assert "cgroupv2" in backend.security_profile
-    assert "seccomp-denylist" in backend.security_profile
-    assert "experimental" in backend.security_profile
+    assert "seccomp-allowlist" in backend.security_profile
 
 
 def test_backend_requires_delegated_cgroup_parent_even_with_testing_opt_in(

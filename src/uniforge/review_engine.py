@@ -57,6 +57,20 @@ class QualityReviewEngine:
             files.append(p)
         return files
 
+    def audit_with_triad(self, repo_root: Path, target_files: List[Path]) -> dict:
+        """Run Sovereign Triad (Python/Kotlin/Security) specialist audit on target files."""
+        from sovereign_triad.triad_orchestrator import SovereignTriadOrchestrator
+
+        orchestrator = SovereignTriadOrchestrator(repo_root=str(repo_root))
+        reports = []
+        passed = True
+        for tf in target_files:
+            rep = orchestrator.audit_target(str(tf))
+            if not rep.passed:
+                passed = False
+            reports.append({"file": str(tf), "passed": rep.passed, "findings": len(rep.findings)})
+        return {"passed": passed, "files_audited": len(reports), "reports": reports}
+
     def review_repo(self, repo_root: Path, target_score: float = 9.5) -> QualityReviewReport:
         abs_root = repo_root.resolve()
         code_files = self._iter_code_files(abs_root)

@@ -1224,5 +1224,24 @@ def invent_propose_cmd(
             console.print(f"  • {p.invention_id} {tag} ({p.overall_score}): {p.title}")
 
 
+@app.command("handoff")
+def antigravity_handoff_cmd(
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository directory"),
+    task_id: Optional[str] = typer.Option(None, "--task-id", "-t", help="Specific task ID (defaults to next READY task)"),
+    json_out: bool = typer.Option(False, "--json", help="Emit structured JSON handoff packet"),
+) -> None:
+    """Generate a governed Antigravity task-handoff packet uniting all 9 UniForge pillars."""
+    import json as _json
+    from uniforge.task_engine import TaskEngine
+
+    packet = TaskEngine(repo.resolve()).prepare_antigravity_handoff(task_id=task_id)
+    if json_out:
+        typer.echo(_json.dumps(packet, indent=2, default=str))
+    elif packet.get("ok"):
+        console.print(f"[bold green]✓ Antigravity Handoff Ready:[/bold green] {packet['task']['task_id']} ({packet['task']['title']})")
+    else:
+        console.print(f"[yellow]{packet.get('error', 'No task available')}[/yellow]")
+
+
 if __name__ == "__main__":
     app()

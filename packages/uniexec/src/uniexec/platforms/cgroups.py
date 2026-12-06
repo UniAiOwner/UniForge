@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 import time
 import uuid
 from dataclasses import dataclass
@@ -20,6 +21,9 @@ class CgroupV2Config:
     cpu_period_us: int = 100_000
     pids_max: int = 32
     cleanup_timeout_seconds: float = 2.0
+    io_device: str | None = None
+    io_rbps: int | None = None
+    io_wbps: int | None = None
 
     def __post_init__(self) -> None:
         if not self.parent or not Path(self.parent).is_absolute():
@@ -34,6 +38,17 @@ class CgroupV2Config:
             or self.cleanup_timeout_seconds <= 0
         ):
             raise ValueError("cleanup timeout must be finite and positive")
+        if self.io_device is not None:
+            if not re.fullmatch(r"\d+:\d+", self.io_device):
+                raise ValueError("io_device must be '<major>:<minor>'")
+            if self.io_rbps is None and self.io_wbps is None:
+                raise ValueError("io_rbps or io_wbps must be set when io_device is provided")
+            for name in ("io_rbps", "io_wbps"):
+                val = getattr(self, name)
+                if val is not None and val <= 0:
+                    raise ValueError(f"{name} must be positive")
+        elif self.io_rbps is not None or self.io_wbps is not None:
+            raise ValueError("io_device must be set when io_rbps or io_wbps is provided")
 
 
 _REQUIRED_CONTROLLERS = frozenset({"cpu", "memory", "pids"})
@@ -102,12 +117,15 @@ class CgroupV2Manager:
             enabled = set(subtree_file.read_text(encoding="ascii").split())
         except OSError as exc:
             raise CgroupV2Unavailable("configured path is not a usable cgroup v2 parent") from exc
-        missing = _REQUIRED_CONTROLLERS - available
+        required_controllers = set(_REQUIRED_CONTROLLERS)
+        if self.config.io_device is not None:
+            required_controllers.add("io")
+        missing = required_controllers - available
         if missing:
             raise CgroupV2Unavailable(
                 f"required cgroup controllers unavailable: {', '.join(sorted(missing))}"
             )
-        disabled = _REQUIRED_CONTROLLERS - enabled
+        disabled = required_controllers - enabled
         if disabled:
             raise CgroupV2Unavailable(
                 f"controllers are not enabled for delegated children: {', '.join(sorted(disabled))}"
@@ -116,7 +134,7 @@ class CgroupV2Manager:
         child = self.parent / f"uniexec-{uuid.uuid4().hex}"
         try:
             child.mkdir(mode=0o700)
-            required_files = (
+            required_files = [
                 "cgroup.procs",
                 "cgroup.kill",
                 "cgroup.events",
@@ -125,7 +143,9 @@ class CgroupV2Manager:
                 "memory.oom.group",
                 "cpu.max",
                 "pids.max",
-            )
+            ]
+            if self.config.io_device is not None:
+                required_files.append("io.max")
             if any(not (child / name).exists() for name in required_files):
                 raise CgroupV2Unavailable("cgroup v2 child lacks required control files")
             (child / "memory.max").write_text(
@@ -138,6 +158,13 @@ class CgroupV2Manager:
                 encoding="ascii",
             )
             (child / "pids.max").write_text(f"{self.config.pids_max}\n", encoding="ascii")
+            if self.config.io_device is not None:
+                parts = [self.config.io_device]
+                if self.config.io_rbps is not None:
+                    parts.append(f"rbps={self.config.io_rbps}")
+                if self.config.io_wbps is not None:
+                    parts.append(f"wbps={self.config.io_wbps}")
+                (child / "io.max").write_text(" ".join(parts) + "\n", encoding="ascii")
             return CgroupV2Lease(child, self.config.cleanup_timeout_seconds)
         except CgroupV2Unavailable:
             try:

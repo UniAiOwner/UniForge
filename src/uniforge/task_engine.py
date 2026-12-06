@@ -12,7 +12,7 @@ import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
+from typing import Callable, List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -410,6 +410,112 @@ class TaskEngine:
         except Exception:
             pass
         return new_status
+
+    def recover_task(self, task_id: str, reason: str = "Bounded failure recovery", max_retries: int = 2) -> dict:
+        """Bounded recovery: rollback to pre-task Git checkpoint if present, then apply retry budget."""
+        rolled_back = False
+        checkpoint_tag: Optional[str] = None
+        conn = self._connect()
+        try:
+            has_chk_table = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='git_checkpoints'"
+            ).fetchone()
+            if has_chk_table:
+                chk = conn.execute(
+                    "SELECT tag_name FROM git_checkpoints WHERE task_id = ? ORDER BY checkpoint_id DESC LIMIT 1",
+                    (task_id,),
+                ).fetchone()
+                if chk:
+                    from unigov.executor import rollback_task
+                    res = rollback_task(task_id, yes=True, conn=conn, repo_root=self.repo_root)
+                    rolled_back = bool(res.get("rolled_back"))
+                    checkpoint_tag = res.get("checkpoint")
+        finally:
+            conn.close()
+
+        new_status = self.fail_task(task_id=task_id, reason=reason, max_retries=max_retries)
+        return {
+            "task_id": task_id,
+            "status": new_status,
+            "rolled_back": rolled_back,
+            "checkpoint": checkpoint_tag,
+        }
+
+    def prepare_antigravity_handoff(self, task_id: Optional[str] = None) -> dict:
+        """Build a governed Antigravity task-handoff packet uniting UniGov, UniSkill, UniMemory, Deliberation, UniExec, UniVerify, and Triad."""
+        conn = self._connect()
+        try:
+            if task_id:
+                row = conn.execute(
+                    "SELECT task_id, title, description, layer, verify_cmd, target_files_json, status FROM tasks WHERE task_id = ?",
+                    (task_id,),
+                ).fetchone()
+            else:
+                row = conn.execute(
+                    "SELECT task_id, title, description, layer, verify_cmd, target_files_json, status FROM tasks WHERE level = 'TASK' AND status = 'READY' LIMIT 1"
+                ).fetchone()
+            if not row:
+                return {"ok": False, "error": "No matching READY task found", "human_approval_required": True}
+            task_info = {
+                "task_id": row["task_id"],
+                "title": row["title"],
+                "description": row["description"],
+                "layer": row["layer"],
+                "verify_cmd": row["verify_cmd"],
+                "target_files": json.loads(row["target_files_json"] or "[]"),
+                "status": row["status"],
+            }
+        finally:
+            conn.close()
+
+        routed_skills = []
+        try:
+            from uniskill.router import route_skills_for_task
+            routed_skills = route_skills_for_task(f"{task_info['title']} {task_info['description']}", top_k=3)
+        except Exception:
+            pass
+
+        memory_hits = []
+        try:
+            from unimemory.engine import get_engine
+            mem = get_engine(str(self.repo_root))
+            if hasattr(mem, "recall"):
+                memory_hits = mem.recall(task_info["title"], top_k=3)
+        except Exception:
+            pass
+
+        deliberation_summary = {}
+        try:
+            from deliberation.frontal_lobe import UniCortexFrontalLobe
+            decision = UniCortexFrontalLobe(repo_root=str(self.repo_root)).deliberate(
+                topic=task_info["title"],
+                spec_or_code=task_info["description"],
+            )
+            deliberation_summary = {
+                "ratified": getattr(decision, "is_ratified", True),
+                "score": getattr(decision, "consensus_score", None),
+            }
+        except Exception:
+            pass
+
+        cgroup_parent = None
+        try:
+            from uniexec.runtime import discover_delegated_cgroup_parent
+            cgroup_parent = discover_delegated_cgroup_parent()
+        except Exception:
+            pass
+
+        return {
+            "ok": True,
+            "contract_version": "uniforge-antigravity-handoff-v1",
+            "task": task_info,
+            "routed_skills": routed_skills,
+            "memory_hits": memory_hits,
+            "deliberation": deliberation_summary,
+            "uniexec": {"delegated_cgroup_parent": cgroup_parent, "seccomp": "allowlist"},
+            "verification_gates": ["univerify", "triad", "uniwatch"],
+            "human_approval_required": True,
+        }
 
     def reclaim_stale_tasks(self, stale_after_seconds: int = 120) -> dict:
         """Reclaim expired IN_PROGRESS tasks back to READY and detect deadlocked PENDING tasks."""

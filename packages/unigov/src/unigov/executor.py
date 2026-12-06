@@ -1,3 +1,4 @@
+import os
 import re
 import ast
 import json
@@ -119,8 +120,16 @@ def create_git_checkpoint(conn, task_id: str) -> str:
     return tag_name
 
 
-def rollback_task(task_id: str) -> None:
-    conn = get_db()
+def rollback_task(
+    task_id: str,
+    *,
+    yes: bool = False,
+    conn=None,
+    repo_root: Optional[Path] = None,
+) -> dict:
+    own_conn = conn is None
+    if own_conn:
+        conn = get_db()
     chk = conn.execute(
         "SELECT * FROM git_checkpoints WHERE task_id = ? ORDER BY checkpoint_id DESC LIMIT 1",
         (task_id,),
@@ -131,12 +140,13 @@ def rollback_task(task_id: str) -> None:
         raise typer.Exit(1)
 
     console.print(f"[yellow]Found checkpoint:[/yellow] {chk['tag_name']} ({chk['commit_hash'][:8]})")
-    if not typer.confirm("Discard uncommitted changes and reset tracked files to this checkpoint?"):
+    if not yes and not typer.confirm("Discard uncommitted changes and reset tracked files to this checkpoint?"):
         console.print("[yellow]Rollback aborted.[/yellow]")
-        return
+        return {"task_id": task_id, "checkpoint": chk["tag_name"], "status": "ABORTED", "rolled_back": False}
 
-    subprocess.run(["git", "reset", "--hard", chk["tag_name"]], check=True)
-    subprocess.run(["git", "clean", "-fd"], check=True)
+    cwd = str(repo_root) if repo_root else None
+    subprocess.run(["git", "reset", "--hard", chk["tag_name"]], cwd=cwd, check=True)
+    subprocess.run(["git", "clean", "-fd"], cwd=cwd, check=True)
 
     with conn:
         conn.execute("UPDATE tasks SET status = 'READY' WHERE task_id = ?", (task_id,))
@@ -145,6 +155,7 @@ def rollback_task(task_id: str) -> None:
             (task_id, f"Reverted to {chk['tag_name']}"),
         )
     console.print(f"[bold green]Rolled back '{task_id}' to {chk['tag_name']}. Status reset to READY.[/bold green]")
+    return {"task_id": task_id, "checkpoint": chk["tag_name"], "status": "READY", "rolled_back": True}
 
 
 def pick_next_ready_task() -> None:
@@ -347,7 +358,7 @@ def _apply_surgical_patches(patches, locked_test_cage: bool = False) -> None:
                 raise ValueError(f"Block #{idx} SEARCH snippet matched {count} times in '{patch.file_path}'. Needs more context.")
 
             # Resilient fallback: Try line-by-line whitespace-trimmed match
-            search_lines = [" ".join(l.split()) for l in block.search.splitlines() if l.strip()]
+            search_lines = [" ".join(line.split()) for line in block.search.splitlines() if line.strip()]
             if not search_lines:
                 raise ValueError(f"Block #{idx} SEARCH snippet is empty.")
 
@@ -467,7 +478,7 @@ def get_unicortex_prime_persona(task_title: str, task_desc: str, task_id: str) -
         if not spec_file.exists():
             spec_file = target_path / "SKILL.md"
         if spec_file.exists():
-            lines = [l for l in spec_file.read_text(encoding="utf-8", errors="ignore").splitlines() if l.strip()]
+            lines = [line for line in spec_file.read_text(encoding="utf-8", errors="ignore").splitlines() if line.strip()]
             snippet = "\n".join(lines[:25])
             return f"\n\nUNICORTEX COGNITIVE PERSONA ({selected_name}):\n{snippet}\n"
     return ""

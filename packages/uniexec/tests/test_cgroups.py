@@ -104,3 +104,53 @@ def test_manager_applies_memory_cpu_pid_and_oom_group_limits(
     assert (lease.path / "memory.oom.group").read_text(encoding="ascii") == "1\n"
     assert (lease.path / "cpu.max").read_text(encoding="ascii") == "25000 100000\n"
     assert (lease.path / "pids.max").read_text(encoding="ascii") == "12\n"
+
+
+def test_cgroup_manager_writes_io_max_when_configured(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "cgroup.controllers").write_text("cpu memory pids io\n", encoding="ascii")
+    (tmp_path / "cgroup.subtree_control").write_text("cpu memory pids io\n", encoding="ascii")
+    original_mkdir = Path.mkdir
+    control_files = (
+        "cgroup.procs",
+        "cgroup.kill",
+        "cgroup.events",
+        "memory.max",
+        "memory.swap.max",
+        "memory.oom.group",
+        "cpu.max",
+        "pids.max",
+        "io.max",
+    )
+
+    def fake_mkdir(path: Path, *args: object, **kwargs: object) -> None:
+        original_mkdir(path, *args, **kwargs)
+        if path.parent == tmp_path and path.name.startswith("uniexec-"):
+            for name in control_files:
+                (path / name).touch()
+
+    monkeypatch.setattr(Path, "mkdir", fake_mkdir)
+    limits = CgroupV2Config(
+        parent=str(tmp_path),
+        memory_max_bytes=128 * 1024 * 1024,
+        io_device="8:0",
+        io_rbps=10_485_760,
+        io_wbps=5_242_880,
+    )
+    lease = CgroupV2Manager(limits).create()
+    assert (lease.path / "io.max").read_text(encoding="ascii") == "8:0 rbps=10485760 wbps=5242880\n"
+
+
+def test_cgroup_manager_fails_closed_when_io_controller_missing(tmp_path: Path) -> None:
+    (tmp_path / "cgroup.controllers").write_text("cpu memory pids\n", encoding="ascii")
+    (tmp_path / "cgroup.subtree_control").write_text("cpu memory pids\n", encoding="ascii")
+    limits = CgroupV2Config(
+        parent=str(tmp_path),
+        memory_max_bytes=128 * 1024 * 1024,
+        io_device="8:0",
+        io_rbps=1024,
+    )
+    with pytest.raises(CgroupV2Unavailable, match="io"):
+        CgroupV2Manager(limits).create()

@@ -1,8 +1,7 @@
 """Linux-first Bubblewrap backend with fail-closed startup and bounded I/O.
 
-Enforces cgroup v2 CPU/memory/PID limits, PR_SET_NO_NEW_PRIVS + libseccomp
-high-risk syscall denylist, pre-exec PID gating, and bounded streaming I/O.
-Strict syscall allowlist and cgroup block I/O (io.max) remain future hardening.
+Enforces cgroup v2 CPU/memory/PID/IO limits, PR_SET_NO_NEW_PRIVS + libseccomp
+strict syscall allowlist (default EPERM), pre-exec PID gating, and bounded streaming I/O.
 """
 from __future__ import annotations
 
@@ -200,7 +199,7 @@ class LinuxBubblewrapBackend:
 
     @property
     def security_profile(self) -> str:
-        return "linux-bubblewrap-cgroupv2-seccomp-denylist-unshare-all-rlimits-bounded-io-experimental-v3"
+        return "linux-bubblewrap-cgroupv2-seccomp-allowlist-unshare-all-rlimits-bounded-io-v4"
 
     def _build_command(
         self,
@@ -287,18 +286,35 @@ class LinuxBubblewrapBackend:
             "seccomp.seccomp_load.restype = ctypes.c_int",
             "seccomp.seccomp_release.argtypes = [ctypes.c_void_p]",
             "seccomp.seccomp_release.restype = None",
-            "ctx = seccomp.seccomp_init(0x7fff0000)",
+            "ctx = seccomp.seccomp_init(0x00050000 | errno.EPERM)",
             "if not ctx: raise RuntimeError('seccomp_init failed')",
-            "blocked = ('mount', 'umount2', 'pivot_root', 'setns', 'unshare', 'ptrace', 'process_vm_readv', 'process_vm_writev', 'kexec_load', 'kexec_file_load', 'init_module', 'finit_module', 'delete_module', 'bpf', 'perf_event_open', 'keyctl', 'add_key', 'request_key', 'open_by_handle_at', 'userfaultfd', 'io_uring_setup', 'reboot', 'swapon', 'swapoff', 'syslog', 'acct', 'quotactl', 'name_to_handle_at', 'fanotify_init', 'fanotify_mark', 'chroot', 'capset', 'iopl', 'ioperm')",
-            "required = {'mount', 'umount2', 'pivot_root', 'setns', 'unshare', 'ptrace', 'bpf'}",
+            "allowed = (",
+            "    'read', 'write', 'readv', 'writev', 'pread64', 'pwrite64', 'close', 'close_range',",
+            "    'dup', 'dup2', 'dup3', 'fcntl', 'ioctl', 'lseek', 'pipe', 'pipe2', 'poll', 'ppoll',",
+            "    'select', 'pselect6', 'epoll_create', 'epoll_create1', 'epoll_ctl', 'epoll_wait', 'epoll_pwait',",
+            "    'eventfd', 'eventfd2', 'socket', 'connect', 'recvfrom', 'recvmsg', 'sendto', 'sendmsg',",
+            "    'shutdown', 'getsockname', 'getpeername', 'getsockopt', 'setsockopt',",
+            "    'openat', 'openat2', 'open', 'stat', 'fstat', 'lstat', 'newfstatat', 'statx',",
+            "    'access', 'faccessat', 'faccessat2', 'readlink', 'readlinkat', 'getcwd', 'getdents',",
+            "    'getdents64', 'chdir', 'fchdir', 'umask', 'statfs', 'fstatfs',",
+            "    'brk', 'mmap', 'munmap', 'mprotect', 'mremap', 'madvise', 'mlock', 'munlock',",
+            "    'clone', 'clone3', 'fork', 'vfork', 'set_tid_address', 'set_robust_list', 'get_robust_list',",
+            "    'rseq', 'futex', 'futex_waitv', 'exit', 'exit_group', 'wait4', 'waitid',",
+            "    'getpid', 'getppid', 'gettid', 'getuid', 'geteuid', 'getgid', 'getegid',",
+            "    'getresuid', 'getresgid', 'getgroups', 'uname', 'sysinfo', 'prlimit64', 'getrlimit',",
+            "    'getrusage', 'prctl', 'arch_prctl', 'rt_sigaction', 'rt_sigprocmask', 'rt_sigreturn',",
+            "    'sigaltstack', 'tgkill', 'tkill', 'kill', 'clock_gettime', 'clock_getres',",
+            "    'clock_nanosleep', 'gettimeofday', 'nanosleep', 'getrandom', 'sched_yield', 'sched_getaffinity',",
+            ")",
+            "required = {'read', 'write', 'exit', 'exit_group', 'brk', 'mmap', 'futex'}",
             "try:",
             "    resolved = set()",
-            "    for name in blocked:",
+            "    for name in allowed:",
             "        number = seccomp.seccomp_syscall_resolve_name(name.encode())",
             "        if number < 0:",
             "            if name in required: raise RuntimeError('required seccomp syscall missing: ' + name)",
             "            continue",
-            "        result = seccomp.seccomp_rule_add(ctx, 0x00050000 | errno.EPERM, number, 0)",
+            "        result = seccomp.seccomp_rule_add(ctx, 0x7fff0000, number, 0)",
             "        if result != 0: raise OSError(-result, 'seccomp rule rejected: ' + name)",
             "        resolved.add(name)",
             "    if not required.issubset(resolved): raise RuntimeError('seccomp baseline incomplete')",

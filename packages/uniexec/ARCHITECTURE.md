@@ -51,6 +51,6 @@ For host actions over the local `socketpair`:
 | `platforms/cgroups.py` | `CgroupV2Manager` & `CgroupV2Lease` (`cpu.max`, `memory.max`, `memory.swap.max=0`, `pids.max`, `cgroup.kill`) |
 
 ## 4. Residual Limitations
-- Linux `libseccomp` currently enforces a 34-syscall high-risk denylist rather than a strict syscall allowlist.
-- Block I/O bandwidth/IOPS (`io.max`) is not enforced at the cgroup layer.
+- Linux `libseccomp` enforces a strict syscall allowlist (`SCMP_ACT_ERRNO(EPERM)` default deny) with `PR_SET_NO_NEW_PRIVS`.
+- Cgroup v2 `io.max` block I/O bandwidth quotas (`io_device`, `io_rbps`, `io_wbps`) are supported in `CgroupV2Config`/`CgroupV2Manager` when the `io` controller is delegated.
 - Windows has no isolation backend and fails closed (`BLOCKED`).
