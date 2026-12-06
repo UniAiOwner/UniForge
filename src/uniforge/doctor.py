@@ -4,6 +4,7 @@ Dynamically discovers and audits all sovereign diagnostic pillars, sub-packages,
 """
 
 import ast
+import importlib
 import os
 import sys
 import tomllib
@@ -68,15 +69,148 @@ def discover_core_modules(suite_root: Path = SUITE_ROOT) -> List[Tuple[str, str]
     return modules
 
 
-def check_packages_integrity() -> Dict[str, Any]:
-    """Dynamically verifies integrated sub-packages and core engines in the UniForge monorepo."""
-    pkgs = discover_packages(SUITE_ROOT)
-    core_mods = discover_core_modules(SUITE_ROOT)
-    passed = bool(pkgs and core_mods)
+def _resolve_package_module(entry: Path, data: Dict[str, Any]) -> Tuple[str, Path]:
+    """Resolve the primary Python module name and source directory for a sub-package."""
+    tool_setuptools = data.get("tool", {}).get("setuptools", {})
+    pkg_dir_map = tool_setuptools.get("package-dir", {})
+    if isinstance(pkg_dir_map, dict) and pkg_dir_map:
+        mod_name, rel_dir = next(iter(pkg_dir_map.items()))
+        return mod_name, (entry / rel_dir).resolve()
+
+    hatch_pkgs = (
+        data.get("tool", {}).get("hatch", {}).get("build", {}).get("targets", {}).get("wheel", {}).get("packages", [])
+    )
+    if isinstance(hatch_pkgs, list) and hatch_pkgs:
+        pkg_path = Path(hatch_pkgs[0])
+        return pkg_path.name, (entry / pkg_path).resolve()
+
+    mod_name = data.get("project", {}).get("name", entry.name).replace("-", "_")
+    src_candidate = entry / "src" / mod_name
+    if src_candidate.is_dir():
+        return mod_name, src_candidate.resolve()
+    return mod_name, (entry / mod_name).resolve()
+
+
+def check_packages_integrity(suite_root: Path | None = None, verify_imports: bool = True) -> Dict[str, Any]:
+    """Verify sub-packages (manifest, AST syntax, module import) and core engines in UniForge."""
+    root = suite_root or SUITE_ROOT
+    packages_dir = root / "packages"
+    core_mods = discover_core_modules(root)
+    broken: List[str] = []
+    verified_count = 0
+
+    if packages_dir.exists():
+        seen_real: set[Path] = set()
+        for entry in sorted(packages_dir.iterdir(), key=lambda p: p.name):
+            if not entry.is_dir():
+                continue
+            real = entry.resolve()
+            if real in seen_real:
+                continue
+            seen_real.add(real)
+            pyproject = real / "pyproject.toml"
+            if not pyproject.exists():
+                broken.append(f"{entry.name}: missing pyproject.toml")
+                continue
+            try:
+                data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+            except Exception as exc:
+                broken.append(f"{entry.name}: invalid pyproject.toml ({exc})")
+                continue
+
+            mod_name, mod_dir = _resolve_package_module(real, data)
+            if not mod_dir.is_dir() or not (mod_dir / "__init__.py").is_file():
+                broken.append(f"{entry.name}: missing package init for '{mod_name}'")
+                continue
+
+            syntax_error = None
+            for py_file in mod_dir.rglob("*.py"):
+                try:
+                    ast.parse(py_file.read_text(encoding="utf-8"))
+                except SyntaxError as exc:
+                    syntax_error = f"{py_file.name}:{exc.lineno}"
+                    break
+            if syntax_error:
+                broken.append(f"{entry.name}: syntax error at {syntax_error}")
+                continue
+
+            if verify_imports and root.resolve() == SUITE_ROOT.resolve():
+                try:
+                    importlib.import_module(mod_name)
+                except Exception as exc:
+                    broken.append(f"{entry.name}: import '{mod_name}' failed ({exc})")
+                    continue
+
+            verified_count += 1
+
+    passed = verified_count > 0 and bool(core_mods) and not broken
+    details = (
+        f"{verified_count} sub-packages & {len(core_mods)} core engines verified in {root}"
+        if not broken
+        else f"Broken packages: {'; '.join(broken)}"
+    )
     return {
-        "name": f"UniForge Monorepo ({len(pkgs)} Packages, {len(core_mods)} Core)",
+        "name": f"UniForge Monorepo ({verified_count} Packages, {len(core_mods)} Core)",
         "passed": passed,
-        "details": f"{len(pkgs)} sub-packages & {len(core_mods)} core engines verified in {SUITE_ROOT}",
+        "details": details,
+    }
+
+
+def check_dependency_dag(suite_root: Path | None = None) -> Dict[str, Any]:
+    """Verify cross-package AST imports form a strict acyclic DAG (0 circular dependencies)."""
+    root = suite_root or SUITE_ROOT
+    packages_dir = root / "packages"
+    if not packages_dir.exists():
+        return {"name": "Monorepo Dependency DAG", "passed": False, "details": f"Missing {packages_dir}"}
+
+    pkg_names = sorted([p.name for p in packages_dir.iterdir() if p.is_dir()])
+    edges: Dict[str, set[str]] = {p: set() for p in pkg_names}
+    for p in pkg_names:
+        for py_file in (packages_dir / p).rglob("*.py"):
+            if "tests" in py_file.parts:
+                continue
+            try:
+                tree = ast.parse(py_file.read_text(encoding="utf-8"))
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        top = alias.name.split(".")[0]
+                        if top in edges and top != p:
+                            edges[p].add(top)
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    top = node.module.split(".")[0]
+                    if top in edges and top != p:
+                        edges[p].add(top)
+
+    cycles: List[List[str]] = []
+    state: Dict[str, int] = {}
+
+    def _dfs(node: str, path: List[str]) -> None:
+        state[node] = 1
+        for nxt in sorted(edges[node]):
+            if state.get(nxt) == 1:
+                cycles.append(path[path.index(nxt) :] + [nxt])
+            elif state.get(nxt, 0) == 0:
+                _dfs(nxt, path + [nxt])
+        state[node] = 2
+
+    for pkg in pkg_names:
+        if state.get(pkg, 0) == 0:
+            _dfs(pkg, [pkg])
+
+    if cycles:
+        cycle_str = "; ".join(" -> ".join(c) for c in cycles)
+        return {
+            "name": "Monorepo Dependency DAG",
+            "passed": False,
+            "details": f"Circular dependency detected: {cycle_str}",
+        }
+    return {
+        "name": "Monorepo Dependency DAG",
+        "passed": True,
+        "details": f"Strict acyclic DAG verified across {len(pkg_names)} packages (0 cycles)",
     }
 
 
@@ -129,10 +263,15 @@ def check_binary_symlinks() -> Dict[str, Any]:
     }
 
 
-def collect_diagnosis_checks() -> List[Dict[str, Any]]:
+def collect_diagnosis_checks(suite_root: Path | None = None) -> List[Dict[str, Any]]:
     from unigov.doctor import diagnose_entire_system
 
-    checks = [check_packages_integrity(), check_binary_symlinks()]
+    root = suite_root or SUITE_ROOT
+    checks = [
+        check_packages_integrity(root),
+        check_dependency_dag(root),
+        check_binary_symlinks(),
+    ]
     for c in diagnose_entire_system():
         item = dict(c)
         if not item.get("passed") and "UniCortex Brain MCP" in str(item.get("name", "")) and "Script not found" in str(item.get("details", "")):
