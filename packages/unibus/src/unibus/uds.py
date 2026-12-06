@@ -137,6 +137,11 @@ class UDSServer:
 
     async def stop(self):
         self._is_running = False
+        if self._server:
+            self._server.close()
+            # Yield so any already-queued accept callbacks register before closing clients
+            await asyncio.sleep(0)
+
         for w in list(self.subscribers):
             try:
                 w.close()
@@ -146,10 +151,14 @@ class UDSServer:
         self.subscribers.clear()
 
         if self._server:
-            self._server.close()
+            if hasattr(self._server, "close_clients"):
+                self._server.close_clients()
             await self._server.wait_closed()
+            self._server = None
 
-        await asyncio.sleep(0.01)
+        # Yield twice so transport connection_lost/detach callbacks finish before loop exit
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
 
         if self.socket_path.exists():
             try:

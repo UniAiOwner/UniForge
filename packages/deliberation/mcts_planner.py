@@ -16,7 +16,7 @@ from .models import (
 
 # UniExec sandbox integration for trajectory simulation
 try:
-    from uniexec.engine import UniExecEngine
+    from uniexec.runtime import build_default_compat_engine
     UNIEXEC_AVAILABLE = True
 except ImportError:
     UNIEXEC_AVAILABLE = False
@@ -56,7 +56,11 @@ class MCTSPlanner:
         self.max_depth = max_depth
         self.num_simulations = num_simulations
         self.exploration_constant = exploration_constant
-        self.sandbox = UniExecEngine() if UNIEXEC_AVAILABLE else None
+        self.sandbox = (
+            build_default_compat_engine(allow_unverified_for_testing=True)
+            if UNIEXEC_AVAILABLE
+            else None
+        )
         self._sim_cache: Dict[str, tuple[float, bool, float]] = {}
 
     def plan_trajectory(self, goal: str, context_code: Optional[str] = None) -> TrajectoryPlan:

@@ -5,6 +5,7 @@ Tests for UniBus Unix Domain Socket Transport.
 import sys
 import json
 import asyncio
+from contextlib import aclosing
 from pathlib import Path
 import pytest
 from unibus.uds import (
@@ -28,9 +29,10 @@ def test_uds_server_lifecycle_and_broadcast(tmp_path: Path):
         received_events = []
 
         async def _consume_one():
-            async for pkt in subscribe_uds_events(sock_path):
-                received_events.append(pkt)
-                break
+            async with aclosing(subscribe_uds_events(sock_path)) as events:
+                async for pkt in events:
+                    received_events.append(pkt)
+                    break
 
         consumer_task = asyncio.create_task(_consume_one())
         await asyncio.sleep(0.05)

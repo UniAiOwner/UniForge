@@ -1,131 +1,115 @@
-"""
-UniExec CLI
-===========
-Command-line interface for the Sovereign Sandboxed Code Mode Runtime.
-"""
+"""Dependency-free CLI for UniExec 2.0."""
+from __future__ import annotations
 
+import argparse
+import json
+import os
+import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Optional
-import typer
-from rich.console import Console
-from rich.panel import Panel
-from rich.table import Table
 
 from uniexec import __version__
-from uniexec.engine import get_engine
-
-app = typer.Typer(
-    name="uniexec",
-    help="UniExec: Sovereign Sandboxed Code Mode Runtime for UniCortex Brain 2.0",
-    add_completion=False,
-)
-console = Console()
+from uniexec.runtime import build_default_compat_engine
 
 
-@app.command()
-def version():
-    """Display UniExec version."""
-    console.print(f"[bold cyan]UniExec[/bold cyan] version [bold green]{__version__}[/bold green] (arXiv:2611.19123)")
-
-
-@app.command()
-def run(
-    script_path: Path = typer.Argument(..., help="Path to Python script to execute"),
-    timeout: int = typer.Option(15, "--timeout", "-t", help="Execution timeout in seconds")
-):
-    """Execute an agent script inside the Bubblewrap sandbox."""
-    if not script_path.exists():
-        console.print(f"[bold red]Error:[/bold red] File '{script_path}' not found.")
-        raise typer.Exit(code=1)
-
-    code = script_path.read_text(encoding="utf-8", errors="replace")
-    engine = get_engine()
-
-    with console.status(f"[bold cyan]Executing '{script_path.name}' inside isolated sandbox...[/bold cyan]"):
-        res = engine.execute(code, timeout_seconds=timeout)
-
-    border = "green" if res.status == "SUCCESS" else "red"
-    console.print(Panel(res.to_readable_summary(), title=f"UniExec Sandbox: {script_path.name}", border_style=border))
-
-    if res.status != "SUCCESS":
-        raise typer.Exit(code=1)
-
-
-@app.command(name="eval")
-def eval_cmd(
-    code: str = typer.Argument(..., help="Python code snippet to execute"),
-    timeout: int = typer.Option(15, "--timeout", "-t", help="Execution timeout in seconds")
-):
-    """Evaluate an inline Python expression or snippet inside the Bubblewrap sandbox."""
-    engine = get_engine()
-    with console.status("[bold cyan]Evaluating snippet in sandbox...[/bold cyan]"):
-        res = engine.execute(code, timeout_seconds=timeout)
-
-    border = "green" if res.status == "SUCCESS" else "red"
-    console.print(Panel(res.to_readable_summary(), title="UniExec Inline Eval", border_style=border))
-
-    if res.status != "SUCCESS":
-        raise typer.Exit(code=1)
-
-
-@app.command()
-def doctor():
-    """Run self-diagnostic checks on Bubblewrap and POSIX limits."""
-    console.print("[bold cyan]=== UNIEXEC DOCTOR (Sandbox Self-Diagnostic) ===[/bold cyan]\n")
-    engine = get_engine()
-    doc = engine.doctor()
-
-    table = Table(title="⬢ UniExec Sandbox Health & Readiness")
-    table.add_column("Component", style="bold cyan")
-    table.add_column("Status", style="bold")
-    table.add_column("Details", style="white")
-
-    table.add_row(
-        "Bubblewrap Binary (bwrap)",
-        "[green]PASS[/green]" if doc["bwrap_available"] else "[red]FAIL[/red]",
-        doc["bwrap_path"] or "bwrap not found in PATH"
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="uniexec",
+        description="UniExec 2.0: Policy-governed, capability-gated sandbox runtime.",
     )
-    table.add_row(
-        "Resource Limiter (prlimit)",
-        "[green]PASS[/green]" if doc["prlimit_available"] else "[red]FAIL[/red]",
-        doc["prlimit_path"] or "prlimit not found in PATH"
+    parser.add_argument(
+        "--allow-unverified-for-testing",
+        action="store_true",
+        help="Explicit opt-in to run the experimental Linux Bubblewrap backend.",
     )
-    table.add_row(
-        "Sandbox Micro-Execution",
-        "[green]PASS[/green]" if doc["sandbox_micro_execution"] else "[red]FAIL[/red]",
-        f"Micro-execution latency: {doc['execution_latency_ms']:.2f}ms"
-    )
+    sub = parser.add_subparsers(dest="command", required=True)
 
-    console.print(table)
-    if doc["is_healthy"]:
-        console.print("\n[bold green]✔ UNIEXEC IS 100% HEALTHY & OPERATIONAL[/bold green]")
+    sub.add_parser("version", help="Print UniExec 2.0 version.")
+
+    doctor_p = sub.add_parser("doctor", help="Run host isolation and sandbox preflight checks.")
+    doctor_p.add_argument("--json", action="store_true", help="Output JSON diagnostics.")
+
+    eval_p = sub.add_parser("eval", help="Execute an inline Python snippet in the sandbox.")
+    eval_p.add_argument("code", help="Python source code to execute.")
+    eval_p.add_argument("-t", "--timeout", type=float, default=10.0, help="Timeout in seconds.")
+    eval_p.add_argument("--json", action="store_true", help="Output JSON result.")
+
+    run_p = sub.add_parser("run", help="Execute a Python script file in the sandbox.")
+    run_p.add_argument("script_path", type=Path, help="Path to Python script.")
+    run_p.add_argument("-t", "--timeout", type=float, default=10.0, help="Timeout in seconds.")
+    run_p.add_argument("--json", action="store_true", help="Output JSON result.")
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == "version":
+        print(f"uniexec {__version__}")
+        return 0
+
+    allow_unverified = args.allow_unverified_for_testing or (
+        os.environ.get("UNIEXEC_ALLOW_UNVERIFIED_FOR_TESTING") == "1"
+    )
+    engine = build_default_compat_engine(allow_unverified_for_testing=allow_unverified)
+
+    if args.command == "doctor":
+        doc = engine.doctor()
+        if args.json:
+            print(json.dumps(doc, indent=2, default=str))
+        else:
+            status_label = "HEALTHY" if doc["is_healthy"] else "UNHEALTHY"
+            print(f"UniExec 2.0 Doctor: {status_label}")
+            print(f"  Backend: {doc['backend']}")
+            print(f"  Platform: {doc['platform']}")
+            print(f"  Sandbox Micro-Exec: {doc['sandbox_micro_execution']}")
+            print(f"  Latency: {doc['execution_latency_ms']:.2f}ms")
+            if doc.get("preflight"):
+                failures = doc["preflight"].get("failures", [])
+                if failures:
+                    print(f"  Preflight Failures: {', '.join(failures)}")
+        return 0 if doc["is_healthy"] else 1
+
+    if args.command == "eval":
+        res = engine.execute(args.code, timeout_seconds=args.timeout)
     else:
-        console.print("\n[bold red]❌ UNIEXEC HAS DIAGNOSTIC FAILURES[/bold red]")
-        raise typer.Exit(code=1)
+        script_path: Path = args.script_path
+        if not script_path.is_file():
+            print(f"Error: script not found: {script_path}", file=sys.stderr)
+            return 1
+        code = script_path.read_text(encoding="utf-8", errors="replace")
+        res = engine.execute(code, timeout_seconds=args.timeout)
 
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "status": res.status,
+                    "result": res.result,
+                    "stdout": res.stdout,
+                    "stderr": res.stderr,
+                    "execution_time_ms": res.execution_time_ms,
+                    "error": res.error,
+                },
+                indent=2,
+                default=str,
+            )
+        )
+    else:
+        print(f"Status: {res.status} ({res.execution_time_ms:.2f}ms)")
+        if res.result is not None:
+            print(f"Result: {res.result!r}")
+        if res.stdout:
+            print(f"Stdout:\n{res.stdout}", end="" if res.stdout.endswith("\n") else "\n")
+        if res.stderr:
+            print(f"Stderr:\n{res.stderr}", file=sys.stderr, end="" if res.stderr.endswith("\n") else "\n")
+        if res.error:
+            print(f"Error: {res.error}", file=sys.stderr)
 
-@app.command()
-def benchmark():
-    """Measure Code Mode token savings and execution latency."""
-    console.print("[bold cyan]Running Code Mode vs Plain MCP Benchmark...[/bold cyan]\n")
-    engine = get_engine()
-    bench = engine.benchmark()
-
-    table = Table(title="⚡ Code Mode Efficiency Benchmark (arXiv:2611.19123)")
-    table.add_column("Metric", style="bold cyan")
-    table.add_column("Value", style="bold green")
-
-    table.add_row("Execution Latency", f"{bench['execution_time_ms']:.2f} ms")
-    table.add_row("Plain MCP Estimated Tokens", f"{bench['plain_mcp_estimated_tokens']} tokens")
-    table.add_row("Code Mode Tokens Used", f"{bench['code_mode_tokens']} tokens")
-    table.add_row("Net Token Savings", f"{bench['token_savings_percent']}% reduction")
-
-    console.print(table)
-
-
-def main():
-    app()
+    return 0 if res.status == "SUCCESS" else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

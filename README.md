@@ -3,7 +3,7 @@
 <img src="assets/uniforge_banner.svg" alt="UniForge — Local-First, All-in-One Autonomous Engineering Workbench" width="100%"/>
 
 [![Version](https://img.shields.io/badge/UniGov-v1.1.0_(100%2F100_Audit)-8b5cf6?style=for-the-badge)]()
-[![Tests](https://img.shields.io/badge/Tests-241%2F241_Passing-emerald?style=for-the-badge)]()
+[![Tests](https://img.shields.io/badge/Tests-434%2F434_Passing-emerald?style=for-the-badge)]()
 [![Doctor](https://img.shields.io/badge/Doctor-15%2F15_Pillars_Healthy-0ea5e9?style=for-the-badge)]()
 [![Python](https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge)]()
 
@@ -102,7 +102,7 @@ uniforge activate
 # Run holistic 15-pillar system diagnostics
 uniforge doctor
 
-# Run all 9 monorepo test suites (236 tests)
+# Run all 9 monorepo test suites (402 package tests)
 uniforge test
 
 # Audit project stack against latest 2026 standards & deprecations

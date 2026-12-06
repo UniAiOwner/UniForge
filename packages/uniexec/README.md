@@ -1,38 +1,41 @@
-# ⚡ UniExec: Sovereign Sandboxed Code Mode Runtime
+# UniExec v2.0
 
-Pillar 5 of the **UniCortex Brain 2.0 Sovereign Mesh**.
+**Status:** Canonical execution runtime at `packages/uniexec` (`version 2.0.0`, module `uniexec`, CLI `uniexec`). Verified across 151 tests (including 17 live Pop!_OS Bubblewrap + cgroup v2 + seccomp + RPC + adversarial escape/exhaustion tests).
 
-Based on **arXiv:2611.19123** (*"Beyond Plain MCP: Do Decision Models and Code Mode Make Tool Use Cheaper and Faster?"*).
+## Goals
+- Enforce execution policy outside the untrusted workload.
+- Use capability-based authorization (`Policy -> Capability -> Session -> Broker -> Backend -> Audit`).
+- Default-deny filesystem, network, process, environment, and host integration access.
+- Apply workload-wide resource limits via cgroup v2 (`cpu`, `memory`, `swap=0`, `pids`) and `RLIMIT_*`.
+- Produce tamper-evident SQLite WAL HMAC hash-chain audit records with external checkpoints.
+- Fail closed whenever required Linux isolation or delegated cgroup v2 is unavailable.
 
-UniExec allows AI Developer Agents to write and execute programmatic micro-scripts against local UniCortex primitives (`unimemory`, `univerify`, `uniskill`, `git`) instead of invoking multiple serial JSON-RPC tool calls.
+## Quick Start
 
-## 🚀 Key Capabilities
-- **98% Token Reduction**: Eliminates verbose intermediate tool-calling JSON-RPC turns.
-- **Sub-50ms Local Execution**: Evaluates scripts in high-performance local namespaces.
-- **3-Tier Fail-Closed Security**:
-  1. *Tier 1: Pre-Execution AST Guard*: Rejects forbidden destructive calls (`rm -rf`, raw sockets, `eval`) before spawning.
-  2. *Tier 2: Linux Namespace Isolation*: Powered by Bubblewrap (`bwrap 0.11.0`) with `--unshare-all`, `--ro-bind / /`, and `--tmpfs /tmp`.
-  3. *Tier 3: Hardware Resource Quotas*: Enforced via `prlimit` (15s CPU, 512MB RAM ceiling, 64 process limit).
-- **Pre-Bound UniCortex Primitives**:
-  - `memory_recall(query)`
-  - `memory_store_fact(sub, pred, obj)`
-  - `verify_code_gate(code, filename)`
-  - `get_beacon()`
-  - `consult_scientist(inquiry)`
-  - `convene_council(council_name, topic, spec)`
-  - `git_diff_summary(repo_path)`
-
-## 💻 CLI Commands
 ```bash
-# Execute a script in the sandbox
-uniexec run script.py
-
-# Evaluate an inline code snippet
-uniexec eval "result = memory_recall('token economy')"
-
-# Run self-diagnostic checks
+# Check host Bubblewrap, libseccomp, and delegated cgroup v2 readiness
 uniexec doctor
 
-# Measure Code Mode token & latency savings
-uniexec benchmark
+# Execute an inline Python snippet inside the isolated sandbox
+uniexec eval "result = 6 * 7"
+
+# Execute a script file
+uniexec run script.py
 ```
+
+Or programmatically from Python:
+
+```python
+from uniexec.runtime import build_default_compat_engine
+
+engine = build_default_compat_engine()
+res = engine.execute("result = 21 * 2")
+```
+
+## Linux cgroup v2 Prerequisite
+On Linux, `LinuxBubblewrapBackend` requires a delegated cgroup v2 parent with `cpu`, `memory`, and `pids` controllers enabled (auto-discovered via `UNIEXEC_CGROUP_PARENT`, `UNIEXEC_LIVE_CGROUP_PARENT`, or `/sys/fs/cgroup/user.slice/user-<uid>.slice/user@<uid>.service`). UniExec never modifies systemd or host cgroup delegation; if unavailable, execution fails closed.
+
+## Residual Limitations
+- Current `libseccomp` profile enforces a high-risk syscall denylist rather than a strict syscall allowlist.
+- Block I/O bandwidth/IOPS (`io.max`) limits are not enforced.
+- Windows has no isolation backend and fails closed.

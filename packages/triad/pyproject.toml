@@ -12,6 +12,11 @@ dependencies = [
     "rich>=13.7.0",
     "pydantic>=2.7.0",
     "z3-solver>=4.12.0",
+    "unibus>=2026.1.0",
+    "uniexec>=2.0.0",
+    "unimemory>=2026.1.0",
+    "univerify>=2026.1.0",
+    "uniwatch>=2026.1.0",
 ]
 
 [project.scripts]

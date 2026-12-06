@@ -528,3 +528,104 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-06 — UniExec v2.0 Completion, Hardening & Canonical Promotion
+
+### 🚀 Major Achievements:
+- Completed **Phase 3 (Tasks 3.1–3.5)** live Linux Bubblewrap + cgroup v2 + seccomp + RPC FD transfer verification on Pop!_OS (`UNIEXEC_LIVE_CGROUP_PARENT`).
+- Completed **Phase 4** (`adapters.py`, `compat.py`): built capability-gated `HostAction` RPC adapters + stubs for all 13 `UniExecPrelude` tools (including UniMemory `recall`/`store_fact`/`get_beacon`/`check_drift`) and `CompatUniExecEngine` preserving `result` extraction.
+- Completed **Steps A–C** hardening:
+  - Scoped `WorkspaceIOGateway` (`io_gateway.py`) with `..`/absolute/null-byte/symlink (`O_NOFOLLOW`) blocking, atomic writes, and per-file/aggregate byte quotas.
+  - Replay protection (`request_id` deduplication) and bounded host-handler deadline (`ACTION_TIMEOUT`) in `rpc.py`.
+  - Durable `SQLiteRevocationStore` in `capabilities.py` and external HMAC-signed `save_checkpoint`/`load_checkpoint` in `audit.py`.
+  - Dependency-free CLI (`cli.py`: `version`, `doctor`, `eval`, `run`) and host runtime auto-wiring (`runtime.py`).
+  - Phase 7 live adversarial suite (`tests/integration/test_adversarial_security.py`): env secrecy, fs isolation, network isolation, seccomp/`no_new_privs`, fork-bomb PID cap, memory cap, output flood/timeout cleanup, and RPC workspace escape checks.
+- Completed **Step D** canonical promotion & handoff polish:
+  - Promoted `packages/uniexec-2.0` to canonical `packages/uniexec` (`version = "2.0.0"`, CLI `uniexec = "uniexec.cli:main"`), retired V1, and migrated `unigov/doctor.py`, `triad_orchestrator.py`, `python_specialist.py`, and `deliberation/mcts_planner.py`.
+  - Fixed Ruff `FLY002` in `adapters.py`, updated `.github/workflows/uniexec-2.0.yml` to `packages/uniexec`, and synced `packages/uniexec/tests/README.md`.
+
+### 🧪 Verification:
+- `ruff check src tests` & `ruff check --select FLY002 src tests`: `All checks passed!`
+- Root `pytest tests/`: `32 passed in 5.85s`
+- `uniforge test` (all 9 packages with `UNIEXEC_LIVE_CGROUP_PARENT`): `402/402 passed` (`unigov` 92, `uniskill` 26, `unimemory` 23, `univerify` 40, `uniexec` 151, `unibus` 29, `uniwatch` 24, `triad` 9, `deliberation` 8).
+
+### 📌 Current State:
+- Branch `feature/uniexec-2.0-rewrite` is green across Ruff, root tests, all 9 packages, and live Pop!_OS isolation checks (not yet merged to `master`).
+
+### 📝 Next Steps:
+- Founder review and merge of `feature/uniexec-2.0-rewrite` into `master`.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-06 — UniForge 2.0 Phase 1: Foundation Stabilization (DEF-01, DEF-02, DEF-03)
+
+### 🚀 Major Achievements:
+- **DEF-02 (`unigov <-> uniskill` Circular Dependency Broken)**: Replaced the cross-package `from unigov.doctor import diagnose_entire_system` and `sys.path.insert` hack in `packages/uniskill/src/uniskill/cli.py` with self-contained UniSkill diagnostics (`Canonical Skills Root`, `SQLite Catalog Index`, `Triple-Environment Bit-Parity`), reducing AST cross-package import cycles across all 9 packages to `0`.
+- **DEF-03 (`unibus` Asyncio Teardown Warning Eliminated)**: Fixed `UDSServer.stop()` in `packages/unibus/src/unibus/uds.py` to close the listening socket, yield to allow queued accept callbacks to register, close client transports (`close_clients()`), await `wait_closed()`, and yield before loop exit; wrapped `subscribe_uds_events` in `contextlib.aclosing` in `packages/unibus/tests/test_uds.py`. Eliminated `PytestUnraisableExceptionWarning` and `ResourceWarning`.
+- **DEF-01 (Packaging Manifests & Clean-Venv Install Verified)**: Declared missing internal sibling dependencies in `pyproject.toml`, `packages/unigov/pyproject.toml`, `packages/triad/pyproject.toml`, and `packages/deliberation/pyproject.toml`, and added `[project.optional-dependencies].adapters` to `packages/uniexec/pyproject.toml` while keeping `uniexec` core dependencies empty (`[]`).
+
+### 🧪 Verification:
+- **AST Import Cycle Scan**: `CYCLES_FOUND: 0 []` across all 9 packages under `packages/`.
+- **Isolated Clean `uv venv` Install**: Resolved and installed `53` packages (`uniforge` + all 9 sibling packages) cleanly and verified `import uniforge, unigov, uniskill, unimemory, univerify, uniexec, unibus, uniwatch, sovereign_triad, deliberation` (`CLEAN_VENV_IMPORTS_OK`).
+- **UniBus Strict Warning Gate**: `pytest packages/unibus/tests -v -W error::pytest.PytestUnraisableExceptionWarning -W error::ResourceWarning` -> `29 passed in 3.53s` (`0` warnings).
+- **Full Regression Suite**: `pytest tests/` (`32 passed in 4.99s`) + `UNIEXEC_LIVE_CGROUP_PARENT="/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service" uniforge test` (`404 passed`: `unigov` 92, `uniskill` 26, `unimemory` 23, `univerify` 40, `uniexec` 153, `unibus` 29, `uniwatch` 24, `triad` 9, `deliberation` 8) = `436/436 passed`.
+- **UniSkill Self-Contained Diagnostics**: `uniskill doctor` -> 3/3 pillars passed (`322 indexed skills`, `0 drifted skills across 3 environments`).
+
+### 📌 Current State:
+- Branch: `feature/uniexec-2.0-rewrite` (Phase 1 implementation complete and verified; uncommitted local edits ready for review/commit).
+- `0` AST cycles, `0` asyncio teardown warnings, `436/436` tests passing, clean-venv monorepo install verified.
+
+### 📝 Next Steps:
+- Commit and push Phase 1 changes to `origin/feature/uniexec-2.0-rewrite` upon founder approval.
+- Proceed to **Phase 2 (Control-Plane & Monorepo CI Consolidation)** — staged `doctor.py` refactor and 9-package CI workflow.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-06 — UniForge 2.0 Phase 2: Verification Infra & Monorepo CI (DEF-04, DEF-06)
+
+### 🚀 Major Achievements:
+- **DEF-04 (Staged `doctor.py` Health Checks)**: Upgraded `src/uniforge/doctor.py` (`check_packages_integrity`, `check_dependency_dag`, `collect_diagnosis_checks`) to verify manifest TOML validity, module layout & `__init__.py` presence, AST syntax across all package files, live module imports, and strict acyclic cross-package dependency DAG (`0` cycles). Added `tests/test_doctor.py` (5 tests covering real monorepo, simulated broken package syntax/missing init, simulated dependency cycle, and `uniforge doctor --json` failure exit code).
+- **DEF-06 (Monorepo CI Workflow)**: Created `.github/workflows/monorepo-ci.yml` covering monorepo editable installation (`packages/*` + `.[all]`), architecture/DAG gate, root `pytest tests/`, and all 9 package test suites (including `unibus` strict warning gate).
+
+### 🧪 Verification:
+- **CI YAML Validation**: `yaml.safe_load('.github/workflows/monorepo-ci.yml')` -> `CI_YAML_OK`.
+- **Root Test Suite**: `pytest tests/ -q` -> `37 passed in 8.60s` (includes 5 new `tests/test_doctor.py` tests).
+- **9-Package Test Suite**: `UNIEXEC_LIVE_CGROUP_PARENT="/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service" uniforge test` -> `404 passed` (`unigov` 92, `uniskill` 26, `unimemory` 23, `univerify` 40, `uniexec` 153, `unibus` 29, `uniwatch` 24, `triad` 9, `deliberation` 8) -> Total `441/441` passed.
+- **Holistic Diagnostic Gate**: `python -m uniforge.cli doctor --json` -> `passed: true, total: 16`.
+
+### 📌 Current State:
+- Branch: `feature/uniexec-2.0-rewrite` (Phase 1 committed & pushed at `96de64c`; Phase 2 verified locally and ready for commit/push).
+
+### 📝 Next Steps:
+- Commit and push Phase 2 changes to `origin/feature/uniexec-2.0-rewrite` and verify GitHub Actions CI run.
+- Proceed to **Phase 3 (Security Hardening — `DEF-08`, `DEF-09`, `DEF-05`, `DEF-07`)**.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-06 — UniForge 2.0 Phase 3: Security Hardening (DEF-08, DEF-09, DEF-05)
+
+### 🚀 Major Achievements:
+- **DEF-09 (`WorkspaceIOGateway` Directory-FD Hardening)**: Added `_open_pinned_parent_dir_fd()` in `packages/uniexec/src/uniexec/io_gateway.py` walking parent directories with `O_DIRECTORY | O_NOFOLLOW` from `workspace_root`, and migrated `write_text` and `delete_file` to atomic `dir_fd`-pinned `os.open` / `os.replace` / `os.unlink`. Also fixed `_current_total_bytes()` to skip `.uniexec-io-*` temp files and handle concurrent rename `FileNotFoundError`.
+- **DEF-08 (`adapters.py` Per-Action Argument Bounds)**: Added `_require_nonempty_str`, `_validate_int_range`, and `_validate_float_range` in `packages/uniexec/src/uniexec/adapters.py` enforcing strict bounds on `top_k` (`1..100`), `confidence` (`0.0..1.0`, finite), `ttl_seconds` (`1..86400`), `EventPriority`, and required non-empty strings before external module imports.
+- **DEF-05 (Fail-Closed Default Disposition)**: Confirmed `allow_unverified_for_testing=False` remains the fail-closed default in `uniexec` runtime and `LinuxSandboxConfig`; dev/test callers (`unigov/doctor.py`, `triad/python_specialist.py`, `deliberation/mcts_planner.py`) remain explicitly scoped until `LinuxBubblewrapBackend` seccomp allowlist graduation.
+- **Phase 3 Hardening Test Suite**: Created `packages/uniexec/tests/test_phase3_hardening.py` (`22` tests covering `dir_fd` nested I/O, symlink parent/target rejection, 6-thread concurrent writes, and negative boundary checks on adapter RPC args).
+
+### 🧪 Verification:
+- **Phase 3 Hardening Suite**: `pytest packages/uniexec/tests/test_phase3_hardening.py` -> `22 passed`.
+- **Root Test Suite**: `pytest tests/ -q` -> `37 passed in 8.64s`.
+- **9-Package Test Suite**: `UNIEXEC_LIVE_CGROUP_PARENT="/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service" uniforge test` -> `426 passed` (`unigov` 92, `uniskill` 26, `unimemory` 23, `univerify` 40, `uniexec` 175, `unibus` 29, `uniwatch` 24, `triad` 9, `deliberation` 8) -> Total `463/463 passed`.
+- **Holistic Diagnostic Gate**: `python -m uniforge.cli doctor --json` -> `passed: true, total: 16`.
+
+### 📌 Current State:
+- Branch: `feature/uniexec-2.0-rewrite` (Phase 2 pushed at `3e9fce7`; Phase 3 verified locally and ready for commit/push).
+
+### 📝 Next Steps:
+- Commit and push Phase 3 changes to `origin/feature/uniexec-2.0-rewrite`.
+- Proceed to **Phase 4 (Controlled Branch Merge — `DEF-07`: sync `master` with `origin/master`, verify `backup/linux-pre-merge`, and prepare controlled merge)**.
+
+---
+*Signed by: Shoeb Ahmad*

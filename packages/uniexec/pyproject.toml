@@ -1,28 +1,44 @@
 [build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.25,<2"]
+build-backend = "hatchling.build"
 
 [project]
 name = "uniexec"
-version = "2026.1.0"
-description = "UniExec: Sovereign Sandboxed Code Mode Runtime (Bubblewrap & Resource Quotas)"
-authors = [
-    { name = "Shoeb Ahmad (Founder)", email = "shoeb@uniai.internal" },
-    { name = "Antigravity (AI Co-Architect)", email = "antigravity@uniai.internal" }
-]
-license = { text = "Proprietary / Sovereign UniAi License" }
+version = "2.0.0"
+description = "Independent, policy-governed execution runtime for UniForge"
 readme = "README.md"
-requires-python = ">=3.10"
-dependencies = [
-    "typer>=0.12.0",
-    "rich>=13.7.0",
-    "pydantic>=2.7.0",
-    "unimemory>=2026.1.0",
-    "univerify>=2026.1.0",
-]
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+authors = [{ name = "UniForge" }]
+dependencies = []
 
 [project.scripts]
 uniexec = "uniexec.cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[project.optional-dependencies]
+adapters = [
+  "unibus>=2026.1.0",
+  "unimemory>=2026.1.0",
+  "univerify>=2026.1.0",
+]
+dev = [
+  "pytest>=8,<9",
+  "pytest-cov>=5,<7",
+  "ruff>=0.6,<1",
+  "mypy>=1.11,<2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uniexec"]

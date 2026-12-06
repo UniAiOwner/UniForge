@@ -315,21 +315,23 @@ def check_univerify_gatekeeper() -> Dict[str, Any]:
 def check_uniexec_runtime() -> Dict[str, Any]:
     """Verifies UniExec Sandboxed Code Mode Runtime."""
     try:
-        from uniexec.engine import get_engine
-        engine = get_engine()
+        from uniexec.runtime import build_default_compat_engine
+        engine = build_default_compat_engine(allow_unverified_for_testing=True)
         doc = engine.doctor()
         if doc["is_healthy"]:
-            backend = doc.get("backend", "bwrap + prlimit")
+            backend = doc.get("backend", "LinuxBubblewrapBackend")
             return {
                 "name": "UniExec Sandbox (Code Mode)",
                 "passed": True,
                 "details": f"Active ({backend}, latency: {doc['execution_latency_ms']:.2f}ms)",
             }
         else:
+            preflight = doc.get("preflight") or {}
+            failures = ", ".join(preflight.get("failures", [])) or "preflight/micro-exec failed"
             return {
                 "name": "UniExec Sandbox (Code Mode)",
                 "passed": False,
-                "details": f"bwrap: {doc['bwrap_available']}, prlimit: {doc['prlimit_available']}, exec: {doc['sandbox_micro_execution']}",
+                "details": f"backend: {doc.get('backend')}, exec: {doc['sandbox_micro_execution']}, failures: {failures}",
             }
     except Exception as e:
         return {
