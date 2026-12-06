@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import secrets
+import stat
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -69,10 +71,15 @@ class WorkspaceIOGateway:
         total = 0
         for dirpath, _dirnames, filenames in os.walk(self.workspace_root, followlinks=False):
             for filename in filenames:
-                file_path = Path(dirpath) / filename
-                if file_path.is_symlink():
+                if filename.startswith(".uniexec-io-"):
                     continue
-                total += file_path.stat(follow_symlinks=False).st_size
+                file_path = Path(dirpath) / filename
+                try:
+                    if file_path.is_symlink():
+                        continue
+                    total += file_path.stat(follow_symlinks=False).st_size
+                except FileNotFoundError:
+                    continue
         return total
 
     def read_text(self, relative_path: str) -> str:
@@ -101,6 +108,40 @@ class WorkspaceIOGateway:
         except UnicodeDecodeError as exc:
             raise WorkspaceIOError("file is not valid UTF-8 text") from exc
 
+    def _open_pinned_parent_dir_fd(self, relative_path: str, *, create_missing: bool) -> tuple[int, str]:
+        """Walk parent segments from workspace_root using O_DIRECTORY | O_NOFOLLOW."""
+        clean_parts = [p for p in Path(relative_path).parts if p not in ("", ".")]
+        if not clean_parts:
+            raise WorkspaceIOError("a file path inside the workspace is required")
+        filename = clean_parts[-1]
+        parent_parts = clean_parts[:-1]
+
+        dir_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        try:
+            cur_fd = os.open(self.workspace_root, dir_flags)
+        except OSError as exc:
+            raise WorkspaceIOError("unable to pin workspace_root directory descriptor") from exc
+
+        try:
+            for seg in parent_parts:
+                if create_missing:
+                    try:
+                        os.mkdir(seg, 0o755, dir_fd=cur_fd)
+                    except FileExistsError:
+                        pass
+                    except OSError as exc:
+                        raise WorkspaceIOError(f"cannot create directory '{seg}': {exc}") from exc
+                try:
+                    next_fd = os.open(seg, dir_flags, dir_fd=cur_fd)
+                except OSError as exc:
+                    raise WorkspaceIOError(f"unsafe or missing parent directory '{seg}': {exc}") from exc
+                os.close(cur_fd)
+                cur_fd = next_fd
+            return cur_fd, filename
+        except BaseException:
+            os.close(cur_fd)
+            raise
+
     def write_text(self, relative_path: str, content: str) -> dict[str, Any]:
         if not isinstance(content, str):
             raise WorkspaceIOError("content must be a string")
@@ -119,34 +160,77 @@ class WorkspaceIOGateway:
         if projected_total > self.max_total_bytes:
             raise WorkspaceIOError("write exceeds workspace max_total_bytes quota")
 
-        target.parent.mkdir(parents=True, exist_ok=True)
-        # Re-verify parent chain after mkdir in case of race.
-        self._resolve_scoped_path(relative_path)
+        if hasattr(os, "O_DIRECTORY"):
+            parent_fd, filename = self._open_pinned_parent_dir_fd(relative_path, create_missing=True)
+            tmp_name = f".uniexec-io-{secrets.token_hex(8)}"
+            try:
+                try:
+                    st = os.stat(filename, dir_fd=parent_fd, follow_symlinks=False)
+                    if stat.S_ISLNK(st.st_mode):
+                        raise WorkspaceIOError("cannot overwrite a symlink")
+                    if stat.S_ISDIR(st.st_mode):
+                        raise WorkspaceIOError("cannot overwrite a directory")
+                except FileNotFoundError:
+                    pass
 
-        fd, tmp_name = tempfile.mkstemp(prefix=".uniexec-io-", dir=str(target.parent))
-        tmp_path = Path(tmp_name)
-        try:
-            os.chmod(tmp_path, 0o600)
-            with os.fdopen(fd, "wb") as handle:
-                handle.write(payload)
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.replace(tmp_path, target)
-        except BaseException:
-            if tmp_path.exists():
-                tmp_path.unlink(missing_ok=True)
-            raise
+                tmp_flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+                fd = os.open(tmp_name, tmp_flags, 0o600, dir_fd=parent_fd)
+                try:
+                    with os.fdopen(fd, "wb") as handle:
+                        handle.write(payload)
+                        handle.flush()
+                        os.fsync(handle.fileno())
+                    os.replace(tmp_name, filename, src_dir_fd=parent_fd, dst_dir_fd=parent_fd)
+                except BaseException:
+                    try:
+                        os.unlink(tmp_name, dir_fd=parent_fd)
+                    except OSError:
+                        pass
+                    raise
+            finally:
+                os.close(parent_fd)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            self._resolve_scoped_path(relative_path)
+            fd, tmp_path_str = tempfile.mkstemp(prefix=".uniexec-io-", dir=str(target.parent))
+            tmp_path = Path(tmp_path_str)
+            try:
+                os.chmod(tmp_path, 0o600)
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(payload)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(tmp_path, target)
+            except BaseException:
+                if tmp_path.exists():
+                    tmp_path.unlink(missing_ok=True)
+                raise
 
         rel = str(target.relative_to(self.workspace_root))
         return {"path": rel, "bytes_written": len(payload)}
 
     def delete_file(self, relative_path: str) -> dict[str, Any]:
         target = self._resolve_scoped_path(relative_path)
-        if not target.exists():
-            raise WorkspaceIOError(f"file does not exist: {relative_path}")
-        if target.is_dir():
-            raise WorkspaceIOError("directory deletion is not allowed")
-        target.unlink()
+        if hasattr(os, "O_DIRECTORY"):
+            parent_fd, filename = self._open_pinned_parent_dir_fd(relative_path, create_missing=False)
+            try:
+                try:
+                    st = os.stat(filename, dir_fd=parent_fd, follow_symlinks=False)
+                except FileNotFoundError as exc:
+                    raise WorkspaceIOError(f"file does not exist: {relative_path}") from exc
+                if stat.S_ISLNK(st.st_mode):
+                    raise WorkspaceIOError("symlink deletion is forbidden")
+                if stat.S_ISDIR(st.st_mode):
+                    raise WorkspaceIOError("directory deletion is not allowed")
+                os.unlink(filename, dir_fd=parent_fd)
+            finally:
+                os.close(parent_fd)
+        else:
+            if not target.exists():
+                raise WorkspaceIOError(f"file does not exist: {relative_path}")
+            if target.is_dir():
+                raise WorkspaceIOError("directory deletion is not allowed")
+            target.unlink()
         return {"path": str(target.relative_to(self.workspace_root)), "deleted": True}
 
     def list_dir(self, relative_path: str = ".") -> list[dict[str, Any]]:

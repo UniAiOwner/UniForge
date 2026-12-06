@@ -605,3 +605,27 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-06 — UniForge 2.0 Phase 3: Security Hardening (DEF-08, DEF-09, DEF-05)
+
+### 🚀 Major Achievements:
+- **DEF-09 (`WorkspaceIOGateway` Directory-FD Hardening)**: Added `_open_pinned_parent_dir_fd()` in `packages/uniexec/src/uniexec/io_gateway.py` walking parent directories with `O_DIRECTORY | O_NOFOLLOW` from `workspace_root`, and migrated `write_text` and `delete_file` to atomic `dir_fd`-pinned `os.open` / `os.replace` / `os.unlink`. Also fixed `_current_total_bytes()` to skip `.uniexec-io-*` temp files and handle concurrent rename `FileNotFoundError`.
+- **DEF-08 (`adapters.py` Per-Action Argument Bounds)**: Added `_require_nonempty_str`, `_validate_int_range`, and `_validate_float_range` in `packages/uniexec/src/uniexec/adapters.py` enforcing strict bounds on `top_k` (`1..100`), `confidence` (`0.0..1.0`, finite), `ttl_seconds` (`1..86400`), `EventPriority`, and required non-empty strings before external module imports.
+- **DEF-05 (Fail-Closed Default Disposition)**: Confirmed `allow_unverified_for_testing=False` remains the fail-closed default in `uniexec` runtime and `LinuxSandboxConfig`; dev/test callers (`unigov/doctor.py`, `triad/python_specialist.py`, `deliberation/mcts_planner.py`) remain explicitly scoped until `LinuxBubblewrapBackend` seccomp allowlist graduation.
+- **Phase 3 Hardening Test Suite**: Created `packages/uniexec/tests/test_phase3_hardening.py` (`22` tests covering `dir_fd` nested I/O, symlink parent/target rejection, 6-thread concurrent writes, and negative boundary checks on adapter RPC args).
+
+### 🧪 Verification:
+- **Phase 3 Hardening Suite**: `pytest packages/uniexec/tests/test_phase3_hardening.py` -> `22 passed`.
+- **Root Test Suite**: `pytest tests/ -q` -> `37 passed in 8.64s`.
+- **9-Package Test Suite**: `UNIEXEC_LIVE_CGROUP_PARENT="/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service" uniforge test` -> `426 passed` (`unigov` 92, `uniskill` 26, `unimemory` 23, `univerify` 40, `uniexec` 175, `unibus` 29, `uniwatch` 24, `triad` 9, `deliberation` 8) -> Total `463/463 passed`.
+- **Holistic Diagnostic Gate**: `python -m uniforge.cli doctor --json` -> `passed: true, total: 16`.
+
+### 📌 Current State:
+- Branch: `feature/uniexec-2.0-rewrite` (Phase 2 pushed at `3e9fce7`; Phase 3 verified locally and ready for commit/push).
+
+### 📝 Next Steps:
+- Commit and push Phase 3 changes to `origin/feature/uniexec-2.0-rewrite`.
+- Proceed to **Phase 4 (Controlled Branch Merge — `DEF-07`: sync `master` with `origin/master`, verify `backup/linux-pre-merge`, and prepare controlled merge)**.
+
+---
+*Signed by: Shoeb Ahmad*
