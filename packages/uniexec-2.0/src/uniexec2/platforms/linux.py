@@ -366,8 +366,6 @@ class LinuxBubblewrapBackend:
             ])
         bootstrap_lines.append("exec(compile(sys.stdin.read(), '<untrusted>', 'exec'))")
         bootstrap = "\n".join(bootstrap_lines)
-        if preserve_rpc_fd:
-            args.extend(["--preserve-fds", "1"])
         args.extend([
             "--proc", "/proc",
             "--dev", "/dev",

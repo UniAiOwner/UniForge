@@ -147,7 +147,7 @@ def test_gate_launcher_waits_for_explicit_cgroup_attach_token() -> None:
 
 
 def test_gate_launcher_maps_rpc_fd_to_reserved_descriptor() -> None:
-    command = ["/usr/bin/bwrap", "--preserve-fds", "1"]
+    command = ["/usr/bin/bwrap", "--setenv", "UNIEXEC_RPC_FD", "3"]
     launcher = LinuxBubblewrapBackend._build_gate_launcher(command, 9, 11)
     program = launcher[3]
     assert "os.dup2(rpc_fd, 3, inheritable=True)" in program
@@ -165,7 +165,7 @@ def test_bubblewrap_preserves_rpc_descriptor_only_when_requested(
     monkeypatch.setattr("uniexec2.platforms.linux.sys.platform", "linux")
     monkeypatch.setattr("uniexec2.platforms.linux.sys.executable", "/usr/bin/python3")
     command = backend._build_command(request(), 5.0, preserve_rpc_fd=True)
-    assert command[command.index("--preserve-fds") + 1] == "1"
+    assert "--preserve-fds" not in command
     assert command[command.index("UNIEXEC_RPC_FD") + 1] == "3"
 
 
