@@ -1,16 +1,17 @@
-import json
 import hashlib
+import json
 import re
 from pathlib import Path
 from typing import Optional
+
 import typer
 from rich.console import Console
 from rich.panel import Panel
 
+from .constants import normalize_posix_path
 from .db import get_db, resolve_gov_dir
 from .llm import generate_structured
 from .models import ExtractedTask, MultiDocAnalysis
-from .constants import normalize_posix_path
 from .vision_plan_sync import VISION_PLAN_DIR_NAME, sync_vision_and_plan
 
 console = Console()
@@ -25,6 +26,49 @@ INGEST_IGNORE_DIRS = {
     ".venv",
     "venv",
 }
+
+
+def detect_android_gradle_context(project_root: Path) -> dict:
+    """Detect Android Gradle project layout, namespace, and canonical unit test task."""
+    root = project_root.resolve()
+    has_gradlew = (root / "gradlew").is_file()
+    gradle_files = [root / "app" / "build.gradle.kts", root / "app" / "build.gradle", root / "build.gradle.kts"]
+    is_android = False
+    namespace: Optional[str] = None
+
+    for gf in gradle_files:
+        if not gf.is_file():
+            continue
+        text = gf.read_text(encoding="utf-8", errors="ignore")
+        if any(tok in text for tok in ("com.android.application", "com.android.library", "android {")):
+            is_android = True
+        if namespace is None:
+            m = re.search(r'(?:namespace|applicationId)\s*[= ]\s*["\']([a-zA-Z0-9_.]+)["\']', text)
+            if m:
+                namespace = m.group(1)
+
+    return {
+        "is_android_gradle": is_android and (has_gradlew or (root / "app").is_dir()),
+        "has_gradlew": has_gradlew,
+        "namespace": namespace,
+        "unit_test_task": "testDebugUnitTest" if is_android else "test",
+    }
+
+
+def normalize_verify_cmd(verify_cmd: Optional[str], project_root: Path) -> Optional[str]:
+    """Normalize Gradle verification commands for Android projects (e.g. test -> testDebugUnitTest)."""
+    if not verify_cmd or not verify_cmd.strip():
+        return verify_cmd
+    ctx = detect_android_gradle_context(project_root)
+    if not ctx["is_android_gradle"]:
+        return verify_cmd
+    # Replace generic `./gradlew test` or `gradle test` with `./gradlew testDebugUnitTest`
+    normalized = re.sub(
+        r"^(\./gradlew|gradlew|gradle)\s+test(?=\s|$)",
+        r"\1 testDebugUnitTest",
+        verify_cmd.strip(),
+    )
+    return normalized
 
 
 def _collect_markdown_files(target: Path) -> list[Path]:
@@ -207,6 +251,20 @@ def ingest_path(
         console.print("[green]All documentation is up to date. Zero changes detected.[/green]")
         return
 
+    try:
+        project_root = resolve_gov_dir(target if target.is_dir() else target.parent).parent
+    except Exception:
+        project_root = (target if target.is_dir() else target.parent).resolve()
+
+    android_ctx = detect_android_gradle_context(project_root)
+    stack_hint = ""
+    if android_ctx["is_android_gradle"]:
+        ns_note = f", namespace={android_ctx['namespace']}" if android_ctx["namespace"] else ""
+        stack_hint = (
+            f"\n    PROJECT STACK: Android Gradle{ns_note}. "
+            "Use `./gradlew testDebugUnitTest --tests ...` (NEVER `./gradlew test`) for unit test verify_cmd.\n"
+        )
+
     console.print(f"[cyan]Auditing {len(md_files)} doc(s) ({len(changed_files)} changed)...[/cyan]")
     if offline:
         analysis = _parse_markdown_offline(md_files)
@@ -218,7 +276,7 @@ def ingest_path(
     2. Extract non-negotiable architectural hard constraints.
     3. Decompose the plan into a deduplicated hierarchical Work Breakdown Structure (MILESTONE -> MODULE -> TASK).
     4. Leaf TASK items must be atomic (1-3 files) with clear target_files and shell verify_cmd where applicable.
-
+{stack_hint}
     EXISTING TASK IDS (preserve IDs where applicable): {', '.join(existing_ids[:100]) or 'None'}
     UNCHANGED DOCS (already indexed): {', '.join(unchanged_paths) or 'None'}
 
@@ -320,11 +378,12 @@ def ingest_path(
                     layer = "LAYER_5_INTELLIGENCE"
 
             status = "READY" if (t.level == "TASK" and not t.depends_on) else "PENDING"
-            norm_targets = sorted(list({normalize_posix_path(f) for f in t.target_files if normalize_posix_path(f)}))
+            norm_targets = sorted({normalize_posix_path(f) for f in t.target_files if normalize_posix_path(f)})
+            norm_verify_cmd = normalize_verify_cmd(t.verify_cmd, project_root)
             conn.execute("""
                 INSERT OR REPLACE INTO tasks (task_id, parent_id, level, layer, title, description, target_files_json, verify_cmd, status)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, (t.task_id, t.parent_id, t.level, layer, t.title, t.description, json.dumps(norm_targets), t.verify_cmd, status))
+            """, (t.task_id, t.parent_id, t.level, layer, t.title, t.description, json.dumps(norm_targets), norm_verify_cmd, status))
 
         for t in analysis.tasks:
             for dep in t.depends_on:
@@ -337,7 +396,11 @@ def ingest_path(
             )
 
         # 1. Parse and compile machine-executable invariants
-        from .invariants import extract_invariants_from_text, sync_invariants_to_db, apply_topological_phase_locks
+        from .invariants import (
+            apply_topological_phase_locks,
+            extract_invariants_from_text,
+            sync_invariants_to_db,
+        )
         all_invs = []
         for f, _ in changed_files:
             text = f.read_text(encoding="utf-8", errors="ignore")
@@ -347,7 +410,7 @@ def ingest_path(
             console.print(f"[cyan]Compiled {len(all_invs)} active machine-executable invariant(s) into database.[/cyan]")
 
         # 2. Enforce Constitutional Layer Gating
-        blocked, unlocked = apply_topological_phase_locks(conn)
+        blocked, _unlocked = apply_topological_phase_locks(conn)
         if blocked > 0:
             console.print(f"[yellow]Phase Lock Active:[/yellow] {blocked} Surface task(s) held in BLOCKED until Domain/Data layers are completed.")
 

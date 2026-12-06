@@ -3,7 +3,7 @@ import json
 import subprocess
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 import typer
 from rich.console import Console
 from rich.panel import Panel
@@ -76,7 +76,7 @@ def init(
     objective: str = typer.Option(..., prompt="Core Project Vision / Objective"),
 ) -> None:
     """Initialize .unigov sovereign workspace and SQLite state machine."""
-    from .db import init_workspace_folders, resolve_gov_dir
+    from .db import init_workspace_folders
     gov_dir = init_workspace_folders(Path("."))
     conn = get_db(require_init=False)
     init_schema(conn)
@@ -150,11 +150,41 @@ def ingest(
     target: Path = typer.Argument(..., help="Path to markdown file or docs/ folder"),
     model: Optional[str] = typer.Option(None, "--model", "-m", help="Override LLM model name"),
     provider: Optional[str] = typer.Option(None, "--provider", "-p", help="Override provider (gemini|ollama)"),
-    yes: bool = typer.Option(False, "--yes", "-y", help="Auto-approve without interactive prompts"),
+    yes: bool = typer.Option(False, "--yes", "-y", "--auto", help="Auto-approve without interactive prompts"),
     reconcile: bool = typer.Option(True, "--reconcile/--no-reconcile", help="Automatically audit codebase reality and mark already implemented tasks"),
 ) -> None:
     """Study project docs, resolve cross-doc conflicts, and build hierarchical DAG tasks."""
     ingest_path(target, model=model, provider=provider, auto_approve=yes, auto_reconcile=reconcile)
+
+
+@app.command("task-update")
+def task_update_cmd(
+    task_id: str = typer.Argument(..., help="Task ID to update metadata for"),
+    verify_cmd: Optional[str] = typer.Option(None, "--verify-cmd", help="Updated verification command"),
+    title: Optional[str] = typer.Option(None, "--title", help="Updated task title"),
+    description: Optional[str] = typer.Option(None, "--description", help="Updated task description"),
+    target_file: Optional[List[str]] = typer.Option(None, "--target-file", help="Replace target_files (repeatable)"),
+    reason: str = typer.Option("Explicit task metadata correction", "--reason", "-r", help="Audit reason for metadata change"),
+) -> None:
+    """Update task metadata through a supported, auditable API (never mutates status/history)."""
+    from .db import update_task_metadata
+
+    conn = get_db()
+    try:
+        res = update_task_metadata(
+            conn,
+            task_id,
+            verify_cmd=verify_cmd,
+            title=title,
+            description=description,
+            target_files=list(target_file) if target_file else None,
+            reason=reason,
+        )
+    except ValueError as exc:
+        console.print(f"[bold red]ERROR:[/bold red] {exc}")
+        raise typer.Exit(1)
+
+    console.print(f"[bold green]AUDITED METADATA UPDATE:[/bold green] {res['task_id']} (reason: {res['reason']})")
 
 
 @app.command()
@@ -293,14 +323,14 @@ def list_features_cmd(
     table = Table(title=f"UniGov Project Features ({target.as_posix()})", border_style="cyan")
     table.add_column("Feature Slug", style="bold cyan", no_wrap=True)
     table.add_column("Total Docs", justify="center", style="green")
-    for l in FEATURE_LAYERS:
-        short_name = l["folder"].split("_", 1)[1][:6]
+    for layer in FEATURE_LAYERS:
+        short_name = layer["folder"].split("_", 1)[1][:6]
         table.add_column(short_name, justify="center")
 
     for f in features:
         row = [f["feature_slug"], str(f["total_docs"])]
-        for l in FEATURE_LAYERS:
-            count = f["layers"].get(l["folder"], 0)
+        for layer in FEATURE_LAYERS:
+            count = f["layers"].get(layer["folder"], 0)
             cell = f"[green]{count}[/green]" if count > 0 else "[dim]-[/dim]"
             row.append(cell)
         table.add_row(*row)

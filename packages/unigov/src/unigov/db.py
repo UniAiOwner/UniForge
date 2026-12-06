@@ -1,8 +1,9 @@
-import os
+import json
 import shutil
 import sqlite3
 from pathlib import Path
-from typing import Tuple, Optional, Any
+from typing import Any, Optional, Tuple
+
 import typer
 from rich.console import Console
 
@@ -337,3 +338,59 @@ def init_schema(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE tasks ADD COLUMN subsystem TEXT")
 
     conn.commit()
+
+
+def update_task_metadata(
+    conn: sqlite3.Connection,
+    task_id: str,
+    *,
+    verify_cmd: Optional[str] = None,
+    title: Optional[str] = None,
+    description: Optional[str] = None,
+    target_files: Optional[list[str]] = None,
+    reason: str = "Explicit task metadata correction",
+) -> dict:
+    """Update task metadata with an immutable audit_logs entry; never alters status or history."""
+    row = conn.execute(
+        "SELECT task_id, title, description, target_files_json, verify_cmd, status FROM tasks WHERE task_id = ?",
+        (task_id,),
+    ).fetchone()
+    if row is None:
+        raise ValueError(f"Task '{task_id}' not found in DAG")
+
+    changes: dict = {}
+    updates: list[str] = []
+    params: list = []
+
+    if verify_cmd is not None:
+        changes["verify_cmd"] = {"old": row["verify_cmd"], "new": verify_cmd}
+        updates.append("verify_cmd = ?")
+        params.append(verify_cmd)
+    if title is not None:
+        changes["title"] = {"old": row["title"], "new": title}
+        updates.append("title = ?")
+        params.append(title)
+    if description is not None:
+        changes["description"] = {"old": row["description"], "new": description}
+        updates.append("description = ?")
+        params.append(description)
+    if target_files is not None:
+        new_json = json.dumps(target_files)
+        changes["target_files_json"] = {"old": row["target_files_json"], "new": new_json}
+        updates.append("target_files_json = ?")
+        params.append(new_json)
+
+    if not updates:
+        raise ValueError("At least one metadata field (--verify-cmd, --title, --description, --target-file) must be provided")
+
+    import json as _json
+
+    params.append(task_id)
+    with conn:
+        conn.execute(f"UPDATE tasks SET {', '.join(updates)} WHERE task_id = ?", params)
+        conn.execute(
+            "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, ?, ?, ?)",
+            (task_id, "METADATA_UPDATE", 1, _json.dumps({"reason": reason, "changes": changes})),
+        )
+
+    return {"task_id": task_id, "status": row["status"], "reason": reason, "changes": changes}
