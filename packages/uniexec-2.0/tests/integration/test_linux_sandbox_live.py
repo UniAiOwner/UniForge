@@ -326,3 +326,64 @@ def test_live_bubblewrap_scope_denial_and_cleanup() -> None:
     assert result.stdout.strip() == "denied-cleanly"
     assert handler_invoked is False
     assert after_children == before_children
+
+
+@pytest.mark.skipif(
+    sys.platform != "linux" or not os.environ.get("UNIEXEC_LIVE_CGROUP_PARENT"),
+    reason="set UNIEXEC_LIVE_CGROUP_PARENT to an explicitly delegated cgroup v2 parent",
+)
+def test_live_engine_end_to_end_with_sqlite_audit(tmp_path: object) -> None:
+    """Verify full UniExecEngine -> Policy -> Session -> Bubblewrap RPC -> SQLiteAuditSink flow."""
+    from pathlib import Path
+
+    from uniexec2.audit import SQLiteAuditSink
+    from uniexec2.broker import CapabilityBroker, HostAction
+    from uniexec2.capabilities import CapabilityAuthority
+    from uniexec2.engine import UniExecEngine
+    from uniexec2.models import ExecutionStatus
+    from uniexec2.policy import ExecutionPolicy, PolicyBroker, PolicyContext
+    from uniexec2.session import ExecutionSessionManager
+
+    db_path = Path(str(tmp_path)) / "live_audit.db"
+    audit = SQLiteAuditSink(str(db_path), b"live-sqlite-audit-signing-key-32!")
+    authority = CapabilityAuthority(b"live-engine-test-key-32-bytes-ok!", issuer_id="live-engine-test")
+    action = HostAction(
+        action_id="memory.read",
+        capability="memory.read",
+        resolve_scope=lambda args: str(args.get("namespace", "")),
+        handler=lambda args: {"namespace": args["namespace"], "status": "verified"},
+    )
+    broker = CapabilityBroker(authority, [action], audit_sink=audit)
+    session_manager = ExecutionSessionManager(authority=authority, broker=broker, audit_sink=audit)
+    policy = ExecutionPolicy(allowed_capabilities=frozenset({"memory.read"}))
+    engine = UniExecEngine(
+        policy_broker=PolicyBroker(policy),
+        backend=LinuxBubblewrapBackend(
+            LinuxSandboxConfig(
+                cgroup_parent=os.environ["UNIEXEC_LIVE_CGROUP_PARENT"],
+                allow_unverified_for_testing=True,
+            )
+        ),
+        audit_sink=audit,
+        session_manager=session_manager,
+    )
+    request = ExecutionRequest(
+        source=(
+            "out = uniexec_rpc('memory.read', {'namespace': 'project/uniforge'})\n"
+            "assert out == {'namespace': 'project/uniforge', 'status': 'verified'}, out\n"
+            "print('live-engine-e2e-ok')\n"
+        ),
+        actor_id="live-engine-actor",
+        task_id="live-engine-task",
+        requested_capabilities=frozenset({"memory.read"}),
+        timeout_seconds=5.0,
+    )
+    context = PolicyContext(actor_id="live-engine-actor", task_id="live-engine-task")
+    result = engine.execute(
+        request,
+        context,
+        scope_by_capability={"memory.read": "project/uniforge"},
+    )
+    assert result.status == ExecutionStatus.SUCCESS
+    assert result.stdout.strip() == "live-engine-e2e-ok"
+    audit.verify_chain()
