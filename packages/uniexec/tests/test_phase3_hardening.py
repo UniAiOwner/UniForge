@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
 import pytest
 
 from uniexec.adapters import (
@@ -71,7 +72,7 @@ def test_io_gateway_concurrent_writes_safe(tmp_path: Path) -> None:
     ],
 )
 def test_adapter_memory_recall_rejects_out_of_bounds(bad_args: dict) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises((ValueError, TypeError)):
         _default_memory_recall(bad_args)
 
 
@@ -86,7 +87,7 @@ def test_adapter_memory_recall_rejects_out_of_bounds(bad_args: dict) -> None:
     ],
 )
 def test_adapter_memory_store_fact_rejects_out_of_bounds(bad_args: dict) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises((ValueError, TypeError)):
         _default_memory_store_fact(bad_args)
 
 
@@ -100,7 +101,7 @@ def test_adapter_memory_store_fact_rejects_out_of_bounds(bad_args: dict) -> None
     ],
 )
 def test_adapter_acquire_lease_rejects_out_of_bounds(bad_args: dict) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises((ValueError, TypeError)):
         _default_bus_acquire_lease(bad_args)
 
 
@@ -113,7 +114,7 @@ def test_adapter_acquire_lease_rejects_out_of_bounds(bad_args: dict) -> None:
     ],
 )
 def test_adapter_publish_event_rejects_invalid_args(bad_args: dict) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises((ValueError, TypeError)):
         _default_bus_publish_event(bad_args)
 
 

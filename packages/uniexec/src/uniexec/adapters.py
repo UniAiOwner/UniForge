@@ -23,7 +23,7 @@ def _require_nonempty_str(args: Arguments, key: str, *, max_len: int = 100_000) 
 def _validate_int_range(args: Arguments, key: str, *, default: int, minimum: int, maximum: int) -> int:
     raw = args.get(key, default)
     if isinstance(raw, bool) or not isinstance(raw, int):
-        raise ValueError(f"argument '{key}' must be an integer")
+        raise TypeError(f"argument '{key}' must be an integer")
     if raw < minimum or raw > maximum:
         raise ValueError(f"argument '{key}' must be between {minimum} and {maximum}")
     return raw
@@ -32,7 +32,7 @@ def _validate_int_range(args: Arguments, key: str, *, default: int, minimum: int
 def _validate_float_range(args: Arguments, key: str, *, default: float, minimum: float, maximum: float) -> float:
     raw = args.get(key, default)
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise ValueError(f"argument '{key}' must be a number")
+        raise TypeError(f"argument '{key}' must be a number")
     val = float(raw)
     if not math.isfinite(val) or val < minimum or val > maximum:
         raise ValueError(f"argument '{key}' must be a finite number between {minimum} and {maximum}")
@@ -84,7 +84,7 @@ def _default_memory_store_fact(args: Arguments) -> dict[str, Any]:
 def _default_verify_code_gate(args: Arguments) -> str:
     code_text = args.get("code_text")
     if not isinstance(code_text, str):
-        raise ValueError("argument 'code_text' must be a string")
+        raise TypeError("argument 'code_text' must be a string")
     if len(code_text) > 1_048_576:
         raise ValueError("argument 'code_text' exceeds max length 1048576")
     filename = str(args.get("filename", "code.py")).strip() or "code.py"
@@ -198,7 +198,7 @@ def _default_bus_publish_event(args: Arguments) -> dict[str, Any]:
     topic = _require_nonempty_str(args, "topic", max_len=256)
     payload = args.get("payload")
     if not isinstance(payload, Mapping):
-        raise ValueError("argument 'payload' must be a mapping")
+        raise TypeError("argument 'payload' must be a mapping")
     priority = str(args.get("priority", "NORMAL")).upper()
     if priority not in {"LOW", "NORMAL", "HIGH", "CRITICAL", "EMERGENCY"}:
         raise ValueError(f"invalid event priority: {priority}")
