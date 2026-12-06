@@ -3,11 +3,11 @@ name: UniExec 2.0 checks
 on:
   push:
     paths:
-      - "packages/uniexec-2.0/**"
+      - "packages/uniexec/**"
       - ".github/workflows/uniexec-2.0.yml"
   pull_request:
     paths:
-      - "packages/uniexec-2.0/**"
+      - "packages/uniexec/**"
       - ".github/workflows/uniexec-2.0.yml"
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: packages/uniexec-2.0
+        working-directory: packages/uniexec
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -528,3 +528,33 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-06 — UniExec v2.0 Completion, Hardening & Canonical Promotion
+
+### 🚀 Major Achievements:
+- Completed **Phase 3 (Tasks 3.1–3.5)** live Linux Bubblewrap + cgroup v2 + seccomp + RPC FD transfer verification on Pop!_OS (`UNIEXEC_LIVE_CGROUP_PARENT`).
+- Completed **Phase 4** (`adapters.py`, `compat.py`): built capability-gated `HostAction` RPC adapters + stubs for all 13 `UniExecPrelude` tools (including UniMemory `recall`/`store_fact`/`get_beacon`/`check_drift`) and `CompatUniExecEngine` preserving `result` extraction.
+- Completed **Steps A–C** hardening:
+  - Scoped `WorkspaceIOGateway` (`io_gateway.py`) with `..`/absolute/null-byte/symlink (`O_NOFOLLOW`) blocking, atomic writes, and per-file/aggregate byte quotas.
+  - Replay protection (`request_id` deduplication) and bounded host-handler deadline (`ACTION_TIMEOUT`) in `rpc.py`.
+  - Durable `SQLiteRevocationStore` in `capabilities.py` and external HMAC-signed `save_checkpoint`/`load_checkpoint` in `audit.py`.
+  - Dependency-free CLI (`cli.py`: `version`, `doctor`, `eval`, `run`) and host runtime auto-wiring (`runtime.py`).
+  - Phase 7 live adversarial suite (`tests/integration/test_adversarial_security.py`): env secrecy, fs isolation, network isolation, seccomp/`no_new_privs`, fork-bomb PID cap, memory cap, output flood/timeout cleanup, and RPC workspace escape checks.
+- Completed **Step D** canonical promotion & handoff polish:
+  - Promoted `packages/uniexec-2.0` to canonical `packages/uniexec` (`version = "2.0.0"`, CLI `uniexec = "uniexec.cli:main"`), retired V1, and migrated `unigov/doctor.py`, `triad_orchestrator.py`, `python_specialist.py`, and `deliberation/mcts_planner.py`.
+  - Fixed Ruff `FLY002` in `adapters.py`, updated `.github/workflows/uniexec-2.0.yml` to `packages/uniexec`, and synced `packages/uniexec/tests/README.md`.
+
+### 🧪 Verification:
+- `ruff check src tests` & `ruff check --select FLY002 src tests`: `All checks passed!`
+- Root `pytest tests/`: `32 passed in 5.85s`
+- `uniforge test` (all 9 packages with `UNIEXEC_LIVE_CGROUP_PARENT`): `402/402 passed` (`unigov` 92, `uniskill` 26, `unimemory` 23, `univerify` 40, `uniexec` 151, `unibus` 29, `uniwatch` 24, `triad` 9, `deliberation` 8).
+
+### 📌 Current State:
+- Branch `feature/uniexec-2.0-rewrite` is green across Ruff, root tests, all 9 packages, and live Pop!_OS isolation checks (not yet merged to `master`).
+
+### 📝 Next Steps:
+- Founder review and merge of `feature/uniexec-2.0-rewrite` into `master`.
+
+---
+*Signed by: Shoeb Ahmad*

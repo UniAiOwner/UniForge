@@ -225,33 +225,35 @@ def build_uniforge_host_actions(
     )
 
 
+_PRELUDE_RPC_STUBS = """\
+def memory_recall(query, project_scope=None, top_k=5):
+    return uniexec_rpc('memory.recall', {'query': query, 'project_scope': project_scope, 'top_k': top_k})
+def memory_store_fact(subject, predicate, target_object, confidence=1.0):
+    return uniexec_rpc('memory.store_fact', {'subject': subject, 'predicate': predicate, 'target_object': target_object, 'confidence': confidence})
+def verify_code_gate(code_text, filename='code.py', test_path=None):
+    return uniexec_rpc('verify.code_gate', {'code_text': code_text, 'filename': filename, 'test_path': test_path})
+def get_beacon():
+    return uniexec_rpc('beacon.get', {})
+def check_drift(target_path=None, intent_summary=''):
+    return uniexec_rpc('beacon.check_drift', {'target_path': target_path, 'intent_summary': intent_summary})
+def consult_scientist(inquiry, domain_context=None):
+    return uniexec_rpc('research.consult_scientist', {'inquiry': inquiry, 'domain_context': domain_context})
+def query_research_papers(query, category=None, top_k=5):
+    return uniexec_rpc('research.query_papers', {'query': query, 'category': category, 'top_k': top_k})
+def convene_council(council_name, proposal_topic, proposal_code_or_spec):
+    return uniexec_rpc('council.convene', {'council_name': council_name, 'proposal_topic': proposal_topic, 'proposal_code_or_spec': proposal_code_or_spec})
+def git_diff_summary(repo_path):
+    return uniexec_rpc('repo.git_diff_summary', {'repo_path': repo_path})
+def bus_publish_event(topic, payload, priority='NORMAL'):
+    return uniexec_rpc('bus.publish_event', {'topic': topic, 'payload': payload, 'priority': priority})
+def bus_query_constraints(domain=None):
+    return uniexec_rpc('bus.query_constraints', {'domain': domain})
+def bus_acquire_lease(resource_id, owner_agent='code_mode', ttl_seconds=60):
+    return uniexec_rpc('bus.acquire_lease', {'resource_id': resource_id, 'owner_agent': owner_agent, 'ttl_seconds': ttl_seconds})
+def bus_release_lease(resource_id, owner_agent='code_mode'):
+    return uniexec_rpc('bus.release_lease', {'resource_id': resource_id, 'owner_agent': owner_agent})"""
+
+
 def build_prelude_rpc_stubs() -> str:
     """Return Python stubs that route V1 prelude calls over uniexec_rpc."""
-    return "\n".join([
-        "def memory_recall(query, project_scope=None, top_k=5):",
-        "    return uniexec_rpc('memory.recall', {'query': query, 'project_scope': project_scope, 'top_k': top_k})",
-        "def memory_store_fact(subject, predicate, target_object, confidence=1.0):",
-        "    return uniexec_rpc('memory.store_fact', {'subject': subject, 'predicate': predicate, 'target_object': target_object, 'confidence': confidence})",
-        "def verify_code_gate(code_text, filename='code.py', test_path=None):",
-        "    return uniexec_rpc('verify.code_gate', {'code_text': code_text, 'filename': filename, 'test_path': test_path})",
-        "def get_beacon():",
-        "    return uniexec_rpc('beacon.get', {})",
-        "def check_drift(target_path=None, intent_summary=''):",
-        "    return uniexec_rpc('beacon.check_drift', {'target_path': target_path, 'intent_summary': intent_summary})",
-        "def consult_scientist(inquiry, domain_context=None):",
-        "    return uniexec_rpc('research.consult_scientist', {'inquiry': inquiry, 'domain_context': domain_context})",
-        "def query_research_papers(query, category=None, top_k=5):",
-        "    return uniexec_rpc('research.query_papers', {'query': query, 'category': category, 'top_k': top_k})",
-        "def convene_council(council_name, proposal_topic, proposal_code_or_spec):",
-        "    return uniexec_rpc('council.convene', {'council_name': council_name, 'proposal_topic': proposal_topic, 'proposal_code_or_spec': proposal_code_or_spec})",
-        "def git_diff_summary(repo_path):",
-        "    return uniexec_rpc('repo.git_diff_summary', {'repo_path': repo_path})",
-        "def bus_publish_event(topic, payload, priority='NORMAL'):",
-        "    return uniexec_rpc('bus.publish_event', {'topic': topic, 'payload': payload, 'priority': priority})",
-        "def bus_query_constraints(domain=None):",
-        "    return uniexec_rpc('bus.query_constraints', {'domain': domain})",
-        "def bus_acquire_lease(resource_id, owner_agent='code_mode', ttl_seconds=60):",
-        "    return uniexec_rpc('bus.acquire_lease', {'resource_id': resource_id, 'owner_agent': owner_agent, 'ttl_seconds': ttl_seconds})",
-        "def bus_release_lease(resource_id, owner_agent='code_mode'):",
-        "    return uniexec_rpc('bus.release_lease', {'resource_id': resource_id, 'owner_agent': owner_agent})",
-    ])
+    return _PRELUDE_RPC_STUBS

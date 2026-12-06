@@ -1,28 +1,26 @@
-# UniExec 2.0 verification suite
+# UniExec v2.0 Verification Suite
 
-Current tests cover policy decisions and identity binding, HMAC capability grant issuance/verification/revocation, SQLite audit persistence and tamper detection, fail-closed engine behavior, Bubblewrap/seccomp bootstrap construction, cgroup v2 resource configuration, and pre-exec cgroup gating. GitHub Actions currently reports 70 passed, 1 opt-in live test skipped, and Ruff clean on Python 3.11. Target-host isolation verification remains pending. Planned suites:
-- test_policy.py — default-deny decisions and policy evaluation
-- test_network_isolation.py — default-deny network and constrained egress
-- test_environment_isolation.py — inherited environment and secret non-disclosure
-- test_filesystem_isolation.py — allowlist and write boundaries
-- test_resource_limits.py — aggregate CPU, memory, PID, storage, and output
-- test_supervision.py — timeout, cancellation, process-tree cleanup
-- test_platform_fail_closed.py — unsupported or degraded backend rejection
+The canonical `packages/uniexec` test suite verifies:
+- Default-deny policy evaluation and actor/task identity binding (`test_policy.py`, `test_policy_configuration.py`)
+- HMAC-SHA256 capability grant issuance, verification, expiry, and durable SQLite revocation (`test_capabilities.py`, `test_step_a_hardening.py`)
+- Host capability broker argument freezing and audit-before-dispatch (`test_broker.py`)
+- Execution session lifecycle (`CREATED -> ACTIVE -> CLOSED`) and grant revocation (`test_session.py`)
+- Framed JSON RPC protocol validation, duplicate-key/non-finite rejection, replay protection, and handler deadlines (`test_rpc.py`, `test_step_a_hardening.py`)
+- SQLite WAL hash-chain audit persistence, tamper detection, and external HMAC-signed checkpoints (`test_audit.py`, `test_step_a_hardening.py`)
+- Scoped workspace I/O gateway traversal, symlink, atomic-write, and byte-quota enforcement (`test_step_a_hardening.py`)
+- V1 prelude RPC adapters, compatibility engine wrapper, host runtime auto-wiring, and CLI (`test_adapters_and_compat.py`, `test_runtime_and_cli.py`)
+- Live Linux Bubblewrap, cgroup v2 (`cpu`, `memory`, `pids`), seccomp denylist, RPC socket FD transfer, and adversarial escape/exhaustion tests (`tests/integration/test_linux_sandbox_live.py`, `tests/integration/test_adversarial_security.py`)
 
-A test must not be marked as proof of a property unless it actually exercises that property on the target OS/kernel.
+## Live Linux Verification
 
-## Live Linux verification
-
-The live Bubblewrap/cgroup/seccomp integration test is opt-in and is skipped by default.
-On the target Linux host, configure a delegated cgroup v2 parent that has the `cpu`,
-`memory`, and `pids` controllers enabled for children, then run:
+The 17 live Linux integration & adversarial tests require an explicitly delegated cgroup v2 parent with `cpu`, `memory`, and `pids` controllers enabled:
 
 ```bash
-UNIEXEC_LIVE_CGROUP_PARENT=/absolute/path/to/delegated/cgroup \
-  python -m pytest tests/integration/test_linux_sandbox_live.py -q
+UNIEXEC_LIVE_CGROUP_PARENT="/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service" \
+  python -m pytest -v
 ```
 
-The test exercises the real Bubblewrap launch, cgroup attachment, host-environment
-secrecy, filesystem visibility and write boundaries, and a seccomp negative check for
-namespace creation. A passing GitHub CI run does not replace this
-target-host test. Do not enable untrusted workloads based only on the opt-in test.
+Residual platform/security limits:
+- Current Linux seccomp profile uses a high-risk syscall denylist rather than a strict syscall allowlist.
+- Block I/O bandwidth/IOPS limits are not enforced at the cgroup layer.
+- Windows has no isolation backend and fails closed.
