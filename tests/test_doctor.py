@@ -5,7 +5,11 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from uniforge.cli import app
-from uniforge.doctor import check_dependency_dag, check_packages_integrity
+from uniforge.doctor import (
+    check_dependency_dag,
+    check_packages_integrity,
+    check_runtime_data_governance,
+)
 
 
 def _make_min_core(root: Path) -> None:
@@ -72,3 +76,26 @@ def test_doctor_cli_json_reports_failure_on_broken_monorepo(tmp_path: Path, monk
     payload = json.loads(res.stdout)
     assert payload["passed"] is False
     assert any(not c["passed"] and "brokenpkg" in c["details"] for c in payload["checks"])
+
+
+def test_runtime_data_governance_catches_insecure_key_mode(tmp_path: Path):
+    import sqlite3
+
+    uniexec_dir = tmp_path / ".uniexec"
+    uniexec_dir.mkdir(parents=True)
+    db_path = uniexec_dir / "audit.db"
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("CREATE TABLE t (id INTEGER PRIMARY KEY)")
+    db_path.chmod(0o600)
+
+    key_path = uniexec_dir / "signing.key"
+    key_path.write_text("secret", encoding="utf-8")
+    key_path.chmod(0o644)
+
+    res = check_runtime_data_governance(home_dir=tmp_path)
+    assert res["passed"] is False
+    assert "signing.key" in res["details"]
+
+    key_path.chmod(0o600)
+    ok_res = check_runtime_data_governance(home_dir=tmp_path)
+    assert ok_res["passed"] is True

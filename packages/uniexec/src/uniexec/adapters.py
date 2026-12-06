@@ -50,10 +50,11 @@ def _str_scope(key: str, default: str) -> Any:
 
 
 def _default_memory_recall(args: Arguments) -> str:
-    from unimemory.engine import get_engine
-
     query = _require_nonempty_str(args, "query", max_len=8_192)
     top_k = _validate_int_range(args, "top_k", default=5, minimum=1, maximum=100)
+
+    from unimemory.engine import get_engine
+
     res = get_engine().recall(
         query=query,
         project_scope=args.get("project_scope"),
@@ -63,12 +64,13 @@ def _default_memory_recall(args: Arguments) -> str:
 
 
 def _default_memory_store_fact(args: Arguments) -> dict[str, Any]:
-    from unimemory.engine import get_engine
-
     subject = _require_nonempty_str(args, "subject", max_len=2_048)
     predicate = _require_nonempty_str(args, "predicate", max_len=512)
     target_object = _require_nonempty_str(args, "target_object", max_len=16_384)
     confidence = _validate_float_range(args, "confidence", default=1.0, minimum=0.0, maximum=1.0)
+
+    from unimemory.engine import get_engine
+
     return dict(
         get_engine().store_fact(
             subject=subject,
@@ -80,8 +82,6 @@ def _default_memory_store_fact(args: Arguments) -> dict[str, Any]:
 
 
 def _default_verify_code_gate(args: Arguments) -> str:
-    from univerify.gatekeeper import Gatekeeper
-
     code_text = args.get("code_text")
     if not isinstance(code_text, str):
         raise ValueError("argument 'code_text' must be a string")
@@ -90,6 +90,9 @@ def _default_verify_code_gate(args: Arguments) -> str:
     filename = str(args.get("filename", "code.py")).strip() or "code.py"
     if len(filename) > 512:
         raise ValueError("argument 'filename' exceeds max length 512")
+
+    from univerify.gatekeeper import Gatekeeper
+
     res = Gatekeeper().verify_code(
         code_text=code_text,
         filename=filename,
@@ -192,13 +195,16 @@ def _default_git_diff_summary(args: Arguments) -> dict[str, Any]:
 
 
 def _default_bus_publish_event(args: Arguments) -> dict[str, Any]:
-    from unibus import EventPriority, UniBus
-
     topic = _require_nonempty_str(args, "topic", max_len=256)
     payload = args.get("payload")
     if not isinstance(payload, Mapping):
         raise ValueError("argument 'payload' must be a mapping")
     priority = str(args.get("priority", "NORMAL")).upper()
+    if priority not in {"LOW", "NORMAL", "HIGH", "CRITICAL", "EMERGENCY"}:
+        raise ValueError(f"invalid event priority: {priority}")
+
+    from unibus import EventPriority, UniBus
+
     if not hasattr(EventPriority, priority):
         raise ValueError(f"invalid event priority: {priority}")
     p_enum = getattr(EventPriority, priority)
@@ -214,13 +220,14 @@ def _default_bus_query_constraints(args: Arguments) -> list[dict[str, Any]]:
 
 
 def _default_bus_acquire_lease(args: Arguments) -> dict[str, Any]:
-    from unibus import UniBus
-
     resource_id = _require_nonempty_str(args, "resource_id", max_len=512)
     owner_agent = str(args.get("owner_agent", "code_mode")).strip() or "code_mode"
     if len(owner_agent) > 256:
         raise ValueError("argument 'owner_agent' exceeds max length 256")
     ttl_seconds = _validate_int_range(args, "ttl_seconds", default=60, minimum=1, maximum=86_400)
+
+    from unibus import UniBus
+
     ok, lease, reason = UniBus().acquire_lease(
         resource_id,
         owner_agent,
@@ -234,9 +241,10 @@ def _default_bus_acquire_lease(args: Arguments) -> dict[str, Any]:
 
 
 def _default_bus_release_lease(args: Arguments) -> bool:
+    resource_id = _require_nonempty_str(args, "resource_id", max_len=512)
+
     from unibus import UniBus
 
-    resource_id = _require_nonempty_str(args, "resource_id", max_len=512)
     return bool(
         UniBus().release_lease(
             resource_id,

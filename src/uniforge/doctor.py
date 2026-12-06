@@ -6,6 +6,8 @@ Dynamically discovers and audits all sovereign diagnostic pillars, sub-packages,
 import ast
 import importlib
 import os
+import sqlite3
+import stat
 import sys
 import tomllib
 from pathlib import Path
@@ -263,6 +265,53 @@ def check_binary_symlinks() -> Dict[str, Any]:
     }
 
 
+def check_runtime_data_governance(home_dir: Path | None = None) -> Dict[str, Any]:
+    """Verify SQLite WAL integrity and strict 0o600 permissions on runtime security/state artifacts."""
+    base = home_dir or Path.home()
+    db_candidates = [
+        base / ".unigov" / "state.db",
+        base / ".unicortex" / "brain_memory.db",
+        base / ".uniexec" / "audit.db",
+    ]
+    checked_dbs = 0
+    issues: List[str] = []
+
+    for db_path in db_candidates:
+        if not db_path.is_file():
+            continue
+        checked_dbs += 1
+        try:
+            with sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=2.0) as conn:
+                res = conn.execute("PRAGMA quick_check(1)").fetchone()
+                if not res or res[0] != "ok":
+                    issues.append(f"{db_path.name}: quick_check failed ({res})")
+        except sqlite3.Error as exc:
+            issues.append(f"{db_path.name}: sqlite error ({exc})")
+
+    secret_candidates = [
+        base / ".uniexec" / "signing.key",
+        base / ".uniexec" / "audit.db",
+    ]
+    for sec_path in secret_candidates:
+        if not sec_path.is_file():
+            continue
+        mode = stat.S_IMODE(sec_path.stat().st_mode)
+        if mode & 0o077:
+            issues.append(f"{sec_path.name}: overly permissive mode {oct(mode)} (expected 0o600)")
+
+    passed = not issues
+    details = (
+        f"{checked_dbs} SQLite DB(s) passed quick_check; sensitive key/audit permissions verified"
+        if passed
+        else f"Governance issues: {'; '.join(issues)}"
+    )
+    return {
+        "name": "Runtime Data Governance (SQLite & Keys)",
+        "passed": passed,
+        "details": details,
+    }
+
+
 def collect_diagnosis_checks(suite_root: Path | None = None) -> List[Dict[str, Any]]:
     from unigov.doctor import diagnose_entire_system
 
@@ -270,6 +319,7 @@ def collect_diagnosis_checks(suite_root: Path | None = None) -> List[Dict[str, A
     checks = [
         check_packages_integrity(root),
         check_dependency_dag(root),
+        check_runtime_data_governance(),
         check_binary_symlinks(),
     ]
     for c in diagnose_entire_system():

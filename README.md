@@ -153,3 +153,32 @@ UniForge/
 <div align="center">
   <sub>Architected by <strong>Founder Shoeb Ahmad</strong> &amp; <strong>Antigravity (UniAi)</strong></sub>
 </div>
+
+---
+
+## Installation Profiles (Online & Offline Wheelhouse)
+
+1. **Development Editable Workspace:**
+   ```bash
+   uv pip install \
+     -e packages/unibus -e packages/unimemory -e packages/univerify \
+     -e packages/uniskill -e packages/uniexec -e packages/uniwatch \
+     -e packages/unigov -e packages/triad -e packages/deliberation \
+     -e ".[all]"
+   ```
+2. **Standalone `uniexec` Runtime (`0` external dependencies):**
+   ```bash
+   uv pip install ./packages/uniexec
+   ```
+3. **Offline / Air-Gapped Wheelhouse Deployment:**
+   ```bash
+   # On connected build machine:
+   mkdir -p dist/wheelhouse
+   pip download -d dist/wheelhouse hatchling setuptools wheel \
+     ./packages/unibus ./packages/unimemory ./packages/univerify \
+     ./packages/uniskill ./packages/uniexec ./packages/uniwatch \
+     ./packages/unigov ./packages/triad ./packages/deliberation .
+
+   # On offline target machine:
+   uv pip install --offline --no-index --find-links dist/wheelhouse uniforge[all]
+   ```
