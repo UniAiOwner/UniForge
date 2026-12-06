@@ -293,19 +293,39 @@ def feedback_cmd(
 
 @app.command("doctor")
 def doctor_cmd():
-    """Holistic System Diagnostic: Empirically verify daemon, inotify, SQLite, parity, and MCP."""
-    import sys
-    _unigov_src = Path(__file__).resolve().parents[3] / "unigov" / "src"
-    if _unigov_src.exists() and str(_unigov_src) not in sys.path:
-        sys.path.insert(0, str(_unigov_src))
-    from unigov.doctor import diagnose_entire_system
+    """Run self-contained UniSkill diagnostics (skills root, SQLite catalog, and env parity)."""
+    console.print("[cyan]Running UniSkill Self-Contained Diagnostics...[/cyan]\n")
 
-    console.print("[cyan]Running UniGov & UniSkill Sovereign Holistic System Diagnosis...[/cyan]\n")
-    results = diagnose_entire_system()
+    stats = get_catalog_stats()
+    parity = audit_triple_env_parity()
+    root_exists = DEFAULT_SKILLS_ROOT.exists()
+    db_exists = DEFAULT_DB_PATH.exists()
+    drift_count = len(parity.get("drift", [])) if isinstance(parity, dict) else 0
+    total_skills = stats.get("total_skills", 0) if isinstance(stats, dict) else 0
 
-    table = Table(title="⬢ Sovereign System Health & Readiness Diagnosis")
+    results = [
+        {
+            "name": "Canonical Skills Root",
+            "passed": root_exists,
+            "details": f"{DEFAULT_SKILLS_ROOT}" if root_exists else f"Missing: {DEFAULT_SKILLS_ROOT}",
+        },
+        {
+            "name": "SQLite Catalog Index",
+            "passed": db_exists and total_skills > 0,
+            "details": f"{total_skills} indexed skills at {DEFAULT_DB_PATH}",
+        },
+        {
+            "name": "Triple-Environment Bit-Parity",
+            "passed": drift_count == 0,
+            "details": f"0 drifted skills across {len(ENVIRONMENTS)} environments"
+            if drift_count == 0
+            else f"{drift_count} drifted skill(s) detected",
+        },
+    ]
+
+    table = Table(title="⬢ UniSkill Health & Parity Diagnosis")
     table.add_column("Status", style="bold", width=8)
-    table.add_column("Diagnostic Pillar", style="bold cyan", width=38)
+    table.add_column("Diagnostic Pillar", style="bold cyan", width=34)
     table.add_column("Empirical Details", style="white")
 
     all_passed = True
@@ -317,10 +337,11 @@ def doctor_cmd():
         table.add_row(mark, r["name"], r["details"])
 
     console.print(table)
+    console.print("[dim]Tip: For full 7-pillar workspace governance diagnostics, run 'unigov doctor' or 'uniforge doctor'.[/dim]")
     if all_passed:
-        console.print("\n[bold green]ALL 7 DIAGNOSTIC PILLARS PASSED. SYSTEM IS 100% HEALTHY & READY.[/bold green]")
+        console.print("\n[bold green]ALL UNISKILL DIAGNOSTIC PILLARS PASSED.[/bold green]")
     else:
-        console.print("\n[bold red]ONE OR MORE PILLARS REQUIRE ATTENTION.[/bold red]")
+        console.print("\n[bold red]ONE OR MORE UNISKILL PILLARS REQUIRE ATTENTION.[/bold red]")
         raise typer.Exit(1)
 
 
