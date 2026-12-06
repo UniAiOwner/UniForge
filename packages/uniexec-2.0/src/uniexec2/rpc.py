@@ -12,6 +12,8 @@ import struct
 import threading
 import uuid
 from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeoutError
 from types import TracebackType
 from typing import Any, Self
 
@@ -22,6 +24,7 @@ _HEADER = struct.Struct("!I")
 _DEFAULT_MAX_FRAME_BYTES = 64 * 1024
 _DEFAULT_MAX_REQUESTS = 128
 _DEFAULT_TIMEOUT_SECONDS = 2.0
+_DEFAULT_HANDLER_TIMEOUT_SECONDS = 5.0
 
 
 class RPCProtocolError(ValueError):
@@ -118,6 +121,7 @@ class HostRPCTransport:
         max_frame_bytes: int = _DEFAULT_MAX_FRAME_BYTES,
         max_requests: int = _DEFAULT_MAX_REQUESTS,
         timeout_seconds: float = _DEFAULT_TIMEOUT_SECONDS,
+        handler_timeout_seconds: float = _DEFAULT_HANDLER_TIMEOUT_SECONDS,
     ) -> None:
         if not isinstance(session, ExecutionSession):
             raise TypeError("a host ExecutionSession is required")
@@ -132,10 +136,27 @@ class HostRPCTransport:
             or timeout_seconds > 60
         ):
             raise ValueError("timeout_seconds must be finite and in (0, 60]")
+        if (
+            type(handler_timeout_seconds) not in (int, float)
+            or not math.isfinite(handler_timeout_seconds)
+            or handler_timeout_seconds <= 0
+            or handler_timeout_seconds > 60
+        ):
+            raise ValueError("handler_timeout_seconds must be finite and in (0, 60]")
         self._session = session
         self._max_frame_bytes = max_frame_bytes
         self._max_requests = max_requests
         self._timeout_seconds = float(timeout_seconds)
+        self._handler_timeout_seconds = float(handler_timeout_seconds)
+        self._seen_request_ids: set[str] = set()
+
+    def _dispatch_with_deadline(self, action_id: str, arguments: Mapping[str, Any]) -> Any:
+        executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="uniexec-rpc-handler")
+        future = executor.submit(self._session.dispatch, action_id, arguments)
+        try:
+            return future.result(timeout=self._handler_timeout_seconds)
+        finally:
+            executor.shutdown(wait=False, cancel_futures=True)
 
     def serve_connection(self, connection: socket.socket) -> int:
         """Serve until EOF, session closure, timeout, or the request budget is met."""
@@ -157,7 +178,10 @@ class HostRPCTransport:
                     parse_constant=_reject_constant,
                 )
                 request_id = self._validate_request(request)
-                result = self._session.dispatch(
+                if request_id in self._seen_request_ids:
+                    raise RPCProtocolError("duplicate request_id replay rejected")
+                self._seen_request_ids.add(request_id)
+                result = self._dispatch_with_deadline(
                     request["action_id"],
                     request["arguments"],
                 )
@@ -168,13 +192,19 @@ class HostRPCTransport:
                 }
                 payload = self._encode_response(response)
             except (UnicodeDecodeError, json.JSONDecodeError, RPCProtocolError, RecursionError):
-                # Malformed requests are protocol violations: close the channel.
+                # Malformed requests or replays are protocol violations: close the channel.
                 raise RPCProtocolError("malformed RPC request")
             except CapabilityError:
                 payload = self._encode_response({
                     "request_id": request_id,
                     "ok": False,
                     "error": {"code": "ACTION_DENIED", "message": "Action was not authorized"},
+                })
+            except FutureTimeoutError:
+                payload = self._encode_response({
+                    "request_id": request_id,
+                    "ok": False,
+                    "error": {"code": "ACTION_TIMEOUT", "message": "Host action timed out"},
                 })
             except Exception:  # noqa: BLE001 - keep host exception details off the RPC boundary
                 payload = self._encode_response({

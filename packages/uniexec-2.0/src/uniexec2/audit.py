@@ -6,6 +6,7 @@ import hmac
 import json
 import os
 import sqlite3
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
@@ -264,6 +265,72 @@ class SQLiteAuditSink:
     def close(self) -> None:
         with self._lock:
             self._connection.close()
+
+    def save_checkpoint(self, checkpoint_path: Path | str) -> AuditHead:
+        """Persist an HMAC-signed audit-head checkpoint atomically outside SQLite."""
+        head = self.head()
+        target = Path(checkpoint_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        material = f"{head.sequence}:{head.record_hash}".encode("ascii")
+        signature = hmac.new(self._signing_key, material, hashlib.sha256).hexdigest()
+        payload = json.dumps(
+            {
+                "sequence": head.sequence,
+                "record_hash": head.record_hash,
+                "signature": signature,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=True,
+        ).encode("utf-8")
+        fd, tmp_name = tempfile.mkstemp(prefix=".audit-ckpt-", dir=str(target.parent))
+        tmp_path = Path(tmp_name)
+        try:
+            os.chmod(tmp_path, 0o600)
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp_path, target)
+        except BaseException:
+            if tmp_path.exists():
+                tmp_path.unlink(missing_ok=True)
+            raise
+        return head
+
+    @staticmethod
+    def load_checkpoint(checkpoint_path: Path | str, signing_key: bytes) -> AuditHead:
+        """Load and verify an HMAC-signed external audit-head checkpoint."""
+        if not isinstance(signing_key, bytes) or len(signing_key) < 32:
+            raise ValueError("audit signing key must contain at least 32 bytes")
+        target = Path(checkpoint_path)
+        try:
+            raw = target.read_text(encoding="utf-8")
+            document = json.loads(raw)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise AuditIntegrityError("cannot load external audit checkpoint") from exc
+        if not isinstance(document, dict) or set(document) != {"sequence", "record_hash", "signature"}:
+            raise AuditIntegrityError("external audit checkpoint schema is invalid")
+        sequence = document["sequence"]
+        record_hash = document["record_hash"]
+        signature = document["signature"]
+        if (
+            type(sequence) is not int
+            or sequence < 0
+            or not isinstance(record_hash, str)
+            or not record_hash
+            or not isinstance(signature, str)
+            or len(signature) != 64
+        ):
+            raise AuditIntegrityError("external audit checkpoint values are invalid")
+        expected = hmac.new(
+            signing_key,
+            f"{sequence}:{record_hash}".encode("ascii"),
+            hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(signature, expected):
+            raise AuditIntegrityError("external audit checkpoint signature mismatch")
+        return AuditHead(sequence=sequence, record_hash=record_hash)
 
 
 def new_event_id() -> str:

@@ -8,9 +8,12 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import os
 import secrets
+import sqlite3
 import time
 from dataclasses import dataclass, replace
+from pathlib import Path
 from threading import Lock
 from typing import Any
 from uuid import uuid4
@@ -21,6 +24,48 @@ from uniexec2.policy import PolicyDecision
 
 class CapabilityError(ValueError):
     """Raised when a capability grant cannot be safely issued or verified."""
+
+
+class SQLiteRevocationStore:
+    """Durable SQLite-backed grant revocation registry."""
+
+    def __init__(self, database_path: Path | str) -> None:
+        self._path = Path(database_path)
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = Lock()
+        self._connection = sqlite3.connect(str(self._path), check_same_thread=False)
+        if os.name == "posix":
+            os.chmod(self._path, 0o600)
+        with self._connection:
+            self._connection.execute("PRAGMA journal_mode=WAL")
+            self._connection.execute("PRAGMA synchronous=FULL")
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS revoked_grants (
+                    grant_id TEXT PRIMARY KEY,
+                    revoked_at INTEGER NOT NULL
+                )
+                """
+            )
+
+    def revoke(self, grant_id: str) -> None:
+        with self._lock, self._connection:
+            self._connection.execute(
+                "INSERT OR IGNORE INTO revoked_grants (grant_id, revoked_at) VALUES (?, ?)",
+                (grant_id, int(time.time())),
+            )
+
+    def is_revoked(self, grant_id: str) -> bool:
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT 1 FROM revoked_grants WHERE grant_id = ?",
+                (grant_id,),
+            ).fetchone()
+            return row is not None
+
+    def close(self) -> None:
+        with self._lock:
+            self._connection.close()
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +127,7 @@ class CapabilityAuthority:
         secret_key: bytes,
         issuer_id: str,
         max_ttl_seconds: int = 300,
+        revocation_store: SQLiteRevocationStore | None = None,
     ) -> None:
         if not isinstance(secret_key, bytes) or len(secret_key) < 32:
             raise ValueError("capability signing key must contain at least 32 bytes")
@@ -98,6 +144,7 @@ class CapabilityAuthority:
         self.max_ttl_seconds = max_ttl_seconds
         self._revoked_grants: set[str] = set()
         self._revocation_lock = Lock()
+        self._revocation_store = revocation_store
 
     @staticmethod
     def _canonical(payload: dict[str, Any]) -> bytes:
@@ -192,6 +239,8 @@ class CapabilityAuthority:
             raise CapabilityError("grant_id must be a non-empty string")
         with self._revocation_lock:
             self._revoked_grants.add(grant_id)
+            if self._revocation_store is not None:
+                self._revocation_store.revoke(grant_id)
 
     @staticmethod
     def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -258,7 +307,11 @@ class CapabilityAuthority:
         if current_time < 0 or issued_at > current_time + 5 or current_time >= expires_at:
             raise CapabilityError("capability token is not currently valid")
         with self._revocation_lock:
-            if document["grant_id"] in self._revoked_grants:
+            is_revoked = document["grant_id"] in self._revoked_grants or (
+                self._revocation_store is not None
+                and self._revocation_store.is_revoked(document["grant_id"])
+            )
+            if is_revoked:
                 raise CapabilityError("capability token has been revoked")
         expected = {
             "actor_id": actor_id,
