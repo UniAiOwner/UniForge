@@ -89,7 +89,7 @@ def build_default_compat_engine(
     cgroup_parent: str | None = None,
     backend: ExecutionBackend | None = None,
     action_overrides: Mapping[str, ActionHandler] | None = None,
-    allow_unverified_for_testing: bool = True,
+    allow_unverified_for_testing: bool = False,
     signing_key: bytes | None = None,
 ) -> CompatUniExecEngine:
     """Build a fail-closed CompatUniExecEngine wired to SQLite audit, revocation, and RPC."""

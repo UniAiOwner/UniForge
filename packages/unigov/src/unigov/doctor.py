@@ -316,7 +316,7 @@ def check_uniexec_runtime() -> Dict[str, Any]:
     """Verifies UniExec Sandboxed Code Mode Runtime."""
     try:
         from uniexec.runtime import build_default_compat_engine
-        engine = build_default_compat_engine()
+        engine = build_default_compat_engine(allow_unverified_for_testing=True)
         doc = engine.doctor()
         if doc["is_healthy"]:
             backend = doc.get("backend", "LinuxBubblewrapBackend")

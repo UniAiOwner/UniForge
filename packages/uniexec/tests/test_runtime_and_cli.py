@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+
 from uniexec import cli
 from uniexec.audit import SQLiteAuditSink
 from uniexec.runtime import build_default_compat_engine
@@ -55,6 +56,7 @@ def test_live_default_compat_engine_with_memory_rpc_and_workspace_io(tmp_path: P
         action_overrides={
             "memory.recall": lambda args: f"recalled:{args['query']}",
         },
+        allow_unverified_for_testing=True,
     )
     res = engine.execute(
         (
@@ -95,6 +97,7 @@ def test_live_cli_doctor_eval_and_run(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("UNICORTEX_HOME", str(tmp_path / "unicortex"))
+    monkeypatch.setenv("UNIEXEC_ALLOW_UNVERIFIED_FOR_TESTING", "1")
 
     assert cli.main(["doctor", "--json"]) == 0
     doc = json.loads(capsys.readouterr().out)

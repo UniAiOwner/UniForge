@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from uniexec import __version__
 from uniexec.runtime import build_default_compat_engine
@@ -15,6 +16,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="uniexec",
         description="UniExec 2.0: Policy-governed, capability-gated sandbox runtime.",
+    )
+    parser.add_argument(
+        "--allow-unverified-for-testing",
+        action="store_true",
+        help="Explicit opt-in to run the experimental Linux Bubblewrap backend.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -44,7 +50,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"uniexec {__version__}")
         return 0
 
-    engine = build_default_compat_engine()
+    allow_unverified = args.allow_unverified_for_testing or (
+        os.environ.get("UNIEXEC_ALLOW_UNVERIFIED_FOR_TESTING") == "1"
+    )
+    engine = build_default_compat_engine(allow_unverified_for_testing=allow_unverified)
 
     if args.command == "doctor":
         doc = engine.doctor()

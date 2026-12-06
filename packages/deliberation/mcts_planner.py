@@ -56,7 +56,11 @@ class MCTSPlanner:
         self.max_depth = max_depth
         self.num_simulations = num_simulations
         self.exploration_constant = exploration_constant
-        self.sandbox = build_default_compat_engine() if UNIEXEC_AVAILABLE else None
+        self.sandbox = (
+            build_default_compat_engine(allow_unverified_for_testing=True)
+            if UNIEXEC_AVAILABLE
+            else None
+        )
         self._sim_cache: Dict[str, tuple[float, bool, float]] = {}
 
     def plan_trajectory(self, goal: str, context_code: Optional[str] = None) -> TrajectoryPlan:

@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+
 from uniexec.audit import AuditIntegrityError, InMemoryAuditSink, SQLiteAuditSink
 from uniexec.broker import CapabilityBroker, HostAction
 from uniexec.capabilities import CapabilityAuthority, CapabilityError, SQLiteRevocationStore
@@ -108,7 +109,7 @@ def test_rpc_rejects_duplicate_request_id_replay() -> None:
         def _serve() -> None:
             try:
                 transport.serve_connection(host_sock)
-            except BaseException as exc:
+            except RPCProtocolError as exc:
                 errors.append(exc)
 
         thread = threading.Thread(target=_serve, daemon=True)
@@ -254,3 +255,44 @@ def test_audit_checkpoint_saves_and_detects_tampering(tmp_path: Path) -> None:
             SQLiteAuditSink.load_checkpoint(ckpt_path, key)
     finally:
         sink.close()
+
+
+def test_runtime_default_disables_unverified_backend(tmp_path: Path) -> None:
+    from uniexec.platforms.linux import LinuxBubblewrapBackend
+    from uniexec.runtime import build_default_compat_engine
+
+    engine = build_default_compat_engine(state_dir=tmp_path, cgroup_parent=str(tmp_path))
+    if isinstance(engine.engine.backend, LinuxBubblewrapBackend):
+        assert engine.engine.backend.config.allow_unverified_for_testing is False
+    res = engine.execute("result = 1 + 1")
+    assert res.status != "SUCCESS"
+
+
+def test_engine_fails_closed_when_final_audit_append_fails() -> None:
+    from uniexec.backend import BackendResult
+    from uniexec.engine import UniExecEngine
+    from uniexec.models import AuditRecord
+    from uniexec.policy import ExecutionPolicy, PolicyBroker, PolicyContext
+
+    class _FailOnFinalAuditSink:
+        def append(self, record: AuditRecord) -> None:
+            if record.event_type == "EXECUTION_FINISHED":
+                raise OSError("disk full during final audit")
+
+    class _OkBackend:
+        @property
+        def security_profile(self) -> str:
+            return "test-backend"
+
+        def execute(self, request: ExecutionRequest) -> BackendResult:
+            return BackendResult(stdout="ok")
+
+    engine = UniExecEngine(
+        policy_broker=PolicyBroker(ExecutionPolicy()),
+        backend=_OkBackend(),
+        audit_sink=_FailOnFinalAuditSink(),
+    )
+    req = ExecutionRequest(source="print('ok')", actor_id="a1", task_id="t1")
+    ctx = PolicyContext(actor_id="a1", task_id="t1")
+    with pytest.raises(OSError, match="disk full during final audit"):
+        engine.execute(req, ctx)

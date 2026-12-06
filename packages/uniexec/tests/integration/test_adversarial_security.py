@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
+
 from uniexec.audit import InMemoryAuditSink
 from uniexec.broker import CapabilityBroker
 from uniexec.capabilities import CapabilityAuthority
