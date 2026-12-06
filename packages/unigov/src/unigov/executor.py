@@ -84,33 +84,35 @@ def extract_actionable_error_log(raw_output: str, max_chars: int = 2500) -> str:
     return combined
 
 
-def create_git_checkpoint(conn, task_id: str) -> str:
-    in_git = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True)
+def create_git_checkpoint(conn, task_id: str, repo_root: Optional[Path] = None) -> str:
+    cwd = str(repo_root) if repo_root else None
+    in_git = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=cwd, capture_output=True, text=True)
     if in_git.returncode != 0:
         return ""
 
-    head_check = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], capture_output=True, text=True)
+    head_check = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=cwd, capture_output=True, text=True)
     if head_check.returncode != 0:
         # Initial empty commit to anchor HEAD if repo has zero commits
-        subprocess.run(["git", "commit", "--allow-empty", "-m", "chore(antigravity): initial empty root commit"], capture_output=True)
-        head_check = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], capture_output=True, text=True)
+        subprocess.run(["git", "commit", "--allow-empty", "-m", "chore(antigravity): initial empty root commit"], cwd=cwd, capture_output=True)
+        head_check = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=cwd, capture_output=True, text=True)
         if head_check.returncode != 0:
             return ""
 
-    status_proc = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True)
+    status_proc = subprocess.run(["git", "status", "--porcelain", "--", ".", ":!.unigov"], cwd=cwd, capture_output=True, text=True)
     dirty = 1 if status_proc.stdout.strip() else 0
     if dirty:
-        subprocess.run(["git", "add", "-A"], check=True)
+        subprocess.run(["git", "add", "-A", "--", ".", ":!.unigov"], cwd=cwd, check=True)
         subprocess.run(
             ["git", "commit", "-m", f"chore(antigravity): pre-execution snapshot for {task_id}"],
+            cwd=cwd,
             capture_output=True,
             check=True,
         )
-        head_check = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True)
+        head_check = subprocess.run(["git", "rev-parse", "HEAD"], cwd=cwd, capture_output=True, text=True)
 
     head_hash = head_check.stdout.strip()
     tag_name = f"ag-chk-{task_id}-{int(time.time())}"
-    subprocess.run(["git", "tag", tag_name, head_hash], check=True)
+    subprocess.run(["git", "tag", tag_name, head_hash], cwd=cwd, check=True)
 
     with conn:
         conn.execute(
@@ -146,7 +148,7 @@ def rollback_task(
 
     cwd = str(repo_root) if repo_root else None
     subprocess.run(["git", "reset", "--hard", chk["tag_name"]], cwd=cwd, check=True)
-    subprocess.run(["git", "clean", "-fd"], cwd=cwd, check=True)
+    subprocess.run(["git", "clean", "-fd", "-e", ".unigov"], cwd=cwd, check=True)
 
     with conn:
         conn.execute("UPDATE tasks SET status = 'READY' WHERE task_id = ?", (task_id,))

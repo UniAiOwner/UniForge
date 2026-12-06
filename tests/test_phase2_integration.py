@@ -64,7 +64,7 @@ def test_governed_e2e_handoff_triad_and_bounded_recovery(tmp_path: Path) -> None
         assert set(packet["verification_gates"]) == {"univerify", "triad", "uniwatch"}
 
         # 2. Pre-execution checkpoint + simulated failure + non-interactive rollback recovery
-        tag = create_git_checkpoint(conn, "T-E2E-1")
+        tag = create_git_checkpoint(conn, "T-E2E-1", repo_root=tmp_path)
         assert tag.startswith("ag-chk-T-E2E-1-")
         target.write_text("BROKEN SYNTAX (\n", encoding="utf-8")
 
