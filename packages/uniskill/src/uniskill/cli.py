@@ -1,7 +1,7 @@
 """Sovereign Command-Line Interface for Antigravity Skill Manager (UniSkill).
 """
 
-import sys
+import json
 from pathlib import Path
 from typing import Optional, List
 import typer

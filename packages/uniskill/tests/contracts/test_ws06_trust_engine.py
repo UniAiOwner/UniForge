@@ -157,6 +157,12 @@ class TestWS06TrustEngine(unittest.TestCase):
         res_explain = runner.invoke(app, ["trust", "explain", m.skill_id, "--version", m.version, "--db", str(db)])
         self.assertEqual(res_explain.exit_code, 0)
         self.assertIn("ELIGIBLE", res_explain.output)
+        res_inspect = runner.invoke(app, ["trust", "inspect", m.skill_id, "--version", m.version, "--db", str(db)])
+        self.assertEqual(res_inspect.exit_code, 0)
+        self.assertIn("AVAILABLE", res_inspect.output)
+        res_history = runner.invoke(app, ["trust", "history", m.skill_id, "--db", str(db)])
+        self.assertEqual(res_history.exit_code, 0)
+        self.assertIn('"count": 1', res_history.output)
 
     def test_revoked_signing_key_and_symlink_escape_blocked(self):
         m = _make_manifest()
