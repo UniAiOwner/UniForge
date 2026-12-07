@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import threading
 from pathlib import Path
 
@@ -19,7 +20,6 @@ from uniexec.policy import DecisionEffect, PolicyBroker, PolicyContext, PolicyDe
 from uniexec.runtime import (
     _load_or_create_signing_key,
     _resolve_sandbox_python,
-    discover_delegated_cgroup_parent,
 )
 from uniexec.session import ExecutionSessionManager, ExecutionSessionState
 
@@ -102,10 +102,12 @@ def test_gap04_linux_config_rejects_system_subdirectories() -> None:
             )
 
 
+@pytest.mark.skipif(
+    sys.platform != "linux" or not os.environ.get("UNIEXEC_LIVE_CGROUP_PARENT"),
+    reason="set UNIEXEC_LIVE_CGROUP_PARENT to an explicitly delegated cgroup v2 parent",
+)
 def test_gap05_large_source_stalled_workload_respects_timeout(tmp_path: Path) -> None:
-    cgroup_parent = discover_delegated_cgroup_parent()
-    if cgroup_parent is None:
-        pytest.skip("set UNIEXEC_LIVE_CGROUP_PARENT to an explicitly delegated cgroup v2 parent")
+    cgroup_parent = os.environ["UNIEXEC_LIVE_CGROUP_PARENT"]
 
     ws = tmp_path / "ws"
     ws.mkdir()

@@ -7,8 +7,8 @@
   "gaps_remediated": ["GAP-01", "GAP-02", "GAP-03", "GAP-04", "GAP-05", "GAP-06", "GAP-07", "GAP-08"],
   "residual_risks": ["RES-01", "RES-02", "RES-03", "RES-04", "RES-05", "RES-06"],
   "verification": {
-    "portable_ci": "170 passed, 17 skipped in 2.44s",
-    "privileged_linux_ci": "187 passed in 5.32s (re-verified post-final-edit)",
+    "portable_ci": "169 passed, 18 skipped in 1.46s (UNIEXEC_LIVE_CGROUP_PARENT unset)",
+    "privileged_linux_ci": "187 passed in 5.09s (UNIEXEC_LIVE_CGROUP_PARENT set)",
     "cross_module_integration": "21 passed in 6.97s",
     "ruff": "All checks passed!"
   },
