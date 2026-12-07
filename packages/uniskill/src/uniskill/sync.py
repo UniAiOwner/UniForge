@@ -6,12 +6,11 @@ Enforces 100% SHA-256 bit-parity across:
 3. ~/.gemini/antigravity-ide/skills/
 """
 
-import hashlib
 import os
 import shutil
 import sqlite3
 from pathlib import Path
-from typing import Dict, List, Tuple, Any
+from typing import Dict, Tuple, Any
 
 from uniskill.registry import compute_file_sha256, DEFAULT_DB_PATH
 

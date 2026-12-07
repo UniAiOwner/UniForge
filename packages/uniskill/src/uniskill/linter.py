@@ -6,7 +6,7 @@ and constitutional violations, flagging skills that require 2026 SOTA upgrades.
 
 import re
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 from uniskill.registry import list_skills
 from uniskill.invariants import (
     check_devanagari_invariant,

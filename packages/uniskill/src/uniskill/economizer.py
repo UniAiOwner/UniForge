@@ -4,9 +4,8 @@ Extracts surgical, high-density code blueprints and constitutional invariants
 from large SKILL.md documents, stripping narrative fluff to economize context tokens.
 """
 
-import re
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any
 from uniskill.registry import get_skill
 from uniskill.invariants import parse_and_validate_frontmatter
 

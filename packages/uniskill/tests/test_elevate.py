@@ -5,7 +5,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from uniskill.elevate import (
-    calculate_bm25_score,
     audit_delta_gap,
     elevate_skill_to_100_percent,
 )

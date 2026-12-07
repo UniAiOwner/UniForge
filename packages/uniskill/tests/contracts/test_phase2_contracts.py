@@ -172,14 +172,6 @@ class TestPhase2Contracts(unittest.TestCase):
                 artifact_digest=art.root_digest,
             )
 
-        steps = [
-            (SkillLifecycleState.PARSED, [_ev("ev-1", EvidenceType.PARSE_VALIDATION)], None),
-            (
-                SkillLifecycleState.INTEGRITY_VERIFIED,
-                [_ev("ev-3", EvidenceType.INTEGRITY_DIGEST), _ev("ev-4", EvidenceType.PROVENANCE_SIGNATURE)],
-                None,
-            ),
-        ]
         self.store.transition_with_evidence(
             skill_id=m.skill_id,
             version=m.version,

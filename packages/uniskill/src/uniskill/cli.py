@@ -19,7 +19,6 @@ from uniskill.registry import (
 )
 from uniskill.sync import (
     audit_triple_env_parity,
-    sync_skill_to_all_environments,
     sync_all_skills_across_environments,
     ENVIRONMENTS,
 )
@@ -254,14 +253,18 @@ def run_cmd(
                 console.print(f"  • {s}")
         return
 
-    console.print(f"[cyan]Executing '{script_name}' from '{skill_name}'...[/cyan]")
-    res = run_skill_script(skill_name, script_name, args=args)
+    from uniskill.runner import create_bwrap_uniexec_adapter, get_uniexec_adapter
+
+    console.print(f"[cyan]Executing '{script_name}' from '{skill_name}' via UniExec...[/cyan]")
+    adapter = get_uniexec_adapter() or create_bwrap_uniexec_adapter()
+    res = run_skill_script(skill_name, script_name, args=args, timeout=10, adapter=adapter)
     if res["success"]:
         console.print(f"[bold green]EXIT CODE {res['exit_code']}:[/bold green]\n{res['stdout']}")
     else:
         console.print(f"[bold red]EXECUTION FAILED:[/bold red] {res.get('error') or res.get('stderr')}")
         if res.get("stdout"):
             console.print(f"[dim]STDOUT:[/dim]\n{res['stdout']}")
+        raise typer.Exit(1)
 
 
 @app.command("learn")
@@ -413,7 +416,7 @@ def outdated_cmd():
         table.add_row(item["skill_name"], str(item["issue_count"]), sev_label, rec)
 
     console.print(table)
-    console.print(f"\n[yellow]Run 'uniskill upgrade <skill_name>' to autonomously modernize flagged skills.[/yellow]")
+    console.print("\n[yellow]Run 'uniskill upgrade <skill_name>' to autonomously modernize flagged skills.[/yellow]")
 
 
 @app.command("extract")

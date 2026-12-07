@@ -12,7 +12,7 @@ from uniskill.contracts import (
     TrustTier,
     compute_artifact_digest,
 )
-from uniskill.discovery import RegisteredSkillCandidate, TaskSpecification, analyze_task_specification, discover_and_route_skills
+from uniskill.discovery import RegisteredSkillCandidate, TaskSpecification, analyze_task_specification
 from uniskill.ecosystem import (
     ExecutionResponseContract,
     VerificationResultContract,

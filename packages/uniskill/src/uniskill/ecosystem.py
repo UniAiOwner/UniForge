@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional, Protocol
 from pydantic import BaseModel, Field
 
 from uniskill.composition import CompositionPlan, build_composition_plan
-from uniskill.contracts.evidence import EvidenceRecord, EvidenceType
+from uniskill.contracts.evidence import EvidenceRecord
 from uniskill.contracts.lifecycle import GovernanceApprovalDecision, GovernanceApprovalPort, SkillLifecycleState
 from uniskill.contracts.manifest import SkillManifest
 from uniskill.discovery import (

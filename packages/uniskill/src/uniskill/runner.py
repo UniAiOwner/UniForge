@@ -93,6 +93,21 @@ def get_uniexec_adapter() -> Optional[UniExecAdapter]:
     return _DEFAULT_UNIEXEC_ADAPTER
 
 
+def create_bwrap_uniexec_adapter(actor_id: str = "uniskill-cli") -> Optional[UniExecEngineAdapter]:
+    """Creates a live LinuxBubblewrapBackend UniExec adapter, or None if isolation is unavailable."""
+    try:
+        from uniexec.engine import UniExecEngine
+        from uniexec.platforms import LinuxBubblewrapBackend, LinuxIsolationUnavailable
+
+        try:
+            backend = LinuxBubblewrapBackend()
+        except LinuxIsolationUnavailable:
+            return None
+        return UniExecEngineAdapter(UniExecEngine(backend=backend), actor_id=actor_id)
+    except Exception:
+        return None
+
+
 def _resolve_confined_script_path(scripts_dir: Path, script_name: str) -> tuple[Optional[Path], Optional[str]]:
     """Resolves script_name strictly inside scripts_dir, blocking path traversal."""
     if not script_name or Path(script_name).is_absolute():

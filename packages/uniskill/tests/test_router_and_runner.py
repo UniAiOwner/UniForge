@@ -2,11 +2,9 @@ import unittest
 import tempfile
 import sqlite3
 from pathlib import Path
-from unittest.mock import patch
 
 from uniskill.router import tokenize, route_skills_for_task
 from uniskill.runner import list_skill_scripts, run_skill_script
-from uniskill.learner import distill_lesson_into_skill
 
 
 class TestRouterAndRunner(unittest.TestCase):

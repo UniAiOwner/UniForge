@@ -3,12 +3,8 @@ import sqlite3
 import tempfile
 from pathlib import Path
 from uniskill.registry import (
-    compute_file_sha256,
-    infer_domain_category,
-    infer_compatibility_matrix,
     index_all_skills,
     get_skill,
-    list_skills,
     get_catalog_stats,
 )
 

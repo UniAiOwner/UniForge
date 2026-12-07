@@ -7,20 +7,18 @@ updates blueprints to 2026 SOTA standards, and re-syncs across environments.
 import re
 import sqlite3
 from pathlib import Path
-from typing import Dict, List, Optional, Any, Tuple
+from typing import Dict, Any, Tuple
 
 from uniskill.invariants import (
     validate_skill_file,
     parse_and_validate_frontmatter,
     InvariantViolation,
-    FORBIDDEN_VEHICLE_TERMS,
     DEVANAGARI_REGEX,
 )
 from uniskill.registry import (
     compute_file_sha256,
     infer_domain_category,
     infer_compatibility_matrix,
-    DEFAULT_SKILLS_ROOT,
     DEFAULT_DB_PATH,
 )
 from uniskill.sync import sync_skill_to_all_environments
@@ -125,8 +123,7 @@ def upgrade_skill_file(
     upgraded_content = f"{new_frontmatter}\n\n{clean_body.strip()}\n"
 
     # Pre-flight invariant check
-    # Write to temp string check
-    temp_check = validate_skill_file(skill_path) # test existing first
+    validate_skill_file(skill_path)  # test existing first
     skill_path.write_text(upgraded_content, encoding="utf-8")
 
     # Post-write invariant validation
@@ -155,7 +152,7 @@ def upgrade_skill_file(
             category,
             clean_desc,
             after_sha,
-            import_json := __import__("json").dumps(compat),
+            __import__("json").dumps(compat),
             str(skill_path),
         ))
 

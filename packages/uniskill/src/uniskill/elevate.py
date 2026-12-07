@@ -6,10 +6,9 @@ and synchronizes it across all environments.
 """
 
 import math
-import re
 import sqlite3
 from pathlib import Path
-from typing import Dict, List, Optional, Any, Tuple
+from typing import Dict, List, Optional, Any
 
 from uniskill.invariants import (
     validate_skill_file,
@@ -20,7 +19,6 @@ from uniskill.registry import (
     compute_file_sha256,
     list_skills,
     get_skill,
-    DEFAULT_SKILLS_ROOT,
     DEFAULT_DB_PATH,
 )
 from uniskill.sync import sync_skill_to_all_environments
@@ -277,7 +275,6 @@ def elevate_skill_to_100_percent(
 
     # Validate invariants in memory before writing to disk
     from uniskill.invariants import (
-        InvariantViolation,
         check_devanagari_invariant,
         check_vehicle_metaphor_invariant,
     )
