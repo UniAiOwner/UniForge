@@ -43,7 +43,7 @@ def test_surgical_patch_atomic_validation(isolated_workspace):
         edits=[SearchReplaceBlock(search="return amount * 0.18", replace="return round(amount * 0.18, 2)")],
         explanation="Round GST output",
     )
-    executor._apply_surgical_patches([valid_patch])
+    executor._apply_surgical_patches([valid_patch], workspace_root=ws)
     assert "round(amount * 0.18, 2)" in target.read_text(encoding="utf-8")
 
     # Test whitespace-tolerant fallback
@@ -53,7 +53,7 @@ def test_surgical_patch_atomic_validation(isolated_workspace):
         edits=[SearchReplaceBlock(search="  return   round(amount * 0.18, 2)  ", replace="    return int(amount * 0.18 * 100)")],
         explanation="Convert to paise integer with loose whitespace",
     )
-    executor._apply_surgical_patches([whitespace_patch])
+    executor._apply_surgical_patches([whitespace_patch], workspace_root=ws)
     assert "int(amount * 0.18 * 100)" in target.read_text(encoding="utf-8")
 
     bad_patch = FilePatch(
@@ -63,7 +63,7 @@ def test_surgical_patch_atomic_validation(isolated_workspace):
         explanation="Invalid snippet",
     )
     with pytest.raises(ValueError, match="not found"):
-        executor._apply_surgical_patches([bad_patch])
+        executor._apply_surgical_patches([bad_patch], workspace_root=ws)
 
 
 def test_dag_cascade_unblocking(isolated_workspace):
@@ -73,8 +73,8 @@ def test_dag_cascade_unblocking(isolated_workspace):
 
     with conn:
         conn.execute(
-            "INSERT INTO tasks (task_id, level, title, description, target_files_json, status) VALUES ('T1', 'TASK', 'Schema', 'DB', ?, 'READY')",
-            (json.dumps(["schema.sql"]),),
+            "INSERT INTO tasks (task_id, level, title, description, target_files_json, verify_cmd, status) VALUES ('T1', 'TASK', 'Schema', 'DB', ?, ?, 'READY')",
+            (json.dumps(["schema.sql"]), "python -c \"assert 'CREATE TABLE' in open('schema.sql').read()\""),
         )
         conn.execute(
             "INSERT INTO tasks (task_id, level, title, description, target_files_json, status) VALUES ('T2', 'TASK', 'DAO', 'Queries', ?, 'PENDING')",
@@ -251,7 +251,7 @@ def test_dynamic_model_and_provider_routing(monkeypatch):
     assert captured_calls[-1] == ("ollama", "qwen2.5-coder:32b", "fast")
 
 
-def test_pre_apply_code_reviewer():
+def test_pre_apply_code_reviewer(tmp_path):
     from unigov.reviewer import review_execution_plan
     from unigov.models import AgentExecutionPlan, FilePatch, SearchReplaceBlock
 
@@ -267,7 +267,7 @@ def test_pre_apply_code_reviewer():
             )
         ],
     )
-    clean_res = review_execution_plan(clean_plan)
+    clean_res = review_execution_plan(clean_plan, require_baseline_check=False, workspace_root=tmp_path)
     assert clean_res.passed is True
     assert clean_res.risk_level == "LOW"
 
@@ -283,7 +283,7 @@ def test_pre_apply_code_reviewer():
             )
         ],
     )
-    suppress_res = review_execution_plan(suppress_plan)
+    suppress_res = review_execution_plan(suppress_plan, require_baseline_check=False, workspace_root=tmp_path)
     assert suppress_res.passed is False
     assert len(suppress_res.suppression_violations) >= 1
     assert suppress_res.risk_level == "HIGH"
@@ -300,7 +300,7 @@ def test_pre_apply_code_reviewer():
             )
         ],
     )
-    secret_res = review_execution_plan(secret_plan)
+    secret_res = review_execution_plan(secret_plan, require_baseline_check=False, workspace_root=tmp_path)
     assert secret_res.passed is False
     assert len(secret_res.secret_violations) >= 1
     assert secret_res.risk_level == "HIGH"
@@ -317,7 +317,7 @@ def test_pre_apply_code_reviewer():
             )
         ],
     )
-    float_res = review_execution_plan(float_plan)
+    float_res = review_execution_plan(float_plan, require_baseline_check=False, workspace_root=tmp_path)
     assert len(float_res.financial_violations) >= 1
     assert "Law ACC-001" in float_res.financial_violations[0]
 
@@ -961,7 +961,7 @@ def test_locked_test_cage(isolated_workspace):
     )
 
     with pytest.raises(PermissionError) as exc_info:
-        _apply_surgical_patches([malicious_test_patch], locked_test_cage=True)
+        _apply_surgical_patches([malicious_test_patch], locked_test_cage=True, workspace_root=ws)
 
     assert "LOCKED TEST CAGE VIOLATION" in str(exc_info.value)
 

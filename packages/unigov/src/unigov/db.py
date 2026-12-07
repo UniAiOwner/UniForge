@@ -1,3 +1,4 @@
+import hashlib
 import json
 import shutil
 import sqlite3
@@ -242,7 +243,18 @@ def init_schema(conn: sqlite3.Connection) -> None:
         target_files_json TEXT,
         verify_cmd TEXT,
         status TEXT NOT NULL DEFAULT 'PENDING'
-            CHECK(status IN ('PENDING', 'READY', 'IN_PROGRESS', 'VERIFYING', 'COMPLETED', 'FAILED', 'BLOCKED')),
+            CHECK(status IN (
+                'PENDING',
+                'READY',
+                'CLAIMED',
+                'RUNNING',
+                'IN_PROGRESS',
+                'VERIFYING',
+                'COMPLETED',
+                'FAILED',
+                'BLOCKED',
+                'CANCELLED'
+            )),
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         completed_at DATETIME
     );
@@ -326,9 +338,73 @@ def init_schema(conn: sqlite3.Connection) -> None:
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(caller_symbol, callee_symbol, caller_file, relation)
     );
+
+    CREATE TABLE IF NOT EXISTS verification_runs (
+        run_id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES tasks(task_id) ON DELETE CASCADE,
+        task_revision TEXT NOT NULL,
+        command_executed TEXT,
+        exit_code INTEGER,
+        status TEXT NOT NULL CHECK(status IN (
+            'RUNNING',
+            'MISSING_COMMAND',
+            'INVALID_COMMAND',
+            'SANDBOX_UNAVAILABLE',
+            'EXECUTION_ERROR',
+            'VERIFICATION_FAILED',
+            'VERIFICATION_PASSED',
+            'STALE_EVIDENCE'
+        )),
+        passed INTEGER NOT NULL DEFAULT 0 CHECK(passed IN (0, 1)),
+        output_sha256 TEXT,
+        output_snippet TEXT,
+        git_revision_before TEXT,
+        git_revision_after TEXT,
+        working_tree_sha256_before TEXT,
+        working_tree_sha256_after TEXT,
+        sandbox_backend TEXT,
+        sandbox_profile TEXT,
+        command_classification TEXT,
+        workspace_sha256 TEXT,
+        cgroup_parent TEXT,
+        failure_category TEXT,
+        started_at TEXT NOT NULL,
+        finished_at TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_verification_runs_task_rev
+        ON verification_runs(task_id, task_revision, passed);
+
+    CREATE TABLE IF NOT EXISTS task_checkpoints (
+        checkpoint_id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES tasks(task_id) ON DELETE CASCADE,
+        task_revision TEXT NOT NULL,
+        root_dev INTEGER NOT NULL,
+        root_ino INTEGER NOT NULL,
+        status TEXT NOT NULL CHECK(status IN ('CREATING', 'ACTIVE', 'FINALIZED', 'ROLLED_BACK', 'ABORTED')),
+        created_by TEXT NOT NULL DEFAULT 'system',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        finalized_at DATETIME,
+        rolled_back_at DATETIME
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_task_checkpoints_task_status
+        ON task_checkpoints(task_id, status);
+
+    CREATE TABLE IF NOT EXISTS task_checkpoint_files (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        checkpoint_id TEXT NOT NULL REFERENCES task_checkpoints(checkpoint_id) ON DELETE CASCADE,
+        rel_path TEXT NOT NULL,
+        before_exists INTEGER NOT NULL CHECK(before_exists IN (0, 1)),
+        before_sha256 TEXT,
+        before_content_b64 TEXT,
+        after_exists INTEGER CHECK(after_exists IN (0, 1)),
+        after_sha256 TEXT,
+        UNIQUE(checkpoint_id, rel_path)
+    );
     """)
 
-    # Ensure tasks table has modern metadata columns
+    # Ensure tasks table has modern metadata & state-machine columns
     cols = [r[1] for r in conn.execute("PRAGMA table_info(tasks)").fetchall()]
     if "layer" not in cols:
         conn.execute("ALTER TABLE tasks ADD COLUMN layer TEXT DEFAULT 'LAYER_1_DOMAIN'")
@@ -336,6 +412,97 @@ def init_schema(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE tasks ADD COLUMN is_baseline INTEGER DEFAULT 0")
     if "subsystem" not in cols:
         conn.execute("ALTER TABLE tasks ADD COLUMN subsystem TEXT")
+    for col_name, col_def in (
+        ("state_version", "INTEGER NOT NULL DEFAULT 1"),
+        ("claimed_by", "TEXT"),
+        ("claimed_at", "DATETIME"),
+        ("lease_expires_at", "DATETIME"),
+        ("active_checkpoint_id", "TEXT"),
+        ("failure_reason", "TEXT"),
+        ("updated_at", "DATETIME"),
+    ):
+        if col_name not in cols:
+            conn.execute(f"ALTER TABLE tasks ADD COLUMN {col_name} {col_def}")
+
+    # Idempotently migrate legacy tasks CHECK constraint to include CLAIMED, RUNNING, CANCELLED
+    table_sql_row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='tasks'"
+    ).fetchone()
+    if table_sql_row and "'CLAIMED'" not in (table_sql_row["sql"] or ""):
+        conn.commit()
+        fk_enabled = conn.execute("PRAGMA foreign_keys").fetchone()[0]
+        conn.execute("PRAGMA foreign_keys = OFF;")
+        try:
+            with conn:
+                conn.execute("""
+                    CREATE TABLE tasks_ug101_migrated (
+                        task_id TEXT PRIMARY KEY,
+                        parent_id TEXT REFERENCES tasks_ug101_migrated(task_id) ON DELETE CASCADE,
+                        level TEXT NOT NULL CHECK(level IN ('MILESTONE', 'MODULE', 'TASK')),
+                        title TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        target_files_json TEXT,
+                        verify_cmd TEXT,
+                        status TEXT NOT NULL DEFAULT 'PENDING'
+                            CHECK(status IN (
+                                'PENDING',
+                                'READY',
+                                'CLAIMED',
+                                'RUNNING',
+                                'IN_PROGRESS',
+                                'VERIFYING',
+                                'COMPLETED',
+                                'FAILED',
+                                'BLOCKED',
+                                'CANCELLED'
+                            )),
+                        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                        completed_at DATETIME,
+                        layer TEXT DEFAULT 'LAYER_1_DOMAIN',
+                        is_baseline INTEGER DEFAULT 0,
+                        subsystem TEXT,
+                        state_version INTEGER NOT NULL DEFAULT 1,
+                        claimed_by TEXT,
+                        claimed_at DATETIME,
+                        lease_expires_at DATETIME,
+                        active_checkpoint_id TEXT,
+                        failure_reason TEXT,
+                        updated_at DATETIME
+                    );
+                """)
+                conn.execute("""
+                    INSERT INTO tasks_ug101_migrated (
+                        task_id, parent_id, level, title, description,
+                        target_files_json, verify_cmd, status, created_at, completed_at,
+                        layer, is_baseline, subsystem, state_version,
+                        claimed_by, claimed_at, lease_expires_at,
+                        active_checkpoint_id, failure_reason, updated_at
+                    )
+                    SELECT
+                        task_id, parent_id, level, title, description,
+                        target_files_json, verify_cmd, status, created_at, completed_at,
+                        layer, is_baseline, subsystem, COALESCE(state_version, 1),
+                        claimed_by, claimed_at, lease_expires_at,
+                        active_checkpoint_id, failure_reason, updated_at
+                    FROM tasks;
+                """)
+                conn.execute("DROP TABLE tasks;")
+                conn.execute("ALTER TABLE tasks_ug101_migrated RENAME TO tasks;")
+        finally:
+            if fk_enabled:
+                conn.execute("PRAGMA foreign_keys = ON;")
+
+    vr_cols = [r[1] for r in conn.execute("PRAGMA table_info(verification_runs)").fetchall()]
+    for col_name, col_type in (
+        ("sandbox_backend", "TEXT"),
+        ("sandbox_profile", "TEXT"),
+        ("command_classification", "TEXT"),
+        ("workspace_sha256", "TEXT"),
+        ("cgroup_parent", "TEXT"),
+        ("failure_category", "TEXT"),
+    ):
+        if col_name not in vr_cols:
+            conn.execute(f"ALTER TABLE verification_runs ADD COLUMN {col_name} {col_type}")
 
     conn.commit()
 
@@ -387,10 +554,26 @@ def update_task_metadata(
 
     params.append(task_id)
     with conn:
-        conn.execute(f"UPDATE tasks SET {', '.join(updates)} WHERE task_id = ?", params)
+        conn.execute(
+            f"UPDATE tasks SET {', '.join(updates)}, state_version = COALESCE(state_version, 1) + 1, updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
+            params,
+        )
         conn.execute(
             "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, ?, ?, ?)",
             (task_id, "METADATA_UPDATE", 1, _json.dumps({"reason": reason, "changes": changes})),
         )
 
     return {"task_id": task_id, "status": row["status"], "reason": reason, "changes": changes}
+
+
+def compute_task_revision(task_row: Any) -> str:
+    """Compute canonical SHA-256 digest of a task's specification fields."""
+    payload = {
+        "task_id": task_row["task_id"],
+        "title": task_row["title"],
+        "description": task_row["description"],
+        "target_files_json": task_row["target_files_json"] or "[]",
+        "verify_cmd": task_row["verify_cmd"] or "",
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

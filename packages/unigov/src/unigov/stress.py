@@ -203,11 +203,11 @@ def execute_stress_test(
     out_file.write_text(f"# Adversarial Stress Tests for {task_id}\n\n{code_body}\n", encoding="utf-8")
     console.print(f"[green]Saved adversarial attack suite to:[/green] `{out_file}`")
 
-    # Run targeted execution using TIA
+    # Run targeted execution using TIA (argv-based, shell=False)
     import sys
-    cmd = f"{sys.executable} -m pytest -v {out_file}"
-    console.print(f"[cyan]Running Chaos Verification:[/cyan] {cmd}")
-    proc = subprocess.run(cmd, shell=True, cwd=project_root, capture_output=True, text=True)
+    argv = [sys.executable, "-m", "pytest", "-v", str(out_file)]
+    console.print(f"[cyan]Running Chaos Verification:[/cyan] {' '.join(argv)}")
+    proc = subprocess.run(argv, shell=False, cwd=project_root, capture_output=True, text=True)
 
     if proc.returncode == 0:
         console.print("[bold green]🛡️ RESILIENT: Target implementation survived all adversarial attacks![/bold green]")

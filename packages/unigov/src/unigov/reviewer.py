@@ -8,6 +8,12 @@ from rich.table import Table
 from rich.panel import Panel
 
 from .models import AgentExecutionPlan
+from .path_confinement import (
+    PathConfinementError,
+    canonical_relative_posix,
+    get_root_identity,
+    resolve_confined_path,
+)
 
 console = Console()
 
@@ -46,19 +52,36 @@ class QualityGateResult:
     financial_violations: List[str]
     risk_level: str
     tripwire_alerts: List[str] = field(default_factory=list)
+    checker_failures: List[str] = field(default_factory=list)
+    confinement_violations: List[str] = field(default_factory=list)
 
     @property
     def passed(self) -> bool:
-        return len(self.suppression_violations) == 0 and len(self.secret_violations) == 0
+        return (
+            len(self.suppression_violations) == 0
+            and len(self.secret_violations) == 0
+            and len(self.financial_violations) == 0
+            and len(self.tripwire_alerts) == 0
+            and len(self.checker_failures) == 0
+            and len(self.confinement_violations) == 0
+        )
 
 
-def review_execution_plan(plan: AgentExecutionPlan, conn: Optional[sqlite3.Connection] = None) -> QualityGateResult:
+def review_execution_plan(
+    plan: AgentExecutionPlan,
+    conn: Optional[sqlite3.Connection] = None,
+    *,
+    require_baseline_check: bool = True,
+    workspace_root: Optional[Path] = None,
+    expected_root_identity: Optional[tuple[int, int]] = None,
+) -> QualityGateResult:
     """Pre-apply automated code review checking:
-    1. Constitutional Law-000: Zero @Suppress / ignore / noqa shortcuts.
-    2. Zero Secret Leaks.
-    3. Law ACC-001: Integer paise financial invariants.
-    4. Blast-radius and insertion/deletion accounting.
-    5. M0-BASELINE tripwire checks on touched files.
+    1. Canonical path confinement inside authorized workspace_root.
+    2. Constitutional Law-000: Zero @Suppress / ignore / noqa shortcuts.
+    3. Zero Secret Leaks.
+    4. Law ACC-001: Integer paise financial invariants.
+    5. Blast-radius and insertion/deletion accounting.
+    6. M0-BASELINE tripwire checks on canonical touched files.
     """
     files_touched = len(plan.patches)
     insertions = 0
@@ -67,22 +90,64 @@ def review_execution_plan(plan: AgentExecutionPlan, conn: Optional[sqlite3.Conne
     secret_violations: List[str] = []
     financial_violations: List[str] = []
     tripwire_alerts: List[str] = []
+    checker_failures: List[str] = []
+    confinement_violations: List[str] = []
 
-    if conn:
+    root_identity: Optional[tuple[int, int]] = None
+    try:
+        actual_identity = get_root_identity(workspace_root)
+        if expected_root_identity is not None and actual_identity != expected_root_identity:
+            raise PathConfinementError(
+                f"Workspace root identity changed: expected {expected_root_identity}, got {actual_identity}"
+            )
+        root_identity = actual_identity
+    except PathConfinementError as exc:
+        confinement_violations.append(f"Workspace root confinement failed: {exc}")
+
+    canonical_paths_by_index: dict[int, str] = {}
+    if root_identity is not None:
+        for idx, patch in enumerate(plan.patches):
+            try:
+                resolved = resolve_confined_path(
+                    patch.file_path,
+                    workspace_root,
+                    allow_internal=False,
+                    require_exists=False,
+                    reject_hardlinks=True,
+                    expected_root_identity=root_identity,
+                )
+                canonical_paths_by_index[idx] = canonical_relative_posix(
+                    resolved,
+                    workspace_root,
+                    allow_internal=False,
+                    expected_root_identity=root_identity,
+                )
+            except PathConfinementError as exc:
+                confinement_violations.append(f"{patch.file_path}: {exc}")
+
+    if conn is not None:
         try:
             from .baseline import check_baseline_tripwire
-            touched_paths = [p.file_path for p in plan.patches]
+            touched_paths = [
+                canonical_paths_by_index.get(idx, p.file_path)
+                for idx, p in enumerate(plan.patches)
+            ]
             raw_alerts = check_baseline_tripwire(touched_paths, conn)
             for a in raw_alerts:
                 tests_str = ", ".join(Path(t).name for t in a["related_tests"]) if a["related_tests"] else "None identified"
                 tripwire_alerts.append(
                     f"Touched M0-BASELINE file '{a['file']}' in subsystem '{a['subsystem']}'. Linked test suites: {tests_str}"
                 )
-        except Exception:
-            pass
+        except Exception as exc:
+            checker_failures.append(f"Baseline tripwire checker failed: {exc}")
+    elif require_baseline_check:
+        checker_failures.append(
+            "Baseline tripwire checker unavailable: database connection required for patch authorization"
+        )
 
-    for patch in plan.patches:
-        file_path_lower = patch.file_path.lower()
+    for idx, patch in enumerate(plan.patches):
+        effective_path = canonical_paths_by_index.get(idx, patch.file_path)
+        file_path_lower = effective_path.lower()
         is_financial = any(k in file_path_lower for k in FINANCIAL_PATH_KEYWORDS)
 
         all_added_text = []
@@ -119,7 +184,14 @@ def review_execution_plan(plan: AgentExecutionPlan, conn: Optional[sqlite3.Conne
                 )
 
     # Determine blast radius risk level
-    if suppression_violations or secret_violations:
+    if (
+        suppression_violations
+        or secret_violations
+        or financial_violations
+        or tripwire_alerts
+        or checker_failures
+        or confinement_violations
+    ):
         risk_level = "HIGH"
     elif files_touched > 3 or insertions > 150:
         risk_level = "MEDIUM"
@@ -134,6 +206,8 @@ def review_execution_plan(plan: AgentExecutionPlan, conn: Optional[sqlite3.Conne
         secret_violations=secret_violations,
         financial_violations=financial_violations,
         tripwire_alerts=tripwire_alerts,
+        checker_failures=checker_failures,
+        confinement_violations=confinement_violations,
         risk_level=risk_level,
     )
 
@@ -162,23 +236,37 @@ def print_quality_gate_table(res: QualityGateResult) -> None:
 
     # Financial Invariants
     if res.financial_violations:
-        table.add_row("Law ACC-001 (Integer Paise)", f"[yellow]WARNING ({len(res.financial_violations)} float operations)[/yellow]")
+        table.add_row("Law ACC-001 (Integer Paise)", f"[bold red]FAILED ({len(res.financial_violations)} float operations)[/bold red]")
     else:
         table.add_row("Law ACC-001 (Integer Paise)", "[green]PASSED[/green]")
 
     # M0-BASELINE Tripwire
     if res.tripwire_alerts:
-        table.add_row("M0-BASELINE Tripwire", f"[bold yellow]ALERT ({len(res.tripwire_alerts)} baseline files touched)[/bold yellow]")
+        table.add_row("M0-BASELINE Tripwire", f"[bold red]FAILED ({len(res.tripwire_alerts)} baseline files touched)[/bold red]")
     else:
         table.add_row("M0-BASELINE Tripwire", "[green]PASSED (No baseline regressions)[/green]")
 
+    # Checker Failures
+    if res.checker_failures:
+        table.add_row("Checker Integrity", f"[bold red]FAILED ({len(res.checker_failures)} checker errors)[/bold red]")
+    else:
+        table.add_row("Checker Integrity", "[green]PASSED[/green]")
+
+    # Path Confinement
+    if res.confinement_violations:
+        table.add_row("Path Confinement", f"[bold red]FAILED ({len(res.confinement_violations)} confinement violations)[/bold red]")
+    else:
+        table.add_row("Path Confinement", "[green]PASSED (Workspace confined)[/green]")
+
     console.print(table)
 
+    if res.checker_failures:
+        console.print(Panel("\n".join(f"• {v}" for v in res.checker_failures), title="[bold red]Checker Failures Blocked (Fail-Closed)[/bold red]", border_style="red"))
     if res.tripwire_alerts:
-        console.print(Panel("\n".join(f"• {v}" for v in res.tripwire_alerts), title="[bold yellow]⚠️ M0-BASELINE Tripwire Warnings (Regression Risk)[/bold yellow]", border_style="yellow"))
+        console.print(Panel("\n".join(f"• {v}" for v in res.tripwire_alerts), title="[bold red]M0-BASELINE Tripwire Blocked[/bold red]", border_style="red"))
     if res.suppression_violations:
         console.print(Panel("\n".join(f"• {v}" for v in res.suppression_violations), title="[bold red]Shortcut Violations Blocked[/bold red]", border_style="red"))
     if res.secret_violations:
         console.print(Panel("\n".join(f"• {v}" for v in res.secret_violations), title="[bold red]Secret Signatures Blocked[/bold red]", border_style="red"))
     if res.financial_violations:
-        console.print(Panel("\n".join(f"• {v}" for v in res.financial_violations), title="[yellow]Financial Float Warnings[/yellow]", border_style="yellow"))
+        console.print(Panel("\n".join(f"• {v}" for v in res.financial_violations), title="[bold red]Financial Float Violations Blocked[/bold red]", border_style="red"))

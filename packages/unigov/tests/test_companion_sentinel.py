@@ -36,7 +36,7 @@ def test_check_file_invariants_suppress(tmp_path: Path):
     kt_file = tmp_path / "BadModel.kt"
     kt_file.write_text('@Suppress("UNCHECKED_CAST")\nclass BadModel', encoding="utf-8")
 
-    violations = check_file_invariants(kt_file, "BadModel.kt")
+    violations = check_file_invariants(kt_file, "BadModel.kt", workspace_root=tmp_path)
     assert len(violations) >= 1
     assert violations[0].rule_id == "LAW-000"
     assert "Suppress" in violations[0].message
@@ -46,7 +46,7 @@ def test_check_file_invariants_clean(tmp_path: Path):
     kt_file = tmp_path / "CleanModel.kt"
     kt_file.write_text('class CleanModel(val id: Long)', encoding="utf-8")
 
-    violations = check_file_invariants(kt_file, "CleanModel.kt")
+    violations = check_file_invariants(kt_file, "CleanModel.kt", workspace_root=tmp_path)
     assert len(violations) == 0
 
 

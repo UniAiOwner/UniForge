@@ -90,6 +90,8 @@ def apply_topological_phase_locks(conn: sqlite3.Connection) -> Tuple[int, int]:
               AND level = 'TASK'
         """).fetchall()
 
+        from .state_machine import _check_dependencies_completed, transition_task
+
         for t in surface_tasks:
             tid = t["task_id"]
             current_status = t["status"]
@@ -97,24 +99,29 @@ def apply_topological_phase_locks(conn: sqlite3.Connection) -> Tuple[int, int]:
             if uncompleted_foundation > 0:
                 # Foundation is NOT fully completed -> Surfaces MUST be BLOCKED
                 if current_status in ("READY", "IN_PROGRESS"):
-                    conn.execute("UPDATE tasks SET status = 'BLOCKED' WHERE task_id = ?", (tid,))
+                    transition_task(
+                        conn,
+                        tid,
+                        "BLOCKED",
+                        actor="invariants",
+                        failure_reason="TOPOLOGICAL_PHASE_LOCK",
+                        reason="Foundation tasks incomplete; surface task blocked",
+                        require_evidence=False,
+                    )
                     blocked_count += 1
             else:
                 # Foundation IS completed -> Surfaces can transition to READY if dependencies are met
                 if current_status == "BLOCKED":
-                    # Check task dependencies
-                    deps = conn.execute("SELECT depends_on_task_id FROM task_dependencies WHERE task_id = ?", (tid,)).fetchall()
-                    if not deps:
-                        conn.execute("UPDATE tasks SET status = 'READY' WHERE task_id = ?", (tid,))
+                    if not _check_dependencies_completed(conn, tid):
+                        transition_task(
+                            conn,
+                            tid,
+                            "READY",
+                            actor="invariants",
+                            reason="Foundation tasks completed; surface task unlocked",
+                            require_evidence=False,
+                        )
                         unlocked_count += 1
-                    else:
-                        dep_statuses = [
-                            conn.execute("SELECT status FROM tasks WHERE task_id = ?", (d["depends_on_task_id"],)).fetchone()["status"]
-                            for d in deps
-                        ]
-                        if all(s == "COMPLETED" for s in dep_statuses):
-                            conn.execute("UPDATE tasks SET status = 'READY' WHERE task_id = ?", (tid,))
-                            unlocked_count += 1
 
     return blocked_count, unlocked_count
 
