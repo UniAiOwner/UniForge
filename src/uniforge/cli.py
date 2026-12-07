@@ -352,13 +352,36 @@ def plan_cmd(
     workspace: Optional[str] = typer.Argument(
         ".", help="Target project workspace directory (default: current directory)"
     ),
+    topic: Optional[str] = typer.Option(
+        None, "--topic", "-t", help="Generate a 10-section System Blueprint & DAG for a specific topic"
+    ),
+    scope: Optional[str] = typer.Option(
+        None, "--scope", "-s", help="Optional target subdirectory for Stage 0 probe when --topic is set"
+    ),
     markdown_output: Optional[str] = typer.Option(
         None, "--output-markdown", "-o", help="Path to export markdown plan"
     )
 ):
     """Pillar 11: Sovereign Architectural Roadmap & Task DAG Synthesis Engine."""
-    from uniforge.planner import SovereignRoadmapPlanner
     target_p = Path(workspace).resolve()
+    if topic:
+        from unigov.system_blueprint import build_system_blueprint, publish_system_blueprint
+
+        spec = build_system_blueprint(topic=topic, project_root=target_p, target_scope=scope)
+        out_p = Path(markdown_output) if markdown_output else None
+        res = publish_system_blueprint(spec, project_root=target_p, output_path=out_p, ingest_to_db=True)
+        console.print(
+            Panel.fit(
+                f"[bold green]✓ System Blueprint & DAG Synthesized ({res['workstream_count']} Workstreams)[/bold green]\n"
+                f"[dim]Blueprint:[/dim] [cyan]{res['blueprint_path']}[/cyan]\n"
+                f"[dim]JSON Sidecar:[/dim] [dim]{res['json_path']}[/dim]",
+                title=f"⬢ UniForge System Blueprint: {topic}",
+                border_style="green",
+            )
+        )
+        return
+
+    from uniforge.planner import SovereignRoadmapPlanner
     planner = SovereignRoadmapPlanner(target_p)
     tasks = planner.synthesize_master_plan()
     inserted_tasks, inserted_deps = planner.compile_plan_to_unigov(tasks)

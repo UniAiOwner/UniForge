@@ -219,15 +219,47 @@ def converge(
 
 @app.command(name="blueprint")
 def blueprint_cmd(
-    feature: str = typer.Argument(..., help="Feature or screen name to architect (e.g. AddStockScreen, BillingCartScreen)"),
+    feature: str = typer.Argument(..., help="Feature/screen name or system topic to architect"),
     dir: Path = typer.Option(Path("."), "--dir", "-d", help="Path to project root"),
+    mode: str = typer.Option("ui", "--mode", help="Blueprint mode: 'ui' (Compose screen) or 'system' (10-section engineering blueprint)"),
+    scope: Optional[str] = typer.Option(None, "--scope", "-s", help="Optional target subdirectory for Stage 0 probe (system mode)"),
+    objective: Optional[str] = typer.Option(None, "--objective", help="Optional explicit objective (system mode)"),
+    use_llm: bool = typer.Option(False, "--llm/--no-llm", help="Use LLM enrichment in system mode (default: deterministic offline)"),
     model: Optional[str] = typer.Option(None, "--model", "-m", help="Override LLM model name"),
     provider: Optional[str] = typer.Option(None, "--provider", "-p", help="Override provider (gemini|ollama)"),
     yes: bool = typer.Option(False, "--yes", "-y", help="Auto-approve blueprint without interactive confirmation"),
 ) -> None:
-    """Architect a feature/screen: 5 UI states, domain models, UX flow, and topological DAG tasks."""
+    """Architect a feature/screen ('ui') or subsystem ('system') with topological DAG tasks."""
+    if mode.strip().lower() == "system":
+        from .system_blueprint import build_system_blueprint, publish_system_blueprint
+
+        spec = build_system_blueprint(
+            topic=feature,
+            objective=objective,
+            project_root=dir,
+            target_scope=scope,
+            use_llm=use_llm,
+            model=model,
+            provider=provider,
+        )
+        res = publish_system_blueprint(spec, project_root=dir, ingest_to_db=True)
+        console.print(f"[bold green]System blueprint published:[/bold green] {res['blueprint_path']} ({res['workstream_count']} workstreams)")
+        return
+
     from .blueprint import generate_feature_blueprint
     generate_feature_blueprint(feature_name=feature, project_root=dir, model=model, provider=provider, auto_approve=yes)
+
+
+@app.command(name="blueprint-reconcile")
+def blueprint_reconcile_cmd(
+    blueprint_json: Path = typer.Argument(..., help="Path to *.blueprint.json sidecar"),
+    dir: Path = typer.Option(Path("."), "--dir", "-d", help="Path to project root"),
+) -> None:
+    """Reconcile a system blueprint Markdown with live .unigov/state.db task statuses."""
+    from .system_blueprint import reconcile_system_blueprint
+
+    md_path = reconcile_system_blueprint(blueprint_json, project_root=dir)
+    console.print(f"[bold green]Reconciled blueprint:[/bold green] {md_path}")
 
 
 @app.command(name="scaffold-docs")

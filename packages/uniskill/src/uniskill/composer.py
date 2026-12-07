@@ -4,9 +4,7 @@ Combines multiple complementary skills into a single high-density prompt payload
 deduplicating dependency blocks and respecting LLM context token budgets.
 """
 
-import re
-from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 from uniskill.economizer import economize_skill
 
 
@@ -15,7 +13,6 @@ def deduplicate_dependency_blocks(content: str) -> str:
     lines = content.splitlines()
     seen_deps = set()
     cleaned_lines = []
-    in_dep_block = False
 
     for line in lines:
         stripped = line.strip()
@@ -89,7 +86,7 @@ def compose_skills(
             s_name = s["skill_name"]
             try:
                 inv_res = economize_skill(s_name, invariants_only=True)
-                lines = [l for l in inv_res["content"].splitlines() if not l.startswith("#")]
+                lines = [ln for ln in inv_res["content"].splitlines() if not ln.startswith("#")]
                 clean_inv = "\n".join(lines).strip()
                 if clean_inv:
                     sections.append(f"### Invariants: {s_name}\n{clean_inv}")
@@ -103,7 +100,7 @@ def compose_skills(
             s_name = s["skill_name"]
             try:
                 bp_res = economize_skill(s_name, blueprint_only=True)
-                lines = [l for l in bp_res["content"].splitlines() if not l.startswith("# Blueprints")]
+                lines = [ln for ln in bp_res["content"].splitlines() if not ln.startswith("# Blueprints")]
                 clean_bp = "\n".join(lines).strip()
                 if clean_bp:
                     sections.append(f"### Blueprints: {s_name}\n{clean_bp}")

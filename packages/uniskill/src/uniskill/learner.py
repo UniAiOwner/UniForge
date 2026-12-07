@@ -7,7 +7,7 @@ and distills them into relevant skills' references/LESSONS_LEARNED.md.
 import re
 import sqlite3
 from pathlib import Path
-from typing import Dict, List, Optional, Any, Tuple
+from typing import Dict, Optional, Any, Tuple
 
 from uniskill.router import route_skills_for_task
 from uniskill.sync import sync_skill_to_all_environments

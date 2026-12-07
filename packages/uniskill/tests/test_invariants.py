@@ -1,13 +1,10 @@
 import unittest
-from pathlib import Path
-import tempfile
 from uniskill.invariants import (
     check_devanagari_invariant,
     check_vehicle_metaphor_invariant,
     parse_and_validate_frontmatter,
     validate_python_syntax,
     validate_bracket_balance,
-    validate_skill_file,
     InvariantViolation,
 )
 

@@ -4,7 +4,6 @@ Synthesizes new production-grade skills on demand with verified blueprints,
 AST validation, and automatic registration in the catalog.
 """
 
-import os
 import re
 import sqlite3
 from pathlib import Path
@@ -13,7 +12,6 @@ from typing import Dict, List, Optional, Any, Tuple
 from uniskill.invariants import (
     validate_skill_file,
     validate_python_syntax,
-    InvariantViolation,
 )
 from uniskill.registry import (
     compute_file_sha256,
@@ -164,7 +162,7 @@ if __name__ == "__main__":
             category,
             clean_desc,
             sha256,
-            import_json := __import__("json").dumps(compat),
+            __import__("json").dumps(compat),
             str(skill_file),
         ))
 

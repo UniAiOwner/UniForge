@@ -1,7 +1,7 @@
 """Sovereign Command-Line Interface for Antigravity Skill Manager (UniSkill).
 """
 
-import sys
+import json
 from pathlib import Path
 from typing import Optional, List
 import typer
@@ -19,7 +19,6 @@ from uniskill.registry import (
 )
 from uniskill.sync import (
     audit_triple_env_parity,
-    sync_skill_to_all_environments,
     sync_all_skills_across_environments,
     ENVIRONMENTS,
 )
@@ -108,6 +107,7 @@ def sync():
         console.print(f"[bold green]Bit-parity restored! Synced {res['synced_count']} skills cleanly.[/bold green]")
     else:
         console.print(f"[bold red]Sync encountered errors:[/bold red] {res['errors']}")
+        raise typer.Exit(1)
 
 
 @app.command()
@@ -127,7 +127,8 @@ def audit():
     if violations_count == 0:
         console.print(f"[bold green]100% CLEAN: All {len(skills)} skills pass all constitutional invariants.[/bold green]")
     else:
-        console.print(f"[bold yellow]Found {violations_count} skills requiring upgrade/sanitization.[/bold yellow]")
+        console.print(f"[bold red]Found {violations_count} skills requiring upgrade/sanitization.[/bold red]")
+        raise typer.Exit(1)
 
 
 @app.command("eval")
@@ -252,14 +253,18 @@ def run_cmd(
                 console.print(f"  • {s}")
         return
 
-    console.print(f"[cyan]Executing '{script_name}' from '{skill_name}'...[/cyan]")
-    res = run_skill_script(skill_name, script_name, args=args)
+    from uniskill.runner import create_bwrap_uniexec_adapter, get_uniexec_adapter
+
+    console.print(f"[cyan]Executing '{script_name}' from '{skill_name}' via UniExec...[/cyan]")
+    adapter = get_uniexec_adapter() or create_bwrap_uniexec_adapter()
+    res = run_skill_script(skill_name, script_name, args=args, timeout=10, adapter=adapter)
     if res["success"]:
         console.print(f"[bold green]EXIT CODE {res['exit_code']}:[/bold green]\n{res['stdout']}")
     else:
         console.print(f"[bold red]EXECUTION FAILED:[/bold red] {res.get('error') or res.get('stderr')}")
         if res.get("stdout"):
             console.print(f"[dim]STDOUT:[/dim]\n{res['stdout']}")
+        raise typer.Exit(1)
 
 
 @app.command("learn")
@@ -300,7 +305,20 @@ def doctor_cmd():
     parity = audit_triple_env_parity()
     root_exists = DEFAULT_SKILLS_ROOT.exists()
     db_exists = DEFAULT_DB_PATH.exists()
-    drift_count = len(parity.get("drift", [])) if isinstance(parity, dict) else 0
+    parity_error = parity.get("error") if isinstance(parity, dict) else "Invalid parity payload"
+    mismatches = parity.get("mismatches", []) if isinstance(parity, dict) else []
+    missing_targets = parity.get("missing_in_targets", []) if isinstance(parity, dict) else []
+    drift_count = len(mismatches) + len(missing_targets)
+    parity_passed = (parity_error is None) and (drift_count == 0)
+    parity_details = (
+        f"Parity check error: {parity_error}"
+        if parity_error
+        else (
+            f"0 drifted skills across {len(ENVIRONMENTS)} environments"
+            if drift_count == 0
+            else f"{len(mismatches)} hash mismatch(es), {len(missing_targets)} missing target(s) across {len(ENVIRONMENTS)} environments"
+        )
+    )
     total_skills = stats.get("total_skills", 0) if isinstance(stats, dict) else 0
 
     results = [
@@ -316,10 +334,8 @@ def doctor_cmd():
         },
         {
             "name": "Triple-Environment Bit-Parity",
-            "passed": drift_count == 0,
-            "details": f"0 drifted skills across {len(ENVIRONMENTS)} environments"
-            if drift_count == 0
-            else f"{drift_count} drifted skill(s) detected",
+            "passed": parity_passed,
+            "details": parity_details,
         },
     ]
 
@@ -400,7 +416,7 @@ def outdated_cmd():
         table.add_row(item["skill_name"], str(item["issue_count"]), sev_label, rec)
 
     console.print(table)
-    console.print(f"\n[yellow]Run 'uniskill upgrade <skill_name>' to autonomously modernize flagged skills.[/yellow]")
+    console.print("\n[yellow]Run 'uniskill upgrade <skill_name>' to autonomously modernize flagged skills.[/yellow]")
 
 
 @app.command("extract")
@@ -461,6 +477,94 @@ def compose_cmd(
     table.add_row("Budget Status", budget_status)
     console.print(table)
     console.print("\n" + res["payload"])
+
+
+trust_app = typer.Typer(help="WS-06 Skill Trust Assessment & Audit commands.")
+app.add_typer(trust_app, name="trust")
+
+
+@trust_app.command("inspect")
+def trust_inspect_cmd(
+    skill_id: str = typer.Argument(..., help="Canonical skill_id to inspect"),
+    version: str = typer.Option(..., "--version", "-v", help="Skill SemVer"),
+    contracts_db: Optional[str] = typer.Option(None, "--db", help="Path to contracts SQLite DB"),
+):
+    """Inspect current lifecycle state, trust tier, and latest assessment for a skill version."""
+    from uniskill.contracts import ContractPersistenceStore
+
+    db = Path(contracts_db) if contracts_db else (DEFAULT_DB_PATH.parent / "uniskill_contracts.db")
+    store = ContractPersistenceStore(db)
+    state = store.get_state(skill_id, version)
+    if not state:
+        console.print(f"[bold red]NOT FOUND:[/bold red] {skill_id}@{version} not registered in {db}")
+        raise typer.Exit(1)
+    assessments = store.list_trust_assessments(skill_id, version)
+    payload = {
+        "skill_id": skill_id,
+        "version": version,
+        "state": state["current_state"].value,
+        "trust_tier": state["trust_tier"].value,
+        "event_version": state["event_version"],
+        "latest_assessment": assessments[-1] if assessments else None,
+    }
+    print(json.dumps(payload, indent=2))
+
+
+@trust_app.command("explain")
+def trust_explain_cmd(
+    skill_id: str = typer.Argument(..., help="Canonical skill_id"),
+    version: str = typer.Option(..., "--version", "-v", help="Skill SemVer"),
+    contracts_db: Optional[str] = typer.Option(None, "--db", help="Path to contracts SQLite DB"),
+):
+    """Explain the latest persisted trust assessment decision."""
+    from uniskill.contracts import ContractPersistenceStore
+    from uniskill.trust import TrustAssessmentReport
+
+    db = Path(contracts_db) if contracts_db else (DEFAULT_DB_PATH.parent / "uniskill_contracts.db")
+    store = ContractPersistenceStore(db)
+    assessments = store.list_trust_assessments(skill_id, version)
+    if not assessments:
+        console.print(f"[bold red]NO ASSESSMENTS:[/bold red] No trust assessments found for {skill_id}@{version}")
+        raise typer.Exit(1)
+    report = TrustAssessmentReport.model_validate(assessments[-1])
+    console.print(report.explain())
+
+
+@trust_app.command("history")
+def trust_history_cmd(
+    skill_id: str = typer.Argument(..., help="Canonical skill_id"),
+    version: Optional[str] = typer.Option(None, "--version", "-v", help="Optional SemVer filter"),
+    contracts_db: Optional[str] = typer.Option(None, "--db", help="Path to contracts SQLite DB"),
+):
+    """Show immutable trust assessment history for a skill."""
+    from uniskill.contracts import ContractPersistenceStore
+
+    db = Path(contracts_db) if contracts_db else (DEFAULT_DB_PATH.parent / "uniskill_contracts.db")
+    store = ContractPersistenceStore(db)
+    assessments = store.list_trust_assessments(skill_id, version)
+    print(json.dumps({"skill_id": skill_id, "count": len(assessments), "assessments": assessments}, indent=2))
+
+
+@trust_app.command("verify")
+def trust_verify_cmd(
+    skill_id: str = typer.Argument(..., help="Canonical skill_id"),
+    version: str = typer.Option(..., "--version", "-v", help="Skill SemVer"),
+    contracts_db: Optional[str] = typer.Option(None, "--db", help="Path to contracts SQLite DB"),
+):
+    """Verify whether latest persisted trust assessment is trusted and admission_eligible (non-zero on failure)."""
+    from uniskill.contracts import ContractPersistenceStore
+
+    db = Path(contracts_db) if contracts_db else (DEFAULT_DB_PATH.parent / "uniskill_contracts.db")
+    store = ContractPersistenceStore(db)
+    assessments = store.list_trust_assessments(skill_id, version)
+    if not assessments:
+        console.print(f"[bold red]FAIL:[/bold red] No trust assessments for {skill_id}@{version}")
+        raise typer.Exit(1)
+    latest = assessments[-1]
+    if not latest.get("trusted") or not latest.get("admission_eligible"):
+        console.print(f"[bold red]BLOCKED:[/bold red] {skill_id}@{version} blockers={latest.get('blocker_codes')}")
+        raise typer.Exit(1)
+    console.print(f"[bold green]ELIGIBLE:[/bold green] {skill_id}@{version} ({latest.get('trust_tier')})")
 
 
 if __name__ == "__main__":

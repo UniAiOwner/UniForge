@@ -5,12 +5,11 @@ Scans, categorizes, hashes, and indexes all skills into the SQLite state machine
 
 import hashlib
 import json
-import os
 import sqlite3
 from pathlib import Path
 from typing import Dict, List, Optional, Any, Tuple
 
-from uniskill.invariants import parse_and_validate_frontmatter, InvariantViolation
+from uniskill.invariants import parse_and_validate_frontmatter
 
 
 DEFAULT_SKILLS_ROOT = Path.home() / ".gemini" / "config" / "skills"

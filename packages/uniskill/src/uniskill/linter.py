@@ -6,7 +6,7 @@ and constitutional violations, flagging skills that require 2026 SOTA upgrades.
 
 import re
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 from uniskill.registry import list_skills
 from uniskill.invariants import (
     check_devanagari_invariant,
@@ -91,12 +91,13 @@ def lint_skill_content(content: str, skill_name: str) -> List[Dict[str, Any]]:
         })
 
     metas = check_vehicle_metaphor_invariant(content)
-    for line_no, line_text, term in metas:
+    for line_no, term, line_snippet in metas:
         issues.append({
             "rule_id": "CONST-NOMEN-001",
             "category": "Constitutional",
             "name": f"Forbidden Transport Metaphor '{term}'",
             "line": line_no,
+            "snippet": line_snippet,
             "recommendation": "Replace with standard technical terminology (cluster, orchestrator, console)",
             "severity": "CRITICAL",
         })

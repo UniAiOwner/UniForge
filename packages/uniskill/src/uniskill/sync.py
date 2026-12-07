@@ -6,12 +6,11 @@ Enforces 100% SHA-256 bit-parity across:
 3. ~/.gemini/antigravity-ide/skills/
 """
 
-import hashlib
 import os
 import shutil
 import sqlite3
 from pathlib import Path
-from typing import Dict, List, Tuple, Any
+from typing import Dict, Tuple, Any
 
 from uniskill.registry import compute_file_sha256, DEFAULT_DB_PATH
 
@@ -85,12 +84,65 @@ def audit_triple_env_parity() -> Dict[str, Any]:
     }
 
 
+def _compute_dir_manifest(directory: Path) -> Dict[str, str]:
+    """Computes relative-path -> SHA-256 manifest for all files in directory."""
+    manifest: Dict[str, str] = {}
+    for file_path in sorted(directory.rglob("*")):
+        if file_path.is_file():
+            rel = file_path.relative_to(directory).as_posix()
+            manifest[rel] = compute_file_sha256(file_path)
+    return manifest
+
+
+def _staged_atomic_sync_dir(source_dir: Path, target_dir: Path, source_manifest: Dict[str, str]) -> None:
+    """Stages source_dir into a temp dir, verifies SHA-256 manifest, and swaps atomically with rollback."""
+    parent = target_dir.parent
+    parent.mkdir(parents=True, exist_ok=True)
+    pid = os.getpid()
+    staging_dir = parent / f".tmp_sync_{target_dir.name}_{pid}"
+    backup_dir = parent / f".bak_sync_{target_dir.name}_{pid}"
+
+    if staging_dir.exists():
+        shutil.rmtree(staging_dir)
+    if backup_dir.exists():
+        shutil.rmtree(backup_dir)
+
+    try:
+        shutil.copytree(source_dir, staging_dir)
+        staged_manifest = _compute_dir_manifest(staging_dir)
+        if staged_manifest != source_manifest:
+            raise ValueError("Integrity verification failed in staging directory (SHA-256 mismatch).")
+
+        had_existing = target_dir.exists()
+        if had_existing:
+            os.replace(target_dir, backup_dir)
+
+        try:
+            os.replace(staging_dir, target_dir)
+            active_manifest = _compute_dir_manifest(target_dir)
+            if active_manifest != source_manifest:
+                raise ValueError("Post-activation integrity verification failed.")
+        except Exception:
+            if target_dir.exists():
+                shutil.rmtree(target_dir)
+            if had_existing and backup_dir.exists():
+                os.replace(backup_dir, target_dir)
+            raise
+
+        if backup_dir.exists():
+            shutil.rmtree(backup_dir)
+    finally:
+        if staging_dir.exists():
+            shutil.rmtree(staging_dir, ignore_errors=True)
+
+
 def sync_skill_to_all_environments(
     skill_name: str,
     source_env: str = "config",
     db_path: Path = DEFAULT_DB_PATH,
 ) -> Tuple[bool, str]:
-    """Synchronizes a single skill directory from source_env to all other environments.
+    """Synchronizes a single skill directory from source_env to all other environments atomically.
+    Verifies SHA-256 manifests before activation and rolls back on failure.
     Returns (success, message).
     """
     source_root = ENVIRONMENTS.get(source_env)
@@ -99,20 +151,24 @@ def sync_skill_to_all_environments(
 
     source_dir = source_root / skill_name
     source_skill_md = source_dir / "SKILL.md"
-    source_hash = compute_file_sha256(source_skill_md) if source_skill_md.exists() else "NO_HASH"
+    if not source_skill_md.exists():
+        return False, f"Source SKILL.md missing in {source_env}: {skill_name}"
+
+    source_hash = compute_file_sha256(source_skill_md)
+    source_manifest = _compute_dir_manifest(source_dir)
 
     synced_targets = []
     for env_name, target_root in ENVIRONMENTS.items():
         if env_name == source_env:
             continue
-        target_root.mkdir(parents=True, exist_ok=True)
         target_dir = target_root / skill_name
-        if target_dir.exists():
-            shutil.rmtree(target_dir)
-        shutil.copytree(source_dir, target_dir)
-        synced_targets.append(env_name)
+        try:
+            _staged_atomic_sync_dir(source_dir, target_dir, source_manifest)
+            synced_targets.append(env_name)
+        except Exception as exc:
+            return False, f"Atomic sync failed for '{skill_name}' in '{env_name}': {exc}"
 
-    # Record in SQLite lifecycle events
+    # Record in SQLite lifecycle events if table exists
     try:
         conn = sqlite3.connect(db_path)
         conn.execute("""
@@ -127,7 +183,8 @@ def sync_skill_to_all_environments(
         ))
         conn.commit()
         conn.close()
-    except Exception:
+    except sqlite3.OperationalError:
+        # Standalone sync tests or pre-init DBs may not have skill_lifecycle_events yet
         pass
 
     return True, f"Successfully synced '{skill_name}' across {len(synced_targets)} environments."

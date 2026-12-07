@@ -2,11 +2,9 @@ import unittest
 import tempfile
 import sqlite3
 from pathlib import Path
-from unittest.mock import patch
 
 from uniskill.router import tokenize, route_skills_for_task
 from uniskill.runner import list_skill_scripts, run_skill_script
-from uniskill.learner import distill_lesson_into_skill
 
 
 class TestRouterAndRunner(unittest.TestCase):
@@ -81,12 +79,32 @@ class TestRouterAndRunner(unittest.TestCase):
         self.assertIn("calc.py", res[0]["available_scripts"])
 
     def test_script_runner(self):
+        from uniexec.backend import BackendResult
+        from uniexec.engine import UniExecEngine
+        from uniskill.runner import UniExecEngineAdapter
+
+        class _StubSandboxBackend:
+            @property
+            def security_profile(self) -> str:
+                return "test-sandbox"
+
+            def execute(self, request):
+                return BackendResult(stdout="Total: 10000 paise\n")
+
         scripts = list_skill_scripts("auto-paise-calculator", db_path=self.db_path)
         self.assertEqual(scripts, ["calc.py"])
 
-        exec_res = run_skill_script("auto-paise-calculator", "calc.py", db_path=self.db_path)
+        adapter = UniExecEngineAdapter(UniExecEngine(backend=_StubSandboxBackend()))
+        exec_res = run_skill_script(
+            "auto-paise-calculator",
+            "calc.py",
+            db_path=self.db_path,
+            timeout=5,
+            adapter=adapter,
+        )
         self.assertTrue(exec_res["success"])
         self.assertEqual(exec_res["exit_code"], 0)
+        self.assertEqual(exec_res["execution_backend"], "uniexec")
         self.assertIn("10000 paise", exec_res["stdout"])
 
 

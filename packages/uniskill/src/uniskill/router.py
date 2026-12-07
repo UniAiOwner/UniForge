@@ -5,9 +5,8 @@ to find the exact surgical skills required, bypassing context budget limits.
 """
 
 import re
-import sqlite3
 from pathlib import Path
-from typing import Dict, List, Optional, Any, Tuple
+from typing import Dict, List, Any, Tuple
 
 from uniskill.registry import list_skills, DEFAULT_DB_PATH
 
