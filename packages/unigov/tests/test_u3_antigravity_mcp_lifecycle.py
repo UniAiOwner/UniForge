@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import LIVE_SANDBOX_AVAILABLE
 from unigov.db import compute_task_revision, get_db, init_schema, init_workspace_folders
 from unigov.mcp_lifecycle import (
     SUPPORTED_MCP_PROTOCOL_VERSION,
@@ -96,6 +97,10 @@ def u3_workspace(tmp_path: Path):
 # =============================================================================
 
 
+@pytest.mark.skipif(
+    not LIVE_SANDBOX_AVAILABLE,
+    reason="Subprocess MCP stdio test requires live cgroup v2 / bwrap delegation on host runner",
+)
 def test_real_mcp_stdio_subprocess_full_lifecycle(u3_workspace: dict[str, Any]) -> None:
     ws: Path = u3_workspace["ws"]
     conn = u3_workspace["conn"]

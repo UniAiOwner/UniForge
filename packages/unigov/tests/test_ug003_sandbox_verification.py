@@ -8,8 +8,14 @@ from pathlib import Path
 
 import pytest
 import typer
+from conftest import LIVE_SANDBOX_AVAILABLE
 from unigov.db import init_schema
 from unigov.executor import verify_and_unlock
+
+_SKIP_NO_LIVE_SANDBOX = pytest.mark.skipif(
+    not LIVE_SANDBOX_AVAILABLE,
+    reason="Host runner lacks writable cgroup v2 / bwrap delegation for live kernel sandbox tests",
+)
 
 
 def _setup_task(tmp_path: Path, verify_cmd: str, *, with_dep: bool = True) -> sqlite3.Connection:
@@ -90,6 +96,7 @@ def test_unsupported_external_command_rejected_fail_closed(tmp_path: Path, bad_c
         conn.close()
 
 
+@_SKIP_NO_LIVE_SANDBOX
 def test_live_sandbox_valid_python_verification_and_provenance(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("UNIEXEC_HOST_SECRET", "top-secret-must-not-leak")
     (tmp_path / "verify_ok.py").write_text(
@@ -127,6 +134,7 @@ def test_live_sandbox_valid_python_verification_and_provenance(tmp_path: Path, m
         conn.close()
 
 
+@_SKIP_NO_LIVE_SANDBOX
 def test_live_sandbox_blocks_workspace_write(tmp_path: Path) -> None:
     (tmp_path / "write_ws.py").write_text(
         "open('module.py', 'w').write('HACKED = 1\\n')\n",
@@ -162,6 +170,7 @@ def test_pytest_command_rejected_until_sandbox_runtime_packaged(tmp_path: Path, 
         conn.close()
 
 
+@_SKIP_NO_LIVE_SANDBOX
 def test_live_sandbox_cleans_up_child_cgroup_after_execution(tmp_path: Path) -> None:
     from uniexec.runtime import discover_delegated_cgroup_parent
 
@@ -179,6 +188,7 @@ def test_live_sandbox_cleans_up_child_cgroup_after_execution(tmp_path: Path) -> 
         conn.close()
 
 
+@_SKIP_NO_LIVE_SANDBOX
 def test_live_sandbox_enforces_scratch_tmpfs_size_limit(tmp_path: Path) -> None:
     (tmp_path / "fill_tmp.py").write_text(
         "with open('/tmp/too_big.bin', 'wb') as f:\n"
@@ -199,6 +209,7 @@ def test_live_sandbox_enforces_scratch_tmpfs_size_limit(tmp_path: Path) -> None:
         conn.close()
 
 
+@_SKIP_NO_LIVE_SANDBOX
 def test_sandbox_timeout_terminates_process_and_fails_closed(tmp_path: Path, monkeypatch) -> None:
     from unigov import executor as _ex
 
