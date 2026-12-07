@@ -1,8 +1,13 @@
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from typer.testing import CliRunner
+
+from uniskill.cli import app
 from uniskill.contracts import (
+    ContractPersistenceStore,
     EvidenceRecord,
     EvidenceType,
     ProvenanceRecord,
@@ -11,7 +16,14 @@ from uniskill.contracts import (
     TrustTier,
     compute_artifact_digest,
 )
-from uniskill.trust import TrustPolicy, assess_skill_trust
+from uniskill.trust import (
+    IntegrityState,
+    PublisherRecord,
+    PublisherStatus,
+    SigningKeyRecord,
+    TrustPolicy,
+    assess_skill_trust,
+)
 
 
 def _make_manifest(**overrides) -> SkillManifest:
@@ -38,16 +50,39 @@ def _make_manifest(**overrides) -> SkillManifest:
 class TestWS06TrustEngine(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.skill_dir = Path(self.temp_dir.name) / "kotlin-tx-skill"
+        self.base = Path(self.temp_dir.name)
+        self.skill_dir = self.base / "kotlin-tx-skill"
         (self.skill_dir / "scripts").mkdir(parents=True)
         (self.skill_dir / "SKILL.md").write_text("---\nname: kotlin-tx-skill\ndescription: >-\n  Tx.\n---\n")
         (self.skill_dir / "scripts" / "verify.py").write_text("print('ok')\n")
         self.art = compute_artifact_digest(self.skill_dir)
+        now = datetime.now(timezone.utc)
         self.policy = TrustPolicy(
             trusted_publishers=frozenset({"uniai-core"}),
             trusted_repos=frozenset({"https://github.com/UniAiOwner/UniForge-2.0"}),
             allowed_permissions=frozenset({"workspace.read"}),
             required_trust_tier=TrustTier.T4_GOVERNANCE_VERIFIED,
+            publisher_registry={
+                "uniai-core": PublisherRecord(
+                    publisher_id="uniai-core",
+                    status=PublisherStatus.ACTIVE,
+                    allowed_repos=frozenset({"https://github.com/UniAiOwner/UniForge-2.0"}),
+                )
+            },
+            signing_keys={
+                "key-1": SigningKeyRecord(
+                    key_id="key-1",
+                    publisher_id="uniai-core",
+                    valid_from=now - timedelta(days=1),
+                    expires_at=now + timedelta(days=30),
+                ),
+                "key-revoked": SigningKeyRecord(
+                    key_id="key-revoked",
+                    publisher_id="uniai-core",
+                    valid_from=now - timedelta(days=1),
+                    revoked=True,
+                ),
+            },
         )
 
     def tearDown(self):
@@ -76,48 +111,101 @@ class TestWS06TrustEngine(unittest.TestCase):
             )
         ]
 
-    def test_trusted_t4_skill_passes_with_explainable_report(self):
+    def test_trusted_t4_skill_passes_with_deterministic_replay_and_persistence(self):
         m = _make_manifest()
-        report = assess_skill_trust(
+        ev = self._full_evidence(m)
+        r1 = assess_skill_trust(
             manifest=m,
             skill_dir=self.skill_dir,
             expected_artifact_digest=self.art.root_digest,
-            evidence_records=self._full_evidence(m),
+            evidence_records=ev,
             lifecycle_state=SkillLifecycleState.AVAILABLE,
             policy=self.policy,
             declared_files={"SKILL.md", "scripts/verify.py"},
+            signing_key_id="key-1",
         )
-        self.assertTrue(report.trusted)
-        self.assertEqual(report.trust_tier, TrustTier.T4_GOVERNANCE_VERIFIED)
-        self.assertEqual(report.confidence_score, 100.0)
-        self.assertEqual(report.failed_checks, [])
+        r2 = assess_skill_trust(
+            manifest=m,
+            skill_dir=self.skill_dir,
+            expected_artifact_digest=self.art.root_digest,
+            evidence_records=ev,
+            lifecycle_state=SkillLifecycleState.AVAILABLE,
+            policy=self.policy,
+            declared_files={"SKILL.md", "scripts/verify.py"},
+            signing_key_id="key-1",
+        )
+        self.assertTrue(r1.trusted)
+        self.assertTrue(r1.admission_eligible)
+        self.assertEqual(r1.integrity_state, IntegrityState.VERIFIED)
+        self.assertEqual(r1.trust_tier, TrustTier.T4_GOVERNANCE_VERIFIED)
+        self.assertEqual(r1.input_snapshot_hash, r2.input_snapshot_hash)
+        self.assertEqual(r1.assessment_id, r2.assessment_id)
 
-    def test_untrusted_origin_undeclared_file_and_revoked_skill_rejected(self):
-        m = _make_manifest(
-            provenance=ProvenanceRecord(
-                source_repo="https://evil.example/repo",
-                source_revision="deadbeef",
-                publisher_id="unknown-actor",
-            )
-        )
-        (self.skill_dir / "scripts" / "undeclared.py").write_text("print('sneaky')\n")
+        # Persist and verify CLI trust commands
+        db = self.base / "contracts.db"
+        store = ContractPersistenceStore(db)
+        store.register_manifest(m, self.art.root_digest)
+        store.save_trust_assessment(r1)
+
+        runner = CliRunner()
+        res_verify = runner.invoke(app, ["trust", "verify", m.skill_id, "--version", m.version, "--db", str(db)])
+        self.assertEqual(res_verify.exit_code, 0)
+        res_explain = runner.invoke(app, ["trust", "explain", m.skill_id, "--version", m.version, "--db", str(db)])
+        self.assertEqual(res_explain.exit_code, 0)
+        self.assertIn("ELIGIBLE", res_explain.output)
+
+    def test_revoked_signing_key_and_symlink_escape_blocked(self):
+        m = _make_manifest()
+        outside = self.base / "secret.txt"
+        outside.write_text("secret", encoding="utf-8")
+        (self.skill_dir / "scripts" / "escape.txt").symlink_to(outside)
+
         report = assess_skill_trust(
             manifest=m,
             skill_dir=self.skill_dir,
             expected_artifact_digest=self.art.root_digest,
             evidence_records=self._full_evidence(m),
-            lifecycle_state=SkillLifecycleState.REVOKED,
+            lifecycle_state=SkillLifecycleState.GOVERNANCE_APPROVED,
             policy=self.policy,
-            declared_files={"SKILL.md", "scripts/verify.py"},
+            signing_key_id="key-revoked",
         )
         self.assertFalse(report.trusted)
-        self.assertFalse(report.provenance_valid)
-        self.assertFalse(report.integrity_valid)
-        self.assertIn("lifecycle.not_revoked", report.failed_checks)
+        self.assertFalse(report.admission_eligible)
+        self.assertEqual(report.integrity_state, IntegrityState.UNSUPPORTED)
+        self.assertIn("TR_BLK_SIGNING_KEY_REVOKED_OR_EXPIRED", report.blocker_codes)
+        self.assertIn("TR_BLK_FILESYSTEM_ESCAPE", report.blocker_codes)
+
+    def test_transitive_revoked_dependency_blocks_parent_skill(self):
+        dep_report = assess_skill_trust(
+            manifest=_make_manifest(skill_id="dep-skill"),
+            skill_dir=self.skill_dir,
+            expected_artifact_digest=self.art.root_digest,
+            evidence_records=[],
+            lifecycle_state=SkillLifecycleState.REVOKED,
+            policy=self.policy,
+            signing_key_id="key-1",
+        )
+        parent = _make_manifest(
+            dependencies=[{"skill_id": "dep-skill", "version_constraint": ">=1.0.0"}]
+        )
+        parent_report = assess_skill_trust(
+            manifest=parent,
+            skill_dir=self.skill_dir,
+            expected_artifact_digest=self.art.root_digest,
+            evidence_records=self._full_evidence(parent),
+            lifecycle_state=SkillLifecycleState.GOVERNANCE_APPROVED,
+            policy=self.policy,
+            available_dependency_versions={"dep-skill": "1.0.0"},
+            dependency_trust_reports={"dep-skill": dep_report},
+            signing_key_id="key-1",
+        )
+        self.assertFalse(parent_report.trusted)
+        self.assertFalse(parent_report.dependencies_valid)
+        self.assertIn("TR_BLK_DEPENDENCY_UNTRUSTED", parent_report.blocker_codes)
 
     def test_missing_evidence_blocks_trust_even_with_high_confidence(self):
         m = _make_manifest()
-        partial_ev = self._full_evidence(m)[:3]  # T2 only, missing T3/T4 evidence
+        partial_ev = self._full_evidence(m)[:3]
         report = assess_skill_trust(
             manifest=m,
             skill_dir=self.skill_dir,
@@ -125,8 +213,8 @@ class TestWS06TrustEngine(unittest.TestCase):
             evidence_records=partial_ev,
             lifecycle_state=SkillLifecycleState.TRUST_VERIFIED,
             policy=self.policy,
+            signing_key_id="key-1",
         )
         self.assertFalse(report.trusted)
         self.assertEqual(report.trust_tier, TrustTier.T2_INTEGRITY_VERIFIED)
-        self.assertGreater(report.confidence_score, 70.0)
-        self.assertIn("evidence.trust_tier_gate", report.failed_checks)
+        self.assertIn("TR_BLK_EVIDENCE_INCOMPLETE", report.blocker_codes)

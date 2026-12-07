@@ -31,27 +31,24 @@
 - `WS-04` Skill Lifecycle State Machine (`contracts/lifecycle.py`, `UNISKILL_LIFECYCLE_CONTRACT.md`)
 - `WS-05` Evidence Contract and Persistence (`contracts/evidence.py`, `UNISKILL_EVIDENCE_CONTRACT.md`)
 
-### Phase 3 — Build Skill Trust Engine (NEXT)
-- `WS-06` Trust Assessment Engine (provenance, integrity, compatibility assurance, deterministic explainable trust reports, revocation & reassessment)
+### Phase 3 — Build Skill Trust Engine (COMPLETED)
+- `WS-06` Trust Assessment Engine (`trust.py`, publisher/signing-key registries, symlink/filesystem security, `IntegrityState`, recursive dependency trust, `EnvironmentProfile`, snapshot replay, `trust_assessments` & `trust_invalidation_events` persistence, `uniskill trust` CLI)
 
-### Phase 4 — Build Discovery and Routing
-- `WS-07` Task Understanding Engine (Task Specification Contract, objectives, capabilities, risk, complexity, structured task profile)
-- `WS-08` Skill Discovery and Routing Engine (capability/metadata/dependency indexes, filtering unavailable/revoked/untrusted skills, deterministic ranked routing with decision reasons & trace)
+### Phase 4 — Build Discovery and Routing (COMPLETED — `7ea5834`)
+- `WS-07` Task Understanding Engine (`discovery.py` — `TaskSpecification`, `TaskProfile`, `analyze_task_specification`)
+- `WS-08` Skill Discovery and Routing Engine (`discovery.py` — `discover_and_route_skills`, `RoutingDecision`)
 
-### Phase 5 — Build Composition Engine
-- `WS-09` Skill Dependency Resolution (dependency graph, transitive resolution, cycle/conflict/missing detection, deterministic pinning)
-- `WS-10` Skill Composition Planner (Composition Specification Contract, DAG nodes/edges, sequential/parallelizable steps, handoff validation, conflict detection)
+### Phase 5 — Build Composition Engine (COMPLETED — `7ea5834`)
+- `WS-09` Skill Dependency Resolution (`dependencies.py` — `resolve_skill_dependencies`)
+- `WS-10` Skill Composition Planner (`composition.py` — `build_composition_plan`)
 
-### Phase 6 — Integrate UniGov, UniExec and UniVerify
-- `WS-11` UniGov Integration
-- `WS-12` UniExec Integration
-- `WS-13` UniVerify Integration
-- `WS-14` End-to-End Lifecycle Integration
+### Phase 6 — Integrate UniGov, UniExec and UniVerify (COMPLETED)
+- `WS-11..WS-14` `ecosystem.py` — `UniExecPort`, `UniVerifyPort`, `UniMemoryPort`, `GovernanceApprovalPort`, `SkillDecisionTrace`, `execute_governed_skill_lifecycle()`
 
-### Phase 7 — Learning and Evolution
-- `WS-15` Skill Learning Engine
-- `WS-16` Skill Evolution Engine
+### Phase 7 — Learning and Evolution (COMPLETED)
+- `WS-15` `evolution.py` — `generate_verified_improvement_proposals()`
+- `WS-16` `evolution.py` — `SkillEvolutionEngine` (regression comparison, governed promotion, immutable publish, rollback, revocation)
 
-### Phase 8 — Advanced Orchestration
-- `WS-17` Multi-Agent Skill Orchestration
-- `WS-18` Adaptive Routing and Benchmarking
+### Phase 8 — Advanced Orchestration (COMPLETED)
+- `WS-17` `orchestration.py` — `assign_skills_to_agents()`
+- `WS-18` `orchestration.py` — `adaptive_route_with_benchmarks()`

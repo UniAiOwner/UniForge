@@ -476,5 +476,93 @@ def compose_cmd(
     console.print("\n" + res["payload"])
 
 
+trust_app = typer.Typer(help="WS-06 Skill Trust Assessment & Audit commands.")
+app.add_typer(trust_app, name="trust")
+
+
+@trust_app.command("inspect")
+def trust_inspect_cmd(
+    skill_id: str = typer.Argument(..., help="Canonical skill_id to inspect"),
+    version: str = typer.Option(..., "--version", "-v", help="Skill SemVer"),
+    contracts_db: Optional[str] = typer.Option(None, "--db", help="Path to contracts SQLite DB"),
+):
+    """Inspect current lifecycle state, trust tier, and latest assessment for a skill version."""
+    from uniskill.contracts import ContractPersistenceStore
+
+    db = Path(contracts_db) if contracts_db else (DEFAULT_DB_PATH.parent / "uniskill_contracts.db")
+    store = ContractPersistenceStore(db)
+    state = store.get_state(skill_id, version)
+    if not state:
+        console.print(f"[bold red]NOT FOUND:[/bold red] {skill_id}@{version} not registered in {db}")
+        raise typer.Exit(1)
+    assessments = store.list_trust_assessments(skill_id, version)
+    payload = {
+        "skill_id": skill_id,
+        "version": version,
+        "state": state["current_state"].value,
+        "trust_tier": state["trust_tier"].value,
+        "event_version": state["event_version"],
+        "latest_assessment": assessments[-1] if assessments else None,
+    }
+    print(json.dumps(payload, indent=2))
+
+
+@trust_app.command("explain")
+def trust_explain_cmd(
+    skill_id: str = typer.Argument(..., help="Canonical skill_id"),
+    version: str = typer.Option(..., "--version", "-v", help="Skill SemVer"),
+    contracts_db: Optional[str] = typer.Option(None, "--db", help="Path to contracts SQLite DB"),
+):
+    """Explain the latest persisted trust assessment decision."""
+    from uniskill.contracts import ContractPersistenceStore
+    from uniskill.trust import TrustAssessmentReport
+
+    db = Path(contracts_db) if contracts_db else (DEFAULT_DB_PATH.parent / "uniskill_contracts.db")
+    store = ContractPersistenceStore(db)
+    assessments = store.list_trust_assessments(skill_id, version)
+    if not assessments:
+        console.print(f"[bold red]NO ASSESSMENTS:[/bold red] No trust assessments found for {skill_id}@{version}")
+        raise typer.Exit(1)
+    report = TrustAssessmentReport.model_validate(assessments[-1])
+    console.print(report.explain())
+
+
+@trust_app.command("history")
+def trust_history_cmd(
+    skill_id: str = typer.Argument(..., help="Canonical skill_id"),
+    version: Optional[str] = typer.Option(None, "--version", "-v", help="Optional SemVer filter"),
+    contracts_db: Optional[str] = typer.Option(None, "--db", help="Path to contracts SQLite DB"),
+):
+    """Show immutable trust assessment history for a skill."""
+    from uniskill.contracts import ContractPersistenceStore
+
+    db = Path(contracts_db) if contracts_db else (DEFAULT_DB_PATH.parent / "uniskill_contracts.db")
+    store = ContractPersistenceStore(db)
+    assessments = store.list_trust_assessments(skill_id, version)
+    print(json.dumps({"skill_id": skill_id, "count": len(assessments), "assessments": assessments}, indent=2))
+
+
+@trust_app.command("verify")
+def trust_verify_cmd(
+    skill_id: str = typer.Argument(..., help="Canonical skill_id"),
+    version: str = typer.Option(..., "--version", "-v", help="Skill SemVer"),
+    contracts_db: Optional[str] = typer.Option(None, "--db", help="Path to contracts SQLite DB"),
+):
+    """Verify whether latest persisted trust assessment is trusted and admission_eligible (non-zero on failure)."""
+    from uniskill.contracts import ContractPersistenceStore
+
+    db = Path(contracts_db) if contracts_db else (DEFAULT_DB_PATH.parent / "uniskill_contracts.db")
+    store = ContractPersistenceStore(db)
+    assessments = store.list_trust_assessments(skill_id, version)
+    if not assessments:
+        console.print(f"[bold red]FAIL:[/bold red] No trust assessments for {skill_id}@{version}")
+        raise typer.Exit(1)
+    latest = assessments[-1]
+    if not latest.get("trusted") or not latest.get("admission_eligible"):
+        console.print(f"[bold red]BLOCKED:[/bold red] {skill_id}@{version} blockers={latest.get('blocker_codes')}")
+        raise typer.Exit(1)
+    console.print(f"[bold green]ELIGIBLE:[/bold green] {skill_id}@{version} ({latest.get('trust_tier')})")
+
+
 if __name__ == "__main__":
     app()

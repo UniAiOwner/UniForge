@@ -235,6 +235,29 @@ class ContractPersistenceStore:
                 BEGIN
                     SELECT RAISE(ABORT, 'skill_audit_history is append-only');
                 END;
+
+                CREATE TABLE IF NOT EXISTS trust_assessments (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    assessment_id TEXT NOT NULL,
+                    skill_id TEXT NOT NULL,
+                    version TEXT NOT NULL,
+                    trusted INTEGER NOT NULL,
+                    admission_eligible INTEGER NOT NULL,
+                    trust_tier TEXT NOT NULL,
+                    policy_version TEXT NOT NULL,
+                    input_snapshot_hash TEXT NOT NULL,
+                    report_json TEXT NOT NULL,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                );
+
+                CREATE TABLE IF NOT EXISTS trust_invalidation_events (
+                    event_id TEXT PRIMARY KEY,
+                    skill_id TEXT NOT NULL,
+                    version TEXT NOT NULL,
+                    trigger_type TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                );
                 """
             )
 
@@ -529,3 +552,63 @@ class ContractPersistenceStore:
             if not integrity or integrity[0] != "ok":
                 raise ValueError(f"Backup failed integrity check: {integrity}")
         shutil.copy2(backup_path, self.db_path)
+
+    def save_trust_assessment(self, report: Any) -> None:
+        """Persists an immutable trust assessment snapshot to trust_assessments."""
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(
+                """
+                INSERT INTO trust_assessments (
+                    assessment_id, skill_id, version, trusted, admission_eligible,
+                    trust_tier, policy_version, input_snapshot_hash, report_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    report.assessment_id,
+                    report.skill_id,
+                    report.version,
+                    1 if report.trusted else 0,
+                    1 if report.admission_eligible else 0,
+                    report.trust_tier.value,
+                    report.policy_version,
+                    report.input_snapshot_hash,
+                    report.model_dump_json(),
+                ),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def list_trust_assessments(self, skill_id: str, version: Optional[str] = None) -> List[Dict[str, Any]]:
+        query = "SELECT report_json FROM trust_assessments WHERE skill_id = ?"
+        params: List[Any] = [skill_id]
+        if version is not None:
+            query += " AND version = ?"
+            params.append(version)
+        query += " ORDER BY id ASC"
+        with self._connect() as conn:
+            rows = conn.execute(query, params).fetchall()
+        return [json.loads(r[0]) for r in rows]
+
+    def record_trust_invalidation(self, *, event_id: str, skill_id: str, version: str, trigger_type: str, reason: str) -> None:
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(
+                """
+                INSERT INTO trust_invalidation_events (event_id, skill_id, version, trigger_type, reason)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (event_id, skill_id, version, trigger_type, reason),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
