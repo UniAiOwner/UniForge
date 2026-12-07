@@ -107,8 +107,8 @@ class LinuxSandboxConfig:
             if ".." in ws_path.parts:
                 raise ValueError("workspace_ro_dir must not contain '..' traversal")
             ws_resolved = ws_path.resolve()
-            forbidden = {Path("/"), Path("/proc"), Path("/dev"), Path("/sys"), Path("/etc"), Path("/root"), Path("/usr"), Path("/lib"), Path("/lib64"), Path("/bin"), Path("/sbin")}
-            if ws_resolved in forbidden:
+            forbidden = {Path("/"), Path("/proc"), Path("/dev"), Path("/sys"), Path("/etc"), Path("/root"), Path("/usr"), Path("/lib"), Path("/lib64"), Path("/bin"), Path("/sbin"), Path("/var"), Path("/run"), Path("/boot")}
+            if ws_resolved in forbidden or any(f != Path("/") and f in ws_resolved.parents for f in forbidden):
                 raise ValueError("workspace_ro_dir must not target a system root directory")
         if not self.runtime_mounts:
             raise ValueError("at least one explicit runtime mount is required")
@@ -290,8 +290,8 @@ class LinuxBubblewrapBackend:
                 raise LinuxIsolationUnavailable(f"Configured workspace_ro_dir is unavailable: {exc}") from exc
             if not ws_resolved.is_dir():
                 raise LinuxIsolationUnavailable("Configured workspace_ro_dir is not a directory")
-            forbidden = {Path("/"), Path("/proc"), Path("/dev"), Path("/sys"), Path("/etc"), Path("/root"), Path("/usr"), Path("/lib"), Path("/lib64"), Path("/bin"), Path("/sbin")}
-            if ws_resolved in forbidden:
+            forbidden = {Path("/"), Path("/proc"), Path("/dev"), Path("/sys"), Path("/etc"), Path("/root"), Path("/usr"), Path("/lib"), Path("/lib64"), Path("/bin"), Path("/sbin"), Path("/var"), Path("/run"), Path("/boot")}
+            if ws_resolved in forbidden or any(f != Path("/") and f in ws_resolved.parents for f in forbidden):
                 raise LinuxIsolationUnavailable("Configured workspace_ro_dir targets a forbidden system directory")
             for parent in reversed(ws_resolved.parents):
                 if parent == Path("/"):
@@ -536,11 +536,11 @@ class LinuxBubblewrapBackend:
             pids_max=self.config.max_processes,
         )
         command = self._build_command(request, timeout, preserve_rpc_fd=session is not None)
-        cgroup = CgroupV2Manager(cgroup_config).create()
+        cgroup = None
         limits = self.config
         started = time.monotonic()
         process: subprocess.Popen[bytes] | None = None
-        selector = selectors.DefaultSelector()
+        selector: selectors.DefaultSelector | None = None
         stdout = bytearray()
         stderr = bytearray()
         gate_read_fd = -1
@@ -550,6 +550,8 @@ class LinuxBubblewrapBackend:
         rpc_thread: threading.Thread | None = None
         rpc_errors: list[BaseException] = []
         try:
+            cgroup = CgroupV2Manager(cgroup_config).create()
+            selector = selectors.DefaultSelector()
             if session is not None:
                 host_rpc, workload_rpc = create_rpc_socketpair()
                 def serve_rpc() -> None:
@@ -590,10 +592,15 @@ class LinuxBubblewrapBackend:
             os.write(gate_write_fd, b"G")
             os.close(gate_write_fd)
             gate_write_fd = -1
-            assert process.stdin is not None
-            process.stdin.write(source)
-            process.stdin.close()
-            assert process.stdout is not None and process.stderr is not None
+            assert process.stdin is not None and process.stdout is not None and process.stderr is not None
+            stdin_view = memoryview(source)
+            stdin_offset = 0
+            stdin_fd = process.stdin.fileno()
+            os.set_blocking(stdin_fd, False)
+            if stdin_offset < len(stdin_view):
+                selector.register(process.stdin, selectors.EVENT_WRITE, "stdin")
+            else:
+                process.stdin.close()
             selector.register(process.stdout, selectors.EVENT_READ, stdout)
             selector.register(process.stderr, selectors.EVENT_READ, stderr)
             deadline = started + timeout
@@ -602,6 +609,20 @@ class LinuxBubblewrapBackend:
                 if remaining <= 0:
                     raise TimeoutError("Execution time budget exceeded")
                 for key, _ in selector.select(min(remaining, 0.1)):
+                    if key.data == "stdin":
+                        try:
+                            written = os.write(key.fd, stdin_view[stdin_offset:])
+                            stdin_offset += written
+                        except BlockingIOError:
+                            continue
+                        except BrokenPipeError:
+                            selector.unregister(key.fileobj)
+                            key.fileobj.close()
+                            continue
+                        if stdin_offset >= len(stdin_view):
+                            selector.unregister(key.fileobj)
+                            key.fileobj.close()
+                        continue
                     chunk = os.read(key.fd, 65536)
                     if not chunk:
                         selector.unregister(key.fileobj)
@@ -625,10 +646,11 @@ class LinuxBubblewrapBackend:
                 duration_ms=elapsed,
             )
         except BaseException:
-            try:
-                cgroup.kill()
-            except CgroupV2Unavailable:
-                pass
+            if cgroup is not None:
+                try:
+                    cgroup.kill()
+                except CgroupV2Unavailable:
+                    pass
             if process is not None and process.poll() is None:
                 try:
                     os.killpg(process.pid, signal.SIGKILL)
@@ -651,9 +673,11 @@ class LinuxBubblewrapBackend:
                 os.close(gate_read_fd)
             if gate_write_fd >= 0:
                 os.close(gate_write_fd)
-            selector.close()
+            if selector is not None:
+                selector.close()
             if process is not None:
                 for stream in (process.stdin, process.stdout, process.stderr):
                     if stream is not None and not stream.closed:
                         stream.close()
-            cgroup.close()
+            if cgroup is not None:
+                cgroup.close()

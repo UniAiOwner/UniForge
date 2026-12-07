@@ -115,11 +115,10 @@ class ExecutionSession:
         with self._lock:
             if self._state is ExecutionSessionState.CLOSED:
                 return
-            # Block new dispatches before revoking grants.
-            self._state = ExecutionSessionState.CLOSED
             for grant in self._grants.values():
                 self._authority.revoke(grant.grant_id)
             self._audit("SESSION_CLOSED")
+            self._state = ExecutionSessionState.CLOSED
 
     def _audit(self, outcome: str) -> None:
         self._audit_sink.append(AuditRecord(

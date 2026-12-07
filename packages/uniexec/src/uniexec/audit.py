@@ -108,7 +108,11 @@ class SQLiteAuditSink:
             raise ValueError("audit record identity and event fields must be non-empty strings")
         if record.decision_id is not None and not isinstance(record.decision_id, str):
             raise ValueError("audit decision_id must be text or None")
-        details = dict(record.details)
+        sensitive_tokens = ("secret", "token", "password", "passwd", "api_key", "apikey", "authorization", "private_key")
+        details = {
+            key: ("[REDACTED]" if any(tok in key.lower() for tok in sensitive_tokens) else value)
+            for key, value in record.details.items()
+        }
         if any(
             not isinstance(key, str)
             or not isinstance(value, str)
@@ -177,8 +181,8 @@ class SQLiteAuditSink:
                 raise
 
     def head(self) -> AuditHead:
-        self.verify_chain()
         with self._lock:
+            self._verify_chain_locked()
             row = self._connection.execute(
                 "SELECT sequence, record_hash FROM audit_records "
                 "ORDER BY sequence DESC LIMIT 1"
@@ -189,10 +193,13 @@ class SQLiteAuditSink:
 
     def verify_chain(self, expected_head: AuditHead | None = None) -> bool:
         with self._lock:
-            rows = self._connection.execute(
-                "SELECT sequence, event_id, payload, previous_hash, record_hash, signature "
-                "FROM audit_records ORDER BY sequence ASC"
-            ).fetchall()
+            return self._verify_chain_locked(expected_head=expected_head)
+
+    def _verify_chain_locked(self, expected_head: AuditHead | None = None) -> bool:
+        rows = self._connection.execute(
+            "SELECT sequence, event_id, payload, previous_hash, record_hash, signature "
+            "FROM audit_records ORDER BY sequence ASC"
+        ).fetchall()
         previous_hash = self._GENESIS
         expected_sequence = 1
         for (
@@ -240,8 +247,8 @@ class SQLiteAuditSink:
         return True
 
     def snapshot(self) -> tuple[AuditRecord, ...]:
-        self.verify_chain()
         with self._lock:
+            self._verify_chain_locked()
             rows = self._connection.execute(
                 "SELECT payload FROM audit_records ORDER BY sequence ASC"
             ).fetchall()

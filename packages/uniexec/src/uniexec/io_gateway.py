@@ -5,6 +5,7 @@ import os
 import secrets
 import stat
 import tempfile
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +36,7 @@ class WorkspaceIOGateway:
         self.workspace_root = root.resolve(strict=True)
         self.max_file_bytes = max_file_bytes
         self.max_total_bytes = max_total_bytes
+        self._write_lock = threading.Lock()
 
     def _resolve_scoped_path(self, relative_path: str, *, allow_dot: bool = False) -> Path:
         if not isinstance(relative_path, str) or not relative_path.strip():
@@ -58,13 +60,16 @@ class WorkspaceIOGateway:
             if current.is_symlink():
                 raise WorkspaceIOError(f"symlink component is forbidden: {part}")
 
+        if current == self.workspace_root:
+            if not allow_dot:
+                raise WorkspaceIOError("cannot target workspace root as a file")
+            return current
+
         resolved_parent = current.parent.resolve(strict=False)
         try:
             resolved_parent.relative_to(self.workspace_root)
         except ValueError as exc:
             raise WorkspaceIOError("resolved parent escapes workspace_root") from exc
-        if current == self.workspace_root and not allow_dot:
-            raise WorkspaceIOError("cannot target workspace root as a file")
         return current
 
     def _current_total_bytes(self) -> int:
@@ -84,17 +89,33 @@ class WorkspaceIOGateway:
 
     def read_text(self, relative_path: str) -> str:
         target = self._resolve_scoped_path(relative_path)
-        if not target.exists():
-            raise WorkspaceIOError(f"file does not exist: {relative_path}")
-        if target.is_dir():
-            raise WorkspaceIOError(f"target is a directory: {relative_path}")
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-        try:
-            fd = os.open(target, flags)
-        except OSError as exc:
-            raise WorkspaceIOError(f"unable to open file safely: {relative_path}") from exc
+        if hasattr(os, "O_DIRECTORY"):
+            parent_fd, filename = self._open_pinned_parent_dir_fd(relative_path, create_missing=False)
+            try:
+                try:
+                    fd = os.open(filename, flags, dir_fd=parent_fd)
+                except FileNotFoundError as exc:
+                    raise WorkspaceIOError(f"file does not exist: {relative_path}") from exc
+                except IsADirectoryError as exc:
+                    raise WorkspaceIOError(f"target is a directory: {relative_path}") from exc
+                except OSError as exc:
+                    raise WorkspaceIOError(f"unable to open file safely: {relative_path}") from exc
+            finally:
+                os.close(parent_fd)
+        else:
+            if not target.exists():
+                raise WorkspaceIOError(f"file does not exist: {relative_path}")
+            if target.is_dir():
+                raise WorkspaceIOError(f"target is a directory: {relative_path}")
+            try:
+                fd = os.open(target, flags)
+            except OSError as exc:
+                raise WorkspaceIOError(f"unable to open file safely: {relative_path}") from exc
         try:
             stat_info = os.fstat(fd)
+            if stat.S_ISDIR(stat_info.st_mode):
+                raise WorkspaceIOError(f"target is a directory: {relative_path}")
             if stat_info.st_size > self.max_file_bytes:
                 raise WorkspaceIOError("file exceeds max_file_bytes limit")
             with os.fdopen(fd, "rb", closefd=False) as handle:
@@ -153,6 +174,10 @@ class WorkspaceIOGateway:
         if target.exists() and target.is_dir():
             raise WorkspaceIOError("cannot overwrite a directory")
 
+        with self._write_lock:
+            return self._write_text_locked(relative_path, target, payload)
+
+    def _write_text_locked(self, relative_path: str, target: Path, payload: bytes) -> dict[str, Any]:
         existing_size = (
             target.stat(follow_symlinks=False).st_size if target.exists() else 0
         )
@@ -235,9 +260,38 @@ class WorkspaceIOGateway:
 
     def list_dir(self, relative_path: str = ".") -> list[dict[str, Any]]:
         target = self._resolve_scoped_path(relative_path, allow_dot=True)
+        if hasattr(os, "O_DIRECTORY"):
+            dir_flags = os.O_RDONLY | os.O_DIRECTORY | getattr(os, "O_NOFOLLOW", 0)
+            try:
+                cur_fd = os.open(self.workspace_root, dir_flags)
+            except OSError as exc:
+                raise WorkspaceIOError("unable to pin workspace_root directory descriptor") from exc
+            try:
+                for seg in [p for p in Path(relative_path).parts if p not in ("", ".")]:
+                    try:
+                        next_fd = os.open(seg, dir_flags, dir_fd=cur_fd)
+                    except OSError as exc:
+                        raise WorkspaceIOError(f"directory does not exist: {relative_path}") from exc
+                    os.close(cur_fd)
+                    cur_fd = next_fd
+                entries: list[dict[str, Any]] = []
+                for name in sorted(os.listdir(cur_fd)):
+                    stat_info = os.stat(name, dir_fd=cur_fd, follow_symlinks=False)
+                    if stat.S_ISLNK(stat_info.st_mode):
+                        continue
+                    is_dir = stat.S_ISDIR(stat_info.st_mode)
+                    is_reg = stat.S_ISREG(stat_info.st_mode)
+                    entries.append({
+                        "name": name,
+                        "type": "dir" if is_dir else "file",
+                        "size": stat_info.st_size if is_reg else 0,
+                    })
+                return entries
+            finally:
+                os.close(cur_fd)
         if not target.exists() or not target.is_dir():
             raise WorkspaceIOError(f"directory does not exist: {relative_path}")
-        entries: list[dict[str, Any]] = []
+        entries = []
         for child in sorted(target.iterdir(), key=lambda p: p.name):
             if child.is_symlink():
                 continue
@@ -258,17 +312,26 @@ class WorkspaceIOGateway:
         def _scope(_args: Arguments) -> str:
             return resolved_scope
 
+        def _require_str(args: Arguments, key: str) -> str:
+            val = args.get(key)
+            if not isinstance(val, str):
+                raise WorkspaceIOError(f"argument '{key}' must be a string")
+            return val
+
         def _read(args: Arguments) -> str:
-            return self.read_text(str(args["path"]))
+            return self.read_text(_require_str(args, "path"))
 
         def _list(args: Arguments) -> list[dict[str, Any]]:
-            return self.list_dir(str(args.get("path", ".")))
+            val = args.get("path", ".")
+            if not isinstance(val, str):
+                raise WorkspaceIOError("argument 'path' must be a string")
+            return self.list_dir(val)
 
         def _write(args: Arguments) -> dict[str, Any]:
-            return self.write_text(str(args["path"]), str(args["content"]))
+            return self.write_text(_require_str(args, "path"), _require_str(args, "content"))
 
         def _delete(args: Arguments) -> dict[str, Any]:
-            return self.delete_file(str(args["path"]))
+            return self.delete_file(_require_str(args, "path"))
 
         return (
             HostAction(
