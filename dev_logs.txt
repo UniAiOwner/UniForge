@@ -725,3 +725,105 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-07 — UniGov 2.1 U2: Five Organs Integration
+
+### 🚀 Major Achievements:
+- Implemented typed, versioned inter-organ contracts (`organ_contracts.py`) with `CONTRACT_VERSION = "1.0"`, `MAX_ORGAN_PAYLOAD_BYTES = 256 KiB`, `EvidenceCategory` separation, and fail-closed `ContractValidationError`.
+- Implemented thread-safe `OrganRegistry` (`organ_registry.py`) with dependency DAG validation, cycle & duplicate rejection, and explicit lifecycle states (`REGISTERED` -> `INITIALIZING` -> `READY` / `DEGRADED` / `UNAVAILABLE` / `FAILED` / `SHUTTING_DOWN`).
+- Wrapped all 5 canonical UniGov cognitive organs (`cartography`, `screen_intel`, `vision_anchor`, `auto_deliberation`, `reflexive_learner`) in path-confined adapters (`organ_adapters.py`).
+- Implemented `GovernedOrganOrchestrator` (`organ_orchestrator.py`) enforcing actor allowlist, authoritative `compute_task_revision` verification, capability authorization tokens, idempotency deduplication, bounded timeouts, fail-closed malformed output handling, `UniBus` correlated event emission, mandatory `audit_logs` persistence, and the 5-organ `orchestrate_task_intelligence` pipeline without mutating `tasks.status`.
+- Added comprehensive integration, governance, and adversarial test suite (`packages/unigov/tests/test_u2_five_organs_integration.py`) and updated `PLANNING/UNIGOV_2_1_U2_FIVE_ORGANS_EXECUTION_MATRIX.md`.
+
+### 🧪 Verification:
+- `packages/unigov/tests/`: `190 passed` (0 failed, 0 skipped; includes 11 new U2 integration/adversarial tests).
+- `packages/uniexec/tests/`: `162 passed, 17 skipped` (17 live cgroup v2 tests skipped without `UNIEXEC_LIVE_CGROUP_PARENT`).
+- `tests/` (root): `45 passed` (0 failed, 0 skipped).
+- `ruff check --ignore EXE002,BLE001` on all 5 new U2 files and `git diff --check`: `All checks passed!`.
+- Direct SQL `UPDATE tasks SET status` bypass search in `organ_*.py`: 0 matches.
+
+### 📌 Current State:
+- Branch: `feature/unigov-2.1-hardening` (`HEAD`: `125b12497451f5764328272e51f1ad800d4ed5a1`; `master` untouched at `c53eee61`).
+- U2 Five Organs Integration implementation & verification complete; uncommitted pending explicit Git publication authorization.
+
+### 📝 Next Steps:
+- Present Section 18 U2 Acceptance Report for formal closure review.
+- Next roadmap phases: U3 (Antigravity MCP Lifecycle Contract) and U4 (Adversarial & Release Certification).
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-07 — UniGov 2.1 U2 Formal Closure + U3 Antigravity MCP Lifecycle Contract
+
+### 🚀 Major Achievements:
+- **U2 Formal Closure:** Fixed genuine governance authorization audit finding in `organ_orchestrator.py` (canonical HMAC-SHA256 token verification + active lease check + actor-spoof & self-auth rejection), ran all 17 live cgroup v2 tests in UniExec (`179 passed, 0 skipped`), and marked U2 `CLOSED — APPROVED`.
+- **U3 Antigravity MCP Lifecycle Contract (`mcp_lifecycle.py` & `mcp.py`):**
+  - Implemented external agent registration/revocation (`mcp_agents`), bound session lifecycle (`mcp_sessions`), durable idempotency (`mcp_idempotency`), single-use context-scoped human approvals (`mcp_human_approvals`), and execution tracking (`mcp_execution_records`).
+  - Exposed 13 governed lifecycle tools and 2 read-only MCP resources (`unigov://capabilities`, `unigov://protocol`) over the existing stdio JSON-RPC `run_mcp_server()` in `mcp.py`.
+  - Enforced independent UniGov verification (`verification_runs`), `transition_task` (`CLAIMED -> IN_PROGRESS -> VERIFYING -> COMPLETED`), and `evaluate_and_unlock_dependents`.
+
+### 🧪 Verification:
+- `packages/unigov/tests/test_u3_antigravity_mcp_lifecycle.py`: `3 passed` (`1.79s`, including real stdio JSON-RPC subprocess lifecycle).
+- `packages/unigov/tests/`: `196 passed` (`34.70s`, 0 failed, 0 skipped).
+- `packages/uniexec/tests/` (with `UNIEXEC_LIVE_CGROUP_PARENT`): `179 passed` (`3.90s`, 0 failed, 0 skipped).
+- `tests/` (root): `45 passed` (`23.07s`, 0 failed, 0 skipped).
+- `ruff check --ignore EXE002,BLE001` on new U3 files + `git diff --check`: `All checks passed!`; 0 direct SQL status bypasses.
+
+### 📌 Current State:
+- Branch: `feature/unigov-2.1-hardening` (`HEAD`: `125b12497451f5764328272e51f1ad800d4ed5a1`; `master` untouched at `c53eee61`).
+- U0, U1, U2, and U3 complete; uncommitted pending explicit Git publication authorization.
+
+### 📝 Next Steps:
+- Await formal U3 closure & Git publication authorization, then proceed to **U4 — Adversarial & Release Certification**.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-07 — UniGov 2.1 U4: Adversarial Security & Release Certification
+
+### 🚀 Major Achievements:
+- Executed full U4 adversarial certification across all 7 security domains (Identity/Auth, State Machine, Filesystem/Checkpoints, Sandbox, MCP Protocol, Audit/DB/UniBus, Organs & Cross-Domain Chains).
+- Discovered and fixed 2 High-severity defects in `mcp_lifecycle.py` (`submit_evidence_and_verify`):
+  - `DEFECT-U4-01`: Eliminated `shell=True` command execution; enforced `shell=False` + `shlex.split` + explicit shell-operator rejection (`INVALID_EVIDENCE`).
+  - `DEFECT-U4-02`: Enforced normalized `argv` binding against authoritative `tasks.verify_cmd` so agents cannot substitute weaker verification commands.
+- Added 42 U4 adversarial tests across `test_u4_domains_a_b_c.py` and `test_u4_domains_d_e_f_g.py`.
+- Created U4 certification artifacts: `UNIGOV_2_1_U4_ADVERSARIAL_RELEASE_CERTIFICATION_MATRIX.md`, `UNIGOV_2_1_U4_ADVERSARIAL_SECURITY_REPORT.md`, `UNIGOV_2_1_RELEASE_CERTIFICATION_REPORT.md`, and `UNIGOV_2_1_RESIDUAL_RISK_REGISTER.md`.
+
+### 🧪 Verification:
+- `packages/unigov/tests/`: `238 passed` (0 failed, 0 skipped; includes 42 new U4 adversarial tests).
+- `packages/uniexec/tests/` (with live cgroup v2 parent): `179 passed` (0 failed, 0 skipped).
+- `tests/` (root): `45 passed` (0 failed, 0 skipped).
+- `ruff check --ignore EXE002,BLE001` on `mcp_lifecycle.py` & U4 test files + `git diff --check`: `All checks passed!`; 0 direct SQL status bypasses; 0 `shell=True` in `mcp_lifecycle.py`.
+
+### 📌 Current State:
+- Branch: `feature/unigov-2.1-hardening` (`HEAD`: `125b12497451f5764328272e51f1ad800d4ed5a1`; `master` untouched at `c53eee61`).
+- **Release Decision:** **CONDITIONALLY CERTIFIED** (`16 / 16` U4 gates CLOSED; bounded Medium/Low residual risks documented in `UNIGOV_2_1_RESIDUAL_RISK_REGISTER.md`).
+
+### 📝 Next Steps:
+- Await explicit human authorization for Git commit, push, merge, or release publication.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-07 — UniGov 2.1 Residual Risk Remediation (RR-U4-01, RR-U4-02, RR-U4-03, RR-U4-04)
+
+### 🚀 Major Achievements:
+- **RR-U4-01 Mitigated:** Routed `mcp_lifecycle.py` `submit_evidence_and_verify` through canonical `executor._run_verify_in_sandbox` (`UniExec` `LinuxBubblewrapBackend` + cgroup v2), failing closed with `SANDBOX_UNAVAILABLE` / `VERIFICATION_REJECTED` and zero unsandboxed host fallback.
+- **RR-U4-02 Mitigated:** Replaced `shell=True` in `stress.py:210` with argv-based `subprocess.run(..., shell=False)`. Static scan confirms 0 `shell=True` occurrences across `packages/unigov/src/unigov/`.
+- **RR-U4-03 Mitigated:** Audited `/media/uniai/UniAi` (`fuseblk` mount owned by `uniai:uniai` under `drwxr-x---+ root:root /media/uniai`); narrowed `_persist_audit_log` catch in `organ_orchestrator.py` and documented 6 fail-closed `# noqa: BLE001` boundaries (`ruff check --ignore EXE002` passes without `BLE001` ignore).
+- **RR-U4-04 Verified:** Completed `resolve_confined_path` caller inventory confirming all U2–U4 callers are read-only or `dir_fd`-backed `confined_unlink`; preserved as conditionally accepted residual risk.
+
+### 🧪 Verification:
+- `packages/unigov/tests/` (including new `test_rr_u4_01_*` and `test_rr_u4_02_*` regression tests + real `run_mcp_server()` sandboxed verification): **240 passed** (0 failed, 0 skipped).
+- `ruff check --ignore EXE002` (without `BLE001` ignore) + `git diff --check` + static `shell=True` / SQL status-bypass scans: **All checks passed!**
+
+### 📌 Current State:
+- Branch: `feature/unigov-2.1-hardening` (`HEAD`: `125b12497451f5764328272e51f1ad800d4ed5a1`; `master` untouched at `c53eee61`).
+- Ready for final human release decision & Git publication authorization.
+
+---
+*Signed by: Shoeb Ahmad*

@@ -259,6 +259,215 @@ TOOLS_MANIFEST = [
             },
         },
     },
+    {
+        "name": "unigov_agent_register",
+        "description": "Register an external execution agent (e.g. Antigravity) with UniGov.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "agent_id": {"type": "string"},
+                "agent_type": {"type": "string"},
+                "agent_version": {"type": "string"},
+                "protocol_version": {"type": "string"},
+                "supported_capabilities": {"type": "array", "items": {"type": "string"}},
+                "registration_secret": {"type": "string"},
+            },
+            "required": ["agent_id", "agent_type", "agent_version", "protocol_version", "supported_capabilities", "registration_secret"],
+        },
+    },
+    {
+        "name": "unigov_agent_revoke",
+        "description": "Revoke an external agent registration and close its active MCP sessions.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "agent_id": {"type": "string"},
+                "reason": {"type": "string"},
+            },
+            "required": ["agent_id"],
+        },
+    },
+    {
+        "name": "unigov_session_open",
+        "description": "Authenticate an external agent and open a bound MCP lifecycle session.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "agent_id": {"type": "string"},
+                "agent_secret": {"type": "string"},
+                "protocol_version": {"type": "string"},
+                "workspace_root": {"type": "string"},
+                "requested_capabilities": {"type": "array", "items": {"type": "string"}},
+                "ttl_seconds": {"type": "integer"},
+            },
+            "required": ["agent_id", "agent_secret", "protocol_version", "workspace_root"],
+        },
+    },
+    {
+        "name": "unigov_session_close",
+        "description": "Close or mark disconnected an active MCP session.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "session_id": {"type": "string"},
+                "agent_id": {"type": "string"},
+                "disconnect": {"type": "boolean"},
+            },
+            "required": ["session_id", "agent_id"],
+        },
+    },
+    {
+        "name": "unigov_discover_tasks",
+        "description": "Read-only governed task discovery for an authenticated MCP session.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "session_id": {"type": "string"},
+                "agent_id": {"type": "string"},
+            },
+            "required": ["session_id", "agent_id"],
+        },
+    },
+    {
+        "name": "unigov_claim_governed_task",
+        "description": "Atomically claim an eligible task under an authenticated MCP session.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "session_id": {"type": "string"},
+                "agent_id": {"type": "string"},
+                "task_id": {"type": "string"},
+                "lease_seconds": {"type": "integer"},
+                "expected_revision": {"type": "string"},
+                "idempotency_key": {"type": "string"},
+            },
+            "required": ["session_id", "agent_id", "task_id"],
+        },
+    },
+    {
+        "name": "unigov_execution_start",
+        "description": "Start governed execution for a claimed task after policy and human approval checks.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "session_id": {"type": "string"},
+                "agent_id": {"type": "string"},
+                "task_id": {"type": "string"},
+                "task_revision": {"type": "string"},
+                "capability": {"type": "string"},
+                "operation": {"type": "string"},
+                "operation_scope": {"type": "object"},
+                "approval_id": {"type": "string"},
+                "idempotency_key": {"type": "string"},
+            },
+            "required": ["session_id", "agent_id", "task_id", "task_revision", "capability"],
+        },
+    },
+    {
+        "name": "unigov_heartbeat",
+        "description": "Renew lease for the owning agent with an active session.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "session_id": {"type": "string"},
+                "agent_id": {"type": "string"},
+                "task_id": {"type": "string"},
+                "task_revision": {"type": "string"},
+                "lease_seconds": {"type": "integer"},
+            },
+            "required": ["session_id", "agent_id", "task_id", "task_revision"],
+        },
+    },
+    {
+        "name": "unigov_report_progress",
+        "description": "Report structured execution progress (cannot declare COMPLETED).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "session_id": {"type": "string"},
+                "agent_id": {"type": "string"},
+                "task_id": {"type": "string"},
+                "task_revision": {"type": "string"},
+                "message": {"type": "string"},
+                "progress_pct": {"type": "integer"},
+                "stage": {"type": "string"},
+            },
+            "required": ["session_id", "agent_id", "task_id", "task_revision", "message"],
+        },
+    },
+    {
+        "name": "unigov_submit_evidence",
+        "description": "Submit completion candidate evidence for independent UniGov verification.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "session_id": {"type": "string"},
+                "agent_id": {"type": "string"},
+                "task_id": {"type": "string"},
+                "task_revision": {"type": "string"},
+                "changed_files": {"type": "array", "items": {"type": "string"}},
+                "test_command": {"type": "string"},
+                "workspace_root": {"type": "string"},
+                "idempotency_key": {"type": "string"},
+            },
+            "required": ["session_id", "agent_id", "task_id", "task_revision", "changed_files", "test_command", "workspace_root"],
+        },
+    },
+    {
+        "name": "unigov_cancel_task",
+        "description": "Governed cancellation of an active claimed task.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "session_id": {"type": "string"},
+                "agent_id": {"type": "string"},
+                "task_id": {"type": "string"},
+                "task_revision": {"type": "string"},
+                "reason": {"type": "string"},
+                "idempotency_key": {"type": "string"},
+            },
+            "required": ["session_id", "agent_id", "task_id", "task_revision"],
+        },
+    },
+    {
+        "name": "unigov_recover_execution",
+        "description": "Deterministic recovery check on reconnection.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "session_id": {"type": "string"},
+                "agent_id": {"type": "string"},
+                "task_id": {"type": "string"},
+                "expected_revision": {"type": "string"},
+            },
+            "required": ["session_id", "agent_id", "task_id", "expected_revision"],
+        },
+    },
+    {
+        "name": "unigov_diagnostics",
+        "description": "Read-only diagnostics for an authenticated MCP session and agent.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "session_id": {"type": "string"},
+                "agent_id": {"type": "string"},
+            },
+            "required": ["session_id", "agent_id"],
+        },
+    },
 ]
 
 
@@ -521,6 +730,228 @@ def handle_unigov_recover_state(args: Dict[str, Any]) -> Dict[str, Any]:
         conn.close()
 
 
+def _run_u3(args: Dict[str, Any], fn: Any) -> Dict[str, Any]:
+    from .mcp_lifecycle import MCPGovernanceError
+
+    conn, err = _get_project_db(args)
+    if err:
+        return err
+    try:
+        return fn(conn)
+    except MCPGovernanceError as exc:
+        return exc.to_dict()
+    finally:
+        conn.close()
+
+
+def handle_unigov_agent_register(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import register_agent
+
+    return _run_u3(
+        args,
+        lambda c: register_agent(
+            c,
+            agent_id=args["agent_id"],
+            agent_type=args["agent_type"],
+            agent_version=args["agent_version"],
+            protocol_version=args["protocol_version"],
+            supported_capabilities=args["supported_capabilities"],
+            registration_secret=args["registration_secret"],
+        ),
+    )
+
+
+def handle_unigov_agent_revoke(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import revoke_agent
+
+    return _run_u3(args, lambda c: revoke_agent(c, agent_id=args["agent_id"], reason=args.get("reason", "revoked")))
+
+
+def handle_unigov_session_open(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import open_session
+
+    return _run_u3(
+        args,
+        lambda c: open_session(
+            c,
+            agent_id=args["agent_id"],
+            agent_secret=args["agent_secret"],
+            protocol_version=args["protocol_version"],
+            workspace_root=args["workspace_root"],
+            requested_capabilities=args.get("requested_capabilities"),
+            ttl_seconds=int(args.get("ttl_seconds", 1800)),
+        ),
+    )
+
+
+def handle_unigov_session_close(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import close_session
+
+    return _run_u3(
+        args,
+        lambda c: close_session(
+            c,
+            session_id=args["session_id"],
+            agent_id=args["agent_id"],
+            disconnect=bool(args.get("disconnect", False)),
+        ),
+    )
+
+
+def handle_unigov_discover_tasks(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import discover_tasks
+
+    return _run_u3(
+        args,
+        lambda c: discover_tasks(
+            c,
+            session_id=args["session_id"],
+            agent_id=args["agent_id"],
+            workspace_root=args.get("workspace_root"),
+        ),
+    )
+
+
+def handle_unigov_claim_governed_task(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import claim_governed_task
+
+    return _run_u3(
+        args,
+        lambda c: claim_governed_task(
+            c,
+            session_id=args["session_id"],
+            agent_id=args["agent_id"],
+            task_id=args["task_id"],
+            lease_seconds=int(args.get("lease_seconds", 300)),
+            expected_revision=args.get("expected_revision"),
+            idempotency_key=args.get("idempotency_key"),
+        ),
+    )
+
+
+def handle_unigov_execution_start(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import start_execution
+
+    return _run_u3(
+        args,
+        lambda c: start_execution(
+            c,
+            session_id=args["session_id"],
+            agent_id=args["agent_id"],
+            task_id=args["task_id"],
+            task_revision=args["task_revision"],
+            capability=args["capability"],
+            operation=args.get("operation"),
+            operation_scope=args.get("operation_scope"),
+            approval_id=args.get("approval_id"),
+            idempotency_key=args.get("idempotency_key"),
+        ),
+    )
+
+
+def handle_unigov_heartbeat(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import heartbeat
+
+    return _run_u3(
+        args,
+        lambda c: heartbeat(
+            c,
+            session_id=args["session_id"],
+            agent_id=args["agent_id"],
+            task_id=args["task_id"],
+            task_revision=args["task_revision"],
+            lease_seconds=int(args.get("lease_seconds", 300)),
+        ),
+    )
+
+
+def handle_unigov_report_progress(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import report_progress
+
+    return _run_u3(
+        args,
+        lambda c: report_progress(
+            c,
+            session_id=args["session_id"],
+            agent_id=args["agent_id"],
+            task_id=args["task_id"],
+            task_revision=args["task_revision"],
+            message=args["message"],
+            progress_pct=int(args.get("progress_pct", 50)),
+            stage=args.get("stage", "EXECUTING"),
+        ),
+    )
+
+
+def handle_unigov_submit_evidence(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import submit_evidence_and_verify
+
+    return _run_u3(
+        args,
+        lambda c: submit_evidence_and_verify(
+            c,
+            session_id=args["session_id"],
+            agent_id=args["agent_id"],
+            task_id=args["task_id"],
+            task_revision=args["task_revision"],
+            changed_files=args["changed_files"],
+            test_command=args["test_command"],
+            workspace_root=args["workspace_root"],
+            idempotency_key=args.get("idempotency_key"),
+        ),
+    )
+
+
+def handle_unigov_cancel_task(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import cancel_execution
+
+    return _run_u3(
+        args,
+        lambda c: cancel_execution(
+            c,
+            session_id=args["session_id"],
+            agent_id=args["agent_id"],
+            task_id=args["task_id"],
+            task_revision=args["task_revision"],
+            reason=args.get("reason", "Cancelled via MCP"),
+            idempotency_key=args.get("idempotency_key"),
+        ),
+    )
+
+
+def handle_unigov_recover_execution(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import recover_execution
+
+    return _run_u3(
+        args,
+        lambda c: recover_execution(
+            c,
+            session_id=args["session_id"],
+            agent_id=args["agent_id"],
+            task_id=args["task_id"],
+            expected_revision=args["expected_revision"],
+        ),
+    )
+
+
+def handle_unigov_diagnostics(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .mcp_lifecycle import get_validated_session
+
+    def _diag(c: sqlite3.Connection) -> Dict[str, Any]:
+        sess = get_validated_session(c, session_id=args["session_id"], agent_id=args["agent_id"])
+        return {
+            "ok": True,
+            "session_id": sess["session_id"],
+            "agent_id": sess["agent_id"],
+            "session_status": sess["session_status"],
+            "workspace_root": sess["workspace_root"],
+            "negotiated_capabilities": json.loads(sess["negotiated_capabilities_json"]),
+            "expires_at": sess["expires_at"],
+        }
+
+    return _run_u3(args, _diag)
+
+
 TOOL_HANDLERS = {
     "unigov_status": handle_unigov_status,
     "unigov_get_ready_tasks": handle_unigov_get_ready_tasks,
@@ -540,6 +971,19 @@ TOOL_HANDLERS = {
     "unigov_screen_render": handle_unigov_screen_render,
     "unigov_screen_diff": handle_unigov_screen_diff,
     "unigov_screen_verify": handle_unigov_screen_verify,
+    "unigov_agent_register": handle_unigov_agent_register,
+    "unigov_agent_revoke": handle_unigov_agent_revoke,
+    "unigov_session_open": handle_unigov_session_open,
+    "unigov_session_close": handle_unigov_session_close,
+    "unigov_discover_tasks": handle_unigov_discover_tasks,
+    "unigov_claim_governed_task": handle_unigov_claim_governed_task,
+    "unigov_execution_start": handle_unigov_execution_start,
+    "unigov_heartbeat": handle_unigov_heartbeat,
+    "unigov_report_progress": handle_unigov_report_progress,
+    "unigov_submit_evidence": handle_unigov_submit_evidence,
+    "unigov_cancel_task": handle_unigov_cancel_task,
+    "unigov_recover_execution": handle_unigov_recover_execution,
+    "unigov_diagnostics": handle_unigov_diagnostics,
 }
 
 
@@ -564,11 +1008,74 @@ def dispatch_mcp_request(*args: Any, **kwargs: Any) -> Optional[Dict[str, Any]]:
                 "protocolVersion": "2024-11-05",
                 "capabilities": {
                     "tools": {},
+                    "resources": {},
                 },
                 "serverInfo": {
                     "name": "unigov-mcp-server",
-                    "version": "0.7.0",
+                    "version": "0.8.0",
                 },
+            },
+        }
+
+    elif method == "resources/list":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "resources": [
+                    {
+                        "uri": "unigov://capabilities",
+                        "name": "UniGov Permitted Agent Capabilities",
+                        "mimeType": "application/json",
+                    },
+                    {
+                        "uri": "unigov://protocol",
+                        "name": "UniGov Antigravity MCP Lifecycle Contract",
+                        "mimeType": "application/json",
+                    },
+                ]
+            },
+        }
+
+    elif method == "resources/read":
+        from .mcp_lifecycle import (
+            HUMAN_APPROVAL_REQUIRED_OPERATIONS,
+            PERMITTED_AGENT_CAPABILITIES,
+            SUPPORTED_MCP_PROTOCOL_VERSION,
+        )
+
+        uri = req.get("params", {}).get("uri", "")
+        if uri == "unigov://capabilities":
+            body = {
+                "permitted_capabilities": sorted(PERMITTED_AGENT_CAPABILITIES),
+                "human_approval_required_operations": sorted(HUMAN_APPROVAL_REQUIRED_OPERATIONS),
+            }
+        elif uri == "unigov://protocol":
+            body = {
+                "protocol_version": SUPPORTED_MCP_PROTOCOL_VERSION,
+                "lifecycle_stages": [
+                    "DISCOVERED",
+                    "CLAIMED",
+                    "AUTHORIZED",
+                    "EXECUTING",
+                    "EVIDENCE_SUBMITTED",
+                    "VERIFYING",
+                    "COMPLETED",
+                ],
+            }
+        else:
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32602, "message": f"Unknown resource URI: {uri}"},
+            }
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "contents": [
+                    {"uri": uri, "mimeType": "application/json", "text": json.dumps(body, indent=2)}
+                ]
             },
         }
 
