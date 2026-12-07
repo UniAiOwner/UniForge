@@ -21,8 +21,12 @@ from uniskill.trust import (
     PublisherRecord,
     PublisherStatus,
     SigningKeyRecord,
+    SourceVerificationStatus,
+    TrustInvalidationEvent,
     TrustPolicy,
     assess_skill_trust,
+    handle_trust_invalidation,
+    normalize_repo_url,
 )
 
 
@@ -218,3 +222,63 @@ class TestWS06TrustEngine(unittest.TestCase):
         self.assertFalse(report.trusted)
         self.assertEqual(report.trust_tier, TrustTier.T2_INTEGRITY_VERIFIED)
         self.assertIn("TR_BLK_EVIDENCE_INCOMPLETE", report.blocker_codes)
+
+    def test_source_indeterminate_url_normalization_and_resource_limits(self):
+        self.assertEqual(
+            normalize_repo_url("HTTPS://GitHub.com/UniAiOwner/UniForge-2.0.git/"),
+            "https://github.com/uniaiai/uniforge-2.0".replace("uniaiai", "uniaiowner"),
+        )
+
+        class _IndeterminateSrc:
+            def verify_source(self, *, source_repo, source_revision, expected_digest):
+                return SourceVerificationStatus.INDETERMINATE
+
+        m = _make_manifest(
+            resource_requirements={"max_memory_mb": 4096, "max_cpu_seconds": 30, "network_required": False}
+        )
+        rep = assess_skill_trust(
+            manifest=m,
+            skill_dir=self.skill_dir,
+            expected_artifact_digest=self.art.root_digest,
+            evidence_records=self._full_evidence(m),
+            lifecycle_state=SkillLifecycleState.GOVERNANCE_APPROVED,
+            policy=self.policy,
+            signing_key_id="key-1",
+            source_verifier=_IndeterminateSrc(),
+        )
+        self.assertFalse(rep.trusted)
+        self.assertIn("TR_BLK_SOURCE_INDETERMINATE", rep.blocker_codes)
+        self.assertIn("TR_BLK_RESOURCE_LIMIT_EXCEEDED", rep.blocker_codes)
+
+    def test_trust_invalidation_and_reassessment_blocks_admission(self):
+        m = _make_manifest()
+        db = self.base / "inv.db"
+        store = ContractPersistenceStore(db)
+        store.register_manifest(m, self.art.root_digest)
+        ev = self._full_evidence(m)
+        store.transition_with_evidence(
+            skill_id=m.skill_id,
+            version=m.version,
+            target_state=SkillLifecycleState.PARSED,
+            new_evidence=ev,
+        )
+        store.revoke_evidence(ev[-1].evidence_id, "compromised_verification")
+        out = handle_trust_invalidation(
+            event=TrustInvalidationEvent(
+                event_id="inv-001",
+                skill_id=m.skill_id,
+                version=m.version,
+                trigger="EVIDENCE_REVOKED",
+                reason="Independent verification revoked",
+            ),
+            store=store,
+            manifest=m,
+            skill_dir=self.skill_dir,
+            expected_artifact_digest=self.art.root_digest,
+            lifecycle_state=SkillLifecycleState.AVAILABLE,
+            policy=self.policy,
+            signing_key_id="key-1",
+        )
+        self.assertTrue(out["admission_blocked"])
+        self.assertTrue(out["requires_governance_review"])
+        self.assertEqual(len(store.list_trust_assessments(m.skill_id, m.version)), 1)

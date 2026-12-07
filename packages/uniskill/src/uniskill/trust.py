@@ -19,7 +19,7 @@ import sys
 from datetime import datetime, timezone
 from enum import StrEnum
 from pathlib import Path
-from typing import Callable, Dict, FrozenSet, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, FrozenSet, List, Optional, Protocol, Set, Tuple
 
 from pydantic import BaseModel, Field
 
@@ -98,6 +98,28 @@ class IntegrityState(StrEnum):
     INDETERMINATE = "INDETERMINATE"
 
 
+class SourceVerificationStatus(StrEnum):
+    VERIFIED = "VERIFIED"
+    MISMATCH = "MISMATCH"
+    INDETERMINATE = "INDETERMINATE"
+
+
+class SourceVerificationPort(Protocol):
+    def verify_source(self, *, source_repo: str, source_revision: str, expected_digest: Optional[str]) -> SourceVerificationStatus: ...
+
+
+class EvidenceResolverPort(Protocol):
+    def resolve_evidence(self, *, skill_id: str, skill_version: str, artifact_digest: str) -> List[EvidenceRecord]: ...
+
+
+def normalize_repo_url(url: str) -> str:
+    """Normalizes repository URLs to resist trailing-slash, .git, and casing manipulation."""
+    cleaned = url.strip().rstrip("/")
+    if cleaned.endswith(".git"):
+        cleaned = cleaned[:-4]
+    return cleaned.lower()
+
+
 class EnvironmentProfile(BaseModel):
     """Canonical environment compatibility profile (TR-COMP-001)."""
 
@@ -109,6 +131,9 @@ class EnvironmentProfile(BaseModel):
     uniskill_api: str = CURRENT_UNISKILL_API_VERSION
     supported_schemas: FrozenSet[str] = Field(default_factory=lambda: frozenset({"1.0.0"}))
     uniexec_profile: str = "bwrap-default"
+    max_memory_mb: int = 1024
+    max_cpu_seconds: int = 60
+    allow_network: bool = False
 
     def profile_digest(self) -> str:
         canonical = json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
@@ -231,6 +256,8 @@ def assess_skill_trust(
     dependency_trust_reports: Optional[Dict[str, TrustAssessmentReport]] = None,
     signing_key_id: Optional[str] = None,
     signature_verifier: Optional[Callable[[SkillManifest, str], bool]] = None,
+    source_verifier: Optional[SourceVerificationPort] = None,
+    evidence_resolver: Optional[EvidenceResolverPort] = None,
     now: Optional[datetime] = None,
 ) -> TrustAssessmentReport:
     """Performs deterministic, explainable trust assessment for a skill version."""
@@ -274,13 +301,37 @@ def assess_skill_trust(
     else:
         passed.append("provenance.publisher_trusted")
 
-    if policy.trusted_repos and manifest.provenance.source_repo not in policy.trusted_repos:
-        provenance_valid = False
-        failed.append("provenance.repo_trusted")
-        blockers.append("TR_BLK_REPO_UNTRUSTED")
-        reasons.append(f"Untrusted source_repo '{manifest.provenance.source_repo}'.")
+    if policy.trusted_repos:
+        norm_repo = normalize_repo_url(manifest.provenance.source_repo)
+        norm_allowed = {normalize_repo_url(r) for r in policy.trusted_repos}
+        if norm_repo not in norm_allowed:
+            provenance_valid = False
+            failed.append("provenance.repo_trusted")
+            blockers.append("TR_BLK_REPO_UNTRUSTED")
+            reasons.append(f"Untrusted source_repo '{manifest.provenance.source_repo}'.")
+        else:
+            passed.append("provenance.repo_trusted")
     else:
         passed.append("provenance.repo_trusted")
+
+    if source_verifier is not None:
+        src_status = source_verifier.verify_source(
+            source_repo=normalize_repo_url(manifest.provenance.source_repo),
+            source_revision=manifest.provenance.source_revision,
+            expected_digest=manifest.provenance.source_digest,
+        )
+        if src_status == SourceVerificationStatus.VERIFIED:
+            passed.append("provenance.source_revision")
+        elif src_status == SourceVerificationStatus.INDETERMINATE:
+            provenance_valid = False
+            failed.append("provenance.source_revision")
+            blockers.append("TR_BLK_SOURCE_INDETERMINATE")
+            reasons.append("Source revision verification returned INDETERMINATE (fail-closed).")
+        else:
+            provenance_valid = False
+            failed.append("provenance.source_revision")
+            blockers.append("TR_BLK_SOURCE_MISMATCH")
+            reasons.append("Source revision or digest mismatch.")
 
     if signing_key_id is not None or policy.signing_keys:
         key_rec = policy.signing_keys.get(signing_key_id or "")
@@ -419,9 +470,36 @@ def assess_skill_trust(
     else:
         passed.append("compatibility.permissions")
 
+    req_res = manifest.resource_requirements
+    if req_res.max_memory_mb > env.max_memory_mb or req_res.max_cpu_seconds > env.max_cpu_seconds:
+        compat_valid = False
+        failed.append("compatibility.resources")
+        blockers.append("TR_BLK_RESOURCE_LIMIT_EXCEEDED")
+        reasons.append(
+            f"Requested resources ({req_res.max_memory_mb}MB/{req_res.max_cpu_seconds}s) exceed "
+            f"environment limits ({env.max_memory_mb}MB/{env.max_cpu_seconds}s)."
+        )
+    elif req_res.network_required and not env.allow_network:
+        compat_valid = False
+        failed.append("compatibility.network_policy")
+        blockers.append("TR_BLK_NETWORK_POLICY_DENIED")
+        reasons.append("Skill requires network access but EnvironmentProfile disallows network.")
+    else:
+        passed.append("compatibility.resources")
+
+    resolved_evidence = list(evidence_records)
+    if evidence_resolver is not None:
+        resolved_evidence.extend(
+            evidence_resolver.resolve_evidence(
+                skill_id=manifest.skill_id,
+                skill_version=manifest.version,
+                artifact_digest=expected_artifact_digest,
+            )
+        )
+
     # 5. Evidence-backed TrustTier (TR-I05: strictly independent of confidence score)
     trust_tier = evaluate_trust_tier(
-        evidence_records,
+        resolved_evidence,
         expected_artifact_digest=expected_artifact_digest,
         now=now,
     )
@@ -494,5 +572,43 @@ def assess_skill_trust(
         passed_checks=passed,
         failed_checks=failed,
         reasons=reasons,
-        evidence_ids=[r.evidence_id for r in evidence_records if not r.revoked],
+        evidence_ids=[r.evidence_id for r in resolved_evidence if not r.revoked],
     )
+
+
+def handle_trust_invalidation(
+    *,
+    event: TrustInvalidationEvent,
+    store: Any,
+    manifest: SkillManifest,
+    skill_dir: Path,
+    expected_artifact_digest: str,
+    lifecycle_state: SkillLifecycleState,
+    policy: TrustPolicy,
+    signing_key_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """WS-06.8: Records invalidation event and reassesses skill without bypassing UniGov."""
+    store.record_trust_invalidation(
+        event_id=event.event_id,
+        skill_id=event.skill_id,
+        version=event.version,
+        trigger_type=event.trigger,
+        reason=event.reason,
+    )
+    evidence_records = store.list_evidence(event.skill_id, event.version)
+    reassessment = assess_skill_trust(
+        manifest=manifest,
+        skill_dir=skill_dir,
+        expected_artifact_digest=expected_artifact_digest,
+        evidence_records=evidence_records,
+        lifecycle_state=lifecycle_state,
+        policy=policy,
+        signing_key_id=signing_key_id,
+    )
+    store.save_trust_assessment(reassessment)
+    return {
+        "event_id": event.event_id,
+        "reassessment": reassessment,
+        "admission_blocked": not reassessment.admission_eligible,
+        "requires_governance_review": not reassessment.trusted,
+    }

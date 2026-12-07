@@ -54,8 +54,13 @@ class ProvenanceRecord(BaseModel):
     source_repo: str = Field(..., min_length=1)
     source_revision: str = Field(..., min_length=1)
     publisher_id: str = Field(..., min_length=1)
+    source_type: str = "git"
+    source_digest: Optional[str] = None
+    published_at: Optional[str] = None
     signature: Optional[str] = None
     signature_algorithm: str = "ed25519"
+    signing_key_id: Optional[str] = None
+    attestation_id: Optional[str] = None
 
 
 class SkillManifest(BaseModel):

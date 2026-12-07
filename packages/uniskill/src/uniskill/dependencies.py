@@ -30,6 +30,8 @@ def resolve_skill_dependencies(
     root_skill_ids: List[str],
     available_manifests: Dict[str, List[SkillManifest]],
     pinned_versions: Optional[Dict[str, str]] = None,
+    max_depth: int = 16,
+    max_nodes: int = 128,
 ) -> DependencyResolutionReport:
     """Resolves direct & transitive dependencies, pins, cycles, and version conflicts."""
     pins = dict(pinned_versions or {})
@@ -121,6 +123,9 @@ def resolve_skill_dependencies(
     topo: List[str] = []
 
     def _dfs(node: str, path: List[str]) -> None:
+        if len(path) > max_depth:
+            conflicts.append(f"Dependency graph exceeded max_depth={max_depth} at '{node}'.")
+            return
         state[node] = 1
         for child in sorted(adj.get(node, [])):
             if state.get(child) == 1:
@@ -129,6 +134,9 @@ def resolve_skill_dependencies(
                 _dfs(child, path + [child])
         state[node] = 2
         topo.append(node)
+
+    if len(selected) > max_nodes:
+        conflicts.append(f"Dependency graph exceeded max_nodes={max_nodes} ({len(selected)} nodes).")
 
     for sid in sorted(selected):
         if state.get(sid, 0) == 0:
