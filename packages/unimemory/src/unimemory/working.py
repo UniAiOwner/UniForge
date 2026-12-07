@@ -6,16 +6,23 @@ Turn-by-turn context paging and active working cache.
 
 import json
 import sqlite3
-from typing import Dict, Any, List, Optional
-from datetime import datetime, timedelta, timezone
-from unimemory.db import get_db_connection
-from unimemory.models import WorkingMemoryItem
-from unimemory.config import WORKING_MEMORY_TTL_HOURS, MAX_WORKING_ITEMS
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from unimemory.config import MAX_WORKING_ITEMS, WORKING_MEMORY_TTL_HOURS
+from unimemory.db import (
+    db_transaction,
+    delete_fts_entry,
+    get_db_connection,
+    upsert_fts_entry,
+)
+from unimemory.exceptions import WorkingMemoryCapacityError
+from unimemory.models import WorkingMemoryClass, WorkingMemoryItem
 
 
 class WorkingMemoryManager:
 
-    def __init__(self, db_conn: Optional[sqlite3.Connection] = None):
+    def __init__(self, db_conn: sqlite3.Connection | None = None):
         self._conn = db_conn
 
     def _get_conn(self) -> sqlite3.Connection:
@@ -29,59 +36,115 @@ class WorkingMemoryManager:
         value: Any,
         project_scope: str = "GLOBAL",
         priority: int = 1,
-        ttl_hours: int = WORKING_MEMORY_TTL_HOURS
+        ttl_hours: int = WORKING_MEMORY_TTL_HOURS,
+        memory_class: str = "SESSION",
+        max_items_per_scope: int = MAX_WORKING_ITEMS,
     ) -> WorkingMemoryItem:
-        """Stores or updates a working context key-value item."""
+        """
+        Stores or updates a working context item scoped by composite (project_scope, key)
+        with memory class validation and bounded capacity eviction.
+        """
+        mem_class = WorkingMemoryClass(memory_class.strip().upper()).value
         conn = self._get_conn()
-        cur = conn.cursor()
-
         val_json = json.dumps(value) if not isinstance(value, str) else value
-        now = datetime.now(timezone.utc)
-        expires = (now + timedelta(hours=ttl_hours)).isoformat()
+        now = datetime.now(UTC)
+        expires = None if mem_class == "PINNED" else (now + timedelta(hours=ttl_hours)).isoformat()
         now_str = now.isoformat()
+        fts_doc_id = f"{project_scope}:{key}"
 
-        cur.execute("""
-            INSERT INTO working_context (key, value_json, project_scope, priority, created_at, expires_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-            ON CONFLICT(key) DO UPDATE SET
-                value_json = excluded.value_json,
-                project_scope = excluded.project_scope,
-                priority = excluded.priority,
-                created_at = excluded.created_at,
-                expires_at = excluded.expires_at;
-        """, (key, val_json, project_scope, priority, now_str, expires))
+        with db_transaction(conn):
+            conn.execute(
+                """
+                INSERT INTO working_context (key, value_json, project_scope, priority, memory_class, created_at, expires_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(project_scope, key) DO UPDATE SET
+                    value_json = excluded.value_json,
+                    priority = excluded.priority,
+                    memory_class = excluded.memory_class,
+                    created_at = excluded.created_at,
+                    expires_at = excluded.expires_at;
+                """,
+                (key, val_json, project_scope, priority, mem_class, now_str, expires),
+            )
 
-        # Sync to FTS5
-        cur.execute("DELETE FROM memory_fts WHERE doc_id = ? AND tier_name = 'working'", (key,))
-        cur.execute("""
-            INSERT INTO memory_fts (doc_id, tier_name, entity_key, content_text, project)
-            VALUES (?, 'working', ?, ?, ?)
-        """, (key, key, f"{key}: {val_json}", project_scope))
+            upsert_fts_entry(
+                conn,
+                doc_id=fts_doc_id,
+                tier_name="working",
+                entity_key=key,
+                content_text=f"{key}: {val_json}",
+                project=project_scope,
+            )
 
-        conn.commit()
+            # Bounded capacity eviction (never evict PINNED items)
+            count_row = conn.execute(
+                "SELECT COUNT(*) FROM working_context WHERE project_scope = ?",
+                (project_scope,),
+            ).fetchone()
+            total_in_scope = int(count_row[0]) if count_row else 0
+            if total_in_scope > max_items_per_scope:
+                overflow = total_in_scope - max_items_per_scope
+                evict_rows = conn.execute(
+                    """
+                    SELECT key FROM working_context
+                    WHERE project_scope = ? AND memory_class != 'PINNED'
+                    ORDER BY priority ASC, created_at ASC, key ASC
+                    LIMIT ?
+                    """,
+                    (project_scope, overflow),
+                ).fetchall()
+                for er in evict_rows:
+                    ek = str(er["key"])
+                    conn.execute(
+                        "DELETE FROM working_context WHERE project_scope = ? AND key = ?",
+                        (project_scope, ek),
+                    )
+                    delete_fts_entry(conn, doc_id=f"{project_scope}:{ek}", tier_name="working")
+
+                remaining_row = conn.execute(
+                    "SELECT COUNT(*) FROM working_context WHERE project_scope = ?",
+                    (project_scope,),
+                ).fetchone()
+                if remaining_row and int(remaining_row[0]) > max_items_per_scope:
+                    raise WorkingMemoryCapacityError(
+                        f"Working memory scope '{project_scope}' exceeded capacity {max_items_per_scope} with non-evictable PINNED items."
+                    )
 
         return WorkingMemoryItem(
             key=key,
             value_json=val_json,
             project_scope=project_scope,
             priority=priority,
+            memory_class=mem_class,
             created_at=now_str,
-            expires_at=expires
+            expires_at=expires,
         )
 
-    def get(self, key: str) -> Optional[WorkingMemoryItem]:
-        """Retrieves a single working context item if not expired."""
+    def get(self, key: str, project_scope: str | None = None) -> WorkingMemoryItem | None:
+        """Retrieves a single working context item (scoped if provided) if not expired."""
         conn = self._get_conn()
-        cur = conn.cursor()
-        now_str = datetime.now(timezone.utc).isoformat()
+        now_str = datetime.now(UTC).isoformat()
+        if project_scope is not None:
+            row = conn.execute(
+                """
+                SELECT key, value_json, project_scope, priority, memory_class, created_at, expires_at
+                FROM working_context
+                WHERE project_scope = ? AND key = ? AND (expires_at IS NULL OR expires_at > ?)
+                """,
+                (project_scope, key, now_str),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                """
+                SELECT key, value_json, project_scope, priority, memory_class, created_at, expires_at
+                FROM working_context
+                WHERE key = ? AND (expires_at IS NULL OR expires_at > ?)
+                ORDER BY priority DESC, created_at DESC
+                LIMIT 1
+                """,
+                (key, now_str),
+            ).fetchone()
 
-        cur.execute("""
-            SELECT key, value_json, project_scope, priority, created_at, expires_at
-            FROM working_context
-            WHERE key = ? AND (expires_at IS NULL OR expires_at > ?)
-        """, (key, now_str))
-
-        row = cur.fetchone()
         if not row:
             return None
 
@@ -90,16 +153,17 @@ class WorkingMemoryManager:
             value_json=row["value_json"],
             project_scope=row["project_scope"],
             priority=row["priority"],
+            memory_class=row["memory_class"],
             created_at=str(row["created_at"]),
-            expires_at=str(row["expires_at"]) if row["expires_at"] else None
+            expires_at=str(row["expires_at"]) if row["expires_at"] else None,
         )
 
-    def list_active(self, project_scope: Optional[str] = None, limit: int = MAX_WORKING_ITEMS) -> List[WorkingMemoryItem]:
+    def list_active(self, project_scope: str | None = None, limit: int = MAX_WORKING_ITEMS) -> list[WorkingMemoryItem]:
         """Lists active unexpired working context items (auto-pruning expired entries)."""
         self.prune_expired()
         conn = self._get_conn()
         cur = conn.cursor()
-        now_str = datetime.now(timezone.utc).isoformat()
+        now_str = datetime.now(UTC).isoformat()
 
         if project_scope and project_scope != "GLOBAL":
             cur.execute("""
@@ -136,7 +200,7 @@ class WorkingMemoryManager:
         """Removes expired working context records and cleans FTS5 index."""
         conn = self._get_conn()
         cur = conn.cursor()
-        now_str = datetime.now(timezone.utc).isoformat()
+        now_str = datetime.now(UTC).isoformat()
 
         cur.execute("SELECT key FROM working_context WHERE expires_at IS NOT NULL AND expires_at <= ?", (now_str,))
         expired_keys = [r["key"] for r in cur.fetchall()]

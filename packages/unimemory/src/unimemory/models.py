@@ -4,10 +4,25 @@ UniMemory Data Models
 Strict Pydantic models for all 5 cognitive memory tiers.
 """
 
-from typing import Dict, Any, List, Optional
+from datetime import UTC, datetime
+from enum import Enum
+
 from pydantic import BaseModel, Field
-import time
-from datetime import datetime, timezone
+
+
+class EpisodeStatus(str, Enum):
+    SUCCESS = "SUCCESS"
+    FAILED = "FAILED"
+    PARTIAL = "PARTIAL"
+    BLOCKED = "BLOCKED"
+    SKIPPED = "SKIPPED"
+
+
+class WorkingMemoryClass(str, Enum):
+    EPHEMERAL = "EPHEMERAL"
+    SESSION = "SESSION"
+    MILESTONE = "MILESTONE"
+    PINNED = "PINNED"
 
 
 class WorkingMemoryItem(BaseModel):
@@ -15,19 +30,37 @@ class WorkingMemoryItem(BaseModel):
     value_json: str
     project_scope: str = "GLOBAL"
     priority: int = 1  # 1 = Normal, 2 = High, 3 = Critical
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    expires_at: Optional[str] = None
+    memory_class: str = "SESSION"
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    expires_at: str | None = None
 
 
 class EpisodicEntry(BaseModel):
     episode_id: str
     project: str
     goal: str
-    steps_taken: List[str] = Field(default_factory=list)
-    errors_encountered: List[str] = Field(default_factory=list)
+    steps_taken: list[str] = Field(default_factory=list)
+    errors_encountered: list[str] = Field(default_factory=list)
     root_cause_lesson: str = ""
-    status: str = "SUCCESS"  # SUCCESS, FAILED, PARTIAL
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    status: str = "SUCCESS"  # SUCCESS, FAILED, PARTIAL, BLOCKED, SKIPPED
+    failure_signature: str | None = None
+    effectiveness_score: float = 0.0
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+class ProceduralInvariant(BaseModel):
+    rule_id: str
+    project_scope: str = "GLOBAL"
+    category: str
+    title: str
+    rule_text: str
+    authority: str = "agent"
+    provenance: str = "system"
+    impact_level: str = "MEDIUM"  # LOW, MEDIUM, HIGH
+    status: str = "ACTIVE"  # ACTIVE, PENDING_APPROVAL, RETIRED
+    approved_by: str | None = None
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class SemanticFact(BaseModel):
@@ -36,9 +69,13 @@ class SemanticFact(BaseModel):
     predicate: str
     object: str
     confidence: float = 1.0
-    valid_from: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    valid_to: Optional[str] = None
+    valid_from: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    valid_to: str | None = None
     is_current: bool = True
+    tx_from: str | None = None
+    tx_to: str | None = None
+    provenance: str = "system"
+    authority: str = "agent"
 
 
 class SymbolItem(BaseModel):
@@ -56,11 +93,11 @@ class CognitiveBeacon(BaseModel):
     mission_name: str
     parent_goal: str
     active_milestone: str
-    in_scope_paths: List[str] = Field(default_factory=list)
-    forbidden_domains: List[str] = Field(default_factory=list)
+    in_scope_paths: list[str] = Field(default_factory=list)
+    forbidden_domains: list[str] = Field(default_factory=list)
     status: str = "ACTIVE"  # ACTIVE, COMPLETED, REVOKED
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     def to_ambient_header(self) -> str:
         """Compact < 35 token ambient header for turn injection."""
@@ -69,16 +106,31 @@ class CognitiveBeacon(BaseModel):
 
 class BeaconDriftCheckResult(BaseModel):
     allowed: bool
-    beacon_id: Optional[str] = None
-    violation_reason: Optional[str] = None
+    beacon_id: str | None = None
+    violation_reason: str | None = None
+    reason_code: str | None = None
+    canonical_path: str | None = None
+    strict_mode: bool = False
+
+
+class RankedRecallCandidate(BaseModel):
+    doc_id: str
+    tier: str
+    score: float
+    raw_score: float = 0.0
+    normalized_score: float = 0.0
+    source_reason: str = ""
+    summary: str = ""
 
 
 class MemoryRecallResult(BaseModel):
     query: str
-    working_context: List[WorkingMemoryItem] = Field(default_factory=list)
-    episodic_lessons: List[EpisodicEntry] = Field(default_factory=list)
-    semantic_facts: List[SemanticFact] = Field(default_factory=list)
-    codebase_symbols: List[SymbolItem] = Field(default_factory=list)
+    working_context: list[WorkingMemoryItem] = Field(default_factory=list)
+    episodic_lessons: list[EpisodicEntry] = Field(default_factory=list)
+    semantic_facts: list[SemanticFact] = Field(default_factory=list)
+    codebase_symbols: list[SymbolItem] = Field(default_factory=list)
+    ranked_candidates: list[RankedRecallCandidate] = Field(default_factory=list)
+    retrieval_warnings: list[str] = Field(default_factory=list)
     retrieval_latency_ms: float = 0.0
 
     def to_readable_summary(self) -> str:
