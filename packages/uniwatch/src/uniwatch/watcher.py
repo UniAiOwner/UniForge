@@ -4,7 +4,7 @@ UniWatch Event Loop & Debounced Reflex Dispatcher.
 
 import time
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Callable, Generator
+from typing import Any, Dict, List, Optional, Tuple, Callable, Generator
 
 from uniwatch.config import MONITORED_EXTENSIONS, IGNORED_DIRECTORIES, DEFAULT_DEBOUNCE_MS, MAX_SCAN_BYTES
 from uniwatch.inotify import NativeInotify
@@ -25,7 +25,7 @@ class FileWatchAuditResult:
         self.warnings = warnings
 
 
-def audit_file(path: Path) -> FileWatchAuditResult:
+def audit_file(path: Path, bus: Optional[Any] = None) -> FileWatchAuditResult:
     """Synchronous full-spectrum audit of a single file."""
     errors: List[str] = []
     warnings: List[str] = []
@@ -61,7 +61,7 @@ def audit_file(path: Path) -> FileWatchAuditResult:
         errors.append(drift_warn)
 
     # 4. UniBus Lease Status Check
-    lease_ok, lease_warn = check_unibus_lease(path)
+    lease_ok, lease_warn = check_unibus_lease(path, bus=bus)
     if lease_warn:
         warnings.append(lease_warn)
 
@@ -76,11 +76,13 @@ class WatcherLoop:
         self,
         root_dir: Path,
         debounce_ms: int = DEFAULT_DEBOUNCE_MS,
-        on_violation: Optional[Callable[[FileWatchAuditResult], None]] = None
+        on_violation: Optional[Callable[[FileWatchAuditResult], None]] = None,
+        bus: Optional[Any] = None,
     ):
         self.root_dir = Path(root_dir).resolve()
         self.debounce_ms = debounce_ms
         self.on_violation = on_violation or (lambda res: None)
+        self.bus = bus
         self.inotify = NativeInotify()
         self.is_running = False
         self.last_seen_times: Dict[str, float] = {}
@@ -155,13 +157,13 @@ class WatcherLoop:
                     self._prune_debounce_cache(now)
 
                     # Audit
-                    res = audit_file(p)
+                    res = audit_file(p, bus=self.bus)
                     self.total_scans += 1
                     events_processed += 1
 
                     if not res.is_passed:
                         self.total_violations += 1
-                        dispatch_reflex_alert(p, "; ".join(res.errors))
+                        dispatch_reflex_alert(p, "; ".join(res.errors), bus=self.bus)
                         self.on_violation(res)
 
                     if max_events is not None and events_processed >= max_events:

@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import sys
 from pathlib import Path
 
 import pytest
 import typer
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conftest import LIVE_SANDBOX_AVAILABLE
 from unigov.db import init_schema
 from unigov.executor import verify_and_unlock

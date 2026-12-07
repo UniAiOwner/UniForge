@@ -1,0 +1,182 @@
+{
+  "topic": "ISC-01 Integrated System Certification",
+  "version": "1.0.0",
+  "objective": "Consolidate and certify all 9 UniForge 2.0 packages and 16 root engines into one reproducible, secure, production-grade platform with zero new feature expansion.",
+  "stage0_baseline": {
+    "project_root": "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge",
+    "target_scope": "monorepo (9 packages + src/uniforge)",
+    "git_branch": "master",
+    "git_head": "8d8daab",
+    "source_files": [],
+    "test_files": [],
+    "ast_symbol_count": 0,
+    "probe_notes": [
+      "Master CI Run 47895050541 green on v2/master",
+      "UniGov 244 passed locally; 239 passed, 5 skipped in restricted CI",
+      "UniMemory 42 passed, 0 Ruff errors"
+    ]
+  },
+  "out_of_scope": [
+    "New cognitive organs, new memory subsystems, or UniAGI expansion during ISC-01",
+    "Weakening fail-closed sandbox or authorization security to force green tests",
+    "UniGov self-certifying its own compliance without independent verification & human sign-off"
+  ],
+  "invariants": [
+    {
+      "invariant_id": "INV-ISC-01",
+      "title": "No Self-Certification",
+      "requirement": "UniGov tracks ISC-01 DAG state but never self-approves; independent verification and Founder sign-off are mandatory."
+    },
+    {
+      "invariant_id": "INV-ISC-02",
+      "title": "Fail-Closed Security Preservation",
+      "requirement": "All sandbox, cgroup, Beacon, and procedural auth boundaries remain strictly fail-closed."
+    }
+  ],
+  "subsystems": [
+    {
+      "name": "ISC-01 Control & Certification Matrix",
+      "responsibility": "Coordinates P0..P5 certification gates across all 9 packages and root CLI.",
+      "inputs": [
+        "package test suites",
+        "security probes",
+        "CI telemetry"
+      ],
+      "outputs": [
+        "verified certification artifacts",
+        "green master CI"
+      ],
+      "failure_states": [
+        "CI_REGRESSION",
+        "SANDBOX_ISOLATION_GAP",
+        "RELEASE_DRIFT"
+      ]
+    }
+  ],
+  "trade_offs": [],
+  "threat_model": [
+    {
+      "threat": "False confidence from mocked E2E or runner-disabled security checks.",
+      "defense": "Run live kernel sandbox checks on capable Linux hosts and isolate runner-capability skips explicitly.",
+      "adversarial_test": "test_ug003_sandbox_verification.py"
+    }
+  ],
+  "workstreams": [
+    {
+      "ws_id": "ISC-P0",
+      "stage": "P0 — UniGov CI & Integration Remediation",
+      "layer": "LAYER_4_SECURITY",
+      "title": "P0. UniGov CI & Integration Remediation",
+      "description": "Fix 14 hosted-CI cgroup/sandbox test failures without weakening fail-closed security (PR #4, 8d8daab, CI 47895050541).",
+      "target_files": [
+        "packages/unigov/tests/conftest.py",
+        "packages/unigov/tests/test_ug003_sandbox_verification.py",
+        "packages/unigov/tests/test_u3_antigravity_mcp_lifecycle.py"
+      ],
+      "verify_cmd": "python -m unittest discover -s packages/unigov/tests",
+      "depends_on": [],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "ISC-P1",
+      "stage": "P1 — UniExec Security Certification",
+      "layer": "LAYER_4_SECURITY",
+      "title": "P1. UniExec Security Certification",
+      "description": "Verify Bubblewrap filesystem/network isolation, cgroup resource limits, child cleanup, syscall/IOPS boundaries, and adversarial execution tests.",
+      "target_files": [
+        "packages/uniexec/src/uniexec/platforms/linux.py",
+        "packages/uniexec/src/uniexec/platforms/cgroups.py",
+        "packages/uniexec/tests/test_phase3_hardening.py"
+      ],
+      "verify_cmd": "python -m unittest discover -s packages/uniexec/tests",
+      "depends_on": [
+        "ISC-P0"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "ISC-P2",
+      "stage": "P2 — UniMemory 2.0 Certification",
+      "layer": "LAYER_2_DATA",
+      "title": "P2. UniMemory 2.0 Certification",
+      "description": "Produce reproducible corruption recovery, WAL backup/restore, concurrency, migration, retrieval benchmark, and procedural auth certification report.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/db.py",
+        "packages/unimemory/src/unimemory/procedural.py"
+      ],
+      "verify_cmd": "python -m unittest discover -s packages/unimemory/tests",
+      "depends_on": [
+        "ISC-P1"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "ISC-P3",
+      "stage": "P3 — UniSkill + UniBus + UniWatch Integration",
+      "layer": "LAYER_1_DOMAIN",
+      "title": "P3. UniSkill + UniBus + UniWatch Integration",
+      "description": "Certify trust lifecycle, cross-platform UDS IPC contention/lease recovery, and inotify watcher restart/burst drift detection.",
+      "target_files": [
+        "packages/uniskill/src/uniskill/trust.py",
+        "packages/unibus/src/unibus/bus.py",
+        "packages/uniwatch/src/uniwatch/sentinel.py"
+      ],
+      "verify_cmd": "python -m unittest discover -s packages/unibus/tests",
+      "depends_on": [
+        "ISC-P1",
+        "ISC-P2"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "ISC-P4",
+      "stage": "P4 — UniVerify + Triad + Deliberation",
+      "layer": "LAYER_1_DOMAIN",
+      "title": "P4. UniVerify + Triad + Deliberation",
+      "description": "Add directory/module-role support in UniVerify, calibrate proof obligations, and benchmark Triad & Deliberation planning quality.",
+      "target_files": [
+        "packages/univerify/src/univerify/cli.py",
+        "packages/univerify/src/univerify/artifact_scorer.py",
+        "packages/triad/triad_orchestrator.py",
+        "packages/deliberation/mcts_planner.py"
+      ],
+      "verify_cmd": "python -m unittest discover -s packages/univerify/tests",
+      "depends_on": [
+        "ISC-P3"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "ISC-P5",
+      "stage": "P5 — Master System Certification",
+      "layer": "LAYER_4_SECURITY",
+      "title": "P5. Master System Certification & Release Hygiene",
+      "description": "Full 9-package E2E workflow certification, sync README.md/pyproject.toml/Makefile, and publish ISC-01 certification report for human sign-off.",
+      "target_files": [
+        "README.md",
+        "pyproject.toml",
+        "Makefile",
+        "PLANNING/ISC_01_CERTIFICATION_SPEC.md"
+      ],
+      "verify_cmd": "python -m uniforge.cli doctor",
+      "depends_on": [
+        "ISC-P4"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    }
+  ],
+  "release_gates": [
+    {
+      "gate_id": "GATE-ISC-01",
+      "name": "Master System Certification",
+      "pass_condition": "All 9 packages green in CI and locally, release docs/versions synced, and Founder sign-off recorded."
+    }
+  ],
+  "open_risks": []
+}

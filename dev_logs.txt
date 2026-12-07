@@ -827,3 +827,27 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-08 — ISC-01 Integrated System Certification (P0-P5)
+
+### 🚀 Major Achievements:
+- Completed all 6 phases of **ISC-01 (`ISC-P0` through `ISC-P5`)** under Non-Self-Certification governance (`PLANNING/ISC_01_CERTIFICATION_SPEC.md`, `PLANNING/ISC_01_DAG_SPEC.md`).
+- **ISC-P1 (`UniExec 2.0`):** Verified live cgroup v2 + Bubblewrap + seccomp (`179 passed in 4.00s`, `0` skipped, `ruff` clean).
+- **ISC-P2 (`UniMemory 2.0`):** Verified `42 passed in 2.29s`, `10k`-edge PPR (`3.10 ms` cold / `2.50 ms` warm), `5k` FTS5 hybrid recall (`11.86 ms`), online WAL backup & corruption blocking.
+- **ISC-P3 (`UniSkill + UniBus + UniWatch`):** Fixed `IN_CREATE` 0-byte race condition in `packages/uniwatch/src/uniwatch/inotify.py`, enabled `--import-mode=importlib` in `pyproject.toml`, added injectable `bus` support in `sentinel.py` & `watcher.py`, and added cross-module integration tests in `packages/uniwatch/tests/test_p3_integration.py` (`109 passed in 6.86s`).
+- **ISC-P4 (`UniVerify + Triad + Deliberation`):** Verified `57 passed in 2.48s`, `InvariantGuard` (`TP=4, TN=4, FP=0, FN=0`), `FormalZ3Prover` (`18.12 ms`), Triad fail-closed veto, and `MCTSPlanner` + `UniCortexFrontalLobe`.
+- **ISC-P5 (Master System Certification):** Fixed `conftest` `sys.path` in 2 `unigov` tests under `--import-mode=importlib`; audited package versions & `README.md` drift; wrote `PLANNING/ISC_01_MASTER_CERTIFICATION_REPORT.md`.
+
+### 🧪 Verification:
+- Full 9-package pytest run (with live cgroup delegation): `631 passed in 82.74s` (`0` failed, `0` skipped).
+- `uniforge doctor`: `17/17` diagnostic pillars passed.
+
+### 📌 Current State:
+- `ISC-P0` through `ISC-P5` marked `COMPLETED` in `.unigov/state.db`.
+- Branch `cert/isc-p1-uniexec-security` ready for Founder review & PR to `v2/master`.
+
+### 📝 Next Steps:
+- Founder Shoeb Ahmad sign-off on `ISC-01` and optional commit/PR to `v2` (`UniForge-2.0`) + version/README badge alignment.
+
+---
+*Signed by: Shoeb Ahmad*
