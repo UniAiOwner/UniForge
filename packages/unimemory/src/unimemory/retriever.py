@@ -1,54 +1,141 @@
 """
 UniMemory Unified Hybrid Retriever
 ==================================
-Combines BM25 FTS5 lexical ranking, bi-temporal knowledge graph traversal,
-HippoRAG 2 Personalized PageRank, and active working context paging.
+Combines BM25 FTS5 lexical ranking, bitemporal knowledge graph traversal,
+HippoRAG 2 Personalized PageRank, working context paging, per-tier score
+normalization, cross-tier deduplication, and explainable candidate ranking.
 """
 
+from __future__ import annotations
+
+import json
 import re
-import time
 import sqlite3
-from typing import Dict, Any, List, Optional
-from unimemory.db import get_db_connection
-from unimemory.working import WorkingMemoryManager
-from unimemory.episodic import EpisodicMemoryManager
-from unimemory.semantic import SemanticGraphManager
+import time
+from typing import Any
+
 from unimemory.codebase_vfs import CodebaseVFSManager
-from unimemory.models import MemoryRecallResult, WorkingMemoryItem, EpisodicEntry, SemanticFact, SymbolItem
+from unimemory.config import BM25_THRESHOLD
+from unimemory.db import get_db_connection
+from unimemory.episodic import EpisodicMemoryManager
+from unimemory.exceptions import RetrievalError
+from unimemory.models import (
+    EpisodicEntry,
+    MemoryRecallResult,
+    RankedRecallCandidate,
+    SemanticFact,
+    SymbolItem,
+    WorkingMemoryItem,
+)
+from unimemory.semantic import SemanticGraphManager
+from unimemory.working import WorkingMemoryManager
 
 
 class UnifiedRetriever:
 
-    def __init__(self, db_conn: Optional[sqlite3.Connection] = None):
+    def __init__(self, db_conn: sqlite3.Connection | None = None):
         self._conn = db_conn or get_db_connection()
         self.working_mgr = WorkingMemoryManager(self._conn)
         self.episodic_mgr = EpisodicMemoryManager(self._conn)
         self.semantic_mgr = SemanticGraphManager(self._conn)
         self.vfs_mgr = CodebaseVFSManager(self._conn)
 
+    @staticmethod
+    def analyze_query(query: str, max_tokens: int = 16) -> list[str]:
+        """Extracts normalized lexical/entity tokens without destructive 5-token truncation."""
+        tokens = [t for t in re.findall(r"[A-Za-z0-9_]+", query) if len(t) >= 2]
+        seen = set()
+        ordered: list[str] = []
+        for tok in tokens:
+            low = tok.lower()
+            if low not in seen:
+                seen.add(low)
+                ordered.append(tok)
+            if len(ordered) >= max_tokens:
+                break
+        return ordered
+
+    @staticmethod
+    def _normalize_bm25_scores(scored_ids: list[tuple[str, float]]) -> dict[str, float]:
+        """
+        SQLite bm25() is more negative for better matches.
+        Maps raw bm25 scores deterministically into [0.0, 1.0] (1.0 = best match).
+        """
+        if not scored_ids:
+            return {}
+        raw_vals = [-float(s) for _, s in scored_ids]
+        lo, hi = min(raw_vals), max(raw_vals)
+        if hi == lo:
+            return {doc_id: 1.0 for doc_id, _ in scored_ids}
+        return {
+            doc_id: round(((-float(score)) - lo) / (hi - lo), 4)
+            for doc_id, score in scored_ids
+        }
+
     def recall(
         self,
         query: str,
-        project_scope: Optional[str] = None,
-        top_k: int = 5
+        project_scope: str | None = None,
+        top_k: int = 5,
+        *,
+        raise_on_error: bool = False,
+        bm25_threshold: float | None = BM25_THRESHOLD,
     ) -> MemoryRecallResult:
         """
-        Executes an end-to-end multi-tier hybrid recall in < 15ms.
+        Executes deterministic multi-tier hybrid recall with normalized scoring,
+        cross-tier deduplication, and explainable candidate provenance.
         """
         start_t = time.perf_counter()
+        warnings: list[str] = []
+        ranked_candidates: list[RankedRecallCandidate] = []
+        seen_candidates: set[tuple[str, str]] = set()
 
-        # 1. Tier 1: Check active working context
+        def _register_candidate(
+            doc_id: str,
+            tier: str,
+            raw_score: float,
+            norm_score: float,
+            reason: str,
+            summary: str,
+        ) -> None:
+            key = (tier, doc_id)
+            if key in seen_candidates:
+                return
+            seen_candidates.add(key)
+            ranked_candidates.append(
+                RankedRecallCandidate(
+                    doc_id=doc_id,
+                    tier=tier,
+                    score=norm_score,
+                    raw_score=raw_score,
+                    normalized_score=norm_score,
+                    source_reason=reason,
+                    summary=summary[:160],
+                )
+            )
+
+        # 1. Tier 1: Working Context
         active_working = self.working_mgr.list_active(project_scope=project_scope, limit=10)
-        matched_working: List[WorkingMemoryItem] = []
+        matched_working: list[WorkingMemoryItem] = []
         q_lower = query.lower()
+        q_words = [w for w in q_lower.split() if len(w) > 2]
         for w in active_working:
-            if w.key.lower() in q_lower or any(word in w.value_json.lower() for word in q_lower.split() if len(word) > 2):
+            if w.key.lower() in q_lower or any(word in w.value_json.lower() for word in q_words):
                 matched_working.append(w)
+                score = round(min(1.0, 0.7 + 0.1 * float(w.priority)), 4)
+                _register_candidate(
+                    w.key,
+                    "working",
+                    float(w.priority),
+                    score,
+                    "working_context_match",
+                    f"{w.key}: {w.value_json}",
+                )
 
-        # 2. Tier 2: FTS5 BM25 search across all tiers
+        # 2. FTS5 BM25 Search across all indexed tiers
         cur = self._conn.cursor()
-        clean_tokens = [t for t in re.findall(r"[A-Za-z0-9_]+", query) if len(t) >= 2][:5]
-        fts_hits: Dict[str, List[str]] = {"episodic": [], "semantic": [], "symbol": []}
+        clean_tokens = self.analyze_query(query)
+        fts_hits: dict[str, list[tuple[str, float]]] = {"episodic": [], "semantic": [], "symbol": []}
 
         if clean_tokens:
             fts_expr = " OR ".join(f'"{t}"*' for t in clean_tokens)
@@ -57,36 +144,42 @@ class UnifiedRetriever:
                 FROM memory_fts
                 WHERE memory_fts MATCH ?
             """
-            params: List[Any] = [fts_expr]
+            params: list[Any] = [fts_expr]
             if project_scope and project_scope != "GLOBAL":
                 sql += " AND (project = ? OR project = 'GLOBAL')"
                 params.append(project_scope)
-
-            sql += " ORDER BY rank LIMIT 30;"
+            sql += " ORDER BY rank ASC, doc_id ASC LIMIT 40;"
 
             try:
                 cur.execute(sql, params)
                 for row in cur.fetchall():
                     tier = row["tier_name"]
-                    if tier in fts_hits:
-                        fts_hits[tier].append(row["doc_id"])
-            except Exception:
-                pass
+                    rank_val = float(row["rank"])
+                    if tier in fts_hits and (bm25_threshold is None or rank_val <= abs(bm25_threshold)):
+                        fts_hits[tier].append((str(row["doc_id"]), rank_val))
+            except sqlite3.Error as exc:
+                msg = f"FTS5 query failed: {exc}"
+                if raise_on_error:
+                    raise RetrievalError(msg) from exc
+                warnings.append(msg)
 
-        # 3. Retrieve Episodic Entries
-        matched_episodes: List[EpisodicEntry] = []
-        if fts_hits["episodic"]:
-            placeholders = ",".join("?" for _ in fts_hits["episodic"][:top_k])
-            cur.execute(f"""
+        # 3. Tier 2: Episodic Entries
+        matched_episodes: list[EpisodicEntry] = []
+        ep_norm = self._normalize_bm25_scores(fts_hits["episodic"][:top_k])
+        if ep_norm:
+            ep_ids = list(ep_norm.keys())
+            placeholders = ",".join("?" for _ in ep_ids)
+            rows = cur.execute(
+                f"""
                 SELECT episode_id, project, goal, steps_json, errors_json, root_cause_lesson, status, created_at
                 FROM episodic_ledger
                 WHERE episode_id IN ({placeholders})
-                ORDER BY created_at DESC;
-            """, fts_hits["episodic"][:top_k])
-
-            import json
-            for r in cur.fetchall():
-                matched_episodes.append(EpisodicEntry(
+                ORDER BY created_at DESC, episode_id ASC;
+                """,
+                ep_ids,
+            ).fetchall()
+            for r in rows:
+                ep = EpisodicEntry(
                     episode_id=r["episode_id"],
                     project=r["project"],
                     goal=r["goal"],
@@ -94,53 +187,101 @@ class UnifiedRetriever:
                     errors_encountered=json.loads(r["errors_json"]),
                     root_cause_lesson=r["root_cause_lesson"],
                     status=r["status"],
-                    created_at=str(r["created_at"])
-                ))
+                    created_at=str(r["created_at"]),
+                )
+                matched_episodes.append(ep)
+                _register_candidate(
+                    ep.episode_id,
+                    "episodic",
+                    next((s for did, s in fts_hits["episodic"] if did == ep.episode_id), 0.0),
+                    ep_norm.get(ep.episode_id, 0.5),
+                    "fts5_bm25_episodic",
+                    f"[{ep.status}] {ep.goal}: {ep.root_cause_lesson}",
+                )
 
-        # 4. Retrieve Semantic Facts & Run HippoRAG PageRank
-        matched_facts: List[SemanticFact] = []
-        if fts_hits["semantic"]:
-            placeholders = ",".join("?" for _ in fts_hits["semantic"][:top_k])
-            cur.execute(f"""
-                SELECT fact_id, subject, predicate, object, confidence, valid_from, valid_to, is_current
+        # 4. Tier 3: Semantic Facts + HippoRAG PPR
+        matched_facts: list[SemanticFact] = []
+        seen_fact_ids: set[str] = set()
+        sem_norm = self._normalize_bm25_scores(fts_hits["semantic"][:top_k])
+        if sem_norm:
+            sem_ids = list(sem_norm.keys())
+            placeholders = ",".join("?" for _ in sem_ids)
+            rows = cur.execute(
+                f"""
+                SELECT fact_id, subject, predicate, object, confidence,
+                       valid_from, valid_to, is_current, tx_from, tx_to, provenance, authority
                 FROM semantic_triplets
                 WHERE fact_id IN ({placeholders}) AND is_current = 1
-                ORDER BY confidence DESC;
-            """, fts_hits["semantic"][:top_k])
+                ORDER BY confidence DESC, fact_id ASC;
+                """,
+                sem_ids,
+            ).fetchall()
+            for r in rows:
+                fact = self.semantic_mgr._row_to_fact(r)
+                if fact.fact_id not in seen_fact_ids:
+                    seen_fact_ids.add(fact.fact_id)
+                    matched_facts.append(fact)
+                    _register_candidate(
+                        fact.fact_id,
+                        "semantic",
+                        next((s for did, s in fts_hits["semantic"] if did == fact.fact_id), 0.0),
+                        sem_norm.get(fact.fact_id, 0.5),
+                        "fts5_bm25_semantic",
+                        f"{fact.subject} {fact.predicate} {fact.object}",
+                    )
 
-            for r in cur.fetchall():
-                matched_facts.append(SemanticFact(
-                    fact_id=r["fact_id"],
-                    subject=r["subject"],
-                    predicate=r["predicate"],
-                    object=r["object"],
-                    confidence=r["confidence"],
-                    valid_from=str(r["valid_from"]),
-                    valid_to=str(r["valid_to"]) if r["valid_to"] else None,
-                    is_current=bool(r["is_current"])
-                ))
-
-        # Run associative HippoRAG PageRank if query has recognized entities
         if clean_tokens:
             associative_nodes = self.semantic_mgr.compute_hipporag_pagerank(
                 start_entities=clean_tokens,
-                top_k=3
+                top_k=3,
             )
-            for assoc_entity, score in associative_nodes:
+            for assoc_entity, ppr_score in associative_nodes:
                 extra_facts = self.semantic_mgr.query_facts(assoc_entity, is_current_only=True, limit=2)
                 for ef in extra_facts:
-                    if ef.fact_id not in [f.fact_id for f in matched_facts]:
+                    if ef.fact_id not in seen_fact_ids:
+                        seen_fact_ids.add(ef.fact_id)
                         matched_facts.append(ef)
+                        _register_candidate(
+                            ef.fact_id,
+                            "semantic",
+                            float(ppr_score),
+                            round(min(1.0, float(ppr_score)), 4),
+                            f"hipporag_ppr:{assoc_entity}",
+                            f"{ef.subject} {ef.predicate} {ef.object}",
+                        )
 
-        # 5. Retrieve Codebase Symbols (Resolve FTS5 BM25 hits first, then multi-token lookup)
-        matched_symbols: List[SymbolItem] = []
+        # 5. Tier 4: Codebase Symbols
+        matched_symbols: list[SymbolItem] = []
+        sym_norm = self._normalize_bm25_scores(fts_hits["symbol"][:top_k])
         if fts_hits["symbol"]:
             matched_symbols = self.vfs_mgr.get_symbols_by_doc_ids(
-                fts_hits["symbol"], project=project_scope, limit=top_k
+                [did for did, _ in fts_hits["symbol"]], project=project_scope, limit=top_k
             )
+            for sym in matched_symbols:
+                did = f"sym_{sym.project}_{sym.file_path}_{sym.symbol_name}_{sym.line_number}"
+                _register_candidate(
+                    did,
+                    "symbol",
+                    next((s for d, s in fts_hits["symbol"] if d == did), 0.0),
+                    sym_norm.get(did, 0.6),
+                    "fts5_bm25_symbol",
+                    f"{sym.symbol_type} {sym.symbol_name} in {sym.file_path}:{sym.line_number}",
+                )
         if not matched_symbols and clean_tokens:
             matched_symbols = self.vfs_mgr.search_symbols(query, project=project_scope, limit=top_k)
+            for sym in matched_symbols:
+                did = f"sym_{sym.project}_{sym.file_path}_{sym.symbol_name}_{sym.line_number}"
+                _register_candidate(
+                    did,
+                    "symbol",
+                    1.0,
+                    0.5,
+                    "vfs_symbol_search_fallback",
+                    f"{sym.symbol_type} {sym.symbol_name} in {sym.file_path}:{sym.line_number}",
+                )
 
+        # Deterministic ranking & tie-breaking across all tiers
+        ranked_candidates.sort(key=lambda c: (-c.normalized_score, c.tier, c.doc_id))
         latency = (time.perf_counter() - start_t) * 1000.0
 
         return MemoryRecallResult(
@@ -149,5 +290,7 @@ class UnifiedRetriever:
             episodic_lessons=matched_episodes[:top_k],
             semantic_facts=matched_facts[:top_k],
             codebase_symbols=matched_symbols[:top_k],
-            retrieval_latency_ms=round(latency, 2)
+            ranked_candidates=ranked_candidates[: top_k * 2],
+            retrieval_warnings=warnings,
+            retrieval_latency_ms=round(latency, 2),
         )

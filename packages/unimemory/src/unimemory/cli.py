@@ -4,14 +4,12 @@ UniMemory CLI
 Command line interface for the UniMemory Substrate.
 """
 
-import sys
-import json
 from pathlib import Path
-from typing import Optional
+
 import typer
 from rich.console import Console
-from rich.table import Table
 from rich.panel import Panel
+from rich.table import Table
 
 from unimemory.engine import get_engine
 from unimemory.migrator import migrate_legacy_databases
@@ -23,7 +21,7 @@ console = Console()
 @app.command()
 def recall(
     query: str = typer.Argument(..., help="Query text to search across memory tiers"),
-    project: Optional[str] = typer.Option(None, "--project", "-p", help="Scope recall to specific project"),
+    project: str | None = typer.Option(None, "--project", "-p", help="Scope recall to specific project"),
     top_k: int = typer.Option(5, "--top-k", "-k", help="Maximum results per tier"),
 ):
     """Sub-millisecond multi-tier hybrid memory recall."""
@@ -81,7 +79,7 @@ def working(
 @app.command()
 def sync(
     project_path: str = typer.Argument(..., help="Path to project directory"),
-    name: Optional[str] = typer.Option(None, "--name", "-n", help="Project name override"),
+    name: str | None = typer.Option(None, "--name", "-n", help="Project name override"),
 ):
     """Index codebase symbols and AST elements into the VFS map."""
     engine = get_engine()
@@ -139,7 +137,6 @@ def status():
     engine = get_engine()
     active_working = engine.working.list_active(limit=5)
     recent_episodes = engine.episodic.list_recent(limit=5)
-    beacon = engine.get_beacon()
 
     console.print(f"\n[bold yellow]{engine.beacon_header()}[/bold yellow]")
 
@@ -194,8 +191,8 @@ def beacon_set(
     mission: str = typer.Argument(..., help="High-level Mission Name (e.g. 'UniCortex Brain 2.0')"),
     parent_goal: str = typer.Argument(..., help="Root Parent Goal"),
     milestone: str = typer.Argument(..., help="Current Active Milestone (e.g. 'Pillar 5: UniExec')"),
-    in_scope: Optional[str] = typer.Option(None, "--in-scope", help="Comma-separated path globs allowed to mutate"),
-    forbidden: Optional[str] = typer.Option(None, "--forbidden", help="Comma-separated forbidden domain keywords"),
+    in_scope: str | None = typer.Option(None, "--in-scope", help="Comma-separated path globs allowed to mutate"),
+    forbidden: str | None = typer.Option(None, "--forbidden", help="Comma-separated forbidden domain keywords"),
 ):
     """Anchor a new Cognitive Beacon mission."""
     engine = get_engine()
@@ -209,18 +206,25 @@ def beacon_set(
         in_scope_paths=in_scope_list,
         forbidden_domains=forbidden_list
     )
-    console.print(f"[bold green]✔ Cognitive Beacon Anchored & Activated![/bold green]")
+    console.print("[bold green]✔ Cognitive Beacon Anchored & Activated![/bold green]")
     console.print(f"Header: [bold yellow]{b.to_ambient_header()}[/bold yellow]")
 
 
 @beacon_app.command(name="check")
 def beacon_check(
-    target_path: Optional[str] = typer.Option(None, "--path", "-p", help="Target file path to check"),
+    target_path: str | None = typer.Option(None, "--path", "-p", help="Target file path to check"),
     intent: str = typer.Option("", "--intent", "-i", help="Action intent summary text"),
+    strict: bool = typer.Option(True, "--strict/--no-strict", help="Fail closed when no active beacon exists"),
+    workspace_root: str | None = typer.Option(None, "--workspace-root", help="Canonical workspace root for confinement"),
 ):
     """Verify if an action or file path deviates from the active beacon mission."""
     engine = get_engine()
-    res = engine.check_drift(target_path=target_path, intent_summary=intent)
+    res = engine.check_drift(
+        target_path=target_path,
+        intent_summary=intent,
+        strict_mode=strict,
+        workspace_root=Path(workspace_root) if workspace_root else None,
+    )
     if res.allowed:
         console.print("[bold green]✔ ALIGNED:[/bold green] Action is in-scope with active beacon.")
     else:

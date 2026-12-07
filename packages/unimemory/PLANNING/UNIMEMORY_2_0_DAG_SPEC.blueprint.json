@@ -1,0 +1,852 @@
+{
+  "topic": "UniMemory 2.0",
+  "version": "2.0.0",
+  "objective": "Evolve UniMemory into a reliable, deterministic, offline-first Cognitive Memory Engine preserving SQLite + WAL + FTS5 + Python AST without mandatory LLMs or external vector DBs.",
+  "stage0_baseline": {
+    "project_root": "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge",
+    "target_scope": "packages/unimemory",
+    "git_branch": "master",
+    "git_head": "09a4fbe0978aebe292f646ed1fdda73d57a6ee2e",
+    "source_files": [
+      "packages/unimemory/src/unimemory/__init__.py",
+      "packages/unimemory/src/unimemory/beacon.py",
+      "packages/unimemory/src/unimemory/cli.py",
+      "packages/unimemory/src/unimemory/codebase_vfs.py",
+      "packages/unimemory/src/unimemory/config.py",
+      "packages/unimemory/src/unimemory/db.py",
+      "packages/unimemory/src/unimemory/engine.py",
+      "packages/unimemory/src/unimemory/episodic.py",
+      "packages/unimemory/src/unimemory/migrator.py",
+      "packages/unimemory/src/unimemory/models.py",
+      "packages/unimemory/src/unimemory/retriever.py",
+      "packages/unimemory/src/unimemory/semantic.py",
+      "packages/unimemory/src/unimemory/working.py"
+    ],
+    "test_files": [
+      "packages/unimemory/tests/test_beacon.py",
+      "packages/unimemory/tests/test_cli.py",
+      "packages/unimemory/tests/test_unimemory.py"
+    ],
+    "ast_symbol_count": 0,
+    "probe_notes": [
+      "23 passed in 0.98s (test_beacon.py: 7, test_cli.py: 5, test_unimemory.py: 11)",
+      "ruff check baseline: 19 lint errors (F401, F841, F541)",
+      "13 source modules (2,092 lines total)",
+      "Phase 0 forensic audit complete; Phase 1+ gated on explicit Founder approval"
+    ]
+  },
+  "out_of_scope": [
+    "Mandatory LLM calls or external cloud embeddings inside core UniMemory",
+    "External vector databases (Qdrant/Pinecone/Milvus) replacing SQLite/FTS5",
+    "Unapproved modifications to UniGov, UniExec, or sibling packages",
+    "Full rewrite of working SQLite + WAL + FTS5 foundation"
+  ],
+  "invariants": [
+    {
+      "invariant_id": "INV-UM-01",
+      "title": "Deterministic Offline-First Core",
+      "requirement": "Preserve SQLite + WAL + FTS5 + Python AST foundation with zero mandatory LLMs, embeddings, or external vector DBs."
+    },
+    {
+      "invariant_id": "INV-UM-02",
+      "title": "No Silent Failures or Silent Data Loss",
+      "requirement": "Eliminate silent read-only/immutable DB fallbacks, swallowed FTS exceptions, and premature VFS pruning on truncated scans."
+    },
+    {
+      "invariant_id": "INV-UM-03",
+      "title": "Fail-Closed Security Boundaries",
+      "requirement": "Beacon path confinement must resolve canonical paths and symlinks, reject traversal escapes, and fail closed when strict mode has no active beacon."
+    },
+    {
+      "invariant_id": "INV-UM-04",
+      "title": "Bitemporal & Provenance Integrity",
+      "requirement": "Separate valid-time and transaction-time, preserve historical timestamps during JSONL sync, and keep retired facts out of current FTS5."
+    },
+    {
+      "invariant_id": "INV-UM-05",
+      "title": "Human Always Decides High-Impact Promotions",
+      "requirement": "Procedural memory invariants and high-impact promotions require explicit provenance, authority level, and human approval."
+    }
+  ],
+  "subsystems": [
+    {
+      "name": "1A. Database Integrity Engine",
+      "responsibility": "Explicit read/write connection lifecycle, structured DB exception taxonomy, versioned schema migrations, PRAGMA/integrity diagnostics, and atomic transaction + FTS5 helper.",
+      "inputs": [
+        "db_path",
+        "open_mode",
+        "migration_scripts"
+      ],
+      "outputs": [
+        "sqlite3.Connection",
+        "schema_migrations ledger",
+        "diagnostic report"
+      ],
+      "failure_states": [
+        "DatabasePermissionError",
+        "DatabaseCorruptionError",
+        "DatabaseSchemaError",
+        "DatabaseMigrationError"
+      ]
+    },
+    {
+      "name": "1B. Beacon Security Engine",
+      "responsibility": "Canonical path confinement via Path.resolve(), symlink escape rejection, glob policy engine, and fail-closed enforcement when no active beacon exists.",
+      "inputs": [
+        "target_path",
+        "operation",
+        "active_beacon",
+        "strict_mode"
+      ],
+      "outputs": [
+        "BeaconDriftCheckResult(allowed, reason_code, canonical_path)"
+      ],
+      "failure_states": [
+        "PATH_OUT_OF_SCOPE",
+        "SYMLINK_ESCAPE",
+        "NO_ACTIVE_BEACON_STRICT_DENY"
+      ]
+    },
+    {
+      "name": "1C. Codebase VFS Integrity",
+      "responsibility": "Generation-based incremental indexing (scan_id/generation_id), truncation detection on max_files, and safe pruning only after complete scans.",
+      "inputs": [
+        "repo_root",
+        "max_files",
+        "file_hashes"
+      ],
+      "outputs": [
+        "codebase_symbols_vfs",
+        "vfs_file_hashes",
+        "scan_status(complete|truncated)"
+      ],
+      "failure_states": [
+        "SCAN_TRUNCATED_PRUNE_SKIPPED",
+        "AST_PARSE_ERROR"
+      ]
+    },
+    {
+      "name": "2A. Semantic Graph Engine v2",
+      "responsibility": "Exact + alias entity resolution, bounded SQLite neighborhood traversal, graph caching, and deterministic PPR without full-graph RAM load or unknown-entity fallback.",
+      "inputs": [
+        "seed_entities",
+        "max_hops",
+        "max_nodes"
+      ],
+      "outputs": [
+        "bounded subgraph",
+        "deterministic PPR scores"
+      ],
+      "failure_states": [
+        "UNKNOWN_ENTITY_EMPTY_RESULT",
+        "GRAPH_BUDGET_EXCEEDED"
+      ]
+    },
+    {
+      "name": "2B. Temporal Knowledge Engine",
+      "responsibility": "Independent valid_from/valid_to and tx_from/tx_to timelines, fact retirement without history loss, FTS5 active-fact sync, and atomic historical JSONL import/export.",
+      "inputs": [
+        "subject",
+        "predicate",
+        "object",
+        "valid_window",
+        "jsonl_stream"
+      ],
+      "outputs": [
+        "semantic_triplets",
+        "bitemporal point-in-time views"
+      ],
+      "failure_states": [
+        "ATOMIC_JSONL_ROLLBACK",
+        "TEMPORAL_WINDOW_INVALID"
+      ]
+    },
+    {
+      "name": "2C. Unified Retrieval Fusion Engine",
+      "responsibility": "Query analyzer, per-tier retrieval adapters, min-max/BM25 score normalization, cross-tier deduplication, deterministic tie-breaking, and explainable recall records.",
+      "inputs": [
+        "query",
+        "project_scope",
+        "top_k",
+        "tier_weights"
+      ],
+      "outputs": [
+        "RankedRecallResult with score breakdown & provenance"
+      ],
+      "failure_states": [
+        "FTS_QUERY_ERROR_SURFACED",
+        "EMPTY_CANDIDATE_SET"
+      ]
+    },
+    {
+      "name": "3A-3E. Memory Intelligence (Procedural, Episodic, Working, Consolidation, Decay)",
+      "responsibility": "Independent Tier 5 Procedural Invariants with authority/approval, Episodic recurrence grouping, project-scoped Working Memory with bounded eviction, idempotent consolidation, and controlled forgetting/archival.",
+      "inputs": [
+        "episodes",
+        "working_items",
+        "procedural_rules",
+        "approval_decision"
+      ],
+      "outputs": [
+        "procedural_invariants",
+        "episode_clusters",
+        "consolidated_facts",
+        "archived_records"
+      ],
+      "failure_states": [
+        "APPROVAL_REQUIRED_BLOCK",
+        "INVALID_EPISODE_STATUS"
+      ]
+    },
+    {
+      "name": "4A-4E. Reliability, Recovery & Certification",
+      "responsibility": "Idempotent resumable legacy migration, SQLite-consistent backup/restore, crash/concurrency stress suite, 10k-edge benchmark harness, Ruff 0 errors, and monorepo CI certification.",
+      "inputs": [
+        "legacy_db",
+        "backup_dir",
+        "stress_workers"
+      ],
+      "outputs": [
+        "verified backup",
+        "benchmark report",
+        "release certification"
+      ],
+      "failure_states": [
+        "BACKUP_INTEGRITY_MISMATCH",
+        "CONCURRENCY_DEADLOCK"
+      ]
+    }
+  ],
+  "trade_offs": [],
+  "threat_model": [
+    {
+      "threat": "Silent DB read-only/immutable fallback masks write permission or lock failures and corrupts caller assumptions.",
+      "defense": "Separate explicit READ_ONLY vs READ_WRITE connection modes and raise typed DB exceptions on open/pragma failures.",
+      "adversarial_test": "test_db_write_mode_fails_loudly_on_readonly_file"
+    },
+    {
+      "threat": "Symlink or '..' path traversal bypasses Beacon fnmatch/substring in_scope_paths check.",
+      "defense": "Resolve paths via Path.resolve(strict=False), reject symlink escapes outside workspace root, and replace substring matching with canonical boundary checks.",
+      "adversarial_test": "test_beacon_blocks_symlink_escape_and_dotdot_traversal"
+    },
+    {
+      "threat": "VFS scan hitting max_files breaks early and prunes valid previously indexed files beyond limit.",
+      "defense": "Track scan_generation_id and scan_complete flag; forbid pruning when scan is truncated.",
+      "adversarial_test": "test_vfs_truncated_scan_preserves_existing_beyond_limit_symbols"
+    }
+  ],
+  "workstreams": [
+    {
+      "ws_id": "UM2-01",
+      "stage": "Phase 0 — Forensic Baseline & Design Freeze",
+      "layer": "LAYER_1_DOMAIN",
+      "title": "01. Branch and baseline capture",
+      "description": "Create dedicated feature/unimemory-hardening branch after approval, record commit SHA, 23-test baseline, and 19-error Ruff baseline.",
+      "target_files": [
+        "packages/unimemory/PLANNING/UNIMEMORY_2_0_MASTER_BLUEPRINT.md"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Dedicated feature branch created from approved baseline",
+        "Baseline test and lint counts recorded"
+      ],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-02",
+      "stage": "Phase 1 — Integrity & Security",
+      "layer": "LAYER_2_DATA",
+      "title": "02. DB exception taxonomy",
+      "description": "Define explicit UniMemory DB exception hierarchy (DatabasePermissionError, DatabaseLockError, DatabaseCorruptionError, DatabaseSchemaError, DatabaseMigrationError).",
+      "target_files": [
+        "packages/unimemory/src/unimemory/db.py",
+        "packages/unimemory/src/unimemory/__init__.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-01"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-03",
+      "stage": "Phase 1 — Integrity & Security",
+      "layer": "LAYER_2_DATA",
+      "title": "03. Connection manager and explicit modes",
+      "description": "Eliminate silent read-only/immutable fallback in get_db_connection(); add explicit READ_WRITE vs READ_ONLY modes and PRAGMA diagnostics.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/db.py",
+        "packages/unimemory/src/unimemory/config.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-02"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-04",
+      "stage": "Phase 1 — Integrity & Security",
+      "layer": "LAYER_2_DATA",
+      "title": "04. Schema migration framework",
+      "description": "Implement versioned schema_migrations ledger, idempotent forward migrations, and schema integrity verification.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/db.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-03"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-05",
+      "stage": "Phase 1 — Integrity & Security",
+      "layer": "LAYER_2_DATA",
+      "title": "05. Transaction and FTS integrity",
+      "description": "Add atomic transaction context manager and deterministic FTS5 synchronization + integrity diagnostics.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/db.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-03",
+        "UM2-04"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-06",
+      "stage": "Phase 1 — Integrity & Security",
+      "layer": "LAYER_2_DATA",
+      "title": "06. VFS scan generation and safe pruning",
+      "description": "Add scan_generation_id and scan_complete tracking to codebase_vfs.py; forbid pruning when max_files truncates scan.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/codebase_vfs.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-01"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-07",
+      "stage": "Phase 1 — Integrity & Security",
+      "layer": "LAYER_4_SECURITY",
+      "title": "07. Beacon path policy engine",
+      "description": "Implement canonical path resolution (Path.resolve), symlink/traversal defense, and strict boundary matching in beacon.py.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/beacon.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests/test_beacon.py -v",
+      "depends_on": [
+        "UM2-01"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-08",
+      "stage": "Phase 1 — Integrity & Security",
+      "layer": "LAYER_4_SECURITY",
+      "title": "08. Beacon fail-closed policy",
+      "description": "Enforce strict fail-closed behavior when no active beacon exists under strict/production policy, separating audit vs enforcement.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/beacon.py",
+        "packages/unimemory/src/unimemory/models.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests/test_beacon.py -v",
+      "depends_on": [
+        "UM2-07"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-09",
+      "stage": "Phase 1 — Integrity & Security",
+      "layer": "LAYER_4_SECURITY",
+      "title": "09. Phase 1 integration and adversarial tests",
+      "description": "Add comprehensive adversarial security and failure-mode regression tests for DB, Beacon, and VFS; verify P0 gate.",
+      "target_files": [
+        "packages/unimemory/tests/test_beacon.py",
+        "packages/unimemory/tests/test_unimemory.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-02",
+        "UM2-03",
+        "UM2-04",
+        "UM2-05",
+        "UM2-06",
+        "UM2-07",
+        "UM2-08"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-10",
+      "stage": "Phase 2 — Cognitive Retrieval & Temporal Knowledge",
+      "layer": "LAYER_1_DOMAIN",
+      "title": "10. Entity resolution",
+      "description": "Replace substring entity matching with exact + canonical alias entity resolution and empty-result handling for unknown entities.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/semantic.py",
+        "packages/unimemory/src/unimemory/models.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-09"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-11",
+      "stage": "Phase 2 — Cognitive Retrieval & Temporal Knowledge",
+      "layer": "LAYER_2_DATA",
+      "title": "11. Graph neighborhood retrieval",
+      "description": "Replace full-graph RAM load in semantic.py with bounded SQLite k-hop neighborhood queries.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/semantic.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-10"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-12",
+      "stage": "Phase 2 — Cognitive Retrieval & Temporal Knowledge",
+      "layer": "LAYER_1_DOMAIN",
+      "title": "12. Graph caching and PPR",
+      "description": "Implement bounded subgraph cache and deterministic Personalized PageRank over resolved local neighborhoods.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/semantic.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-11"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-13",
+      "stage": "Phase 2 — Cognitive Retrieval & Temporal Knowledge",
+      "layer": "LAYER_2_DATA",
+      "title": "13. Temporal schema and migration",
+      "description": "Add tx_from, tx_to, provenance, and authority columns to semantic_triplets via Phase 1 versioned schema migrations.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/db.py",
+        "packages/unimemory/src/unimemory/semantic.py",
+        "packages/unimemory/src/unimemory/models.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-04"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-14",
+      "stage": "Phase 2 — Cognitive Retrieval & Temporal Knowledge",
+      "layer": "LAYER_2_DATA",
+      "title": "14. Historical fact and FTS synchronization",
+      "description": "Support point-in-time valid-time & transaction-time queries and remove retired facts from active FTS5 index without deleting history.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/semantic.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-13"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-15",
+      "stage": "Phase 2 — Cognitive Retrieval & Temporal Knowledge",
+      "layer": "LAYER_2_DATA",
+      "title": "15. Atomic JSONL sync",
+      "description": "Implement atomic, idempotent JSONL export/import preserving original valid/tx timestamps and provenance.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/semantic.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-13",
+        "UM2-14"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-16",
+      "stage": "Phase 2 — Cognitive Retrieval & Temporal Knowledge",
+      "layer": "LAYER_1_DOMAIN",
+      "title": "16. Retrieval candidate contracts",
+      "description": "Define structured RetrievalCandidate and ExplainableRecallResult models, query analyzer, and observable FTS error surfacing.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/retriever.py",
+        "packages/unimemory/src/unimemory/models.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-02",
+        "UM2-10"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-17",
+      "stage": "Phase 2 — Cognitive Retrieval & Temporal Knowledge",
+      "layer": "LAYER_1_DOMAIN",
+      "title": "17. Ranking and score normalization",
+      "description": "Implement per-tier score normalization, BM25 threshold filtering, and deterministic tie-breaking in UnifiedRetriever.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/retriever.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-16"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-18",
+      "stage": "Phase 2 — Cognitive Retrieval & Temporal Knowledge",
+      "layer": "LAYER_1_DOMAIN",
+      "title": "18. Cross-tier deduplication",
+      "description": "Implement deterministic cross-tier deduplication and explainability trace in UnifiedRetriever.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/retriever.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-17"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-19",
+      "stage": "Phase 2 — Cognitive Retrieval & Temporal Knowledge",
+      "layer": "LAYER_4_SECURITY",
+      "title": "19. Retrieval evaluation harness",
+      "description": "Build deterministic retrieval evaluation dataset + 10k-edge graph benchmark verifying Phase 2 P1 gate.",
+      "target_files": [
+        "packages/unimemory/tests/test_unimemory.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-10",
+        "UM2-11",
+        "UM2-12",
+        "UM2-13",
+        "UM2-14",
+        "UM2-15",
+        "UM2-16",
+        "UM2-17",
+        "UM2-18"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-20",
+      "stage": "Phase 3 — Memory Intelligence",
+      "layer": "LAYER_1_DOMAIN",
+      "title": "20. Procedural memory schema and manager",
+      "description": "Implement missing Tier 5 Procedural Invariants table, manager, authority levels, provenance, and human approval gate.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/db.py",
+        "packages/unimemory/src/unimemory/models.py",
+        "packages/unimemory/src/unimemory/engine.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-13",
+        "UM2-16"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-21",
+      "stage": "Phase 3 — Memory Intelligence",
+      "layer": "LAYER_1_DOMAIN",
+      "title": "21. Episodic recurrence engine",
+      "description": "Add strict Episode status enum, failure signature recurrence grouping, and countermeasure effectiveness tracking.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/episodic.py",
+        "packages/unimemory/src/unimemory/models.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-16"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-22",
+      "stage": "Phase 3 — Memory Intelligence",
+      "layer": "LAYER_2_DATA",
+      "title": "22. Working-memory lifecycle",
+      "description": "Migrate working_context to composite (project_scope, key) identity, memory classes, and bounded eviction policy.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/working.py",
+        "packages/unimemory/src/unimemory/db.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-04"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-23",
+      "stage": "Phase 3 — Memory Intelligence",
+      "layer": "LAYER_1_DOMAIN",
+      "title": "23. Consolidation engine",
+      "description": "Implement idempotent evidence-based consolidation from Working/Episodic to Semantic/Procedural with approval gating.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/engine.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-20",
+        "UM2-21",
+        "UM2-22"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-24",
+      "stage": "Phase 3 — Memory Intelligence",
+      "layer": "LAYER_1_DOMAIN",
+      "title": "24. Forgetting and archival policies",
+      "description": "Implement deterministic memory decay, TTL expiry, archival, and supersession policies across tiers.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/engine.py",
+        "packages/unimemory/src/unimemory/working.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-13",
+        "UM2-20",
+        "UM2-21",
+        "UM2-22",
+        "UM2-23"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-25",
+      "stage": "Phase 4 — Reliability, Recovery & Certification",
+      "layer": "LAYER_2_DATA",
+      "title": "25. Idempotent legacy migration",
+      "description": "Harden migrator.py with resumable cursor checkpoints, explicit null-preserving confidence handling, and migration ledger.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/migrator.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-04",
+        "UM2-13",
+        "UM2-20"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-26",
+      "stage": "Phase 4 — Reliability & Certification",
+      "layer": "LAYER_2_DATA",
+      "title": "26. Backup and restore",
+      "description": "Implement SQLite online backup API workflow with integrity verification and verified restore.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/db.py",
+        "packages/unimemory/src/unimemory/cli.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-04",
+        "UM2-25"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-27",
+      "stage": "Phase 4 — Reliability & Certification",
+      "layer": "LAYER_4_SECURITY",
+      "title": "27. Crash and concurrency tests",
+      "description": "Add multi-writer WAL concurrency, lock contention, and simulated crash recovery test suite.",
+      "target_files": [
+        "packages/unimemory/tests/test_unimemory.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-02",
+        "UM2-03",
+        "UM2-04",
+        "UM2-05",
+        "UM2-06",
+        "UM2-07",
+        "UM2-08",
+        "UM2-09",
+        "UM2-10",
+        "UM2-11",
+        "UM2-12",
+        "UM2-13",
+        "UM2-14",
+        "UM2-15",
+        "UM2-16",
+        "UM2-17",
+        "UM2-18",
+        "UM2-19",
+        "UM2-20",
+        "UM2-21",
+        "UM2-22",
+        "UM2-23",
+        "UM2-24",
+        "UM2-25",
+        "UM2-26"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-28",
+      "stage": "Phase 4 — Reliability & Certification",
+      "layer": "LAYER_4_SECURITY",
+      "title": "28. Performance benchmark suite",
+      "description": "Run and record reproducible benchmarks for 10k+ semantic edges, FTS5 recall latency, and VFS incremental scans.",
+      "target_files": [
+        "packages/unimemory/tests/test_unimemory.py"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-11",
+        "UM2-12",
+        "UM2-13",
+        "UM2-14",
+        "UM2-15",
+        "UM2-16",
+        "UM2-17",
+        "UM2-18",
+        "UM2-19",
+        "UM2-27"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-29",
+      "stage": "Phase 4 — Reliability & Certification",
+      "layer": "LAYER_4_SECURITY",
+      "title": "29. Full monorepo CI",
+      "description": "Resolve all 19 Ruff errors in packages/unimemory to 0 and pass full monorepo pytest + ruff checks.",
+      "target_files": [
+        "packages/unimemory/src/unimemory/__init__.py",
+        "packages/unimemory/cli.py"
+      ],
+      "verify_cmd": "ruff check packages/unimemory && pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-27",
+        "UM2-28"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    },
+    {
+      "ws_id": "UM2-30",
+      "stage": "Phase 4 — Reliability & Certification",
+      "layer": "LAYER_4_SECURITY",
+      "title": "30. Final forensic audit and certification",
+      "description": "Run final UniVerify + forensic audit against all P0/P1/Release gates and publish UniMemory 2.0 release certification.",
+      "target_files": [
+        "packages/unimemory/README.md",
+        "packages/unimemory/PLANNING/UNIMEMORY_2_0_MASTER_BLUEPRINT.md"
+      ],
+      "verify_cmd": "pytest packages/unimemory/tests -v",
+      "depends_on": [
+        "UM2-01",
+        "UM2-02",
+        "UM2-03",
+        "UM2-04",
+        "UM2-05",
+        "UM2-06",
+        "UM2-07",
+        "UM2-08",
+        "UM2-09",
+        "UM2-10",
+        "UM2-11",
+        "UM2-12",
+        "UM2-13",
+        "UM2-14",
+        "UM2-15",
+        "UM2-16",
+        "UM2-17",
+        "UM2-18",
+        "UM2-19",
+        "UM2-20",
+        "UM2-21",
+        "UM2-22",
+        "UM2-23",
+        "UM2-24",
+        "UM2-25",
+        "UM2-26",
+        "UM2-27",
+        "UM2-28",
+        "UM2-29"
+      ],
+      "acceptance_criteria": [],
+      "checklist": []
+    }
+  ],
+  "release_gates": [
+    {
+      "gate_id": "GATE-P1",
+      "name": "Phase 1 — Integrity & Security (P0)",
+      "pass_condition": "Silent DB fallback eliminated; explicit RO mode tested; migration framework works; VFS incomplete-scan pruning impossible; Beacon canonical confinement & strict fail-closed verified; adversarial suite passes."
+    },
+    {
+      "gate_id": "GATE-P2",
+      "name": "Phase 2 — Retrieval & Temporal (P1)",
+      "pass_condition": "No full graph load for local retrieval; exact/alias entity resolution; unknown entity returns empty; valid/tx-time queries work; JSONL historical round-trip lossless; FTS5 excludes retired facts; deterministic ranking; 10k-edge benchmark recorded."
+    },
+    {
+      "gate_id": "GATE-P3",
+      "name": "Phase 3 — Memory Intelligence (P1-P2)",
+      "pass_condition": "Independent Procedural Memory implemented with provenance/authority; episodic recurrence works; project-scoped working memory; idempotent consolidation; human approval on high-impact promotion; expiry/archival verified."
+    },
+    {
+      "gate_id": "GATE-P4",
+      "name": "Phase 4 — Reliability & Certification (Release)",
+      "pass_condition": "Resumable idempotent legacy migration; backup/restore verified; crash/concurrency tests pass; performance benchmarks documented; Ruff 0 errors; monorepo CI green; final forensic audit clear."
+    }
+  ],
+  "open_risks": [
+    "Working memory schema migration from global key PK to composite (project_scope, key) requires careful backward-compatible data migration.",
+    "Legacy DB migrator must handle existing ~/.unicortex/brain_memory.db rows idempotently without data loss."
+  ]
+}

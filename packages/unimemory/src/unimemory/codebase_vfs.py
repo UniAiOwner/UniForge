@@ -7,13 +7,14 @@ Uses real Python AST parsing + incremental SHA-256 file caching.
 """
 
 import ast
+import hashlib
 import os
 import re
-import hashlib
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Dict, Any, List, Optional, Tuple
-from datetime import datetime, timezone
+from typing import Any
+
 from unimemory.db import get_db_connection
 from unimemory.models import SymbolItem
 
@@ -26,14 +27,14 @@ SYMBOL_PATTERNS = {
 }
 
 
-def _extract_python_ast_symbols(content: str) -> Optional[List[Tuple[str, str, int, str]]]:
+def _extract_python_ast_symbols(content: str) -> list[tuple[str, str, int, str]] | None:
     """Extracts (symbol_name, symbol_type, line_number, summary) using Python AST."""
     try:
         tree = ast.parse(content)
     except SyntaxError:
         return None
 
-    symbols: List[Tuple[str, str, int, str]] = []
+    symbols: list[tuple[str, str, int, str]] = []
     lines = content.splitlines()
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef):
@@ -49,7 +50,7 @@ def _extract_python_ast_symbols(content: str) -> Optional[List[Tuple[str, str, i
 
 class CodebaseVFSManager:
 
-    def __init__(self, db_conn: Optional[sqlite3.Connection] = None):
+    def __init__(self, db_conn: sqlite3.Connection | None = None):
         self._conn = db_conn
 
     def _get_conn(self) -> sqlite3.Connection:
@@ -73,7 +74,7 @@ class CodebaseVFSManager:
         project_name: str,
         project_path: Path,
         max_files: int = 2000
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Incrementally indexes source code symbols across a project root into SQLite VFS."""
         p_path = Path(project_path)
         if not p_path.exists():
@@ -98,14 +99,30 @@ class CodebaseVFSManager:
         total_files = 0
         symbols_indexed = 0
         skipped_unchanged = 0
-        now_str = datetime.now(timezone.utc).isoformat()
+        truncated = False
+        pruned_files = 0
+        generation_id = hashlib.sha256(f"{project_name}:{datetime.now(UTC).isoformat()}".encode()).hexdigest()[:16]
+        now_str = datetime.now(UTC).isoformat()
+
+        cur.execute(
+            """
+            INSERT OR REPLACE INTO vfs_scan_generations (
+                generation_id, project, root_path, status, files_seen, max_files_limit, truncated, started_at
+            ) VALUES (?, ?, ?, 'RUNNING', 0, ?, 0, ?)
+            """,
+            (generation_id, project_name, str(p_path.resolve()), max_files, now_str),
+        )
 
         for root, dirs, files in os.walk(str(p_path)):
-            dirs[:] = [d for d in dirs if d not in ignore_dirs]
-            for file in files:
+            dirs[:] = sorted(d for d in dirs if d not in ignore_dirs)
+            for file in sorted(files):
                 ext = os.path.splitext(file)[1].lower()
                 if ext not in valid_extensions:
                     continue
+
+                if total_files >= max_files:
+                    truncated = True
+                    break
 
                 full_path = Path(root) / file
                 rel_path = str(full_path.relative_to(p_path)).replace("\\", "/")
@@ -115,14 +132,12 @@ class CodebaseVFSManager:
                 try:
                     raw_bytes = full_path.read_bytes()
                     content = raw_bytes.decode("utf-8", errors="ignore")
-                except Exception:
+                except OSError:
                     continue
 
                 file_sha = hashlib.sha256(raw_bytes).hexdigest()
                 if existing_hashes.get(rel_path) == file_sha:
                     skipped_unchanged += 1
-                    if total_files >= max_files:
-                        break
                     continue
 
                 # Remove old symbols & FTS entries for this modified file only
@@ -135,7 +150,7 @@ class CodebaseVFSManager:
                     (project_name, f"sym_{project_name}_{rel_path}_%"),
                 )
 
-                extracted: List[Tuple[str, str, int, str]] = []
+                extracted: list[tuple[str, str, int, str]] = []
                 if ext == ".py":
                     ast_syms = _extract_python_ast_symbols(content)
                     if ast_syms is not None:
@@ -192,35 +207,48 @@ class CodebaseVFSManager:
                     VALUES (?, ?, ?)
                 """, (project_name, rel_path, file_sha))
 
-                if total_files >= max_files:
-                    break
-            if total_files >= max_files:
+            if truncated:
                 break
 
-        # Prune symbols for deleted files
-        deleted_paths = [p for p in existing_hashes if p not in seen_paths]
-        for dp in deleted_paths:
-            cur.execute("DELETE FROM codebase_symbols_vfs WHERE project = ? AND file_path = ?", (project_name, dp))
-            cur.execute("DELETE FROM memory_fts WHERE tier_name = 'symbol' AND project = ? AND doc_id LIKE ?", (project_name, f"sym_{project_name}_{dp}_%"))
-            cur.execute("DELETE FROM vfs_file_hashes WHERE project = ? AND rel_path = ?", (project_name, dp))
+        # Safe pruning rule: NEVER prune deleted files when a scan was truncated by max_files
+        if not truncated:
+            deleted_paths = [p for p in existing_hashes if p not in seen_paths]
+            for dp in deleted_paths:
+                cur.execute("DELETE FROM codebase_symbols_vfs WHERE project = ? AND file_path = ?", (project_name, dp))
+                cur.execute("DELETE FROM memory_fts WHERE tier_name = 'symbol' AND project = ? AND doc_id LIKE ?", (project_name, f"sym_{project_name}_{dp}_%"))
+                cur.execute("DELETE FROM vfs_file_hashes WHERE project = ? AND rel_path = ?", (project_name, dp))
+                pruned_files += 1
+
+        finished_at = datetime.now(UTC).isoformat()
+        cur.execute(
+            """
+            UPDATE vfs_scan_generations
+            SET status = ?, files_seen = ?, truncated = ?, finished_at = ?
+            WHERE generation_id = ?
+            """,
+            ("TRUNCATED" if truncated else "COMPLETE", total_files, 1 if truncated else 0, finished_at, generation_id),
+        )
 
         conn.commit()
         return {
             "status": "SUCCESS",
             "project": project_name,
+            "generation_id": generation_id,
+            "truncated": truncated,
+            "pruned_files": pruned_files,
             "files_scanned": total_files,
             "skipped_unchanged": skipped_unchanged,
             "symbols_indexed": symbols_indexed
         }
 
-    def get_symbols_by_doc_ids(self, doc_ids: List[str], project: Optional[str] = None, limit: int = 10) -> List[SymbolItem]:
+    def get_symbols_by_doc_ids(self, doc_ids: list[str], project: str | None = None, limit: int = 10) -> list[SymbolItem]:
         """Resolves FTS5 symbol doc_ids back into SymbolItem records."""
         if not doc_ids:
             return []
         conn = self._get_conn()
         cur = conn.cursor()
         # doc_id format: sym_{project}_{rel_path}_{sym_name}_{line_no}
-        results: List[SymbolItem] = []
+        results: list[SymbolItem] = []
         seen = set()
         for did in doc_ids:
             if not did.startswith("sym_"):
@@ -238,7 +266,7 @@ class CodebaseVFSManager:
                 FROM codebase_symbols_vfs
                 WHERE symbol_name = ? AND line_number = ?
             """
-            params: List[Any] = [sym_name, line_no]
+            params: list[Any] = [sym_name, line_no]
             if project:
                 sql += " AND project = ?"
                 params.append(project)
@@ -263,9 +291,9 @@ class CodebaseVFSManager:
     def search_symbols(
         self,
         query: str,
-        project: Optional[str] = None,
+        project: str | None = None,
         limit: int = 10
-    ) -> List[SymbolItem]:
+    ) -> list[SymbolItem]:
         """Sub-millisecond multi-token lookup for classes, composables, or functions."""
         conn = self._get_conn()
         cur = conn.cursor()
@@ -280,7 +308,7 @@ class CodebaseVFSManager:
             FROM codebase_symbols_vfs
             WHERE ({like_clauses})
         """
-        params: List[Any] = [f"%{t}%" for t in tokens]
+        params: list[Any] = [f"%{t}%" for t in tokens]
         if project:
             sql += " AND project = ?"
             params.append(project)

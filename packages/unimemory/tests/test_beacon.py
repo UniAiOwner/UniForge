@@ -2,12 +2,10 @@
 Unit tests for UniMemory Cognitive Light Beacon Manager & Anti-Drift Sentinel
 """
 
-import pytest
-from pathlib import Path
-from typer.testing import CliRunner
 
+import pytest
+from typer.testing import CliRunner
 from unimemory.engine import UniMemoryEngine
-from unimemory.cli import app
 
 runner = CliRunner()
 
@@ -39,7 +37,7 @@ def test_set_and_get_beacon(test_engine):
 
 
 def test_single_active_beacon_invariant(test_engine):
-    b1 = test_engine.set_beacon(
+    test_engine.set_beacon(
         mission_name="Mission 1",
         parent_goal="Goal 1",
         active_milestone="Milestone 1",

@@ -5,12 +5,10 @@ Verifies all 5 cognitive tiers, FTS5 BM25 search, HippoRAG PageRank,
 Graphiti bi-temporal invalidation, and sub-15ms recall latency.
 """
 
-import os
 import tempfile
-import sqlite3
 from pathlib import Path
-import pytest
 
+import pytest
 from unimemory.engine import UniMemoryEngine
 from unimemory.models import MemoryRecallResult
 
@@ -21,10 +19,7 @@ def temp_engine():
         temp_db = Path(tf.name)
     engine = UniMemoryEngine(db_path=temp_db)
     yield engine
-    try:
-        engine.conn.close()
-    except Exception:
-        pass
+    engine.conn.close()
     if temp_db.exists():
         temp_db.unlink()
     # clean wal files if any

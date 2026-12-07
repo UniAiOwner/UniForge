@@ -6,15 +6,16 @@ Pins root mission and active milestones in an immutable database table,
 injects ambient turn headers (< 35 tokens), and blocks out-of-scope actions.
 """
 
-import json
-import uuid
 import fnmatch
+import json
+import os
 import sqlite3
+import uuid
+from datetime import UTC, datetime
 from pathlib import Path
-from datetime import datetime, timezone
-from typing import Dict, Any, List, Optional
+
 from unimemory.db import get_db_connection
-from unimemory.models import CognitiveBeacon, BeaconDriftCheckResult
+from unimemory.models import BeaconDriftCheckResult, CognitiveBeacon
 
 
 class BeaconManager:
@@ -23,7 +24,7 @@ class BeaconManager:
     Enforces the single-active-beacon invariant and validates action alignment.
     """
 
-    def __init__(self, db_conn: Optional[sqlite3.Connection] = None, db_path: Optional[Path] = None):
+    def __init__(self, db_conn: sqlite3.Connection | None = None, db_path: Path | None = None):
         self._conn = db_conn
         self.db_path = db_path
 
@@ -37,8 +38,8 @@ class BeaconManager:
         mission_name: str,
         parent_goal: str,
         active_milestone: str,
-        in_scope_paths: List[str],
-        forbidden_domains: List[str]
+        in_scope_paths: list[str],
+        forbidden_domains: list[str]
     ) -> CognitiveBeacon:
         """
         Activates a new Cognitive Beacon.
@@ -46,7 +47,7 @@ class BeaconManager:
         """
         conn = self._get_conn()
         cur = conn.cursor()
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         beacon_id = f"beacon-{uuid.uuid4().hex[:12]}"
 
         # Close any existing active beacon
@@ -86,7 +87,7 @@ class BeaconManager:
             updated_at=now
         )
 
-    def get_active_beacon(self) -> Optional[CognitiveBeacon]:
+    def get_active_beacon(self) -> CognitiveBeacon | None:
         """Fetches the currently active living beacon in sub-millisecond time."""
         conn = self._get_conn()
         cur = conn.cursor()
@@ -109,20 +110,112 @@ class BeaconManager:
             updated_at=row["updated_at"]
         )
 
+    @staticmethod
+    def _canonicalize_target(target_path: str, workspace_root: Path | None = None) -> tuple[str | None, str | None]:
+        """
+        Canonicalizes target_path and enforces workspace boundary & symlink confinement.
+        Returns (canonical_relative_or_posix_path, error_reason_code).
+        """
+        raw = target_path.replace("\\", "/").strip()
+        if not raw:
+            return None, "EMPTY_TARGET_PATH"
+
+        if workspace_root is not None:
+            ws_resolved = Path(workspace_root).resolve()
+            candidate = Path(target_path)
+            if not candidate.is_absolute():
+                candidate = ws_resolved / target_path
+            resolved = candidate.resolve(strict=False)
+            try:
+                rel = resolved.relative_to(ws_resolved)
+            except ValueError:
+                return None, "SYMLINK_OR_PATH_ESCAPE"
+            return str(rel).replace("\\", "/"), None
+
+        # Without workspace_root, reject explicit '..' traversal segments and resolve symlinks if path exists
+        parts = Path(raw).parts
+        if ".." in parts:
+            return None, "PATH_TRAVERSAL_REJECTED"
+        candidate = Path(target_path)
+        if candidate.is_symlink() or candidate.exists():
+            resolved_str = str(candidate.resolve(strict=False)).replace("\\", "/")
+            if ".." in Path(resolved_str).parts:
+                return None, "SYMLINK_OR_PATH_ESCAPE"
+            # If user passed a relative symlink pointing outside CWD, check relative_to(CWD)
+            if not candidate.is_absolute():
+                try:
+                    rel_cwd = candidate.resolve(strict=False).relative_to(Path.cwd().resolve())
+                    return str(rel_cwd).replace("\\", "/"), None
+                except ValueError:
+                    return None, "SYMLINK_OR_PATH_ESCAPE"
+        return raw.lstrip("./") if raw.startswith("./") else raw, None
+
+    @staticmethod
+    def _matches_scope_pattern(canonical_path: str, pattern: str) -> bool:
+        """Canonical boundary matching without substring bypass."""
+        pattern_clean = pattern.replace("\\", "/").strip()
+        if not pattern_clean:
+            return False
+        pattern_clean = pattern_clean.removeprefix("./")
+        if canonical_path == pattern_clean:
+            return True
+        if pattern_clean.endswith("/**"):
+            prefix = pattern_clean[:-3].rstrip("/")
+            return canonical_path == prefix or canonical_path.startswith(prefix + "/")
+        if pattern_clean.endswith("/"):
+            prefix = pattern_clean.rstrip("/")
+            return canonical_path.startswith(prefix + "/")
+        return fnmatch.fnmatch(canonical_path, pattern_clean)
+
     def check_drift(
         self,
-        target_path: Optional[str] = None,
-        intent_summary: str = ""
+        target_path: str | None = None,
+        intent_summary: str = "",
+        *,
+        strict_mode: bool = True,
+        workspace_root: Path | None = None,
     ) -> BeaconDriftCheckResult:
         """
         Validates whether a proposed file path or action intent aligns with the active beacon.
-        Fails closed if actions violate scope or contain forbidden domain keywords.
+        Fails closed when strict_mode=True and no active beacon exists, or on path/symlink escapes.
         """
         beacon = self.get_active_beacon()
         if not beacon:
-            return BeaconDriftCheckResult(allowed=True, beacon_id=None)
+            env_mode = os.environ.get("UNIMEMORY_ENV", "production").strip().lower()
+            allow_dev = os.environ.get("UNIMEMORY_ALLOW_PERMISSIVE_BEACON", "").strip().lower() in ("1", "true", "yes")
+            if not strict_mode and (env_mode in ("development", "dev", "test") or allow_dev):
+                return BeaconDriftCheckResult(
+                    allowed=True,
+                    beacon_id=None,
+                    reason_code="NO_ACTIVE_BEACON_DEV_OVERRIDE",
+                    strict_mode=False,
+                )
+            reason = (
+                "PERMISSIVE_OVERRIDE_FORBIDDEN_IN_PROD"
+                if not strict_mode
+                else "NO_ACTIVE_BEACON_STRICT_DENY"
+            )
+            return BeaconDriftCheckResult(
+                allowed=False,
+                beacon_id=None,
+                reason_code=reason,
+                strict_mode=True,
+                violation_reason="Strict mode enforced (permissive override forbidden in production): no active cognitive beacon found.",
+            )
 
         intent_lower = intent_summary.lower()
+        canonical_target: str | None = None
+        if target_path is not None:
+            canonical_target, err_code = self._canonicalize_target(target_path, workspace_root=workspace_root)
+            if err_code is not None:
+                return BeaconDriftCheckResult(
+                    allowed=False,
+                    beacon_id=beacon.id,
+                    reason_code=err_code,
+                    canonical_path=canonical_target,
+                    strict_mode=strict_mode,
+                    violation_reason=f"Target path '{target_path}' rejected by canonical confinement ({err_code}).",
+                )
 
         # Check forbidden domain keywords
         for forbidden in beacon.forbidden_domains:
@@ -133,39 +226,47 @@ class BeaconManager:
                 return BeaconDriftCheckResult(
                     allowed=False,
                     beacon_id=beacon.id,
+                    reason_code="FORBIDDEN_DOMAIN_INTENT",
+                    canonical_path=canonical_target,
+                    strict_mode=strict_mode,
                     violation_reason=f"Action intent references forbidden domain keyword: '{forbidden}'. Active mission is locked to: '{beacon.mission_name}'."
                 )
-            if target_path and forbidden_clean in target_path.lower():
+            if canonical_target and forbidden_clean in canonical_target.lower():
                 return BeaconDriftCheckResult(
                     allowed=False,
                     beacon_id=beacon.id,
+                    reason_code="FORBIDDEN_DOMAIN_PATH",
+                    canonical_path=canonical_target,
+                    strict_mode=strict_mode,
                     violation_reason=f"Target path '{target_path}' contains forbidden domain keyword: '{forbidden}'."
                 )
 
-        # Check in-scope file paths
-        if target_path and beacon.in_scope_paths:
-            normalized = target_path.replace("\\", "/")
-            matched = False
-            for pattern in beacon.in_scope_paths:
-                pattern_clean = pattern.replace("\\", "/")
-                if fnmatch.fnmatch(normalized, pattern_clean) or pattern_clean in normalized or fnmatch.fnmatch(Path(normalized).name, pattern_clean):
-                    matched = True
-                    break
-
+        # Check in-scope file paths using canonical matching (no substring bypass)
+        if canonical_target is not None and beacon.in_scope_paths:
+            matched = any(self._matches_scope_pattern(canonical_target, p) for p in beacon.in_scope_paths)
             if not matched:
                 return BeaconDriftCheckResult(
                     allowed=False,
                     beacon_id=beacon.id,
+                    reason_code="PATH_OUT_OF_SCOPE",
+                    canonical_path=canonical_target,
+                    strict_mode=strict_mode,
                     violation_reason=f"Target file '{target_path}' is outside allowed in-scope boundaries for active milestone '{beacon.active_milestone}'."
                 )
 
-        return BeaconDriftCheckResult(allowed=True, beacon_id=beacon.id)
+        return BeaconDriftCheckResult(
+            allowed=True,
+            beacon_id=beacon.id,
+            reason_code="ALLOWED",
+            canonical_path=canonical_target,
+            strict_mode=strict_mode,
+        )
 
-    def complete_beacon(self, beacon_id: Optional[str] = None) -> bool:
+    def complete_beacon(self, beacon_id: str | None = None) -> bool:
         """Marks the active or specified beacon as COMPLETED."""
         conn = self._get_conn()
         cur = conn.cursor()
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         if beacon_id:
             cur.execute(
                 "UPDATE cognitive_beacons SET status = 'COMPLETED', updated_at = ? WHERE beacon_id = ?",
@@ -180,11 +281,11 @@ class BeaconManager:
         conn.commit()
         return changed
 
-    def revoke_beacon(self, beacon_id: Optional[str] = None) -> bool:
+    def revoke_beacon(self, beacon_id: str | None = None) -> bool:
         """Revokes / cancels the active or specified beacon."""
         conn = self._get_conn()
         cur = conn.cursor()
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         if beacon_id:
             cur.execute(
                 "UPDATE cognitive_beacons SET status = 'REVOKED', updated_at = ? WHERE beacon_id = ?",

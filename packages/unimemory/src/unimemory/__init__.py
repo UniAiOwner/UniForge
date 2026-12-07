@@ -5,21 +5,45 @@ Authority: UniCortex Cognitive Architecture
 """
 
 from unimemory.engine import UniMemoryEngine, get_engine
+from unimemory.exceptions import (
+    BeaconSecurityError,
+    DatabaseCorruptionError,
+    DatabaseLockError,
+    DatabaseMigrationError,
+    DatabasePermissionError,
+    DatabaseSchemaError,
+    ProceduralAuthorizationError,
+    RetrievalError,
+    UniMemoryDatabaseError,
+    UniMemoryError,
+    WorkingMemoryCapacityError,
+)
 from unimemory.models import (
-    WorkingMemoryItem,
     EpisodicEntry,
+    MemoryRecallResult,
     SemanticFact,
     SymbolItem,
-    MemoryRecallResult
+    WorkingMemoryItem,
 )
 
 __version__ = "2026.1.0"
 __all__ = [
-    "UniMemoryEngine",
-    "get_engine",
-    "WorkingMemoryItem",
+    "BeaconSecurityError",
+    "DatabaseCorruptionError",
+    "DatabaseLockError",
+    "DatabaseMigrationError",
+    "DatabasePermissionError",
+    "DatabaseSchemaError",
     "EpisodicEntry",
+    "MemoryRecallResult",
+    "ProceduralAuthorizationError",
+    "RetrievalError",
     "SemanticFact",
     "SymbolItem",
-    "MemoryRecallResult"
+    "UniMemoryDatabaseError",
+    "UniMemoryEngine",
+    "UniMemoryError",
+    "WorkingMemoryCapacityError",
+    "WorkingMemoryItem",
+    "get_engine",
 ]
