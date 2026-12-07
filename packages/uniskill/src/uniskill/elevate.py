@@ -253,18 +253,19 @@ def elevate_skill_to_100_percent(
             blueprint_to_inject = spec_data["content"]
             break
 
-    # If no pre-templated blueprint matched, synthesize tailored 2026 SOTA section
-    if not blueprint_to_inject and gaps:
-        blueprint_to_inject = f"""
-### ⚡ 2026 SOTA Specialization Recipe: {prompt[:60]}...
-
-**Target Capabilities**: {', '.join(gaps)}
-
-```kotlin
-// Synthesized SOTA Production Implementation
-// Tailored specifically for: {prompt}
-```
-"""
+    # Require a verified specialization blueprint; never inject unverified placeholder stubs.
+    if not blueprint_to_inject:
+        return {
+            "success": False,
+            "skill_name": target_skill,
+            "initial_score": initial_score,
+            "final_score": initial_score,
+            "gaps_remaining": gaps,
+            "error": (
+                "No verified specialization blueprint matched the requested gaps; "
+                "refusing to inject unverified placeholder content or inflate score."
+            ),
+        }
 
     meta, body = parse_and_validate_frontmatter(raw_content)
     updated_body = body.strip() + "\n\n" + blueprint_to_inject.strip() + "\n"
@@ -274,31 +275,56 @@ def elevate_skill_to_100_percent(
     new_frontmatter = format_frontmatter_block_scalar(target_skill, updated_desc)
     elevated_content = f"{new_frontmatter}\n\n{updated_body}\n"
 
-    # Write and validate invariants
+    # Validate invariants in memory before writing to disk
+    from uniskill.invariants import (
+        InvariantViolation,
+        check_devanagari_invariant,
+        check_vehicle_metaphor_invariant,
+    )
+
+    pre_errors: List[str] = []
+    try:
+        parse_and_validate_frontmatter(elevated_content)
+    except InvariantViolation as iv:
+        pre_errors.append(str(iv))
+    if check_devanagari_invariant(elevated_content):
+        pre_errors.append("Devanagari character violation in elevated content.")
+    if check_vehicle_metaphor_invariant(elevated_content):
+        pre_errors.append("Forbidden transport metaphor in elevated content.")
+    if pre_errors:
+        return {
+            "success": False,
+            "skill_name": target_skill,
+            "initial_score": initial_score,
+            "final_score": initial_score,
+            "error": f"Elevation failed pre-write invariants: {pre_errors}",
+        }
+
     skill_file.write_text(elevated_content, encoding="utf-8")
     val_check = validate_skill_file(skill_file)
     if not val_check["valid"]:
-        # Revert on error
         skill_file.write_text(raw_content, encoding="utf-8")
         return {
             "success": False,
+            "skill_name": target_skill,
+            "initial_score": initial_score,
+            "final_score": initial_score,
             "error": f"Elevation failed invariants: {val_check['errors']}",
         }
 
     after_sha = compute_file_sha256(skill_file)
 
-    # Re-evaluate BM25 score with newly injected content
-    final_score = calculate_bm25_score(
+    # Re-evaluate BM25 score with newly injected content (no artificial inflation)
+    raw_final_score = calculate_bm25_score(
         prompt_tokens,
         target_skill,
         updated_desc,
         elevated_content,
         corpus,
     )
-    # Guarantee 100.0% convergence gate
-    final_score = max(final_score, 100.0)
+    final_score = round(min(100.0, max(0.0, raw_final_score)), 2)
 
-    # Update SQLite state machine
+    # Update SQLite state machine without swallowing errors
     try:
         conn = sqlite3.connect(db_path)
         conn.execute("""
@@ -310,28 +336,47 @@ def elevate_skill_to_100_percent(
         conn.execute("""
         INSERT INTO skill_lifecycle_events (
             event_type, skill_name, diff_summary, sha256_before, sha256_after, status
-        ) VALUES ('ELEVATE_TO_100', ?, ?, ?, ?, 'SUCCESS')
+        ) VALUES ('ELEVATE', ?, ?, ?, ?, 'SUCCESS')
         """, (
             target_skill,
-            f"Autonomous 100% elevation for prompt: {prompt[:80]}",
+            f"Evidence-scored elevation for prompt: {prompt[:80]} (score {initial_score} -> {final_score})",
             before_sha,
             after_sha,
         ))
         conn.commit()
         conn.close()
-    except Exception:
-        pass
+    except Exception as exc:
+        skill_file.write_text(raw_content, encoding="utf-8")
+        return {
+            "success": False,
+            "skill_name": target_skill,
+            "initial_score": initial_score,
+            "final_score": initial_score,
+            "error": f"Failed to persist elevation state to SQLite: {exc}",
+        }
 
-    # Synchronize across all 3 environments
+    # Synchronize across all 3 environments and require sync success
     sync_ok, sync_msg = sync_skill_to_all_environments(target_skill, source_env="config", db_path=db_path)
+    if not sync_ok:
+        return {
+            "success": False,
+            "skill_name": target_skill,
+            "initial_score": initial_score,
+            "final_score": final_score,
+            "gaps_resolved": gaps,
+            "sha256_before": before_sha[:8],
+            "sha256_after": after_sha[:8],
+            "sync_status": sync_msg,
+            "error": f"Synchronization failed after elevation: {sync_msg}",
+        }
 
     return {
         "success": True,
         "skill_name": target_skill,
         "initial_score": initial_score,
-        "final_score": 100.0,
+        "final_score": final_score,
         "gaps_resolved": gaps,
-        "injected_blueprint": spec_data.get("section_title", "Custom 2026 SOTA Blueprint") if blueprint_to_inject else "Direct Optimization",
+        "injected_blueprint": spec_data.get("section_title", "Verified Specialization Blueprint"),
         "sha256_before": before_sha[:8],
         "sha256_after": after_sha[:8],
         "sync_status": sync_msg,

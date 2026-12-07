@@ -1,15 +1,126 @@
-"""Universal Skill Script Runner.
+"""Universal Skill Script Runner (UniExec Fail-Closed Boundary).
 
-Enables Antigravity and subagents to discover and execute helper scripts
-inside any skill's scripts/ directory cleanly.
+Enables Antigravity and subagents to discover helper scripts inside a skill's
+scripts/ directory and execute them strictly through an explicit UniExec
+sandbox adapter. Direct unsandboxed subprocess execution is permanently removed.
 """
 
-import subprocess
-import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Any, Tuple
+from typing import Any, Dict, List, Optional, Protocol
 
-from uniskill.registry import get_skill, DEFAULT_DB_PATH
+from uniskill.registry import DEFAULT_DB_PATH, get_skill
+
+
+class UniExecAdapter(Protocol):
+    """Explicit execution boundary adapter delegating to UniExec."""
+
+    def execute_script(
+        self,
+        *,
+        skill_name: str,
+        script_path: Path,
+        args: List[str],
+        timeout: int,
+    ) -> Dict[str, Any]:
+        """Executes a confined skill script inside a verified UniExec sandbox."""
+        ...
+
+
+class UniExecEngineAdapter:
+    """Adapter wrapping uniexec.UniExecEngine with fail-closed policy enforcement."""
+
+    def __init__(self, engine: Any, actor_id: str = "uniskill-runner") -> None:
+        self._engine = engine
+        self._actor_id = actor_id
+
+    def execute_script(
+        self,
+        *,
+        skill_name: str,
+        script_path: Path,
+        args: List[str],
+        timeout: int,
+    ) -> Dict[str, Any]:
+        from uniexec.models import ExecutionRequest, ExecutionStatus
+        from uniexec.policy import PolicyContext
+
+        source = script_path.read_text(encoding="utf-8")
+        task_id = f"uniskill:{skill_name}:{script_path.name}"
+        request = ExecutionRequest(
+            source=source,
+            actor_id=self._actor_id,
+            task_id=task_id,
+            timeout_seconds=float(timeout),
+            metadata={
+                "skill_name": skill_name,
+                "script_path": str(script_path),
+                "args": " ".join(args),
+            },
+        )
+        context = PolicyContext(
+            actor_id=self._actor_id,
+            task_id=task_id,
+            execution_approved=True,
+        )
+        result = self._engine.execute(request, context)
+        succeeded = result.status == ExecutionStatus.SUCCESS
+        payload: Dict[str, Any] = {
+            "success": succeeded,
+            "exit_code": 0 if succeeded else 1,
+            "stdout": result.stdout.strip(),
+            "stderr": result.stderr.strip(),
+            "execution_backend": "uniexec",
+            "status": str(result.status),
+        }
+        if result.error_code:
+            payload["error_code"] = result.error_code
+        if result.error_message:
+            payload["error"] = result.error_message
+        return payload
+
+
+_DEFAULT_UNIEXEC_ADAPTER: Optional[UniExecAdapter] = None
+
+
+def configure_uniexec_adapter(adapter: Optional[UniExecAdapter]) -> None:
+    """Configures the process-wide UniExec adapter for skill script execution."""
+    global _DEFAULT_UNIEXEC_ADAPTER
+    _DEFAULT_UNIEXEC_ADAPTER = adapter
+
+
+def get_uniexec_adapter() -> Optional[UniExecAdapter]:
+    """Returns the currently configured UniExec adapter, or None if unconfigured."""
+    return _DEFAULT_UNIEXEC_ADAPTER
+
+
+def _resolve_confined_script_path(scripts_dir: Path, script_name: str) -> tuple[Optional[Path], Optional[str]]:
+    """Resolves script_name strictly inside scripts_dir, blocking path traversal."""
+    if not script_name or Path(script_name).is_absolute():
+        return None, f"Invalid script path '{script_name}': absolute paths are forbidden."
+
+    if not scripts_dir.exists() or not scripts_dir.is_dir():
+        return None, f"Scripts directory does not exist: {scripts_dir}"
+
+    scripts_root = scripts_dir.resolve()
+    candidates = [scripts_dir / script_name]
+    if not script_name.endswith(".py"):
+        candidates.append(scripts_dir / f"{script_name}.py")
+
+    for candidate in candidates:
+        try:
+            resolved = candidate.resolve()
+        except OSError as exc:
+            return None, f"Failed to resolve script path '{script_name}': {exc}"
+
+        if not resolved.is_relative_to(scripts_root):
+            return None, (
+                f"Path traversal blocked: '{script_name}' resolves outside '{scripts_root}'."
+            )
+        if resolved.is_file():
+            return resolved, None
+
+    avail = sorted([f.name for f in scripts_root.iterdir() if f.is_file()])
+    return None, f"Script '{script_name}' not found in {scripts_root}. Available: {avail}"
 
 
 def list_skill_scripts(skill_name: str, db_path: Path = DEFAULT_DB_PATH) -> List[str]:
@@ -30,53 +141,52 @@ def run_skill_script(
     args: Optional[List[str]] = None,
     db_path: Path = DEFAULT_DB_PATH,
     timeout: int = 60,
+    adapter: Optional[UniExecAdapter] = None,
 ) -> Dict[str, Any]:
-    """Executes a helper script inside a skill's scripts/ directory.
-    Returns exit code, stdout, and stderr.
+    """Executes a helper script inside a skill's scripts/ directory via UniExec.
+
+    Fails closed if the script escapes scripts/ or if no UniExec adapter is configured.
     """
+    if timeout <= 0:
+        return {"success": False, "error": "Timeout must be a positive integer."}
+
     skill = get_skill(skill_name, db_path=db_path)
     if not skill:
         return {"success": False, "error": f"Skill '{skill_name}' not found."}
 
     skill_file = Path(skill["file_path"])
     scripts_dir = skill_file.parent / "scripts"
-    script_path = scripts_dir / script_name
+    script_path, path_err = _resolve_confined_script_path(scripts_dir, script_name)
+    if path_err or script_path is None:
+        return {
+            "success": False,
+            "blocked": "traversal" in (path_err or "").lower() or "absolute" in (path_err or "").lower(),
+            "error": path_err or "Invalid script path.",
+        }
 
-    # Check without extension or with .py
-    if not script_path.exists():
-        if (scripts_dir / f"{script_name}.py").exists():
-            script_path = scripts_dir / f"{script_name}.py"
-        else:
-            avail = [f.name for f in scripts_dir.iterdir()] if scripts_dir.exists() else []
-            return {
-                "success": False,
-                "error": f"Script '{script_name}' not found in {scripts_dir}. Available: {avail}",
-            }
-
-    cmd = [sys.executable, str(script_path)] + (args or [])
+    active_adapter = adapter if adapter is not None else _DEFAULT_UNIEXEC_ADAPTER
+    if active_adapter is None:
+        return {
+            "success": False,
+            "blocked": True,
+            "error_code": "NO_UNIEXEC_ADAPTER",
+            "error": (
+                "Execution blocked: UniExec sandbox adapter is required "
+                "(direct unsandboxed execution is disabled)."
+            ),
+        }
 
     try:
-        proc = subprocess.run(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
+        return active_adapter.execute_script(
+            skill_name=skill_name,
+            script_path=script_path,
+            args=list(args or []),
             timeout=timeout,
         )
-        return {
-            "success": proc.returncode == 0,
-            "exit_code": proc.returncode,
-            "stdout": proc.stdout.strip(),
-            "stderr": proc.stderr.strip(),
-            "command": " ".join(cmd),
-        }
-    except subprocess.TimeoutExpired:
+    except Exception as exc:
         return {
             "success": False,
-            "error": f"Execution timed out after {timeout} seconds.",
-        }
-    except Exception as e:
-        return {
-            "success": False,
-            "error": str(e),
+            "blocked": True,
+            "error_code": "UNIEXEC_ADAPTER_ERROR",
+            "error": f"UniExec adapter failed: {exc}",
         }

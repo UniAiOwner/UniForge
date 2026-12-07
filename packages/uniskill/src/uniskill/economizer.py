@@ -148,17 +148,24 @@ def economize_skill(
         final_content = "\n\n".join(sections)
 
     economized_chars = len(final_content)
-    # 1 token ~= 4 chars rule of thumb
+    # Heuristic estimate only (1 token ~= 4 chars); not an exact BPE tokenizer count.
     est_orig_tokens = original_chars // 4
     est_econ_tokens = economized_chars // 4
     saved_tokens = max(0, est_orig_tokens - est_econ_tokens)
-    ratio = round((1 - (economized_chars / max(1, original_chars))) * 100, 1)
+    if original_chars <= 0:
+        ratio = 0.0
+    else:
+        ratio = round(max(0.0, (1 - (economized_chars / original_chars)) * 100), 1)
 
     return {
         "skill_name": skill_name,
         "original_chars": original_chars,
         "economized_chars": economized_chars,
+        "estimated_original_tokens": est_orig_tokens,
+        "estimated_economized_tokens": est_econ_tokens,
         "tokens_saved_estimate": saved_tokens,
+        "token_estimation_method": "char_div_4_heuristic",
+        "token_count_is_exact": False,
         "compression_percentage": ratio,
         "content": final_content,
     }

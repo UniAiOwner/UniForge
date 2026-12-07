@@ -108,6 +108,7 @@ def sync():
         console.print(f"[bold green]Bit-parity restored! Synced {res['synced_count']} skills cleanly.[/bold green]")
     else:
         console.print(f"[bold red]Sync encountered errors:[/bold red] {res['errors']}")
+        raise typer.Exit(1)
 
 
 @app.command()
@@ -127,7 +128,8 @@ def audit():
     if violations_count == 0:
         console.print(f"[bold green]100% CLEAN: All {len(skills)} skills pass all constitutional invariants.[/bold green]")
     else:
-        console.print(f"[bold yellow]Found {violations_count} skills requiring upgrade/sanitization.[/bold yellow]")
+        console.print(f"[bold red]Found {violations_count} skills requiring upgrade/sanitization.[/bold red]")
+        raise typer.Exit(1)
 
 
 @app.command("eval")
@@ -300,7 +302,20 @@ def doctor_cmd():
     parity = audit_triple_env_parity()
     root_exists = DEFAULT_SKILLS_ROOT.exists()
     db_exists = DEFAULT_DB_PATH.exists()
-    drift_count = len(parity.get("drift", [])) if isinstance(parity, dict) else 0
+    parity_error = parity.get("error") if isinstance(parity, dict) else "Invalid parity payload"
+    mismatches = parity.get("mismatches", []) if isinstance(parity, dict) else []
+    missing_targets = parity.get("missing_in_targets", []) if isinstance(parity, dict) else []
+    drift_count = len(mismatches) + len(missing_targets)
+    parity_passed = (parity_error is None) and (drift_count == 0)
+    parity_details = (
+        f"Parity check error: {parity_error}"
+        if parity_error
+        else (
+            f"0 drifted skills across {len(ENVIRONMENTS)} environments"
+            if drift_count == 0
+            else f"{len(mismatches)} hash mismatch(es), {len(missing_targets)} missing target(s) across {len(ENVIRONMENTS)} environments"
+        )
+    )
     total_skills = stats.get("total_skills", 0) if isinstance(stats, dict) else 0
 
     results = [
@@ -316,10 +331,8 @@ def doctor_cmd():
         },
         {
             "name": "Triple-Environment Bit-Parity",
-            "passed": drift_count == 0,
-            "details": f"0 drifted skills across {len(ENVIRONMENTS)} environments"
-            if drift_count == 0
-            else f"{drift_count} drifted skill(s) detected",
+            "passed": parity_passed,
+            "details": parity_details,
         },
     ]
 
