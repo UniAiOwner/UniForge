@@ -491,8 +491,8 @@ def rollback(
     task_id: str = typer.Argument(..., help="Task ID to revert to pre-execution Git checkpoint"),
     yes: bool = typer.Option(False, "--yes", "-y", help="Confirm rollback non-interactively"),
 ) -> None:
-    """Revert repository to the Git checkpoint created before a task was executed."""
-    rollback_task(task_id, yes=yes)
+    """Revert repository to the task-scoped checkpoint created before a task was executed."""
+    rollback_task(task_id, yes=yes, repo_root=Path.cwd())
 
 
 @app.command(name="check-drift")

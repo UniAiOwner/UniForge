@@ -19,6 +19,15 @@ from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional, Tuple
 from pydantic import BaseModel, Field
 
+from .path_confinement import (
+    PathConfinementError,
+    canonical_relative_posix,
+    confined_read_text,
+    confined_write_text,
+    get_root_identity,
+    resolve_confined_path,
+)
+
 
 def _now_utc_str() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -100,26 +109,34 @@ class AntiRogueSentinel:
     }
 
     @classmethod
-    def is_path_immutable(cls, path: Path | str, repo_root: Path | str) -> Tuple[bool, str]:
+    def is_path_immutable(
+        cls,
+        path: Path | str,
+        repo_root: Path | str,
+        *,
+        expected_root_identity: Optional[Tuple[int, int]] = None,
+    ) -> Tuple[bool, str]:
         """
-        Validates target path against immutable kernel files and tests.
-        Uses canonical Path.resolve() to prevent relative path & symlink traversal.
+        Validates target path against canonical workspace confinement and immutable kernel files/tests.
         """
-        repo_root = Path(repo_root).resolve()
-        target_path = Path(path)
-
-        if not target_path.is_absolute():
-            target_path = (repo_root / target_path).resolve()
-        else:
-            target_path = target_path.resolve()
-
-        # Path traversal escape check
         try:
-            rel_path = target_path.relative_to(repo_root)
-        except ValueError:
-            return True, f"PATH_TRAVERSAL_DETECTED: Target {target_path} is outside repo root {repo_root}"
-
-        rel_str = str(rel_path).replace("\\", "/")
+            root_path = Path(repo_root) if repo_root is not None else None
+            resolved = resolve_confined_path(
+                path,
+                root_path,
+                allow_internal=False,
+                require_exists=False,
+                reject_hardlinks=True,
+                expected_root_identity=expected_root_identity,
+            )
+            rel_str = canonical_relative_posix(
+                resolved,
+                root_path,
+                allow_internal=False,
+                expected_root_identity=expected_root_identity,
+            )
+        except PathConfinementError as exc:
+            return True, f"PATH_TRAVERSAL_DETECTED: {exc}"
 
         for pattern in cls.IMMUTABLE_PATTERNS:
             if pattern in rel_str:
@@ -283,8 +300,10 @@ class SandboxEvolutionEngine:
     Ensures zero live code mutations until explicit human authorization.
     """
 
-    def __init__(self, repo_root: Path, ledger_db: Optional[Path] = None):
-        self.repo_root = Path(repo_root).resolve()
+    def __init__(self, repo_root: Path | None, ledger_db: Optional[Path] = None):
+        self.root_identity = get_root_identity(repo_root)
+        self._configured_repo_root = Path(repo_root)
+        self.repo_root = self._configured_repo_root.resolve(strict=True)
         if ledger_db is None:
             ledger_db = self.repo_root / ".unigov" / "evolution.db"
         self.ledger = EvolutionLedger(ledger_db)
@@ -305,20 +324,63 @@ class SandboxEvolutionEngine:
         """
         import uuid
         proposal_id = f"evo-{uuid.uuid4().hex[:10]}"
-        target_path = Path(target_file)
-        if not target_path.is_absolute():
-            abs_target = (self.repo_root / target_path).resolve()
-        else:
-            abs_target = target_path.resolve()
 
-        try:
-            rel_target = str(abs_target.relative_to(self.repo_root)).replace("\\", "/")
-        except ValueError:
-            rel_target = str(target_path).replace("\\", "/")
+        # ---------------------------------------------------------
+        # LOCK 1 (PRE-READ): Canonical Path Confinement & Immutable Kernel Check
+        # ---------------------------------------------------------
+        is_immutable, path_reason = AntiRogueSentinel.is_path_immutable(
+            target_file,
+            self._configured_repo_root,
+            expected_root_identity=self.root_identity,
+        )
+        if is_immutable:
+            rejected = EvolutionProposal(
+                proposal_id=proposal_id,
+                target_metric=target_metric,
+                target_file=str(target_file).replace("\\", "/"),
+                original_sha256="",
+                candidate_sha256=hashlib.sha256(candidate_content.encode("utf-8")).hexdigest(),
+                diff_content="",
+                baseline_metrics={
+                    "test_pass_count": baseline_test_count,
+                    "latency_ms": baseline_latency_ms,
+                    "lines_of_code": 0,
+                },
+                candidate_metrics={
+                    "test_pass_count": candidate_test_count,
+                    "latency_ms": candidate_latency_ms,
+                    "lines_of_code": len(candidate_content.splitlines()),
+                },
+                status=EvolutionStatus.REJECTED,
+                rejection_reason=f"Lock 1 Violation: {path_reason}",
+            )
+            self.ledger.record_proposal(rejected)
+            return rejected
 
-        # Read original content
+        abs_target = resolve_confined_path(
+            target_file,
+            self._configured_repo_root,
+            allow_internal=False,
+            require_exists=False,
+            reject_hardlinks=True,
+            expected_root_identity=self.root_identity,
+        )
+        rel_target = canonical_relative_posix(
+            abs_target,
+            self._configured_repo_root,
+            allow_internal=False,
+            expected_root_identity=self.root_identity,
+        )
+
+        # Read original content safely via descriptor-relative confinement
         if abs_target.exists():
-            original_content = abs_target.read_text(encoding="utf-8")
+            original_content = confined_read_text(
+                abs_target,
+                self._configured_repo_root,
+                allow_internal=False,
+                reject_hardlinks=True,
+                expected_root_identity=self.root_identity,
+            )
         else:
             original_content = ""
 
@@ -415,17 +477,39 @@ class SandboxEvolutionEngine:
         if proposal.status != EvolutionStatus.PENDING_APPROVAL:
             return False, f"Proposal '{proposal_id}' is in status '{proposal.status.value}', cannot approve"
 
-        target_path = (self.repo_root / proposal.target_file).resolve()
+        try:
+            target_path = resolve_confined_path(
+                proposal.target_file,
+                self._configured_repo_root,
+                allow_internal=False,
+                require_exists=False,
+                reject_hardlinks=True,
+                expected_root_identity=self.root_identity,
+            )
+        except PathConfinementError as exc:
+            return False, f"Confinement violation during approval: {exc}"
 
         # Verify target is still immutable-safe
-        is_immutable, path_reason = AntiRogueSentinel.is_path_immutable(target_path, self.repo_root)
+        is_immutable, path_reason = AntiRogueSentinel.is_path_immutable(
+            target_path,
+            self._configured_repo_root,
+            expected_root_identity=self.root_identity,
+        )
         if is_immutable:
             return False, f"Safety violation during approval: {path_reason}"
 
         # Verify current file hash matches original_sha256 (no external race condition)
         if target_path.exists():
-            current_sha = hashlib.sha256(target_path.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
+            original_text = confined_read_text(
+                target_path,
+                self._configured_repo_root,
+                allow_internal=False,
+                reject_hardlinks=True,
+                expected_root_identity=self.root_identity,
+            )
+            current_sha = hashlib.sha256(original_text.encode("utf-8")).hexdigest()
         else:
+            original_text = ""
             current_sha = hashlib.sha256(b"").hexdigest()
 
         if current_sha != proposal.original_sha256:
@@ -436,7 +520,6 @@ class SandboxEvolutionEngine:
 
         # Apply diff or write candidate
         # Reconstruct candidate from diff
-        original_text = target_path.read_text(encoding="utf-8") if target_path.exists() else ""
         candidate_lines = self._apply_diff(original_text.splitlines(keepends=True), proposal.diff_content)
         candidate_text = "".join(candidate_lines)
 
@@ -445,9 +528,16 @@ class SandboxEvolutionEngine:
         if actual_cand_sha != proposal.candidate_sha256:
             return False, f"SHA mismatch during diff reassembly! Expected {proposal.candidate_sha256[:8]}, got {actual_cand_sha[:8]}"
 
-        # Write to live file
-        target_path.parent.mkdir(parents=True, exist_ok=True)
-        target_path.write_text(candidate_text, encoding="utf-8", newline="\n")
+        # Write to live file via descriptor-relative atomic replacement
+        confined_write_text(
+            target_path,
+            candidate_text,
+            self._configured_repo_root,
+            allow_internal=False,
+            create_parents=True,
+            reject_hardlinks=True,
+            expected_root_identity=self.root_identity,
+        )
 
         # Update ledger
         now_str = _now_utc_str()
@@ -470,10 +560,37 @@ class SandboxEvolutionEngine:
         if proposal.status != EvolutionStatus.APPLIED:
             return False, f"Proposal '{proposal_id}' is in status '{proposal.status.value}', cannot rollback"
 
-        target_path = (self.repo_root / proposal.target_file).resolve()
+        try:
+            target_path = resolve_confined_path(
+                proposal.target_file,
+                self._configured_repo_root,
+                allow_internal=False,
+                require_exists=False,
+                reject_hardlinks=True,
+                expected_root_identity=self.root_identity,
+            )
+        except PathConfinementError as exc:
+            return False, f"Confinement violation during rollback: {exc}"
+
+        is_immutable, path_reason = AntiRogueSentinel.is_path_immutable(
+            target_path,
+            self._configured_repo_root,
+            expected_root_identity=self.root_identity,
+        )
+        if is_immutable:
+            return False, f"Safety violation during rollback: {path_reason}"
 
         # Invert diff to restore original
-        current_text = target_path.read_text(encoding="utf-8") if target_path.exists() else ""
+        if target_path.exists():
+            current_text = confined_read_text(
+                target_path,
+                self._configured_repo_root,
+                allow_internal=False,
+                reject_hardlinks=True,
+                expected_root_identity=self.root_identity,
+            )
+        else:
+            current_text = ""
         # Invert the unified diff
         inverted_diff = self._invert_diff(proposal.diff_content)
         restored_lines = self._apply_diff(current_text.splitlines(keepends=True), inverted_diff)
@@ -483,8 +600,16 @@ class SandboxEvolutionEngine:
         if restored_sha != proposal.original_sha256:
             return False, f"Rollback integrity failure! Expected original SHA {proposal.original_sha256[:8]}, got {restored_sha[:8]}"
 
-        # Write original content back
-        target_path.write_text(restored_text, encoding="utf-8", newline="\n")
+        # Write original content back via descriptor-relative atomic replacement
+        confined_write_text(
+            target_path,
+            restored_text,
+            self._configured_repo_root,
+            allow_internal=False,
+            create_parents=False,
+            reject_hardlinks=True,
+            expected_root_identity=self.root_identity,
+        )
 
         # Update ledger
         proposal.status = EvolutionStatus.ROLLED_BACK

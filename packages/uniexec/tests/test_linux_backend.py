@@ -123,6 +123,40 @@ def test_backend_profile_marks_cgroup_and_seccomp_allowlist() -> None:
     assert "seccomp-allowlist" in backend.security_profile
 
 
+def test_workspace_ro_dir_confinement_rejects_invalid_paths(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="absolute"):
+        LinuxSandboxConfig(workspace_ro_dir="relative/ws")
+    with pytest.raises(ValueError, match="traversal"):
+        LinuxSandboxConfig(workspace_ro_dir=f"{tmp_path}/../escape")
+    with pytest.raises(ValueError, match="system root"):
+        LinuxSandboxConfig(workspace_ro_dir="/etc")
+
+
+def test_command_mounts_workspace_ro_and_scratch_tmp(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ws = tmp_path / "proj"
+    ws.mkdir()
+    monkeypatch.setattr("uniexec.platforms.linux.shutil.which", lambda _: "/usr/bin/bwrap")
+    backend = LinuxBubblewrapBackend(
+        LinuxSandboxConfig(
+            runtime_mounts=("/usr",),
+            python_executable="/usr/bin/python3",
+            workspace_ro_dir=str(ws),
+            enable_scratch_tmp=True,
+            scratch_tmp_bytes=16 * 1024 * 1024,
+        )
+    )
+    cmd = backend._build_command(request(), timeout_seconds=5.0)
+    ws_str = str(ws.resolve())
+    assert "--ro-bind" in cmd and ws_str in cmd
+    assert cmd[cmd.index("--chdir") + 1] == ws_str
+    assert cmd[cmd.index("--size") + 1] == str(16 * 1024 * 1024)
+    assert cmd[cmd.index("--tmpfs") + 1] == "/tmp"
+    assert "PYTHONDONTWRITEBYTECODE" in cmd
+
+
 def test_backend_requires_delegated_cgroup_parent_even_with_testing_opt_in(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

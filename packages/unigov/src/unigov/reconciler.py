@@ -374,29 +374,76 @@ def reconcile_single_task(
 
 
 def cascade_task_completions(conn: sqlite3.Connection) -> None:
-    """Updates parent modules/milestones and unblocks ready dependent tasks."""
-    # 1. If all children of a parent are COMPLETED, mark parent COMPLETED
-    parents = conn.execute("SELECT DISTINCT parent_id FROM tasks WHERE parent_id IS NOT NULL").fetchall()
-    for p in parents:
-        pid = p["parent_id"]
-        children = conn.execute("SELECT status FROM tasks WHERE parent_id = ?", (pid,)).fetchall()
-        if children and all(c["status"] == "COMPLETED" for c in children):
-            conn.execute("UPDATE tasks SET status = 'COMPLETED', completed_at = CURRENT_TIMESTAMP WHERE task_id = ?", (pid,))
+    """Updates parent modules/milestones and unblocks ready dependent tasks via canonical state machine."""
+    from .state_machine import _check_dependencies_completed, rollup_parent_states, transition_task
+
+    # 1. Roll up parents whose children are ALL COMPLETED
+    children_rows = conn.execute(
+        "SELECT task_id FROM tasks WHERE parent_id IS NOT NULL AND status = 'COMPLETED'"
+    ).fetchall()
+    for ch in children_rows:
+        rollup_parent_states(conn, ch["task_id"], actor="reconciler")
 
     # 2. Promote PENDING tasks whose dependencies are all COMPLETED to READY
     pending_tasks = conn.execute("SELECT task_id FROM tasks WHERE status = 'PENDING' AND level = 'TASK'").fetchall()
     for pt in pending_tasks:
         tid = pt["task_id"]
-        deps = conn.execute("SELECT depends_on_task_id FROM task_dependencies WHERE task_id = ?", (tid,)).fetchall()
-        if deps:
-            dep_statuses = [
-                conn.execute("SELECT status FROM tasks WHERE task_id = ?", (d["depends_on_task_id"],)).fetchone()["status"]
-                for d in deps
-            ]
-            if all(s == "COMPLETED" for s in dep_statuses):
-                conn.execute("UPDATE tasks SET status = 'READY' WHERE task_id = ?", (tid,))
-        else:
-            conn.execute("UPDATE tasks SET status = 'READY' WHERE task_id = ?", (tid,))
+        if not _check_dependencies_completed(conn, tid):
+            transition_task(
+                conn,
+                tid,
+                "READY",
+                actor="reconciler",
+                reason="All task dependencies completed",
+                require_evidence=False,
+            )
+
+
+def recover_workspace_state(conn: sqlite3.Connection, *, actor: str = "reconciler") -> dict:
+    """Detects and recovers interrupted claims, verifying runs, and incomplete checkpoints."""
+    from .state_machine import recover_stale_claims, transition_task
+
+    recovered_claims = recover_stale_claims(conn, actor=actor)
+    aborted_checkpoints = 0
+    recovered_verifying: list[str] = []
+
+    with conn:
+        cur = conn.execute(
+            "UPDATE task_checkpoints SET status = 'ABORTED' WHERE status = 'CREATING'"
+        )
+        aborted_checkpoints = cur.rowcount
+
+    verifying_rows = conn.execute(
+        "SELECT task_id FROM tasks WHERE status = 'VERIFYING'"
+    ).fetchall()
+    for vr in verifying_rows:
+        tid = vr["task_id"]
+        passed_run = conn.execute(
+            """
+            SELECT 1 FROM verification_runs
+            WHERE task_id = ? AND status = 'VERIFICATION_PASSED' AND passed = 1 AND exit_code = 0
+            LIMIT 1
+            """,
+            (tid,),
+        ).fetchone()
+        if not passed_run:
+            transition_task(
+                conn,
+                tid,
+                "FAILED",
+                actor=actor,
+                failure_reason="INTERRUPTED_VERIFICATION",
+                reason="Recovered interrupted VERIFYING task without passing verification evidence",
+                require_evidence=False,
+            )
+            recovered_verifying.append(tid)
+
+    cascade_task_completions(conn)
+    return {
+        "recovered_claims": len(recovered_claims),
+        "aborted_checkpoints": aborted_checkpoints,
+        "recovered_verifying": recovered_verifying,
+    }
 
 
 def reconcile_project(
@@ -480,22 +527,37 @@ def reconcile_project(
                 results=results,
             )
 
+    from .state_machine import IllegalTransitionError, transition_task
+
     with conn:
         for r in results:
             if r.status == "COMPLETED":
+                # UG-007 / UG-107: Reconciliation MUST NOT manufacture COMPLETED status without verification evidence.
                 conn.execute(
-                    "UPDATE tasks SET status = 'COMPLETED', completed_at = CURRENT_TIMESTAMP WHERE task_id = ?",
-                    (r.task_id,),
-                )
-                conn.execute(
-                    "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, 'reconciliation', 1, ?)",
-                    (r.task_id, r.evidence),
+                    "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, 'RECONCILE_OBSERVATION', 1, ?)",
+                    (
+                        r.task_id,
+                        f"Heuristic match observed (verification still required): {r.evidence}",
+                    ),
                 )
             elif r.status == "PARTIAL":
                 conn.execute(
-                    "UPDATE tasks SET status = 'IN_PROGRESS' WHERE task_id = ? AND status != 'COMPLETED'",
-                    (r.task_id,),
+                    "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, 'RECONCILE_OBSERVATION', 1, ?)",
+                    (r.task_id, f"Partial implementation observed: {r.evidence}"),
                 )
+                row = conn.execute("SELECT status FROM tasks WHERE task_id = ?", (r.task_id,)).fetchone()
+                if row and row["status"] in ("READY", "FAILED"):
+                    try:
+                        transition_task(
+                            conn,
+                            r.task_id,
+                            "IN_PROGRESS",
+                            actor="reconciler",
+                            reason="Partial implementation observed during reconciliation",
+                            require_evidence=False,
+                        )
+                    except IllegalTransitionError:
+                        pass
         cascade_task_completions(conn)
         from .invariants import apply_topological_phase_locks
         apply_topological_phase_locks(conn)

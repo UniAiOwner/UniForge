@@ -28,6 +28,14 @@ except ImportError:
     WATCHDOG_AVAILABLE = False
 
 from .constants import DEFAULT_IGNORE_DIRS, CODE_EXTENSIONS, normalize_posix_path
+from .path_confinement import (
+    PathConfinementError,
+    canonical_relative_posix,
+    confined_read_text,
+    confined_write_text,
+    get_root_identity,
+    resolve_confined_path,
+)
 from .db import resolve_gov_dir, get_db
 
 logger = logging.getLogger("unigov.sentinel")
@@ -67,7 +75,13 @@ class InvariantViolation:
         }
 
 
-def check_file_invariants(file_path: Path, rel_path: str) -> List[InvariantViolation]:
+def check_file_invariants(
+    file_path: Path,
+    rel_path: str,
+    *,
+    workspace_root: Path | None = None,
+    expected_root_identity: Tuple[int, int] | None = None,
+) -> List[InvariantViolation]:
     """Inspects a modified code file against Constitutional Laws."""
     violations: List[InvariantViolation] = []
     ext = file_path.suffix.lower()
@@ -76,7 +90,21 @@ def check_file_invariants(file_path: Path, rel_path: str) -> List[InvariantViola
         return violations
 
     try:
-        content = file_path.read_text(encoding="utf-8", errors="ignore")
+        resolved = resolve_confined_path(
+            file_path,
+            workspace_root,
+            allow_internal=False,
+            require_exists=True,
+            reject_hardlinks=True,
+            expected_root_identity=expected_root_identity,
+        )
+        content = confined_read_text(
+            resolved,
+            workspace_root,
+            allow_internal=False,
+            reject_hardlinks=True,
+            expected_root_identity=expected_root_identity,
+        )
     except Exception:
         return violations
 
@@ -135,7 +163,12 @@ def check_file_invariants(file_path: Path, rel_path: str) -> List[InvariantViola
     return violations
 
 
-def auto_heal_file(file_path: Path) -> Dict[str, Any]:
+def auto_heal_file(
+    file_path: Path,
+    *,
+    workspace_root: Path | None = None,
+    expected_root_identity: Tuple[int, int] | None = None,
+) -> Dict[str, Any]:
     """Surgically repairs constitutional violations and formatting issues.
 
     Repairs:
@@ -143,11 +176,24 @@ def auto_heal_file(file_path: Path) -> Dict[str, Any]:
     2. NOMEN-001 & LANG-001: Sanitizes transport metaphors and Devanagari.
     3. SKILL.md Frontmatter: Repairs multi-line YAML frontmatter using description: >- block scalar.
     """
-    if not file_path.is_file():
-        return {"healed": False, "actions": []}
-
     try:
-        content = file_path.read_text(encoding="utf-8")
+        resolved_path = resolve_confined_path(
+            file_path,
+            workspace_root,
+            allow_internal=False,
+            require_exists=True,
+            reject_hardlinks=True,
+            expected_root_identity=expected_root_identity,
+        )
+        if not resolved_path.is_file():
+            return {"healed": False, "actions": []}
+        content = confined_read_text(
+            resolved_path,
+            workspace_root,
+            allow_internal=False,
+            reject_hardlinks=True,
+            expected_root_identity=expected_root_identity,
+        )
     except Exception as e:
         return {"healed": False, "error": str(e), "actions": []}
 
@@ -189,8 +235,19 @@ def auto_heal_file(file_path: Path) -> Dict[str, Any]:
             pass
 
     if actions and modified_content != content:
-        file_path.write_text(modified_content, encoding="utf-8")
-        return {"healed": True, "actions": actions}
+        try:
+            confined_write_text(
+                resolved_path,
+                modified_content,
+                workspace_root,
+                allow_internal=False,
+                create_parents=False,
+                reject_hardlinks=True,
+                expected_root_identity=expected_root_identity,
+            )
+            return {"healed": True, "actions": actions}
+        except Exception as e:
+            return {"healed": False, "error": str(e), "actions": []}
 
     return {"healed": len(actions) > 0, "actions": actions}
 
@@ -198,8 +255,16 @@ def auto_heal_file(file_path: Path) -> Dict[str, Any]:
 class SentinelState:
     """Maintains the active sentinel state on disk in .unigov/sentinel.json."""
 
-    def __init__(self, gov_dir: Path):
+    def __init__(
+        self,
+        gov_dir: Path,
+        *,
+        workspace_root: Path | None = None,
+        expected_root_identity: Tuple[int, int] | None = None,
+    ):
         self.gov_dir = gov_dir
+        self.workspace_root = workspace_root
+        self.expected_root_identity = expected_root_identity
         self.state_file = gov_dir / "sentinel.json"
         self.violations: List[Dict[str, Any]] = []
         self.recent_events: List[Dict[str, Any]] = []
@@ -239,7 +304,20 @@ class SentinelState:
                 "violations": self.violations[:10],
                 "recent_events": self.recent_events[:20],
             }
-            self.state_file.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+            payload_text = json.dumps(payload, indent=2)
+            if self.workspace_root is not None:
+                # Trusted internal governance state path (.unigov/sentinel.json), never watcher-controlled
+                confined_write_text(
+                    self.state_file,
+                    payload_text,
+                    self.workspace_root,
+                    allow_internal=True,
+                    create_parents=True,
+                    reject_hardlinks=True,
+                    expected_root_identity=self.expected_root_identity,
+                )
+            else:
+                self.state_file.write_text(payload_text, encoding="utf-8")
         except Exception:
             pass
 
@@ -247,13 +325,18 @@ class SentinelState:
 class ProjectSentinelHandler(FileSystemEventHandler if WATCHDOG_AVAILABLE else object):
     """Event handler that captures code mutations and executes invariant scans."""
 
-    def __init__(self, project_root: Path, gov_dir: Path, db_conn: sqlite3.Connection, auto_heal: bool = True):
+    def __init__(self, project_root: Path | None, gov_dir: Path, db_conn: sqlite3.Connection, auto_heal: bool = True):
         super().__init__()
-        self.project_root = project_root
+        self.root_identity = get_root_identity(project_root)
+        self.project_root = Path(project_root).resolve(strict=True)
         self.gov_dir = gov_dir
         self.db_conn = db_conn
         self.auto_heal = auto_heal
-        self.sentinel_state = SentinelState(gov_dir)
+        self.sentinel_state = SentinelState(
+            gov_dir,
+            workspace_root=self.project_root,
+            expected_root_identity=self.root_identity,
+        )
         self.watch_log = gov_dir / "watch.log"
 
     def should_ignore(self, path_str: str) -> bool:
@@ -276,20 +359,54 @@ class ProjectSentinelHandler(FileSystemEventHandler if WATCHDOG_AVAILABLE else o
 
     def _process_path(self, file_path: Path, action: str):
         try:
-            rel_path = normalize_posix_path(file_path.relative_to(self.project_root))
-        except Exception:
-            rel_path = normalize_posix_path(file_path)
+            resolved_path = resolve_confined_path(
+                file_path,
+                self.project_root,
+                allow_internal=False,
+                require_exists=False,
+                reject_hardlinks=True,
+                expected_root_identity=self.root_identity,
+            )
+            rel_path = canonical_relative_posix(
+                resolved_path,
+                self.project_root,
+                allow_internal=False,
+                expected_root_identity=self.root_identity,
+            )
+        except PathConfinementError as exc:
+            ts = time.strftime("%Y-%m-%d %H:%M:%S")
+            raw_rel = normalize_posix_path(file_path)
+            try:
+                with open(self.watch_log, "a", encoding="utf-8") as f:
+                    f.write(f"[{ts}] [WATCHDOG] REJECTED {action} {raw_rel} -> {exc}\n")
+            except Exception:
+                pass
+            return
 
-        violations = check_file_invariants(file_path, rel_path)
+        violations = check_file_invariants(
+            resolved_path,
+            rel_path,
+            workspace_root=self.project_root,
+            expected_root_identity=self.root_identity,
+        )
         ts = time.strftime("%Y-%m-%d %H:%M:%S")
 
         # Auto-Heal if enabled and violations present
         healed_actions = []
         if violations and self.auto_heal:
-            heal_res = auto_heal_file(file_path)
+            heal_res = auto_heal_file(
+                resolved_path,
+                workspace_root=self.project_root,
+                expected_root_identity=self.root_identity,
+            )
             if heal_res.get("healed"):
                 healed_actions = heal_res.get("actions", [])
-                violations = check_file_invariants(file_path, rel_path)
+                violations = check_file_invariants(
+                    resolved_path,
+                    rel_path,
+                    workspace_root=self.project_root,
+                    expected_root_identity=self.root_identity,
+                )
 
         # Log to watch.log
         if violations:

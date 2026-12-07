@@ -78,6 +78,63 @@ TOOLS_MANIFEST = [
         },
     },
     {
+        "name": "unigov_claim_task",
+        "description": "Atomically claims a READY task for exclusive execution using the canonical state machine.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "task_id": {"type": "string"},
+                "agent_id": {"type": "string"},
+                "lease_seconds": {"type": "integer"},
+                "expected_revision": {"type": "string"},
+            },
+            "required": ["task_id", "agent_id"],
+        },
+    },
+    {
+        "name": "unigov_transition_task",
+        "description": "Transitions a task through the canonical state machine (COMPLETED requires verified evidence_run_id).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "task_id": {"type": "string"},
+                "to_status": {"type": "string"},
+                "actor": {"type": "string"},
+                "reason": {"type": "string"},
+                "expected_revision": {"type": "string"},
+                "evidence_run_id": {"type": "string"},
+            },
+            "required": ["task_id", "to_status", "actor"],
+        },
+    },
+    {
+        "name": "unigov_rollback_task",
+        "description": "Performs conflict-aware, task-scoped rollback using verified checkpoint ownership.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "task_id": {"type": "string"},
+                "checkpoint_id": {"type": "string"},
+                "actor": {"type": "string"},
+            },
+            "required": ["project_path", "task_id"],
+        },
+    },
+    {
+        "name": "unigov_recover_state",
+        "description": "Recovers expired claims, interrupted VERIFYING tasks, and aborted checkpoints via the canonical state machine.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "actor": {"type": "string"},
+            },
+        },
+    },
+    {
         "name": "uniskill_route",
         "description": "Routes a task description or query to the top surgical skills, returning relevance scores, scripts, and direct directives.",
         "inputSchema": {
@@ -392,11 +449,87 @@ def handle_unigov_screen_verify(args: Dict[str, Any]) -> Dict[str, Any]:
     return verify_screen_snapshots(Path(args.get("target", ".")), engine=args.get("engine", "auto"))
 
 
+def handle_unigov_claim_task(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .state_machine import claim_task
+
+    conn, err = _get_project_db(args)
+    if err:
+        return err
+    try:
+        return claim_task(
+            conn,
+            args["task_id"],
+            agent_id=args["agent_id"],
+            lease_seconds=int(args.get("lease_seconds", 300)),
+            expected_revision=args.get("expected_revision"),
+        )
+    finally:
+        conn.close()
+
+
+def handle_unigov_transition_task(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .state_machine import transition_task
+
+    conn, err = _get_project_db(args)
+    if err:
+        return err
+    try:
+        return transition_task(
+            conn,
+            args["task_id"],
+            args["to_status"],
+            actor=args["actor"],
+            reason=args.get("reason", "MCP lifecycle transition"),
+            expected_revision=args.get("expected_revision"),
+            evidence_run_id=args.get("evidence_run_id"),
+            require_evidence=True,
+        )
+    finally:
+        conn.close()
+
+
+def handle_unigov_rollback_task(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .checkpoints import rollback_task_checkpoint
+
+    project_path = args.get("project_path")
+    if not project_path:
+        raise ValueError("project_path is required for task rollback (fail-closed)")
+    conn, err = _get_project_db(args)
+    if err:
+        return err
+    try:
+        return rollback_task_checkpoint(
+            conn,
+            args["task_id"],
+            Path(project_path),
+            checkpoint_id=args.get("checkpoint_id"),
+            actor=args.get("actor", "mcp_rollback"),
+        )
+    finally:
+        conn.close()
+
+
+def handle_unigov_recover_state(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .reconciler import recover_workspace_state
+
+    conn, err = _get_project_db(args)
+    if err:
+        return err
+    try:
+        return recover_workspace_state(conn, actor=args.get("actor", "mcp_recovery"))
+    finally:
+        conn.close()
+
+
 TOOL_HANDLERS = {
     "unigov_status": handle_unigov_status,
     "unigov_get_ready_tasks": handle_unigov_get_ready_tasks,
     "unigov_get_invariants": handle_unigov_get_invariants,
     "unigov_check_drift": handle_unigov_check_drift,
+    "unigov_claim_task": handle_unigov_claim_task,
+    "unigov_transition_task": handle_unigov_transition_task,
+    "unigov_rollback_task": handle_unigov_rollback_task,
+    "unigov_recover_state": handle_unigov_recover_state,
     "uniskill_route": handle_uniskill_route,
     "uniskill_ensure": handle_uniskill_ensure,
     "uniskill_eval": handle_uniskill_eval,

@@ -410,3 +410,23 @@ For every task, append:
 - Next dependent task.
 
 **First execution target:** UF-P0-01, followed by UF-P0-02. Do not start unrelated feature development until the current CI failure and baseline are understood.
+
+---
+
+## UniGov 2.1 Deferred Backlog Items
+
+### `UG-003-BL-PYTEST` — Approved Sandbox Pytest Runtime Packaging
+- **Status:** OPEN (Deferred from UG-003)
+- **Reason:** `/usr/bin/python3` lacks `pytest` in `/usr/lib/python3/dist-packages`, and mounting host `~/.local` is forbidden by filesystem isolation invariants.
+- **Required Solution:** Provision an approved, read-only sandbox Python runtime/package profile (e.g. `python3-pytest` under `/usr` or a dedicated read-only runtime mount) so `pytest` / `python -m pytest` can execute inside Bubblewrap without weakening isolation.
+- **Current Enforcement:** `pytest` and `python -m pytest` fail closed with `INVALID_COMMAND` (zero host fallback).
+
+### `UG-004-BL-LINT` — Pre-Existing Ruff Lint Cleanup in `unigov` Core Modules
+- **Status:** OPEN (Deferred from UG-004D)
+- **Reason:** Pre-existing untouched lines in `executor.py`, `sentinel.py`, and `evolution.py` contain `E501`, `S110`, `BLE001`, `F401` (unused `os`/`sys`/`subprocess`/`FileModifiedEvent`/`FileCreatedEvent`), `E402` (post-`sys.path` imports), and `F841` (`sync_res` in `sentinel.py`).
+- **Required Solution:** Clean up pre-existing lint issues in a dedicated lint-hygiene pass without mixing them into security-boundary diffs.
+
+### `UG-003-BL-CGROUP-LIVE` — Live Delegated Cgroup v2 UniExec Certification
+- **Status:** OPEN (Environment-dependent certification item for U4)
+- **Reason:** 17 live cgroup v2 tests in `packages/uniexec/tests/` (`test_adversarial_security.py` [8], `test_linux_sandbox_live.py` [6], `test_adapters_and_compat.py` [1], `test_runtime_and_cli.py` [2]) are skipped when `UNIEXEC_LIVE_CGROUP_PARENT` is not set to an explicitly delegated cgroup v2 parent.
+- **Required Solution:** Execute the 17 live cgroup v2 tests in an environment with an explicitly delegated cgroup v2 parent during U4 Adversarial & Release Certification. These 17 skipped tests are NOT counted as verified live sandbox coverage.

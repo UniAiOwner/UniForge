@@ -247,25 +247,48 @@ def scan_and_lock_baseline(conn: sqlite3.Connection, project_root: Path = Path("
     }
 
 
+def _parse_file_list(raw_json: Optional[str], context: str) -> List[str]:
+    """Validate and parse a JSON list of non-empty file path strings."""
+    if raw_json is None:
+        raise ValueError(f"{context}: missing target_files_json")
+    parsed = json.loads(raw_json)
+    if not isinstance(parsed, list):
+        raise ValueError(f"{context}: target_files_json must be a JSON list")
+    for idx, item in enumerate(parsed):
+        if not isinstance(item, str) or not item.strip():
+            raise ValueError(f"{context}: target_files_json[{idx}] must be a non-empty string")
+    return parsed
+
+
 def check_baseline_tripwire(modified_files: List[str], conn: sqlite3.Connection) -> List[Dict]:
     """
     Checks if any modified files touch the M0-BASELINE.
     If so, returns tripwire alerts and identifies associated regression tests.
     """
+    m0_milestone = conn.execute(
+        "SELECT 1 FROM tasks WHERE task_id = 'M0-BASELINE' AND level = 'MILESTONE'"
+    ).fetchone()
     baseline_modules = conn.execute("""
-        SELECT task_id, title, layer, target_files_json, subsystem 
-        FROM tasks 
+        SELECT task_id, title, layer, target_files_json, subsystem
+        FROM tasks
         WHERE is_baseline = 1 AND level = 'MODULE'
     """).fetchall()
 
+    if m0_milestone is not None and not baseline_modules:
+        raise ValueError("Baseline registry incomplete: M0-BASELINE exists with no baseline MODULE records")
+
+    parsed_modules: List[tuple] = []
+    for b in baseline_modules:
+        files = _parse_file_list(b["target_files_json"], f"Baseline module '{b['task_id']}'")
+        parsed_modules.append((b, files))
+
     test_task = conn.execute("SELECT target_files_json FROM tasks WHERE task_id = 'M0-BASE-TEST'").fetchone()
-    all_tests = json.loads(test_task["target_files_json"]) if test_task and test_task["target_files_json"] else []
+    all_tests = _parse_file_list(test_task["target_files_json"], "Task 'M0-BASE-TEST'") if test_task is not None else []
 
     alerts = []
     for mf in modified_files:
         norm_mf = Path(mf).as_posix()
-        for b in baseline_modules:
-            files = json.loads(b["target_files_json"] or "[]")
+        for b, files in parsed_modules:
             if norm_mf in files:
                 # Find potentially related tests
                 stem = Path(norm_mf).stem.lower().replace("entity", "").replace("dao", "").replace("repository", "")

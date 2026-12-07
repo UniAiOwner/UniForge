@@ -73,6 +73,9 @@ class LinuxSandboxConfig:
     cpu_period_us: int = 100_000
     allow_unverified_for_testing: bool = False
     python_executable: str | None = None
+    workspace_ro_dir: str | None = None
+    enable_scratch_tmp: bool = False
+    scratch_tmp_bytes: int = 32 * 1024 * 1024
 
     def __post_init__(self) -> None:
         if not self.bubblewrap_path:
@@ -87,6 +90,7 @@ class LinuxSandboxConfig:
             "max_processes",
             "cpu_quota_us",
             "cpu_period_us",
+            "scratch_tmp_bytes",
         ):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be positive")
@@ -94,6 +98,18 @@ class LinuxSandboxConfig:
             raise ValueError("cpu quota must not exceed cpu period")
         if self.cgroup_parent is not None and not Path(self.cgroup_parent).is_absolute():
             raise ValueError("cgroup_parent must be an absolute delegated path")
+        if self.workspace_ro_dir is not None:
+            if not self.workspace_ro_dir:
+                raise ValueError("workspace_ro_dir must not be empty")
+            ws_path = Path(self.workspace_ro_dir)
+            if not ws_path.is_absolute():
+                raise ValueError("workspace_ro_dir must be an absolute path")
+            if ".." in ws_path.parts:
+                raise ValueError("workspace_ro_dir must not contain '..' traversal")
+            ws_resolved = ws_path.resolve()
+            forbidden = {Path("/"), Path("/proc"), Path("/dev"), Path("/sys"), Path("/etc"), Path("/root"), Path("/usr"), Path("/lib"), Path("/lib64"), Path("/bin"), Path("/sbin")}
+            if ws_resolved in forbidden:
+                raise ValueError("workspace_ro_dir must not target a system root directory")
         if not self.runtime_mounts:
             raise ValueError("at least one explicit runtime mount is required")
         for mount in self.runtime_mounts:
@@ -263,6 +279,33 @@ class LinuxBubblewrapBackend:
             if not any(target == root or root in target.parents for root in mounts):
                 continue
             args.extend(["--symlink", str(target), str(alias)])
+        if self.config.enable_scratch_tmp:
+            args.extend(["--size", str(self.config.scratch_tmp_bytes), "--tmpfs", "/tmp"])
+
+        ws_resolved: Path | None = None
+        if self.config.workspace_ro_dir is not None:
+            try:
+                ws_resolved = Path(self.config.workspace_ro_dir).resolve(strict=True)
+            except OSError as exc:
+                raise LinuxIsolationUnavailable(f"Configured workspace_ro_dir is unavailable: {exc}") from exc
+            if not ws_resolved.is_dir():
+                raise LinuxIsolationUnavailable("Configured workspace_ro_dir is not a directory")
+            forbidden = {Path("/"), Path("/proc"), Path("/dev"), Path("/sys"), Path("/etc"), Path("/root"), Path("/usr"), Path("/lib"), Path("/lib64"), Path("/bin"), Path("/sbin")}
+            if ws_resolved in forbidden:
+                raise LinuxIsolationUnavailable("Configured workspace_ro_dir targets a forbidden system directory")
+            for parent in reversed(ws_resolved.parents):
+                if parent == Path("/"):
+                    continue
+                parent_name = str(parent)
+                if parent_name not in created_dirs or parent_name.startswith("/tmp"):
+                    args.extend(["--dir", parent_name])
+                    created_dirs.add(parent_name)
+            ws_name = str(ws_resolved)
+            if ws_name not in created_dirs or ws_name.startswith("/tmp"):
+                args.extend(["--dir", ws_name])
+                created_dirs.add(ws_name)
+            args.extend(["--ro-bind", ws_name, ws_name])
+
         cpu_seconds = max(1, math.ceil(timeout_seconds))
         bootstrap_lines = [
             "import ctypes, errno, json, math, os, resource, socket, struct, sys, threading, uuid",
@@ -383,18 +426,26 @@ class LinuxBubblewrapBackend:
             ])
         bootstrap_lines.append("exec(compile(sys.stdin.read(), '<untrusted>', 'exec'))")
         bootstrap = "\n".join(bootstrap_lines)
+        workdir = str(ws_resolved) if ws_resolved is not None else "/"
+        home_dir = "/tmp" if self.config.enable_scratch_tmp else "/nonexistent"
+        tmpdir = "/tmp" if self.config.enable_scratch_tmp else "/nonexistent"
         args.extend([
             "--proc", "/proc",
             "--dev", "/dev",
             "--remount-ro", "/",
             "--remount-ro", "/proc",
             "--remount-ro", "/dev",
-            "--chdir", "/",
+            "--chdir", workdir,
             "--setenv", "PATH", "/usr/bin:/usr/local/bin",
-            "--setenv", "HOME", "/nonexistent",
-            "--setenv", "TMPDIR", "/nonexistent",
+            "--setenv", "HOME", home_dir,
+            "--setenv", "TMPDIR", tmpdir,
             "--setenv", "LANG", "C.UTF-8",
         ])
+        if self.config.enable_scratch_tmp:
+            args.extend([
+                "--setenv", "PYTHONDONTWRITEBYTECODE", "1",
+                "--setenv", "PYTEST_ADDOPTS", "-p no:cacheprovider",
+            ])
         if preserve_rpc_fd:
             args.extend(["--setenv", "UNIEXEC_RPC_FD", "3"])
         args.extend([

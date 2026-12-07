@@ -700,3 +700,28 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-07 — UniGov 2.1 U0 + U1 Formal Closure (UG-001..UG-007, UG-101..UG-108)
+
+### 🚀 Major Achievements:
+- Completed and formally closed all 15 numbered UG tasks (`UG-001`..`UG-007` and `UG-101`..`UG-108`) on `feature/unigov-2.1-hardening` (`master` preserved untouched at `c53eee61`).
+- Implemented canonical path confinement (`path_confinement.py` with `dir_fd`, `O_NOFOLLOW`, `O_NONBLOCK`, hardlink/FIFO/symlink protection, root identity locking) across `executor.py`, `reviewer.py`, `sentinel.py`, and `evolution.py`.
+- Replaced blanket Git checkpoints/resets with task-scoped, conflict-aware `checkpoints.py` (`create_task_checkpoint`, `finalize_task_checkpoint`, `rollback_task_checkpoint`) and `confined_unlink`.
+- Implemented the authoritative SQLite-backed task state machine (`state_machine.py`), idempotent schema migration (`db.py`), atomic lease-based `claim_task`, DAG cycle prevention, stale-revision protection, reconciler recovery (`reconciler.py`), and governed MCP lifecycle handlers (`mcp.py`).
+- Preserved deferred backlog items `UG-003-BL-PYTEST`, `UG-004-BL-LINT`, and added `UG-003-BL-CGROUP-LIVE` for the 17 environment-dependent live cgroup v2 tests.
+
+### 🧪 Verification:
+- UniGov test suite: `179 passed` (0 failed, 0 skipped).
+- UniExec test suite: `162 passed, 17 skipped` (17 live cgroup v2 tests skipped without `UNIEXEC_LIVE_CGROUP_PARENT`).
+- Root test suite: `45 passed` (0 failed, 0 skipped).
+- Ruff scoped checks & `git diff --check`: passed; 0 direct SQL status-update bypasses; 0 dangerous blanket Git calls.
+
+### 📌 Current State:
+- U0 (Governance Kernel Safety) + U1 (Authoritative Task State Machine): **15 / 15 CLOSED** (frozen on `feature/unigov-2.1-hardening`, uncommitted pending explicit Git publication authorization).
+
+### 📝 Next Steps:
+- Await Git publication authorization for `feature/unigov-2.1-hardening`.
+- Next roadmap phases: U2 (Five Organs Integration), U3 (Antigravity MCP Lifecycle Contract), and U4 (Adversarial & Release Certification).
+
+---
+*Signed by: Shoeb Ahmad*

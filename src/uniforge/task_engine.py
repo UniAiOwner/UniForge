@@ -417,19 +417,31 @@ class TaskEngine:
         checkpoint_tag: Optional[str] = None
         conn = self._connect()
         try:
-            has_chk_table = conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='git_checkpoints'"
+            has_task_chk = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_checkpoints'"
             ).fetchone()
-            if has_chk_table:
-                chk = conn.execute(
-                    "SELECT tag_name FROM git_checkpoints WHERE task_id = ? ORDER BY checkpoint_id DESC LIMIT 1",
+            chk_found = False
+            if has_task_chk:
+                t_chk = conn.execute(
+                    "SELECT checkpoint_id FROM task_checkpoints WHERE task_id = ? AND status IN ('ACTIVE', 'FINALIZED') ORDER BY created_at DESC, rowid DESC LIMIT 1",
                     (task_id,),
                 ).fetchone()
-                if chk:
-                    from unigov.executor import rollback_task
-                    res = rollback_task(task_id, yes=True, conn=conn, repo_root=self.repo_root)
-                    rolled_back = bool(res.get("rolled_back"))
-                    checkpoint_tag = res.get("checkpoint")
+                chk_found = t_chk is not None
+            if not chk_found:
+                has_chk_table = conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='git_checkpoints'"
+                ).fetchone()
+                if has_chk_table:
+                    chk = conn.execute(
+                        "SELECT tag_name FROM git_checkpoints WHERE task_id = ? ORDER BY checkpoint_id DESC LIMIT 1",
+                        (task_id,),
+                    ).fetchone()
+                    chk_found = chk is not None
+            if chk_found:
+                from unigov.executor import rollback_task
+                res = rollback_task(task_id, yes=True, conn=conn, repo_root=self.repo_root)
+                rolled_back = bool(res.get("rolled_back"))
+                checkpoint_tag = res.get("checkpoint")
         finally:
             conn.close()
 

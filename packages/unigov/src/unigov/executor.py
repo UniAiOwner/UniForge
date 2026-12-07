@@ -1,19 +1,42 @@
+import ast
+import hashlib
+import json
 import os
 import re
-import ast
-import json
-import time
+import shlex
 import subprocess
+import time
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
+
 import typer
 from rich.console import Console
 from rich.panel import Panel
 
-from .db import get_db
+from .checkpoints import (
+    create_task_checkpoint,
+    finalize_task_checkpoint,
+    rollback_task_checkpoint,
+)
+from .db import compute_task_revision, get_db
 from .llm import generate_structured
 from .models import AgentExecutionPlan
-from .reviewer import review_execution_plan, print_quality_gate_table
+from .path_confinement import (
+    PathConfinementError,
+    canonical_relative_posix,
+    confined_read_text,
+    confined_write_text,
+    get_root_identity,
+    resolve_confined_path,
+)
+from .reviewer import print_quality_gate_table, review_execution_plan
+from .state_machine import (
+    evaluate_and_unlock_dependents,
+    rollup_parent_states,
+    transition_task,
+)
 
 console = Console()
 
@@ -84,42 +107,28 @@ def extract_actionable_error_log(raw_output: str, max_chars: int = 2500) -> str:
     return combined
 
 
-def create_git_checkpoint(conn, task_id: str, repo_root: Optional[Path] = None) -> str:
-    cwd = str(repo_root) if repo_root else None
-    in_git = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=cwd, capture_output=True, text=True)
-    if in_git.returncode != 0:
-        return ""
-
-    head_check = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=cwd, capture_output=True, text=True)
-    if head_check.returncode != 0:
-        # Initial empty commit to anchor HEAD if repo has zero commits
-        subprocess.run(["git", "commit", "--allow-empty", "-m", "chore(antigravity): initial empty root commit"], cwd=cwd, capture_output=True)
-        head_check = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=cwd, capture_output=True, text=True)
-        if head_check.returncode != 0:
-            return ""
-
-    status_proc = subprocess.run(["git", "status", "--porcelain", "--", ".", ":!.unigov"], cwd=cwd, capture_output=True, text=True)
-    dirty = 1 if status_proc.stdout.strip() else 0
-    if dirty:
-        subprocess.run(["git", "add", "-A", "--", ".", ":!.unigov"], cwd=cwd, check=True)
-        subprocess.run(
-            ["git", "commit", "-m", f"chore(antigravity): pre-execution snapshot for {task_id}"],
-            cwd=cwd,
-            capture_output=True,
-            check=True,
-        )
-        head_check = subprocess.run(["git", "rev-parse", "HEAD"], cwd=cwd, capture_output=True, text=True)
-
-    head_hash = head_check.stdout.strip()
-    tag_name = f"ag-chk-{task_id}-{int(time.time())}"
-    subprocess.run(["git", "tag", tag_name, head_hash], cwd=cwd, check=True)
-
-    with conn:
-        conn.execute(
-            "INSERT INTO git_checkpoints (task_id, tag_name, commit_hash, had_uncommitted_changes) VALUES (?, ?, ?, ?)",
-            (task_id, tag_name, head_hash, dirty),
-        )
-    return tag_name
+def create_git_checkpoint(
+    conn,
+    task_id: str,
+    repo_root: Optional[Path] = None,
+    *,
+    target_files: Optional[list[str]] = None,
+    expected_root_identity: Optional[tuple[int, int]] = None,
+) -> str:
+    """Creates a task-scoped checkpoint (never uses blanket `git add -A`)."""
+    if repo_root is None:
+        raise PathConfinementError("repo_root/workspace_root is required for task checkpoint creation (fail-closed)")
+    if target_files is None:
+        row = conn.execute("SELECT target_files_json FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+        target_files = json.loads(row["target_files_json"] or "[]") if row else []
+    return create_task_checkpoint(
+        conn,
+        task_id,
+        target_files,
+        repo_root,
+        actor="executor",
+        expected_root_identity=expected_root_identity,
+    )
 
 
 def rollback_task(
@@ -128,36 +137,28 @@ def rollback_task(
     yes: bool = False,
     conn=None,
     repo_root: Optional[Path] = None,
+    checkpoint_id: Optional[str] = None,
 ) -> dict:
+    """Task-scoped, conflict-aware rollback (never uses `git reset --hard` or `git clean -fd`)."""
     own_conn = conn is None
     if own_conn:
         conn = get_db()
-    chk = conn.execute(
-        "SELECT * FROM git_checkpoints WHERE task_id = ? ORDER BY checkpoint_id DESC LIMIT 1",
-        (task_id,),
-    ).fetchone()
+    if repo_root is None:
+        raise PathConfinementError("repo_root/workspace_root is required for task rollback (fail-closed)")
 
-    if not chk:
-        console.print(f"[bold red]Error:[/bold red] No Git checkpoint found for task '{task_id}'.")
-        raise typer.Exit(1)
-
-    console.print(f"[yellow]Found checkpoint:[/yellow] {chk['tag_name']} ({chk['commit_hash'][:8]})")
-    if not yes and not typer.confirm("Discard uncommitted changes and reset tracked files to this checkpoint?"):
+    if not yes and not typer.confirm("Roll back only task-owned files to the verified task checkpoint?"):
         console.print("[yellow]Rollback aborted.[/yellow]")
-        return {"task_id": task_id, "checkpoint": chk["tag_name"], "status": "ABORTED", "rolled_back": False}
+        return {"task_id": task_id, "checkpoint": checkpoint_id, "status": "ABORTED", "rolled_back": False}
 
-    cwd = str(repo_root) if repo_root else None
-    subprocess.run(["git", "reset", "--hard", chk["tag_name"]], cwd=cwd, check=True)
-    subprocess.run(["git", "clean", "-fd", "-e", ".unigov"], cwd=cwd, check=True)
-
-    with conn:
-        conn.execute("UPDATE tasks SET status = 'READY' WHERE task_id = ?", (task_id,))
-        conn.execute(
-            "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, 'ROLLBACK', 1, ?)",
-            (task_id, f"Reverted to {chk['tag_name']}"),
-        )
-    console.print(f"[bold green]Rolled back '{task_id}' to {chk['tag_name']}. Status reset to READY.[/bold green]")
-    return {"task_id": task_id, "checkpoint": chk["tag_name"], "status": "READY", "rolled_back": True}
+    res = rollback_task_checkpoint(
+        conn,
+        task_id,
+        repo_root,
+        checkpoint_id=checkpoint_id,
+        actor="rollback",
+    )
+    console.print(f"[bold green]Rolled back '{task_id}' to {res['checkpoint']}. Status reset to READY.[/bold green]")
+    return res
 
 
 def pick_next_ready_task() -> None:
@@ -171,8 +172,14 @@ def pick_next_ready_task() -> None:
         console.print("[yellow]No READY atomic tasks available. Check dependencies or ingest docs.[/yellow]")
         return
 
-    conn.execute("UPDATE tasks SET status = 'IN_PROGRESS' WHERE task_id = ?", (task["task_id"],))
-    conn.commit()
+    transition_task(
+        conn,
+        task["task_id"],
+        "IN_PROGRESS",
+        actor="executor",
+        reason="Picked READY atomic task",
+        require_evidence=False,
+    )
 
     bundle = (
         f"PROJECT: {vision['project_name']}\n"
@@ -328,29 +335,63 @@ def is_test_file_path(file_path: str | Path) -> bool:
     )
 
 
-def _apply_surgical_patches(patches, locked_test_cage: bool = False) -> None:
-    if locked_test_cage:
-        for patch in patches:
-            if is_test_file_path(patch.file_path):
-                raise PermissionError(
-                    f"LOCKED TEST CAGE VIOLATION: Patch on '{patch.file_path}' blocked! "
-                    "Tests are strictly write-locked during self-healing repair."
-                )
+def _apply_surgical_patches(
+    patches,
+    locked_test_cage: bool = False,
+    workspace_root: Path | None = None,
+    expected_root_identity: tuple[int, int] | None = None,
+) -> None:
+    if workspace_root is None:
+        raise PathConfinementError("workspace_root is required for surgical patch execution (fail-closed)")
+
+    root_identity = (
+        expected_root_identity
+        if expected_root_identity is not None
+        else get_root_identity(workspace_root)
+    )
+
+    resolved_targets: list[tuple[object, Path, str]] = []
+    for patch in patches:
+        canonical_target = resolve_confined_path(
+            patch.file_path,
+            workspace_root,
+            allow_internal=False,
+            require_exists=False,
+            reject_hardlinks=True,
+            expected_root_identity=root_identity,
+        )
+        canonical_rel = canonical_relative_posix(
+            canonical_target,
+            workspace_root,
+            allow_internal=False,
+            expected_root_identity=root_identity,
+        )
+        if locked_test_cage and is_test_file_path(canonical_rel):
+            raise PermissionError(
+                f"LOCKED TEST CAGE VIOLATION: Patch on '{patch.file_path}' (canonical: '{canonical_rel}') blocked! "
+                "Tests are strictly write-locked during self-healing repair."
+            )
+        resolved_targets.append((patch, canonical_target, canonical_rel))
 
     staged_writes: dict[Path, str] = {}
 
-    for patch in patches:
-        p = Path(patch.file_path)
+    for patch, p, _canonical_rel in resolved_targets:
         if patch.is_new_file:
             if patch.new_file_content is None:
                 raise ValueError(f"Patch for new file '{patch.file_path}' missing new_file_content.")
             staged_writes[p] = patch.new_file_content
             continue
 
-        if not p.exists():
-            raise FileNotFoundError(f"Target file '{patch.file_path}' does not exist for Search/Replace.")
-
-        content = staged_writes.get(p, p.read_text(encoding="utf-8"))
+        if p in staged_writes:
+            content = staged_writes[p]
+        else:
+            content = confined_read_text(
+                p,
+                workspace_root,
+                allow_internal=False,
+                reject_hardlinks=True,
+                expected_root_identity=root_identity,
+            )
         for idx, block in enumerate(patch.edits, 1):
             count = content.count(block.search)
             if count == 1:
@@ -389,20 +430,47 @@ def _apply_surgical_patches(patches, locked_test_cage: bool = False) -> None:
         validate_code_syntax(path_obj, final_text)
 
     for path_obj, final_text in staged_writes.items():
-        path_obj.parent.mkdir(parents=True, exist_ok=True)
-        path_obj.write_text(final_text, encoding="utf-8")
+        confined_write_text(
+            path_obj,
+            final_text,
+            workspace_root,
+            allow_internal=False,
+            create_parents=True,
+            reject_hardlinks=True,
+            expected_root_identity=root_identity,
+        )
         console.print(f"[green]Patched:[/green] {path_obj.as_posix()}")
 
 
-def _preview_and_apply_plan(conn, task_id: str, plan: AgentExecutionPlan, locked_test_cage: bool = False) -> bool:
+def _preview_and_apply_plan(
+    conn,
+    task_id: str,
+    plan: AgentExecutionPlan,
+    locked_test_cage: bool = False,
+    workspace_root: Path | None = None,
+    expected_root_identity: tuple[int, int] | None = None,
+) -> bool:
     console.print(Panel(f"[bold]Agent Reasoning:[/bold]\n{plan.reasoning}", title=f"Surgical Proposal: {task_id}"))
 
-    # Automated Quality Gate Review (Law-000, Secrets, ACC-001, Blast Radius)
-    gate_res = review_execution_plan(plan)
+    locked_identity = expected_root_identity
+    if locked_identity is None and workspace_root is not None:
+        try:
+            locked_identity = get_root_identity(workspace_root)
+        except PathConfinementError:
+            locked_identity = None
+
+    # Automated Quality Gate Review (Path Confinement, Law-000, Secrets, ACC-001, Baseline Tripwire, Checker Integrity)
+    gate_res = review_execution_plan(
+        plan,
+        conn=conn,
+        require_baseline_check=True,
+        workspace_root=workspace_root,
+        expected_root_identity=locked_identity,
+    )
     print_quality_gate_table(gate_res)
 
     if not gate_res.passed:
-        console.print("[bold red]Pre-Apply Quality Gate FAILED (Law-000 or Secret violation). Patch application blocked.[/bold red]")
+        console.print("[bold red]Pre-Apply Quality Gate FAILED (policy violation or checker failure). Patch application blocked.[/bold red]")
         return False
 
     for patch in plan.patches:
@@ -419,18 +487,52 @@ def _preview_and_apply_plan(conn, task_id: str, plan: AgentExecutionPlan, locked
         console.print("[yellow]Discarded by user. Disk untouched.[/yellow]")
         return False
 
-    tag = create_git_checkpoint(conn, task_id)
+    if workspace_root is None:
+        console.print("[bold red]Patch Validation Failed:[/bold red] workspace_root is required (fail-closed)")
+        return False
+
+    patch_targets = [p.file_path for p in plan.patches]
+    try:
+        tag = create_git_checkpoint(
+            conn,
+            task_id,
+            repo_root=workspace_root,
+            target_files=patch_targets,
+            expected_root_identity=locked_identity,
+        )
+    except Exception as exc:
+        console.print(f"[bold red]Checkpoint Creation Failed:[/bold red] {exc}")
+        return False
     if tag:
-        console.print(f"[cyan]Git Checkpoint Created:[/cyan] {tag}")
+        console.print(f"[cyan]Task Checkpoint Created:[/cyan] {tag}")
 
     try:
-        _apply_surgical_patches(plan.patches, locked_test_cage=locked_test_cage)
+        _apply_surgical_patches(
+            plan.patches,
+            locked_test_cage=locked_test_cage,
+            workspace_root=workspace_root,
+            expected_root_identity=locked_identity,
+        )
+        if tag:
+            finalize_task_checkpoint(
+                conn,
+                tag,
+                workspace_root,
+                expected_root_identity=locked_identity,
+            )
     except Exception as exc:
         console.print(f"[bold red]Patch Validation Failed:[/bold red] {exc}")
         return False
 
-    conn.execute("UPDATE tasks SET status = 'IN_PROGRESS' WHERE task_id = ?", (task_id,))
-    conn.commit()
+    transition_task(
+        conn,
+        task_id,
+        "IN_PROGRESS",
+        actor="executor",
+        reason=f"Applied {len(plan.patches)} confined patch(es)",
+        checkpoint_id=tag or None,
+        require_evidence=False,
+    )
     return True
 
 
@@ -492,7 +594,11 @@ def execute_task_with_agent(
     model: Optional[str] = None,
     provider: Optional[str] = None,
     locked_test_cage: bool = False,
+    workspace_root: Path | None = None,
 ) -> bool:
+    effective_root = Path(workspace_root) if workspace_root is not None else Path.cwd()
+    root_identity = get_root_identity(effective_root)
+
     conn = get_db()
     task = conn.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
     vision = conn.execute("SELECT * FROM project_vision WHERE id = 1").fetchone()
@@ -502,13 +608,29 @@ def execute_task_with_agent(
         raise typer.Exit(1)
 
     target_files = json.loads(task["target_files_json"] or "[]")
-    current_files = {
-        f: (Path(f).read_text(encoding="utf-8") if Path(f).exists() else "<NEW_FILE>")
-        for f in target_files
-    }
+    current_files: dict[str, str] = {}
+    for f in target_files:
+        resolved_f = resolve_confined_path(
+            f,
+            effective_root,
+            allow_internal=False,
+            require_exists=False,
+            reject_hardlinks=True,
+            expected_root_identity=root_identity,
+        )
+        if resolved_f.exists():
+            current_files[f] = confined_read_text(
+                resolved_f,
+                effective_root,
+                allow_internal=False,
+                reject_hardlinks=True,
+                expected_root_identity=root_identity,
+            )
+        else:
+            current_files[f] = "<NEW_FILE>"
 
     from .context_bundler import bundle_one_hop_context
-    one_hop_context = bundle_one_hop_context(Path("."), target_files)
+    one_hop_context = bundle_one_hop_context(effective_root, target_files)
 
     # 🧠 UniCortex Green Prime Cognitive Persona Injection
     prime_persona_section = get_unicortex_prime_persona(task["title"], task["description"], task["task_id"])
@@ -572,7 +694,328 @@ def execute_task_with_agent(
         model=model,
         provider=provider,
     )
-    return _preview_and_apply_plan(conn, task_id, plan, locked_test_cage=locked_test_cage)
+    return _preview_and_apply_plan(
+        conn,
+        task_id,
+        plan,
+        locked_test_cage=locked_test_cage,
+        workspace_root=effective_root,
+        expected_root_identity=root_identity,
+    )
+
+
+_SHELL_META_RE = re.compile(r"(?:&&|\|\||[;|`><\n\r]|\$\()")
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _parse_safe_verify_argv(cmd: str) -> list[str]:
+    if _SHELL_META_RE.search(cmd):
+        raise ValueError("Shell metacharacters and chaining operators are disallowed in verify_cmd")
+    argv = shlex.split(cmd)
+    if not argv:
+        raise ValueError("Verification command parsed to empty argument vector")
+    return argv
+
+
+def _capture_git_head(repo_root: Path) -> Optional[str]:
+    proc = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=str(repo_root),
+        capture_output=True,
+        text=True,
+    )
+    return proc.stdout.strip() if proc.returncode == 0 else None
+
+
+_FINGERPRINT_IGNORE_DIRS = frozenset({
+    ".git", ".unigov", "__pycache__", ".pytest_cache", ".ruff_cache",
+    ".mypy_cache", ".venv", "venv", "node_modules", "build", ".gradle",
+})
+
+
+def _is_ignored_fingerprint_path(rel_posix: str) -> bool:
+    parts = set(Path(rel_posix).parts)
+    if parts & _FINGERPRINT_IGNORE_DIRS:
+        return True
+    name = Path(rel_posix).name
+    if name in ("state.db", "state.db-wal", "state.db-shm", "state.db-journal"):
+        return True
+    return name.endswith((".pyc", ".pyo", ".db-wal", ".db-shm", ".db-journal"))
+
+
+def _compute_working_tree_sha256(repo_root: Path, target_files: list[str]) -> str:
+    """Compute a deterministic content SHA-256 across all relevant workspace and target files."""
+    candidate_paths: set[str] = set()
+    for tf in target_files:
+        p = Path(tf)
+        if p.is_absolute():
+            try:
+                candidate_paths.add(p.resolve().relative_to(repo_root).as_posix())
+            except ValueError:
+                candidate_paths.add(p.as_posix())
+        else:
+            candidate_paths.add(p.as_posix())
+
+    ls_proc = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=str(repo_root),
+        capture_output=True,
+    )
+    if ls_proc.returncode == 0:
+        for raw_entry in ls_proc.stdout.split(b"\x00"):
+            if not raw_entry:
+                continue
+            rel_posix = raw_entry.decode("utf-8", errors="replace")
+            if not _is_ignored_fingerprint_path(rel_posix):
+                candidate_paths.add(rel_posix)
+    else:
+        for fpath in repo_root.rglob("*"):
+            if not fpath.is_file():
+                continue
+            rel_posix = fpath.relative_to(repo_root).as_posix()
+            if not _is_ignored_fingerprint_path(rel_posix):
+                candidate_paths.add(rel_posix)
+
+    h = hashlib.sha256()
+    for rel in sorted(candidate_paths):
+        p = (repo_root / rel).resolve() if not Path(rel).is_absolute() else Path(rel).resolve()
+        h.update(rel.encode("utf-8"))
+        h.update(b"\x00")
+        if p.is_file():
+            h.update(hashlib.sha256(p.read_bytes()).digest())
+        else:
+            h.update(b"<MISSING>")
+        h.update(b"\x00")
+
+    status_proc = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=str(repo_root),
+        capture_output=True,
+        text=True,
+    )
+    if status_proc.returncode == 0:
+        h.update(status_proc.stdout.encode("utf-8"))
+    return h.hexdigest()
+
+
+class SandboxUnavailableError(RuntimeError):
+    """Raised when UniExec Bubblewrap/cgroup sandbox cannot be provisioned."""
+
+
+def _classify_and_build_sandbox_source(argv: list[str], work_root: Path) -> tuple[str, str]:
+    """Translate an approved Python/Pytest verify_cmd into an in-sandbox Python bootstrap."""
+    exe_name = Path(argv[0]).name.lower()
+    is_python = exe_name == "python" or exe_name.startswith("python3")
+    ws_literal = repr(str(work_root))
+
+    if exe_name == "pytest":
+        raise ValueError(
+            "pytest is temporarily unsupported inside the UniExec sandbox until packaged in the approved runtime (UG-003-BL-PYTEST)"
+        )
+
+    if not is_python or len(argv) < 2:
+        raise ValueError(f"Unsupported verification command '{argv[0]}': only approved Python commands are permitted")
+
+    flag_or_script = argv[1]
+    if flag_or_script == "-m":
+        if len(argv) < 3:
+            raise ValueError("Missing module name after -m")
+        mod_name = argv[2]
+        mod_args = argv[3:]
+        if mod_name == "pytest":
+            raise ValueError(
+                "python -m pytest is temporarily unsupported inside the UniExec sandbox until packaged in the approved runtime (UG-003-BL-PYTEST)"
+            )
+        src = (
+            "import runpy, sys\n"
+            f"sys.path.insert(0, {ws_literal})\n"
+            f"sys.argv = {repr([mod_name, *mod_args])}\n"
+            f"runpy.run_module({repr(mod_name)}, run_name='__main__')\n"
+        )
+        return "PYTHON_MODULE", src
+
+    if flag_or_script == "-c":
+        if len(argv) < 3:
+            raise ValueError("Missing inline code after -c")
+        inline_code = argv[2]
+        inline_args = argv[3:]
+        src = (
+            "import sys\n"
+            f"sys.path.insert(0, {ws_literal})\n"
+            f"sys.argv = {repr(['-c', *inline_args])}\n"
+            f"exec(compile({repr(inline_code)}, '<verify_cmd>', 'exec'), {{'__name__': '__main__'}})\n"
+        )
+        return "PYTHON_INLINE", src
+
+    if flag_or_script.startswith("-"):
+        raise ValueError(f"Unsupported Python flag '{flag_or_script}' in verify_cmd")
+
+    script_args = argv[2:]
+    src = (
+        "import runpy, sys\n"
+        f"sys.path.insert(0, {ws_literal})\n"
+        f"sys.argv = {repr([flag_or_script, *script_args])}\n"
+        f"runpy.run_path({repr(flag_or_script)}, run_name='__main__')\n"
+    )
+    return "PYTHON_SCRIPT", src
+
+
+def _run_verify_in_sandbox(
+    *,
+    argv: list[str],
+    work_root: Path,
+    task_id: str,
+    timeout_seconds: float = 30.0,
+) -> dict:
+    """Execute an approved verification command inside UniExec LinuxBubblewrapBackend (fail-closed)."""
+    classification, bootstrap_source = _classify_and_build_sandbox_source(argv, work_root)
+    try:
+        from uniexec.models import ExecutionRequest
+        from uniexec.platforms.cgroups import CgroupV2Unavailable
+        from uniexec.platforms.linux import (
+            LinuxBubblewrapBackend,
+            LinuxIsolationUnavailable,
+            LinuxSandboxConfig,
+            OutputLimitExceeded,
+        )
+        from uniexec.runtime import _resolve_sandbox_python, discover_delegated_cgroup_parent
+    except ImportError as exc:
+        raise SandboxUnavailableError(f"UniExec sandbox runtime unavailable: {exc}") from exc
+
+    cgroup_parent = discover_delegated_cgroup_parent()
+    if not cgroup_parent:
+        raise SandboxUnavailableError("Delegated cgroup v2 parent is unavailable; refusing unsandboxed execution")
+
+    config = LinuxSandboxConfig(
+        cgroup_parent=cgroup_parent,
+        python_executable=_resolve_sandbox_python(),
+        workspace_ro_dir=str(work_root),
+        enable_scratch_tmp=True,
+        allow_unverified_for_testing=True,
+        max_timeout_seconds=timeout_seconds,
+    )
+    backend = LinuxBubblewrapBackend(config)
+    preflight = backend.preflight()
+    if not preflight.ready:
+        reasons = "; ".join(f"{c.name}: {c.detail}" for c in preflight.failures)
+        raise SandboxUnavailableError(f"Sandbox preflight failed: {reasons}")
+
+    req = ExecutionRequest(
+        source=bootstrap_source,
+        actor_id="unigov-verifier",
+        task_id=task_id,
+        timeout_seconds=timeout_seconds,
+    )
+    try:
+        res = backend.execute(req)
+    except (LinuxIsolationUnavailable, CgroupV2Unavailable) as exc:
+        raise SandboxUnavailableError(str(exc)) from exc
+    except (TimeoutError, OutputLimitExceeded, RuntimeError) as exc:
+        msg = str(exc)
+        exit_code = 1
+        m = re.search(r"exited with status (\d+)", msg)
+        if m:
+            exit_code = int(m.group(1))
+        return {
+            "exit_code": exit_code,
+            "stdout": "",
+            "stderr": msg,
+            "sandbox_backend": "LinuxBubblewrapBackend",
+            "sandbox_profile": backend.security_profile,
+            "command_classification": classification,
+            "cgroup_parent": cgroup_parent,
+            "failure_category": "TIMEOUT" if isinstance(exc, TimeoutError) else "VERIFICATION_FAILED",
+        }
+
+    return {
+        "exit_code": 0,
+        "stdout": res.stdout,
+        "stderr": res.stderr,
+        "sandbox_backend": "LinuxBubblewrapBackend",
+        "sandbox_profile": backend.security_profile,
+        "command_classification": classification,
+        "cgroup_parent": cgroup_parent,
+        "failure_category": None,
+    }
+
+
+def _record_verification_failure(
+    conn,
+    *,
+    run_id: str,
+    task_id: str,
+    task_revision: str,
+    command_executed: Optional[str],
+    exit_code: Optional[int],
+    status: str,
+    output_text: str,
+    git_before: Optional[str],
+    git_after: Optional[str],
+    wt_before: Optional[str],
+    wt_after: Optional[str],
+    started_at: str,
+    sandbox_backend: Optional[str] = None,
+    sandbox_profile: Optional[str] = None,
+    command_classification: Optional[str] = None,
+    workspace_sha256: Optional[str] = None,
+    cgroup_parent: Optional[str] = None,
+    failure_category: Optional[str] = None,
+    mark_failed: bool = True,
+) -> None:
+    finished_at = _utc_now_iso()
+    digest = hashlib.sha256(output_text.encode("utf-8", errors="replace")).hexdigest()
+    with conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO verification_runs (
+                run_id, task_id, task_revision, command_executed, exit_code, status,
+                passed, output_sha256, output_snippet, git_revision_before, git_revision_after,
+                working_tree_sha256_before, working_tree_sha256_after,
+                sandbox_backend, sandbox_profile, command_classification, workspace_sha256,
+                cgroup_parent, failure_category, started_at, finished_at
+            ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                run_id,
+                task_id,
+                task_revision,
+                command_executed,
+                exit_code,
+                status,
+                digest,
+                output_text[:1000],
+                git_before,
+                git_after,
+                wt_before,
+                wt_after,
+                sandbox_backend,
+                sandbox_profile,
+                command_classification,
+                workspace_sha256,
+                cgroup_parent,
+                failure_category or status,
+                started_at,
+                finished_at,
+            ),
+        )
+        conn.execute(
+            "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, ?, 0, ?)",
+            (task_id, status, output_text[:1000]),
+        )
+        if mark_failed:
+            transition_task(
+                conn,
+                task_id,
+                "FAILED",
+                actor="verifier",
+                expected_revision=None if status == "STALE_EVIDENCE" else task_revision,
+                failure_reason=status,
+                reason=f"Verification failed ({status})",
+                require_evidence=False,
+            )
 
 
 def verify_and_unlock(
@@ -582,84 +1025,354 @@ def verify_and_unlock(
     max_retries: int = 2,
     model: Optional[str] = None,
     provider: Optional[str] = None,
+    *,
+    conn=None,
+    repo_root: Optional[Path] = None,
 ) -> None:
-    conn = get_db()
+    if conn is None:
+        conn = get_db()
+    work_root = (repo_root or Path(".")).resolve()
     task = conn.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
     if not task:
         console.print(f"[bold red]Error:[/bold red] Task '{task_id}' not found.")
         raise typer.Exit(1)
 
     for attempt in range(max_retries + 1):
+        task = conn.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+        task_revision = compute_task_revision(task)
+        started_at = _utc_now_iso()
+        run_id = f"vr-{task_id}-{uuid.uuid4().hex[:12]}"
+        transition_task(
+            conn,
+            task_id,
+            "VERIFYING",
+            actor="verifier",
+            expected_revision=task_revision,
+            reason=f"Verification run {run_id} started",
+            require_evidence=False,
+        )
+
         target_files = json.loads(task["target_files_json"] or "[]")
-        missing = [f for f in target_files if not Path(f).exists()]
+        git_before = _capture_git_head(work_root)
+        wt_before = _compute_working_tree_sha256(work_root, target_files)
+
+        missing = [
+            f for f in target_files
+            if not ((work_root / f).exists() if not Path(f).is_absolute() else Path(f).exists())
+        ]
         if missing:
             err_msg = f"Missing target files: {missing}"
             console.print(f"[bold red]Gate 1 Failed:[/bold red] {err_msg}")
             if auto_fix and attempt < max_retries:
                 if execute_task_with_agent(task_id, error_feedback=err_msg, model=model, provider=provider):
                     continue
-            conn.execute("UPDATE tasks SET status = 'FAILED' WHERE task_id = ?", (task_id,))
-            conn.commit()
+            _record_verification_failure(
+                conn,
+                run_id=run_id,
+                task_id=task_id,
+                task_revision=task_revision,
+                command_executed=task["verify_cmd"],
+                exit_code=None,
+                status="VERIFICATION_FAILED",
+                output_text=err_msg,
+                git_before=git_before,
+                git_after=git_before,
+                wt_before=wt_before,
+                wt_after=wt_before,
+                started_at=started_at,
+            )
             raise typer.Exit(1)
 
         verify_cmd = task["verify_cmd"]
-        if verify_cmd:
-            from .tia import get_targeted_verification_command
-            targeted_cmd = get_targeted_verification_command(Path("."), target_files, fallback_cmd=verify_cmd)
-            exec_cmd = targeted_cmd if targeted_cmd else verify_cmd
-            if exec_cmd != verify_cmd:
-                console.print(f"[cyan]Smart TIA (Attempt {attempt + 1}):[/cyan] {exec_cmd}")
-            else:
-                console.print(f"[cyan]Running Gate 2 (Attempt {attempt + 1}):[/cyan] {exec_cmd}")
+        if verify_cmd is None:
+            err_msg = "Missing verify_cmd: task cannot be completed without verification evidence"
+            console.print(f"[bold red]Gate 2 Failed:[/bold red] {err_msg}")
+            _record_verification_failure(
+                conn,
+                run_id=run_id,
+                task_id=task_id,
+                task_revision=task_revision,
+                command_executed=None,
+                exit_code=None,
+                status="MISSING_COMMAND",
+                output_text=err_msg,
+                git_before=git_before,
+                git_after=git_before,
+                wt_before=wt_before,
+                wt_after=wt_before,
+                started_at=started_at,
+            )
+            raise typer.Exit(1)
 
-            proc = subprocess.run(exec_cmd, shell=True, capture_output=True, text=True)
-            if proc.returncode != 0:
-                full_raw = ((proc.stderr or "") + "\n" + (proc.stdout or "")).strip()
-                err_out = extract_actionable_error_log(full_raw)
-                console.print(Panel(err_out, title="Gate 2 Failed: Actionable Diagnostics", border_style="red"))
-                with conn:
-                    conn.execute(
-                        "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, 'BUILD_TEST', 0, ?)",
-                        (task_id, err_out[:1000]),
-                    )
-                if auto_fix and attempt < max_retries:
-                    console.print(f"[yellow]Triggering Self-Healing Fix ({attempt + 1}/{max_retries})...[/yellow]")
-                    if execute_task_with_agent(task_id, error_feedback=err_out, model=model, provider=provider, locked_test_cage=strict_cage):
-                        continue
-                conn.execute("UPDATE tasks SET status = 'FAILED' WHERE task_id = ?", (task_id,))
-                conn.commit()
-                # Record failure in skill empirical reliability
-                try:
-                    import sys
-                    skills_src = str(Path(__file__).resolve().parents[3] / "uniskill" / "src")
-                    if Path(skills_src).exists() and skills_src not in sys.path:
-                        sys.path.insert(0, skills_src)
-                    from uniskill.router import route_skills_for_task
-                    from uniskill.registry import record_skill_execution_outcome
-                    routed = route_skills_for_task(f"{task['title']} {task['description']}", top_k=1)
-                    if routed and routed[0]["relevance_score"] >= 35.0:
-                        outcome = record_skill_execution_outcome(routed[0]["skill_name"], passed=False)
-                        if outcome["reliability_score"] < 80.0:
-                            console.print(f"[bold yellow]⚠️ Skill Reliability Alert:[/bold yellow] {outcome['skill_name']} dropped to {outcome['reliability_score']}%. SOTA upgrade recommended.")
-                except Exception:
-                    pass
-                raise typer.Exit(1)
+        if not verify_cmd.strip():
+            err_msg = "Invalid empty verify_cmd: task cannot be completed without a valid command"
+            console.print(f"[bold red]Gate 2 Failed:[/bold red] {err_msg}")
+            _record_verification_failure(
+                conn,
+                run_id=run_id,
+                task_id=task_id,
+                task_revision=task_revision,
+                command_executed=verify_cmd,
+                exit_code=None,
+                status="INVALID_COMMAND",
+                output_text=err_msg,
+                git_before=git_before,
+                git_after=git_before,
+                wt_before=wt_before,
+                wt_after=wt_before,
+                started_at=started_at,
+            )
+            raise typer.Exit(1)
+
+        from .tia import get_targeted_verification_command
+        targeted_cmd = get_targeted_verification_command(work_root, target_files, fallback_cmd=verify_cmd)
+        exec_cmd = targeted_cmd if targeted_cmd else verify_cmd
+        try:
+            argv = _parse_safe_verify_argv(exec_cmd)
+            classification, _ = _classify_and_build_sandbox_source(argv, work_root)
+        except ValueError as exc:
+            err_msg = f"Invalid verification command '{exec_cmd}': {exc}"
+            console.print(f"[bold red]Gate 2 Failed:[/bold red] {err_msg}")
+            _record_verification_failure(
+                conn,
+                run_id=run_id,
+                task_id=task_id,
+                task_revision=task_revision,
+                command_executed=exec_cmd,
+                exit_code=None,
+                status="INVALID_COMMAND",
+                output_text=err_msg,
+                git_before=git_before,
+                git_after=git_before,
+                wt_before=wt_before,
+                wt_after=wt_before,
+                workspace_sha256=wt_before,
+                started_at=started_at,
+            )
+            raise typer.Exit(1)
 
         with conn:
-            conn.execute("UPDATE tasks SET status = 'COMPLETED', completed_at = CURRENT_TIMESTAMP WHERE task_id = ?", (task_id,))
-            conn.execute("INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, 'VERIFIED', 1, 'Passed')", (task_id,))
+            conn.execute(
+                """
+                INSERT INTO verification_runs (
+                    run_id, task_id, task_revision, command_executed, status, passed,
+                    git_revision_before, working_tree_sha256_before,
+                    command_classification, workspace_sha256, started_at
+                ) VALUES (?, ?, ?, ?, 'RUNNING', 0, ?, ?, ?, ?, ?)
+                """,
+                (run_id, task_id, task_revision, exec_cmd, git_before, wt_before, classification, wt_before, started_at),
+            )
 
-            dependents = conn.execute("SELECT task_id FROM task_dependencies WHERE depends_on_task_id = ?", (task_id,)).fetchall()
-            for row in dependents:
-                cand_id = row["task_id"]
-                unmet = conn.execute("""
-                    SELECT COUNT(*) AS cnt FROM task_dependencies td
-                    JOIN tasks t ON td.depends_on_task_id = t.task_id
-                    WHERE td.task_id = ? AND t.status != 'COMPLETED'
-                """, (cand_id,)).fetchone()["cnt"]
-                if unmet == 0:
-                    conn.execute("UPDATE tasks SET status = 'READY' WHERE task_id = ? AND status = 'PENDING'", (cand_id,))
-                    console.print(f"[green]DAG Unlocked:[/green] {cand_id} is now READY.")
+        if exec_cmd != verify_cmd:
+            console.print(f"[cyan]Smart TIA (Attempt {attempt + 1}):[/cyan] {exec_cmd}")
+        else:
+            console.print(f"[cyan]Running Gate 2 in UniExec Sandbox (Attempt {attempt + 1}):[/cyan] {exec_cmd}")
+
+        try:
+            sb_res = _run_verify_in_sandbox(argv=argv, work_root=work_root, task_id=task_id)
+        except SandboxUnavailableError as exc:
+            err_msg = f"Sandbox unavailable: {exc}"
+            console.print(f"[bold red]Gate 2 Sandbox Unavailable:[/bold red] {err_msg}")
+            _record_verification_failure(
+                conn,
+                run_id=run_id,
+                task_id=task_id,
+                task_revision=task_revision,
+                command_executed=exec_cmd,
+                exit_code=None,
+                status="SANDBOX_UNAVAILABLE",
+                output_text=err_msg,
+                git_before=git_before,
+                git_after=_capture_git_head(work_root),
+                wt_before=wt_before,
+                wt_after=_compute_working_tree_sha256(work_root, target_files),
+                command_classification=classification,
+                workspace_sha256=wt_before,
+                started_at=started_at,
+            )
+            raise typer.Exit(1)
+        except OSError as exc:
+            err_msg = f"Verification execution error: {exc}"
+            console.print(f"[bold red]Gate 2 Execution Error:[/bold red] {err_msg}")
+            _record_verification_failure(
+                conn,
+                run_id=run_id,
+                task_id=task_id,
+                task_revision=task_revision,
+                command_executed=exec_cmd,
+                exit_code=None,
+                status="EXECUTION_ERROR",
+                output_text=err_msg,
+                git_before=git_before,
+                git_after=_capture_git_head(work_root),
+                wt_before=wt_before,
+                wt_after=_compute_working_tree_sha256(work_root, target_files),
+                command_classification=classification,
+                workspace_sha256=wt_before,
+                started_at=started_at,
+            )
+            raise typer.Exit(1)
+
+        finished_at = _utc_now_iso()
+        git_after = _capture_git_head(work_root)
+        wt_after = _compute_working_tree_sha256(work_root, target_files)
+        full_raw = ((sb_res["stderr"] or "") + "\n" + (sb_res["stdout"] or "")).strip()
+
+        if sb_res["exit_code"] != 0:
+            err_out = extract_actionable_error_log(full_raw)
+            console.print(Panel(err_out, title="Gate 2 Failed: Actionable Diagnostics", border_style="red"))
+            _record_verification_failure(
+                conn,
+                run_id=run_id,
+                task_id=task_id,
+                task_revision=task_revision,
+                command_executed=exec_cmd,
+                exit_code=sb_res["exit_code"],
+                status="VERIFICATION_FAILED",
+                output_text=err_out,
+                git_before=git_before,
+                git_after=git_after,
+                wt_before=wt_before,
+                wt_after=wt_after,
+                sandbox_backend=sb_res["sandbox_backend"],
+                sandbox_profile=sb_res["sandbox_profile"],
+                command_classification=sb_res["command_classification"],
+                workspace_sha256=wt_before,
+                cgroup_parent=sb_res["cgroup_parent"],
+                failure_category=sb_res["failure_category"],
+                started_at=started_at,
+                mark_failed=not (auto_fix and attempt < max_retries),
+            )
+            if auto_fix and attempt < max_retries:
+                console.print(f"[yellow]Triggering Self-Healing Fix ({attempt + 1}/{max_retries})...[/yellow]")
+                if execute_task_with_agent(task_id, error_feedback=err_out, model=model, provider=provider, locked_test_cage=strict_cage):
+                    continue
+            # Record failure in skill empirical reliability
+            try:
+                import sys
+                skills_src = str(Path(__file__).resolve().parents[3] / "uniskill" / "src")
+                if Path(skills_src).exists() and skills_src not in sys.path:
+                    sys.path.insert(0, skills_src)
+                from uniskill.registry import record_skill_execution_outcome
+                from uniskill.router import route_skills_for_task
+                routed = route_skills_for_task(f"{task['title']} {task['description']}", top_k=1)
+                if routed and routed[0]["relevance_score"] >= 35.0:
+                    outcome = record_skill_execution_outcome(routed[0]["skill_name"], passed=False)
+                    if outcome["reliability_score"] < 80.0:
+                        console.print(f"[bold yellow]⚠️ Skill Reliability Alert:[/bold yellow] {outcome['skill_name']} dropped to {outcome['reliability_score']}%. SOTA upgrade recommended.")
+            except Exception:
+                pass
+            raise typer.Exit(1)
+
+        if wt_after != wt_before or git_after != git_before:
+            err_msg = "Source state changed during verification run; evidence rejected"
+            _record_verification_failure(
+                conn,
+                run_id=run_id,
+                task_id=task_id,
+                task_revision=task_revision,
+                command_executed=exec_cmd,
+                exit_code=sb_res["exit_code"],
+                status="VERIFICATION_FAILED",
+                output_text=err_msg,
+                git_before=git_before,
+                git_after=git_after,
+                wt_before=wt_before,
+                wt_after=wt_after,
+                sandbox_backend=sb_res["sandbox_backend"],
+                sandbox_profile=sb_res["sandbox_profile"],
+                command_classification=sb_res["command_classification"],
+                workspace_sha256=wt_before,
+                cgroup_parent=sb_res["cgroup_parent"],
+                started_at=started_at,
+            )
+            raise typer.Exit(1)
+
+        fresh_task = conn.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+        if not fresh_task or compute_task_revision(fresh_task) != task_revision:
+            err_msg = "Task specification changed during verification; evidence is stale"
+            _record_verification_failure(
+                conn,
+                run_id=run_id,
+                task_id=task_id,
+                task_revision=task_revision,
+                command_executed=exec_cmd,
+                exit_code=sb_res["exit_code"],
+                status="STALE_EVIDENCE",
+                output_text=err_msg,
+                git_before=git_before,
+                git_after=git_after,
+                wt_before=wt_before,
+                wt_after=wt_after,
+                sandbox_backend=sb_res["sandbox_backend"],
+                sandbox_profile=sb_res["sandbox_profile"],
+                command_classification=sb_res["command_classification"],
+                workspace_sha256=wt_before,
+                cgroup_parent=sb_res["cgroup_parent"],
+                started_at=started_at,
+            )
+            raise typer.Exit(1)
+
+        out_sha256 = hashlib.sha256(full_raw.encode("utf-8", errors="replace")).hexdigest()
+        with conn:
+            conn.execute(
+                """
+                UPDATE verification_runs
+                SET exit_code = 0,
+                    status = 'VERIFICATION_PASSED',
+                    passed = 1,
+                    output_sha256 = ?,
+                    output_snippet = ?,
+                    git_revision_after = ?,
+                    working_tree_sha256_after = ?,
+                    sandbox_backend = ?,
+                    sandbox_profile = ?,
+                    command_classification = ?,
+                    workspace_sha256 = ?,
+                    cgroup_parent = ?,
+                    failure_category = NULL,
+                    finished_at = ?
+                WHERE run_id = ?
+                """,
+                (
+                    out_sha256,
+                    full_raw[:1000],
+                    git_after,
+                    wt_after,
+                    sb_res["sandbox_backend"],
+                    sb_res["sandbox_profile"],
+                    sb_res["command_classification"],
+                    wt_before,
+                    sb_res["cgroup_parent"],
+                    finished_at,
+                    run_id,
+                ),
+            )
+            verified_row = conn.execute(
+                """
+                SELECT run_id FROM verification_runs
+                WHERE run_id = ? AND task_id = ? AND task_revision = ?
+                  AND status = 'VERIFICATION_PASSED' AND passed = 1 AND exit_code = 0
+                """,
+                (run_id, task_id, task_revision),
+            ).fetchone()
+            if not verified_row:
+                raise RuntimeError("Verification evidence validation failed; refusing COMPLETED transition")
+
+            transition_task(
+                conn,
+                task_id,
+                "COMPLETED",
+                actor="verifier",
+                expected_revision=task_revision,
+                evidence_run_id=run_id,
+                reason=f"Verification passed (run_id={run_id}, sha256={out_sha256[:16]})",
+                require_evidence=True,
+            )
+
+            unlocked = evaluate_and_unlock_dependents(conn, task_id, actor="verifier")
+            for cand_id in unlocked:
+                console.print(f"[green]DAG Unlocked:[/green] {cand_id} is now READY.")
 
             _rollup_completed_parents(conn, task_id)
 
@@ -702,31 +1415,7 @@ def verify_and_unlock(
 
 
 def _rollup_completed_parents(conn, task_id: str) -> None:
-    """Walk parent_id chain and mark parent MODULE/MILESTONE COMPLETED when all children are COMPLETED."""
-    cur_id = task_id
-    visited = set()
-    while cur_id and cur_id not in visited:
-        visited.add(cur_id)
-        row = conn.execute("SELECT parent_id FROM tasks WHERE task_id = ?", (cur_id,)).fetchone()
-        if not row or not row["parent_id"]:
-            break
-        parent_id = row["parent_id"]
-        incomplete = conn.execute(
-            "SELECT COUNT(*) AS cnt FROM tasks WHERE parent_id = ? AND status != 'COMPLETED'",
-            (parent_id,),
-        ).fetchone()["cnt"]
-        if incomplete > 0:
-            break
-        parent_row = conn.execute("SELECT status, level FROM tasks WHERE task_id = ?", (parent_id,)).fetchone()
-        if not parent_row or parent_row["status"] == "COMPLETED":
-            break
-        conn.execute(
-            "UPDATE tasks SET status = 'COMPLETED', completed_at = CURRENT_TIMESTAMP WHERE task_id = ?",
-            (parent_id,),
-        )
-        conn.execute(
-            "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, 'VERIFIED', 1, ?)",
-            (parent_id, f"Auto-rolled up {parent_row['level']} after all child tasks completed"),
-        )
-        console.print(f"[bold green]Milestone Rolled Up:[/bold green] {parent_id} ({parent_row['level']}) -> COMPLETED")
-        cur_id = parent_id
+    """Walk parent_id chain and mark parent MODULE/MILESTONE COMPLETED via canonical state machine."""
+    rolled_up = rollup_parent_states(conn, task_id, actor="rollup")
+    for parent_id in rolled_up:
+        console.print(f"[bold green]Milestone Rolled Up:[/bold green] {parent_id} -> COMPLETED")
