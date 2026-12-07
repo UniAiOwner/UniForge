@@ -13,11 +13,12 @@ from pathlib import Path
 from typing import List, Dict, Any, Tuple, Optional
 
 
-def check_unibus_lease(file_path: Path) -> Tuple[bool, Optional[str]]:
+def check_unibus_lease(file_path: Path, bus: Optional[Any] = None) -> Tuple[bool, Optional[str]]:
     """Checks if the file is currently locked under an active lease in UniBus."""
     try:
-        from unibus import UniBus
-        bus = UniBus()
+        if bus is None:
+            from unibus import UniBus
+            bus = UniBus()
         leases = bus.list_leases(active_only=True)
         res_key = f"file:{file_path.name}"
         res_full = f"file:{file_path}"
@@ -60,20 +61,27 @@ def check_univerify_invariants(code_text: str, file_path: Path) -> Tuple[bool, L
         return len(violations) == 0, violations
 
 
-def dispatch_reflex_alert(file_path: Path, error_message: str, priority: str = "CRITICAL"):
+def dispatch_reflex_alert(
+    file_path: Path,
+    error_message: str,
+    priority: str = "CRITICAL",
+    bus: Optional[Any] = None,
+) -> bool:
     """Publishes reflex alert onto UniBus and dispatches desktop notification."""
+    published = False
     # 1. Publish to UniBus
     try:
         from unibus import UniBus, EventPriority
-        bus = UniBus()
+        target_bus = bus if bus is not None else UniBus()
         p_enum = getattr(EventPriority, priority.upper(), EventPriority.CRITICAL)
-        bus.publish_event(
+        target_bus.publish_event(
             topic="watch.syntax_violation",
             payload={"file": str(file_path), "error": error_message},
             priority=p_enum
         )
+        published = True
     except Exception:
-        pass
+        published = False
 
     # 2. Desktop notification via notify-send
     if shutil.which("notify-send") and os.environ.get("DISPLAY"):
@@ -85,3 +93,4 @@ def dispatch_reflex_alert(file_path: Path, error_message: str, priority: str = "
             )
         except Exception:
             pass
+    return published

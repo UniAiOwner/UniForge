@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conftest import LIVE_SANDBOX_AVAILABLE
 from unigov.db import compute_task_revision, get_db, init_schema, init_workspace_folders
 from unigov.mcp_lifecycle import (
