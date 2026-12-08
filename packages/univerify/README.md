@@ -25,10 +25,10 @@ UniVerify is the fail-closed mathematical gatekeeper of the UniCortex Cognitive 
 univerify gate <file_or_patch>
 
 # Prove integer paise calculation with Z3 SMT
-univerify prove-paise "[10, 5]" "[1500, 200]" 16000
+univerify prove-paise 1500 --multiplier 10 --addition 500
 
 # Prove double-entry debit/credit equality
-univerify prove-khata "[15000, 5000]" "[20000]"
+univerify prove-ledger "15000,5000" "20000"
 
 # Score physical artifact against 2026 SOTA benchmarks
 univerify score <file_path>

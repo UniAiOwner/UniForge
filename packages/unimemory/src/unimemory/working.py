@@ -202,15 +202,16 @@ class WorkingMemoryManager:
         cur = conn.cursor()
         now_str = datetime.now(UTC).isoformat()
 
-        cur.execute("SELECT key FROM working_context WHERE expires_at IS NOT NULL AND expires_at <= ?", (now_str,))
-        expired_keys = [r["key"] for r in cur.fetchall()]
+        cur.execute("SELECT key, project_scope FROM working_context WHERE expires_at IS NOT NULL AND expires_at <= ?", (now_str,))
+        expired_rows = cur.fetchall()
 
-        if not expired_keys:
+        if not expired_rows:
             return 0
 
         cur.execute("DELETE FROM working_context WHERE expires_at IS NOT NULL AND expires_at <= ?", (now_str,))
-        for k in expired_keys:
-            cur.execute("DELETE FROM memory_fts WHERE doc_id = ? AND tier_name = 'working'", (k,))
+        for r in expired_rows:
+            doc_id = f"{r['project_scope']}:{r['key']}"
+            cur.execute("DELETE FROM memory_fts WHERE doc_id = ? AND tier_name = 'working'", (doc_id,))
 
         conn.commit()
-        return len(expired_keys)
+        return len(expired_rows)

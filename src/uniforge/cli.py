@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Optional
 from rich.console import Console
 from rich.panel import Panel
+from unimemory.project_intelligence.cli import upis_app
 
 app = typer.Typer(
     help="UniForge: Sovereign Autonomous Developer Suite & Engineering Machine",
@@ -49,6 +50,7 @@ app.add_typer(task_app, name="task")
 app.add_typer(android_app, name="android")
 app.add_typer(design_app, name="design")
 app.add_typer(invent_app, name="invent")
+app.add_typer(upis_app, name="upis")
 console = Console()
 
 
@@ -1266,5 +1268,35 @@ def antigravity_handoff_cmd(
         console.print(f"[yellow]{packet.get('error', 'No task available')}[/yellow]")
 
 
+@app.command("resume")
+def resume_cmd(
+    project_root: Path = typer.Option(Path("."), "--project-root", "-r", help="Target project root"),
+    json_out: bool = typer.Option(False, "--json", help="Emit structured JSON resume packet"),
+) -> None:
+    """Analyze the last interrupted task checkpoint & workspace state to resume cleanly."""
+    from uniforge.resume import analyze_and_resume
+
+    packet = analyze_and_resume(project_root)
+    if json_out:
+        typer.echo(json.dumps(packet, indent=2, default=str))
+    elif packet.get("ambiguous"):
+        console.print(f"[bold red]⛔ Safe Stop ({packet['status']}):[/bold red] {packet.get('recommended_next_action')}")
+    elif packet.get("has_active_checkpoint"):
+        console.print(
+            f"[bold cyan]⟳ Resume Target:[/bold cyan] {packet['task_id']} -> step [bold]{packet['resume_from_step']}[/bold]\n"
+            f"  Completed: {len(packet.get('completed_steps', []))} | {packet['recommended_next_action']}"
+        )
+    else:
+        console.print(f"[green]{packet.get('recommended_next_action')}[/green]")
+    if packet.get("ambiguous"):
+        raise typer.Exit(code=2)
+
+
 if __name__ == "__main__":
+    try:
+        from uniforge.composition import wire_execution_verification_bridge
+
+        wire_execution_verification_bridge()
+    except Exception:
+        pass
     app()

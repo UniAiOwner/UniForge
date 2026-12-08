@@ -478,5 +478,125 @@
       "git_diff"
     ],
     "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-5E38DB",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-07 \u2014 UniGov 2.1 U0 + U1 Formal Closure (UG-001..UG-007, UG-101..UG-108)",
+    "timestamp_iso": "2026-12-07T09:33:19.772777+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-DEC0B8",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-07 \u2014 UniGov 2.1 U2: Five Organs Integration",
+    "timestamp_iso": "2026-12-07T09:43:52.222547+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-085374",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-07 \u2014 UniGov 2.1 U2 Formal Closure + U3 Antigravity MCP Lifecycle Contract",
+    "timestamp_iso": "2026-12-07T10:06:01.624135+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-2ED4BD",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-07 \u2014 UniGov 2.1 U4: Adversarial Security & Release Certification",
+    "timestamp_iso": "2026-12-07T11:03:28.649176+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-E529AF",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-07 \u2014 UniGov 2.1 Residual Risk Remediation (RR-U4-01, RR-U4-02, RR-U4-03, RR-U4-04)",
+    "timestamp_iso": "2026-12-07T11:14:59.615190+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
   }
 ]

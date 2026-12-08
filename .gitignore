@@ -11,9 +11,11 @@ venv/
 
 # Local runtime state & databases
 .unigov/
+.uniforge/
 *.db
 *.db-shm
 *.db-wal
+*.db.bak
 *.log
 
 # Unrelated temporary planning assets

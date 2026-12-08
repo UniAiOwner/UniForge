@@ -81,6 +81,20 @@ def _default_memory_store_fact(args: Arguments) -> dict[str, Any]:
     )
 
 
+_VERIFY_CODE_GATE_HANDLER: ActionHandler | None = None
+
+
+def register_verify_code_gate_handler(handler: ActionHandler | None) -> None:
+    """Bind or clear the composition-layer handler for `verify.code_gate`."""
+    global _VERIFY_CODE_GATE_HANDLER
+    _VERIFY_CODE_GATE_HANDLER = handler
+
+
+def get_verify_code_gate_handler() -> ActionHandler | None:
+    """Return the currently bound `verify.code_gate` handler, if any."""
+    return _VERIFY_CODE_GATE_HANDLER
+
+
 def _default_verify_code_gate(args: Arguments) -> str:
     code_text = args.get("code_text")
     if not isinstance(code_text, str):
@@ -91,14 +105,13 @@ def _default_verify_code_gate(args: Arguments) -> str:
     if len(filename) > 512:
         raise ValueError("argument 'filename' exceeds max length 512")
 
-    from univerify.gatekeeper import Gatekeeper
-
-    res = Gatekeeper().verify_code(
-        code_text=code_text,
-        filename=filename,
-        test_path=args.get("test_path"),
-    )
-    return str(res.to_readable_summary())
+    handler = _VERIFY_CODE_GATE_HANDLER
+    if handler is None:
+        raise RuntimeError(
+            "VERIFY_GATE_NOT_WIRED: verify.code_gate requires composition-layer wiring "
+            "(uniforge.composition.wire_execution_verification_bridge) or explicit override."
+        )
+    return str(handler(args))
 
 
 def _default_get_beacon(_args: Arguments) -> dict[str, Any]:

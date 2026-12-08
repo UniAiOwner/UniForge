@@ -19,7 +19,6 @@ uniexec = "uniexec.cli:main"
 adapters = [
   "unibus>=2026.1.0",
   "unimemory>=2026.1.0",
-  "univerify>=2026.1.0",
 ]
 dev = [
   "pytest>=8,<9",

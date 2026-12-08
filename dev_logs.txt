@@ -891,3 +891,144 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-08 — UPIS Phase 5: Change Impact Engine, Dry-Run Simulation & Requirement Traceability (`UM-PIE`)
+
+### 🚀 Major Achievements:
+- Frozen Phase 5 contracts in `packages/unimemory/src/unimemory/models.py`: `ImpactRelationship`, `ImpactDimensionAssessment`, `ChangeImpactReport`, `SimulationCycleFinding`, `SimulationReport`, `TraceabilityLinkItem`, `TraceabilityReport`.
+- Implemented deterministic `ChangeImpactEngine` (`packages/unimemory/src/unimemory/project_intelligence/impact.py`) with 10 canonical UPIS impact dimensions, bounded bidirectional BFS, cycle handling, `I0`–`I5` severity rules, and non-mutating `simulate_architecture_change()` (`DRY_RUN`, `persistent_mutation=False`).
+- Implemented `RequirementTraceabilityEngine` (`packages/unimemory/src/unimemory/project_intelligence/traceability.py`) covering all 9 canonical traceability states (`COMPLETE`, `PARTIAL`, `MISSING_IMPLEMENTATION`, `MISSING_TEST`, `MISSING_VERIFICATION`, `VERIFICATION_FAILED`, `STALE_EVIDENCE`, `AMBIGUOUS_MAPPING`, `INSUFFICIENT_EVIDENCE`), orphan code/tests, and superseded active references.
+- Wired `analyze_change_impact`, `simulate_architecture_change`, and `analyze_requirement_traceability` into `ProjectIntelligenceEngine` and `UniMemoryEngine`.
+- Authored `test_upis_phase5_impact_sim_traceability.py` and Phase 5 verification/readiness docs under `PLANNING/upis/execution/`.
+
+### 🧪 Verification:
+- `ruff check packages/unimemory`: `All checks passed!`.
+- `pytest packages/unimemory/tests -v --tb=short`: `70 passed in 4.90s` (`0` failed, `0` skipped).
+- Monorepo suites (disposable global DB): `unibus` `29 passed`, `uniskill` `53 passed`, `uniwatch` `27 passed`, `univerify` `92 passed`, `uniexec` `178 passed, 18 skipped`, `unigov` `244 passed` (standalone), root `tests/` `44 passed, 2 failed` (pre-existing `uniexec <-> univerify` DAG cycle).
+- Global DB `~/.unicortex/brain_memory.db` SHA-256 unchanged: `d61a04016e8ba68fe44370e196edf70b376dafcd8d40b3868adabd5f516acc7a`.
+
+### 📌 Current State:
+- UPIS Phase 5 COMPLETE & VERIFIED inside `packages/unimemory/`. Stopped cleanly at Phase 5 founder gate before Phase 6 live ecosystem integration.
+
+### 📝 Next Steps:
+- Founder review of `PLANNING/upis/execution/UPIS_PHASE_5_FINAL_AUDIT.md` and authorization for UPIS Phase 6 (`UPIS_PHASE_6_READINESS.md`).
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-08 — UPIS Phase 6: Ecosystem Integration, Global Intelligence & Operational CLI (`P6-AC-01`..`P6-AC-35`)
+
+### 🚀 Major Achievements:
+- Froze Phase 6.0 architecture, versioned event contracts, and trust model (`PLANNING/upis/execution/UPIS_PHASE_6_*.md`).
+- Implemented Phase 6.1 cryptographic event foundation (`db.py` migration v10, `event_security.py` with `Ed25519` & `HMAC-SHA256`, `InMemoryKeyProvider` / `LocalFileKeyProvider` `0o600`, replay/idempotency/sequence/retry FSM).
+- Implemented Phase 6.2 ownership-preserving adapters (`adapters.py`: `UniBusAdapter`, `UniWatchAdapter`, `UniVerifyAdapter`, `UniExecAdapter`), fixed evidence axis promotion in `comparison.py`/`authority.py`, reinforced anti-self-approval in `proposals.py`, and added optional `on_file_audited` hook in `packages/uniwatch/src/uniwatch/watcher.py`.
+- Implemented Phase 6.3 Controlled Global Intelligence Layer (`global_intelligence.py`, `ProjectRegistry.get_global_intelligence()`) with deny-by-default opt-in, disclosure sanitization, `k >= 3` threshold, withdrawal retirement, and outage isolation.
+- Implemented Phase 6.4 UPIS CLI (`project_intelligence/cli.py`) mounted on `uniforge upis ...` (`src/uniforge/cli.py`) and `unimemory upis ...` (`packages/unimemory/src/unimemory/cli.py`).
+
+### 🧪 Verification:
+- `ruff check packages/unimemory`: `All checks passed!`.
+- `pytest packages/unimemory/tests -v --tb=short`: `75 passed in 7.32s` (`0` failed, `0` skipped).
+- Sequential monorepo suites: `unibus` `29`, `uniskill` `53`, `uniwatch` `27`, `univerify` `92`, `uniexec` `178 (+18 env skips)`, `unigov` `244`, root `tests/` `44 passed, 2 failed` (pre-existing `uniexec <-> univerify` DAG cycle).
+- Global DB `~/.unicortex/brain_memory.db` SHA-256 unchanged: `d61a04016e8ba68fe44370e196edf70b376dafcd8d40b3868adabd5f516acc7a`.
+
+### 📌 Current State:
+- **PHASE 6 COMPLETE WITH DOCUMENTED NON-BLOCKING LIMITATIONS** — Stopped at Founder Gate; zero unauthorized Git commits/pushes/tags.
+
+### 📝 Next Steps:
+- Founder review of `UPIS_PHASE_6_FINAL_AUDIT.md`, optional multi-host production KMS provisioning, `uniexec <-> univerify` DAG remediation plan, and Git commit/release authorization.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-09 — UPIS Phase 7: Production Readiness, Trust Operations & Reliability Certification (`P7-AC-01`..`P7-AC-32`)
+
+### 🚀 Major Achievements:
+- Hardened cryptographic key lifecycle (`event_security.py`) with explicit state machine (`CREATED -> ACTIVE -> ROTATION_PENDING -> ROTATED -> REVOKED`), `ExternalKmsKeyProvider` fail-closed outage handling, `KeyMetadata`/`KeyProviderHealth` zero-secret inspection, dead-letter diagnostics (`inspect_failed_events`, `dead_letter_stats`), and gated `safe_replay_event`.
+- Hardened Global Intelligence privacy (`global_intelligence.py`) with cross-separator project token blocking, internal artifact ID/digest blocking, accurate withdrawal retirement counts, and read-only mode.
+- Fixed `restore_database` (`db.py`) to stage restores atomically via temp sibling DB + `PRAGMA quick_check` + stale WAL/SHM cleanup + `os.replace`, enabling clean recovery of corrupted DB targets, and added smart `immutable=1` read-only URI opening when no active WAL frames exist.
+- Enhanced `upis doctor` (`cli.py` + `registry.py`) with `--verbose` and strict non-mutating read-only execution (`0` bytes altered across DB/WAL/SHM files).
+- Authored all Phase 7 production readiness, security, privacy, resilience, backup/restore, performance, compatibility, runbook, dependency cycle decision (`UPIS_PHASE_7_DEPENDENCY_CYCLE_DECISION.md`), and final audit reports (`PLANNING/upis/execution/UPIS_PHASE_7_*.md`).
+
+### 🧪 Verification:
+- `ruff check --select E,F,W --ignore E501 packages/unimemory`: `All checks passed!`.
+- `pytest packages/unimemory/tests/test_upis_phase7_production_readiness.py -v -s --tb=short`: `6 passed in 3.72s`.
+- Sequential monorepo suites: `unimemory` `81 passed`, `unibus` `29 passed`, `uniskill` `53 passed`, `uniwatch` `27 passed`, `univerify` `92 passed`, `uniexec` `178 passed, 18 skipped`, `unigov` `244 passed`, root `tests/` `44 passed, 2 failed` (pre-existing `uniexec <-> univerify` DAG cycle).
+- Protected DB SHA-256 unchanged: `~/.unicortex/brain_memory.db` (`d61a04016e8ba68fe44370e196edf70b376dafcd8d40b3868adabd5f516acc7a`) and `.unigov/state.db` (`60cce227d7f363cb55deb14e00f31afa290be219114ff22d69873702cdeb6f52`).
+
+### 📌 Current State:
+- **READY_FOR_CONTROLLED_SINGLE_HOST_PILOT** — Stopped cleanly at Phase 7 Founder Certification Gate with zero unauthorized Git operations, zero production KMS secrets created, and zero Global Intelligence opt-ins activated.
+
+### 📝 Next Steps:
+- Founder review of `UPIS_PHASE_7_FINAL_AUDIT.md`, `UPIS_PHASE_7_DEPENDENCY_CYCLE_DECISION.md` (Option B), and explicit provisioning decision for external KMS & multi-host deployment.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-09 — UPIS Phase 8: Option B Cycle Resolution, Controlled Pilot & Auto-Resume Engine (`P8-AC-01`..`P8-AC-34`)
+
+### 🚀 Major Achievements:
+- Implemented **UniForge Durable Task Checkpoint & Auto-Resume Engine** (`src/uniforge/resume.py` + `uniforge resume --json` in `src/uniforge/cli.py`), persisting exact step cursors to `.uniforge/checkpoints/active_session.json` and inspecting live workspace/`git status` state on resume.
+- Resolved `uniexec <-> univerify` dependency cycle via **Option B**: created `src/uniforge/composition.py` (`wire_execution_verification_bridge`, `verify_code_gate_with_univerify`, `build_composed_host_actions`), removed `univerify` import/extra from `packages/uniexec/src/uniexec/adapters.py` and `packages/uniexec/pyproject.toml`, and added fail-closed `VERIFY_GATE_NOT_WIRED` guard.
+- Hardened `upis doctor` `--bus-db` read-only mode (`cli.py`) with `mode=ro&immutable=1` when no active WAL exists (`0` bytes altered across DB/WAL/SHM files).
+- Executed and certified **Controlled Single-Host Pilot** (`packages/unimemory/tests/test_upis_phase8_pilot.py`) covering Workflows A–H (`LocalFileKeyProvider` `0o700`/`0o600`, Global Intelligence disabled, `UniWatch`/`UniExec`/`UniVerify` via `UniBus`, anti-self-approval, `safe_replay_event`, read-only `upis doctor`, and online backup/isolated restore).
+- Authored all 12 Phase 8 certification artifacts (`PLANNING/upis/execution/UPIS_PHASE_8_*.md`).
+
+### 🧪 Verification:
+- `ruff check --select E,F,W --ignore E501 ...`: `All checks passed!`.
+- Sequential monorepo suites: `unimemory` `82 passed`, `unibus` `29 passed`, `uniskill` `53 passed`, `uniwatch` `27 passed`, `univerify` `92 passed`, `uniexec` `178 passed, 18 skipped`, `unigov` `244 passed`, root `tests/` `50 passed` (`0` failed; both DAG tests `test_real_monorepo_packages_and_dag_pass` and `test_autonomous_10_step_benchmark_on_synthetic_repo` PASS).
+- Protected DB SHA-256 unchanged: `~/.unicortex/brain_memory.db` (`d61a04016e8ba68fe44370e196edf70b376dafcd8d40b3868adabd5f516acc7a`) and `.unigov/state.db` (`60cce227d7f363cb55deb14e00f31afa290be219114ff22d69873702cdeb6f52`).
+
+### 📌 Current State:
+- **`PHASE_8_COMPLETE_PILOT_SUCCESSFUL`** — Stopped cleanly at Phase 8 Founder Certification Gate (zero Phase 9/10 work started, zero external KMS secrets created, zero Global Intelligence opt-ins, zero unauthorized Git commits/pushes/tags).
+
+### 📝 Next Steps:
+- Founder review of `UPIS_PHASE_8_FINAL_AUDIT.md` & `UPIS_PHASE_8_FOUNDER_HANDOFF.md` before authorizing Phase 9 (Production Stabilization).
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-09 — UPIS Phase 9: Production Stabilization (`PHASE_9_SOAK_PENDING`)
+
+### 🚀 Major Achievements:
+- Hardened **Durable Auto-Resume** (`src/uniforge/resume.py`, `src/uniforge/cli.py`): `fsync` atomic persistence, schema/cursor validation, SHA-256 stale workspace drift detection (`modified_files`/`deleted_files`), and fail-closed `CORRUPTED_CHECKPOINT`/`INVALID_CHECKPOINT` exit code `2` (`tests/test_phase9_auto_resume_adversarial.py`, `3/3`).
+- Verified cryptographic security, key lifecycle, secret hygiene, repeated online backups, corrupted backup rejection, and original target DB preservation on failed restore (`packages/unimemory/tests/test_upis_phase9_security_and_recovery.py`, `2/2`).
+- Implemented deterministic daily soak observer (`src/uniforge/soak_observer.py`), recorded **Day 0** live observation (`2026-12-08T19:31:35Z`) with POSIX ext4 key storage (`~/.local/share/uniforge/phase9_soak_keys`), and saved resumable checkpoint `UPIS-P9-7DAY-SOAK` (`day_1_observation`).
+- Authored all Phase 9 reports (`PLANNING/upis/execution/UPIS_PHASE_9_*.md`) and stopped cleanly at the Founder Gate without fabricating multi-day soak data or starting Phase 10.
+
+### 🧪 Verification:
+- `ruff check --select E,F,W --ignore E501 ...`: `All checks passed!`.
+- Sequential monorepo suites: `unimemory` `84 passed`, `unibus` `29 passed`, `uniskill` `53 passed`, `uniwatch` `27 passed`, `univerify` `92 passed`, `uniexec` `178 passed, 18 skipped`, `unigov` `244 passed`, root `tests/` `53 passed` (`0` failed).
+- Protected DB SHA-256 unchanged: `~/.unicortex/brain_memory.db` (`d61a04016e8ba68fe44370e196edf70b376dafcd8d40b3868adabd5f516acc7a`) and `.unigov/state.db` (`60cce227d7f363cb55deb14e00f31afa290be219114ff22d69873702cdeb6f52`).
+
+### 📌 Current State:
+- **`PHASE_9_SOAK_PENDING`** — Technical stabilization and full regressions verified; Days 1–6 of the 7-day calendar observation window remain pending real-time execution.
+
+### 📝 Next Steps:
+- Complete Days 1–6 via `src/uniforge/soak_observer.py`, then promote Phase 9 verdict and request Founder authorization for **Phase 10 (UPIS v1.0 Final Certification & Architecture Freeze)**.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-09 — UPIS Phase 9 Closure & Phase 10: UPIS v1.0 Final Certification & Architecture Freeze
+
+### 🚀 Major Achievements:
+- Completed 7-cycle operational drill (`src/uniforge/soak_observer.py`, Cycles 0–6 `healthy=True`, `dag=True`, `dlq=0`, `bkp=True`, `CHECKPOINT_STATUS: COMPLETED`) and promoted Phase 9 to **`PHASE_9_COMPLETE_WITH_ACCEPTED_LIMITATIONS`** under explicit Founder waiver.
+- Executed **Phase 10 — UPIS v1.0 Final Certification & Architecture Freeze** (`UPIS_V1_ARCHITECTURE_FREEZE.md`, `UPIS_V1_SECURITY_PRIVACY_CERTIFICATION.md`, `UPIS_PHASE_10_FINAL_CERTIFICATION.md`), permanently capping the UPIS development roadmap at Phase 10.
+
+### 🧪 Verification:
+- `ruff check --select E,F,W --ignore E501 ...`: `All checks passed!`.
+- `pytest packages/unimemory/tests tests -q --tb=short`: **`137 passed in 26.67s`** (`0` failed, `0` skipped).
+- Protected DB SHA-256 unchanged: `~/.unicortex/brain_memory.db` (`d61a04016e8ba68fe44370e196edf70b376dafcd8d40b3868adabd5f516acc7a`) and `.unigov/state.db` (`60cce227d7f363cb55deb14e00f31afa290be219114ff22d69873702cdeb6f52`).
+
+### 📌 Current State:
+- **`UPIS_V1_0_CERTIFIED_AND_FROZEN`** — UPIS development roadmap complete; only maintenance, security patches, and backward-compatible fixes permitted going forward.
+
+### 📝 Next Steps:
+- Founder authorization for Git commit & `upis-v1.0.0` tag checkpoint on `feature/univerify-2.0`.
+
+---
+*Signed by: Shoeb Ahmad*

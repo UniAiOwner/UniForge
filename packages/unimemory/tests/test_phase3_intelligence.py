@@ -261,8 +261,9 @@ def test_migration_v5_failure_rollback(tmp_path: Path):
     # Apply only v1..v4 manually by temporarily monkeypatching or testing failed migration rollback
     try:
         # Run all migrations first, then simulate failed v99 migration rollback
+        expected_ver = MIGRATIONS[-1][0]
         run_migrations(conn)
-        assert get_schema_version(conn) == 5
+        assert get_schema_version(conn) == expected_ver
 
         def _broken_mig(c: sqlite3.Connection) -> None:
             c.execute("CREATE TABLE temp_partial (x INT);")
@@ -272,7 +273,7 @@ def test_migration_v5_failure_rollback(tmp_path: Path):
         try:
             with pytest.raises(DatabaseMigrationError):
                 run_migrations(conn)
-            assert get_schema_version(conn) == 5
+            assert get_schema_version(conn) == expected_ver
             partial = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='temp_partial'").fetchone()
             assert partial is None
         finally:
