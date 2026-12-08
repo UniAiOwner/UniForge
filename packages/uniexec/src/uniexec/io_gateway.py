@@ -4,12 +4,17 @@ from __future__ import annotations
 import os
 import secrets
 import stat
+import sys
 import tempfile
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 from uniexec.broker import Arguments, HostAction
+
+_QUOTA_LOCK_NAME = ".uniexec-quota.lock"
 
 
 class WorkspaceIOError(ValueError):
@@ -37,6 +42,24 @@ class WorkspaceIOGateway:
         self.max_file_bytes = max_file_bytes
         self.max_total_bytes = max_total_bytes
         self._write_lock = threading.Lock()
+
+    @contextmanager
+    def _quota_lock(self) -> Iterator[None]:
+        with self._write_lock:
+            lock_path = self.workspace_root / _QUOTA_LOCK_NAME
+            lock_fd = os.open(lock_path, os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
+            try:
+                if sys.platform != "win32":
+                    import fcntl
+
+                    fcntl.flock(lock_fd, fcntl.LOCK_EX)
+                yield
+            finally:
+                if sys.platform != "win32":
+                    import fcntl
+
+                    fcntl.flock(lock_fd, fcntl.LOCK_UN)
+                os.close(lock_fd)
 
     def _resolve_scoped_path(self, relative_path: str, *, allow_dot: bool = False) -> Path:
         if not isinstance(relative_path, str) or not relative_path.strip():
@@ -76,7 +99,7 @@ class WorkspaceIOGateway:
         total = 0
         for dirpath, _dirnames, filenames in os.walk(self.workspace_root, followlinks=False):
             for filename in filenames:
-                if filename.startswith(".uniexec-io-"):
+                if filename.startswith(".uniexec-io-") or filename == _QUOTA_LOCK_NAME:
                     continue
                 file_path = Path(dirpath) / filename
                 try:
@@ -89,7 +112,7 @@ class WorkspaceIOGateway:
 
     def read_text(self, relative_path: str) -> str:
         target = self._resolve_scoped_path(relative_path)
-        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
         if hasattr(os, "O_DIRECTORY"):
             parent_fd, filename = self._open_pinned_parent_dir_fd(relative_path, create_missing=False)
             try:
@@ -116,6 +139,8 @@ class WorkspaceIOGateway:
             stat_info = os.fstat(fd)
             if stat.S_ISDIR(stat_info.st_mode):
                 raise WorkspaceIOError(f"target is a directory: {relative_path}")
+            if not stat.S_ISREG(stat_info.st_mode):
+                raise WorkspaceIOError(f"only regular files are supported: {relative_path}")
             if stat_info.st_size > self.max_file_bytes:
                 raise WorkspaceIOError("file exceeds max_file_bytes limit")
             with os.fdopen(fd, "rb", closefd=False) as handle:
@@ -174,7 +199,7 @@ class WorkspaceIOGateway:
         if target.exists() and target.is_dir():
             raise WorkspaceIOError("cannot overwrite a directory")
 
-        with self._write_lock:
+        with self._quota_lock():
             return self._write_text_locked(relative_path, target, payload)
 
     def _write_text_locked(self, relative_path: str, target: Path, payload: bytes) -> dict[str, Any]:
@@ -276,6 +301,8 @@ class WorkspaceIOGateway:
                     cur_fd = next_fd
                 entries: list[dict[str, Any]] = []
                 for name in sorted(os.listdir(cur_fd)):
+                    if name == _QUOTA_LOCK_NAME:
+                        continue
                     stat_info = os.stat(name, dir_fd=cur_fd, follow_symlinks=False)
                     if stat.S_ISLNK(stat_info.st_mode):
                         continue
