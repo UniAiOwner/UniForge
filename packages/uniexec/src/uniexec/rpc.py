@@ -25,6 +25,8 @@ _DEFAULT_MAX_FRAME_BYTES = 64 * 1024
 _DEFAULT_MAX_REQUESTS = 128
 _DEFAULT_TIMEOUT_SECONDS = 2.0
 _DEFAULT_HANDLER_TIMEOUT_SECONDS = 5.0
+_MAX_CONCURRENT_HOST_WORKERS = 16
+_HOST_WORKER_SEMAPHORE = threading.BoundedSemaphore(_MAX_CONCURRENT_HOST_WORKERS)
 
 
 class RPCProtocolError(ValueError):
@@ -151,8 +153,17 @@ class HostRPCTransport:
         self._seen_request_ids: set[str] = set()
 
     def _dispatch_with_deadline(self, action_id: str, arguments: Mapping[str, Any]) -> Any:
+        if not _HOST_WORKER_SEMAPHORE.acquire(blocking=False):
+            raise FutureTimeoutError("Host RPC worker capacity saturated")
         executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="uniexec-rpc-handler")
-        future = executor.submit(self._session.dispatch, action_id, arguments)
+
+        def _run() -> Any:
+            try:
+                return self._session.dispatch(action_id, arguments)
+            finally:
+                _HOST_WORKER_SEMAPHORE.release()
+
+        future = executor.submit(_run)
         try:
             return future.result(timeout=self._handler_timeout_seconds)
         finally:

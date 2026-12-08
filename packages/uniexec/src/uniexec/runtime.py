@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import secrets
+import stat
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -58,20 +59,59 @@ def discover_delegated_cgroup_parent() -> str | None:
 
 def _load_or_create_signing_key(key_path: Path) -> bytes:
     key_path.parent.mkdir(parents=True, exist_ok=True)
-    key = secrets.token_bytes(32)
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    if key_path.is_symlink():
+        raise ValueError("signing key path must not be a symlink")
+
+    lock_path = key_path.with_name(f"{key_path.name}.lock")
+    lock_fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
     try:
-        fd = os.open(key_path, flags, 0o600)
-    except FileExistsError:
-        raw = key_path.read_bytes()
-        if len(raw) >= 32:
+        if sys.platform != "win32":
+            import fcntl
+
+            fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        if key_path.exists() or key_path.is_symlink():
+            if key_path.is_symlink():
+                raise ValueError("signing key path must not be a symlink")
+            fd = os.open(key_path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+            try:
+                st = os.fstat(fd)
+                if not stat.S_ISREG(st.st_mode):
+                    raise ValueError("signing key path must be a regular file")
+                if sys.platform != "win32" and (st.st_mode & 0o077) != 0:
+                    raise ValueError("signing key permissions must not allow group/other access")
+                with os.fdopen(fd, "rb", closefd=False) as handle:
+                    raw = handle.read()
+            finally:
+                os.close(fd)
+            if len(raw) < 32:
+                raise ValueError("existing signing key must contain at least 32 bytes")
             return raw
-        fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    try:
-        os.write(fd, key)
+
+        key = secrets.token_bytes(32)
+        tmp_path = key_path.with_name(f".{key_path.name}.{secrets.token_hex(8)}.tmp")
+        tmp_flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(tmp_path, tmp_flags, 0o600)
+        try:
+            with os.fdopen(fd, "wb", closefd=False) as handle:
+                handle.write(key)
+                handle.flush()
+                os.fsync(handle.fileno())
+        finally:
+            os.close(fd)
+        os.replace(tmp_path, key_path)
+        if hasattr(os, "O_DIRECTORY"):
+            dir_fd = os.open(key_path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+        return key
     finally:
-        os.close(fd)
-    return key
+        if sys.platform != "win32":
+            import fcntl
+
+            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        os.close(lock_fd)
 
 
 def _resolve_sandbox_python() -> str:
@@ -106,7 +146,17 @@ def build_default_compat_engine(
     resolved_state_dir.mkdir(parents=True, exist_ok=True)
 
     key = signing_key or _load_or_create_signing_key(resolved_state_dir / "signing.key")
-    audit_sink = SQLiteAuditSink(str(resolved_state_dir / "audit.db"), signing_key=key)
+    checkpoint_path = resolved_state_dir / "audit.checkpoint"
+    audit_sink = SQLiteAuditSink(
+        str(resolved_state_dir / "audit.db"),
+        signing_key=key,
+        checkpoint_path=checkpoint_path,
+    )
+    if checkpoint_path.exists():
+        expected_head = SQLiteAuditSink.load_checkpoint(checkpoint_path, key)
+        audit_sink.verify_chain(expected_head=expected_head)
+    else:
+        audit_sink.save_checkpoint(checkpoint_path)
     revocation_store = SQLiteRevocationStore(resolved_state_dir / "revocations.db")
     authority = CapabilityAuthority(
         key,

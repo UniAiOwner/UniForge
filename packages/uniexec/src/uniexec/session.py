@@ -22,7 +22,9 @@ from uniexec.policy import PolicyDecision
 class ExecutionSessionState(StrEnum):
     CREATED = "CREATED"
     ACTIVE = "ACTIVE"
+    CLOSING = "CLOSING"
     CLOSED = "CLOSED"
+    FAILED = "FAILED"
 
 
 class ExecutionSession:
@@ -51,6 +53,7 @@ class ExecutionSession:
         self._audit_sink = audit_sink
         self._policy_version = policy_version
         self._state = ExecutionSessionState.CREATED
+        self._in_flight_dispatches = 0
         self._lock = RLock()
 
     @property
@@ -101,8 +104,11 @@ class ExecutionSession:
             grant = self._grants.get(capability)
             if grant is None:
                 raise CapabilityError("execution session does not hold the required capability")
+            token = grant.to_json()
+            self._in_flight_dispatches += 1
+        try:
             return self._broker.dispatch(
-                token=grant.to_json(),
+                token=token,
                 actor_id=self._actor_id,
                 task_id=self._task_id,
                 action_id=action_id,
@@ -110,11 +116,15 @@ class ExecutionSession:
                 now=now,
                 session_id=self._session_id,
             )
+        finally:
+            with self._lock:
+                self._in_flight_dispatches -= 1
 
     def close(self) -> None:
         with self._lock:
             if self._state is ExecutionSessionState.CLOSED:
                 return
+            self._state = ExecutionSessionState.CLOSING
             for grant in self._grants.values():
                 self._authority.revoke(grant.grant_id)
             self._audit("SESSION_CLOSED")

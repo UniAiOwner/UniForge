@@ -5,12 +5,13 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sqlite3
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import uuid4
 
 from uniexec.models import AuditRecord
@@ -55,7 +56,13 @@ class SQLiteAuditSink:
 
     _GENESIS = "0" * 64
 
-    def __init__(self, database_path: str, signing_key: bytes) -> None:
+    def __init__(
+        self,
+        database_path: str,
+        signing_key: bytes,
+        *,
+        checkpoint_path: Path | str | None = None,
+    ) -> None:
         if not isinstance(database_path, str) or not Path(database_path).is_absolute():
             raise ValueError("audit database path must be an absolute path")
         if not isinstance(signing_key, bytes) or len(signing_key) < 32:
@@ -63,6 +70,7 @@ class SQLiteAuditSink:
         self.database_path = Path(database_path)
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self._signing_key = signing_key
+        self._checkpoint_path = Path(checkpoint_path) if checkpoint_path is not None else None
         self._lock = Lock()
         self._connection = sqlite3.connect(
             str(self.database_path),
@@ -108,9 +116,50 @@ class SQLiteAuditSink:
             raise ValueError("audit record identity and event fields must be non-empty strings")
         if record.decision_id is not None and not isinstance(record.decision_id, str):
             raise ValueError("audit decision_id must be text or None")
-        sensitive_tokens = ("secret", "token", "password", "passwd", "api_key", "apikey", "authorization", "private_key")
+        sensitive_tokens = (
+            "secret",
+            "token",
+            "password",
+            "passwd",
+            "apikey",
+            "authorization",
+            "privatekey",
+            "accesstoken",
+            "refreshtoken",
+            "clientsecret",
+            "credential",
+            "sessioncookie",
+        )
+
+        def _is_sensitive_key(k: str) -> bool:
+            norm = re.sub(r"[^a-z0-9]", "", k.lower())
+            return any(tok in norm for tok in sensitive_tokens)
+
+        def _redact_obj(obj: Any) -> Any:
+            if isinstance(obj, dict):
+                return {
+                    k: ("[REDACTED]" if isinstance(k, str) and _is_sensitive_key(k) else _redact_obj(v))
+                    for k, v in obj.items()
+                }
+            if isinstance(obj, list):
+                return [_redact_obj(item) for item in obj]
+            return obj
+
+        def _redact_value(k: str, v: str) -> str:
+            if _is_sensitive_key(k):
+                return "[REDACTED]"
+            stripped = v.strip()
+            if (stripped.startswith("{") and stripped.endswith("}")) or (stripped.startswith("[") and stripped.endswith("]")):
+                try:
+                    parsed = json.loads(stripped)
+                    if isinstance(parsed, (dict, list)):
+                        return json.dumps(_redact_obj(parsed), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+                except json.JSONDecodeError:
+                    pass
+            return v
+
         details = {
-            key: ("[REDACTED]" if any(tok in key.lower() for tok in sensitive_tokens) else value)
+            key: _redact_value(key, value)
             for key, value in record.details.items()
         }
         if any(
@@ -179,6 +228,8 @@ class SQLiteAuditSink:
                 if connection.in_transaction:
                     connection.execute("ROLLBACK")
                 raise
+        if self._checkpoint_path is not None:
+            self.save_checkpoint(self._checkpoint_path)
 
     def head(self) -> AuditHead:
         with self._lock:

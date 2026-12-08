@@ -1,0 +1,24 @@
+{
+  "dag_id": "UE-SCC-1.1",
+  "acyclic_verified": true,
+  "nodes": [
+    {"id": "UE11-T01", "type": "audit", "deps": []},
+    {"id": "UE11-T02", "type": "architecture_decision", "deps": ["UE11-T01"]},
+    {"id": "UE11-T03", "type": "architecture_decision", "deps": ["UE11-T01"]},
+    {"id": "UE11-T04", "type": "implementation", "deps": ["UE11-T02"]},
+    {"id": "UE11-T05", "type": "implementation", "deps": ["UE11-T02", "UE11-T04"]},
+    {"id": "UE11-T06", "type": "implementation", "deps": ["UE11-T01"]},
+    {"id": "UE11-T07", "type": "implementation", "deps": ["UE11-T01"]},
+    {"id": "UE11-T08", "type": "implementation", "deps": ["UE11-T06"]},
+    {"id": "UE11-T09", "type": "implementation", "deps": ["UE11-T03"]},
+    {"id": "UE11-T10", "type": "test", "deps": ["UE11-T04", "UE11-T05"]},
+    {"id": "UE11-T11", "type": "test", "deps": ["UE11-T06", "UE11-T07"]},
+    {"id": "UE11-T12", "type": "test", "deps": ["UE11-T08", "UE11-T09"]},
+    {"id": "UE11-T13", "type": "adversarial_test", "deps": ["UE11-T10", "UE11-T11", "UE11-T12"]},
+    {"id": "UE11-T14", "type": "integration", "deps": ["UE11-T10", "UE11-T11", "UE11-T12"]},
+    {"id": "UE11-T15", "type": "independent_review", "deps": ["UE11-T13", "UE11-T14"]},
+    {"id": "UE11-T16", "type": "certification", "deps": ["UE11-T15"]},
+    {"id": "UE11-T17", "type": "governance", "deps": ["UE11-T16"]},
+    {"id": "UE11-T18", "type": "human_approval", "deps": ["UE11-T17"]}
+  ]
+}
