@@ -2,9 +2,9 @@
 
 <img src="assets/uniforge_banner.svg" alt="UniForge — Local-First, All-in-One Autonomous Engineering Workbench" width="100%"/>
 
-[![Version](https://img.shields.io/badge/UniGov-v1.1.0_(100%2F100_Audit)-8b5cf6?style=for-the-badge)]()
-[![Tests](https://img.shields.io/badge/Tests-434%2F434_Passing-emerald?style=for-the-badge)]()
-[![Doctor](https://img.shields.io/badge/Doctor-15%2F15_Pillars_Healthy-0ea5e9?style=for-the-badge)]()
+[![Version](https://img.shields.io/badge/UniForge-v2.0_(9_Packages)-8b5cf6?style=for-the-badge)]()
+[![Tests](https://img.shields.io/badge/Tests-639%2F639_Passing-emerald?style=for-the-badge)]()
+[![Doctor](https://img.shields.io/badge/Doctor-17%2F17_Pillars_Healthy-0ea5e9?style=for-the-badge)]()
 [![Python](https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge)]()
 
 *UniForge unifies task governance (`UniGov`), codebase memory (`UniMemory`), mathematical & invariant verification (`UniVerify`), sandboxed execution (`UniExec`), live file watching (`UniWatch`), smart skill routing (`UniSkill`), and zero-device Compose UI rendering (`Screen Studio`) into one deterministic CLI and MCP server.*
