@@ -1,12 +1,13 @@
 .PHONY: install doctor test status
 
-PYTHON ?= /home/uniai/.local/venv314/bin/python
-PIP ?= /home/uniai/.local/venv314/bin/pip
+PYTHON ?= $(shell command -v python3 || echo python3)
+PIP ?= $(PYTHON) -m pip
+UNIFORGE_BIN ?= $(shell dirname $(PYTHON))/uniforge
 
 install:
 	$(PIP) install -e .
-	ln -sf /home/uniai/.local/venv314/bin/uniforge /home/uniai/.local/bin/uniforge
-	ln -sf /home/uniai/.local/venv314/bin/uniforge /home/uniai/.gemini/antigravity/bin/uniforge
+	mkdir -p $(HOME)/.local/bin
+	ln -sf $(UNIFORGE_BIN) $(HOME)/.local/bin/uniforge
 
 doctor:
 	$(PYTHON) -m uniforge.cli doctor
