@@ -84,7 +84,7 @@ class CgroupV2Lease:
         self.kill()
         deadline = time.monotonic() + self.cleanup_timeout_seconds
         events = self.path / "cgroup.events"
-        while time.monotonic() < deadline:
+        while True:
             try:
                 state = events.read_text(encoding="ascii")
             except OSError as exc:
@@ -96,6 +96,8 @@ class CgroupV2Lease:
                     raise CgroupV2Unavailable("workload cgroup could not be removed") from exc
                 self._closed = True
                 return
+            if time.monotonic() >= deadline:
+                break
             time.sleep(0.02)
         raise CgroupV2Unavailable("workload processes remained after cgroup.kill")
 

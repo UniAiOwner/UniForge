@@ -58,12 +58,15 @@ def discover_delegated_cgroup_parent() -> str | None:
 
 def _load_or_create_signing_key(key_path: Path) -> bytes:
     key_path.parent.mkdir(parents=True, exist_ok=True)
-    if key_path.exists():
+    key = secrets.token_bytes(32)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    try:
+        fd = os.open(key_path, flags, 0o600)
+    except FileExistsError:
         raw = key_path.read_bytes()
         if len(raw) >= 32:
             return raw
-    key = secrets.token_bytes(32)
-    fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     try:
         os.write(fd, key)
     finally:

@@ -97,64 +97,70 @@ class UniExecEngine:
                     error_message="Host execution session could not be safely started.",
                 )
 
-        execution_result: ExecutionResult
-        outcome: str
+        execution_result: ExecutionResult | None = None
+        outcome = "CANCELLED_OR_ABORTED"
+        closed_ok = False
         try:
-            session_executor = getattr(self.backend, "execute_with_session", None)
-            if session is not None and callable(session_executor):
-                result = session_executor(request, session)
-            else:
-                result = self.backend.execute(request)
-            if not isinstance(result, BackendResult):
-                raise TypeError("Backend returned an invalid result contract")
-            if not isinstance(result.stdout, str) or not isinstance(result.stderr, str):
-                raise TypeError("Backend output streams must be text")
-            if not isinstance(result.duration_ms, (int, float)) or not isfinite(result.duration_ms) or result.duration_ms < 0:
-                raise ValueError("Backend duration must be finite and non-negative")
-        except TimeoutError:
-            outcome = "TIMEOUT"
-            execution_result = ExecutionResult(
-                status=ExecutionStatus.TIMEOUT,
-                task_id=request.task_id,
-                decision_id=decision.decision_id,
-                error_code="EXECUTION_TIMEOUT",
-                error_message="Execution exceeded its enforced time budget.",
-            )
-        except Exception:  # noqa: BLE001 - isolate backend failures at the supervisor boundary
-            outcome = "BACKEND_ERROR"
-            execution_result = ExecutionResult(
-                status=ExecutionStatus.ERROR,
-                task_id=request.task_id,
-                decision_id=decision.decision_id,
-                error_code="BACKEND_ERROR",
-                error_message="Execution backend failed; internal exception details were withheld.",
-            )
-        else:
-            outcome = "SUCCESS"
-            execution_result = ExecutionResult(
-                status=ExecutionStatus.SUCCESS,
-                task_id=request.task_id,
-                decision_id=decision.decision_id,
-                stdout=result.stdout,
-                stderr=result.stderr,
-                value=result.value,
-                duration_ms=result.duration_ms,
-            )
-
-        if session is not None:
             try:
-                session.close()
-            except Exception:  # noqa: BLE001 - failed session teardown must not be reported as success
-                self._audit(request, "EXECUTION_FINISHED", decision.decision_id, "SESSION_CLOSE_FAILED")
-                return ExecutionResult(
+                session_executor = getattr(self.backend, "execute_with_session", None)
+                if session is not None and callable(session_executor):
+                    result = session_executor(request, session)
+                else:
+                    result = self.backend.execute(request)
+                if not isinstance(result, BackendResult):
+                    raise TypeError("Backend returned an invalid result contract")
+                if not isinstance(result.stdout, str) or not isinstance(result.stderr, str):
+                    raise TypeError("Backend output streams must be text")
+                if not isinstance(result.duration_ms, (int, float)) or not isfinite(result.duration_ms) or result.duration_ms < 0:
+                    raise ValueError("Backend duration must be finite and non-negative")
+            except TimeoutError:
+                outcome = "TIMEOUT"
+                execution_result = ExecutionResult(
+                    status=ExecutionStatus.TIMEOUT,
+                    task_id=request.task_id,
+                    decision_id=decision.decision_id,
+                    error_code="EXECUTION_TIMEOUT",
+                    error_message="Execution exceeded its enforced time budget.",
+                )
+            except Exception:  # noqa: BLE001 - isolate backend failures at the supervisor boundary
+                outcome = "BACKEND_ERROR"
+                execution_result = ExecutionResult(
                     status=ExecutionStatus.ERROR,
                     task_id=request.task_id,
                     decision_id=decision.decision_id,
-                    error_code="SESSION_CLOSE_FAILED",
-                    error_message="Host execution session could not be safely closed.",
+                    error_code="BACKEND_ERROR",
+                    error_message="Execution backend failed; internal exception details were withheld.",
                 )
+            else:
+                outcome = "SUCCESS"
+                execution_result = ExecutionResult(
+                    status=ExecutionStatus.SUCCESS,
+                    task_id=request.task_id,
+                    decision_id=decision.decision_id,
+                    stdout=result.stdout,
+                    stderr=result.stderr,
+                    value=result.value,
+                    duration_ms=result.duration_ms,
+                )
+        finally:
+            if session is not None:
+                try:
+                    session.close()
+                    closed_ok = True
+                except Exception:  # noqa: BLE001 - failed session teardown must not be reported as success
+                    outcome = "SESSION_CLOSE_FAILED"
+                    execution_result = ExecutionResult(
+                        status=ExecutionStatus.ERROR,
+                        task_id=request.task_id,
+                        decision_id=decision.decision_id,
+                        error_code="SESSION_CLOSE_FAILED",
+                        error_message="Host execution session could not be safely closed.",
+                    )
+            else:
+                closed_ok = True
+            self._audit(request, "EXECUTION_FINISHED", decision.decision_id, outcome)
 
-        self._audit(request, "EXECUTION_FINISHED", decision.decision_id, outcome)
+        assert execution_result is not None and closed_ok or outcome == "SESSION_CLOSE_FAILED"
         return execution_result
 
     def _audit(self, request: ExecutionRequest, event_type: str, decision_id: str | None, outcome: str) -> None:

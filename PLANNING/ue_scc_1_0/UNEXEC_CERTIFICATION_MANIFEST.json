@@ -1,0 +1,16 @@
+{
+  "campaign": "UE-SCC 1.0",
+  "target_package": "packages/uniexec",
+  "branch": "campaign/ue-scc-1.0",
+  "base_commit": "d6d333462796c87580d0449c8828a1014818f9a3",
+  "phases_completed": ["UE-P0", "UE-P1", "UE-P2", "UE-P3", "UE-P4", "UE-P5", "UE-P6"],
+  "gaps_remediated": ["GAP-01", "GAP-02", "GAP-03", "GAP-04", "GAP-05", "GAP-06", "GAP-07", "GAP-08"],
+  "residual_risks": ["RES-01", "RES-02", "RES-03", "RES-04", "RES-05", "RES-06"],
+  "verification": {
+    "portable_ci": "169 passed, 18 skipped in 1.46s (UNIEXEC_LIVE_CGROUP_PARENT unset)",
+    "privileged_linux_ci": "187 passed in 5.09s (UNIEXEC_LIVE_CGROUP_PARENT set)",
+    "cross_module_integration": "21 passed in 6.97s",
+    "ruff": "All checks passed!"
+  },
+  "recommendation": "CERTIFIED_PENDING_COMMIT_AND_HUMAN_APPROVAL"
+}
