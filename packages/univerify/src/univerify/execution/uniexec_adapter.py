@@ -95,6 +95,8 @@ class UniExecAdapter:
         max_processes: int = 32,
         cpu_quota_us: int = 50_000,
         cpu_period_us: int = 100_000,
+        require_pytest_runtime: bool = False,
+        trusted_runtime_dir: Optional[str] = None,
     ) -> Tuple[Any, Optional[str]]:
         try:
             from uniexec.platforms.linux import LinuxBubblewrapBackend, LinuxSandboxConfig
@@ -106,11 +108,29 @@ class UniExecAdapter:
         if not cgroup_parent:
             return None, "UNIEXEC_UNAVAILABLE: Delegated cgroup v2 parent is unavailable."
 
+        resolved_rt_dir: Optional[str] = None
+        python_exec = _resolve_sandbox_python()
+        if require_pytest_runtime:
+            try:
+                from uniexec.trusted_runtime import DEFAULT_PYTEST_RUNTIME_DIR, verify_trusted_runtime
+            except ImportError as exc:
+                return None, f"INCOMPLETE|UNIEXEC_TRUSTED_RUNTIME_UNAVAILABLE|{exc}"
+
+            candidate_rt = trusted_runtime_dir or os.environ.get("UNIEXEC_PYTEST_RUNTIME_DIR") or str(
+                DEFAULT_PYTEST_RUNTIME_DIR
+            )
+            rt_res = verify_trusted_runtime(candidate_rt)
+            if not rt_res.valid:
+                return None, f"{rt_res.classification}|{rt_res.error_code}|{rt_res.reason}"
+            resolved_rt_dir = rt_res.runtime_dir
+            python_exec = rt_res.python_executable
+
         try:
             config = LinuxSandboxConfig(
                 cgroup_parent=cgroup_parent,
-                python_executable=_resolve_sandbox_python(),
+                python_executable=python_exec,
                 workspace_ro_dir=str(workspace_root),
+                trusted_runtime_dir=resolved_rt_dir,
                 enable_scratch_tmp=True,
                 allow_unverified_for_testing=True,
                 max_timeout_seconds=float(timeout_sec),
@@ -191,30 +211,43 @@ class UniExecAdapter:
 
         pre_digest = compute_workspace_digest(ws_root)
         backend, init_err = cls._build_backend(
-            workspace_root=ws_root, timeout_sec=float(timeout_sec), max_memory_bytes=max_memory_bytes
+            workspace_root=ws_root,
+            timeout_sec=float(timeout_sec),
+            max_memory_bytes=max_memory_bytes,
+            require_pytest_runtime=True,
         )
         if init_err or backend is None:
+            err_status = "INCOMPLETE"
+            err_msg = init_err or "UniExec unavailable."
+            err_failure = err_msg
+            if "|" in err_msg:
+                parts = err_msg.split("|", 2)
+                if parts[0] in ("INVALID", "INCOMPLETE"):
+                    err_status = parts[0]
+                    err_failure = f"{parts[1]}: {parts[2]}" if len(parts) == 3 else parts[1]
+                    err_msg = parts[2] if len(parts) == 3 else parts[1]
             return TestRunResult(
                 command=cmd_str,
                 exit_code=1,
                 passed=False,
-                status="INCOMPLETE",
+                status=err_status,  # type: ignore[arg-type]
                 duration_sec=round(time.perf_counter() - start, 3),
-                output_summary=init_err or "UniExec unavailable.",
-                failures=[init_err or "UNIEXEC_UNAVAILABLE"],
+                output_summary=err_msg,
+                failures=[err_failure],
                 pre_workspace_digest=pre_digest,
             )
 
         sandbox_script = (
-            "import json, pathlib, sys\n"
+            "import json, os, pathlib, sys\n"
+            "os.environ['PYTEST_DISABLE_PLUGIN_AUTOLOAD'] = '1'\n"
             f"sys.path.insert(0, {repr(str(ws_root))})\n"
             "try:\n"
             "    import pytest\n"
             "except ImportError as exc:\n"
             "    print(json.dumps({'_univerify_status': 'PYTEST_MISSING', 'error': str(exc)}))\n"
             "    raise SystemExit(0)\n"
-            f"rc = pytest.main([{repr(str(target))}, '-q', '--basetemp=/tmp/pytest_tmp', "
-            "'-o', 'cache_dir=/tmp/pytest_cache', '--junitxml=/tmp/junit.xml'])\n"
+            f"rc = pytest.main([{repr(str(target))}, '-q', '-p', 'no:cacheprovider', "
+            "'--basetemp=/tmp/pytest_tmp', '--junitxml=/tmp/junit.xml'])\n"
             "xml_path = pathlib.Path('/tmp/junit.xml')\n"
             "xml_text = xml_path.read_text(encoding='utf-8') if xml_path.exists() else ''\n"
             "print('__UNIVERIFY_JSON__' + json.dumps({'_univerify_status': 'OK', 'rc': int(rc), 'junit_xml': xml_text}))\n"
@@ -465,7 +498,10 @@ class UniExecAdapter:
             skipped_cnt = int(parsed_obj.get("skipped_cnt", 0))
             passed_cnt = max(0, total - failures_cnt - errors_cnt - skipped_cnt)
             failure_msgs = list(parsed_obj.get("failures", []))
-            rc = 0 if (failures_cnt == 0 and errors_cnt == 0 and total > 0) else 1
+            if mode == "python_check":
+                rc = int(parsed_obj.get("rc", 0 if failures_cnt == 0 else 1))
+            else:
+                rc = 0 if (failures_cnt == 0 and errors_cnt == 0 and total > 0) else 1
             log_text = parsed_obj.get("runner_log", "")
 
         if total == 0:
@@ -504,4 +540,120 @@ class UniExecAdapter:
             sandbox_profile=backend.security_profile,
             pre_workspace_digest=pre_digest,
             post_workspace_digest=post_digest,
+        )
+
+    @classmethod
+    def run_python_inline(
+        cls,
+        inline_code: str,
+        *,
+        cwd: Optional[str] = None,
+        timeout_sec: int = 60,
+        max_memory_bytes: int = 512 * 1024 * 1024,
+    ) -> TestRunResult:
+        """Execute `python -c ...` verification inside UniExec Bubblewrap."""
+        start = time.perf_counter()
+        ws_root = Path(cwd).resolve() if cwd else Path.cwd().resolve()
+        cmd_str = "uniexec:python -c <inline>"
+        pre_digest = compute_workspace_digest(ws_root)
+        backend, init_err = cls._build_backend(
+            workspace_root=ws_root, timeout_sec=float(timeout_sec), max_memory_bytes=max_memory_bytes
+        )
+        if init_err or backend is None:
+            return TestRunResult(
+                command=cmd_str,
+                exit_code=1,
+                passed=False,
+                status="INCOMPLETE",
+                duration_sec=round(time.perf_counter() - start, 3),
+                output_summary=init_err or "UniExec unavailable.",
+                failures=[init_err or "UNIEXEC_UNAVAILABLE"],
+                pre_workspace_digest=pre_digest,
+            )
+        sandbox_script = (
+            "import contextlib, io, json, os, sys, traceback\n"
+            f"os.chdir({repr(str(ws_root))})\n"
+            f"sys.path.insert(0, {repr(str(ws_root))})\n"
+            "buf = io.StringIO()\n"
+            "rc = 0\n"
+            "failures = []\n"
+            "try:\n"
+            "    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):\n"
+            f"        exec(compile({repr(inline_code)}, '<verify_cmd>', 'exec'), {{'__name__': '__main__'}})\n"
+            "except SystemExit as exc:\n"
+            "    code = exc.code\n"
+            "    rc = 0 if code in (None, 0) else (int(code) if isinstance(code, int) else 1)\n"
+            "    if rc != 0:\n"
+            "        failures.append(f'SystemExit({code})')\n"
+            "except BaseException as exc:\n"
+            "    rc = 1\n"
+            "    failures.append(traceback.format_exc())\n"
+            "out_obj = {\n"
+            "    '_univerify_status': 'OK',\n"
+            "    'rc': rc,\n"
+            "    'total': 1,\n"
+            "    'failures_cnt': 0 if rc == 0 else 1,\n"
+            "    'errors_cnt': 0,\n"
+            "    'skipped_cnt': 0,\n"
+            "    'failures': failures,\n"
+            "    'runner_log': buf.getvalue() or ('OK' if rc == 0 else (failures[0] if failures else 'FAILED')),\n"
+            "}\n"
+            "print('__UNIVERIFY_JSON__' + json.dumps(out_obj))\n"
+        )
+        try:
+            from uniexec.models import ExecutionRequest
+
+            req = ExecutionRequest(
+                source=sandbox_script,
+                actor_id="univerify",
+                task_id="univerify-python-check",
+                timeout_seconds=float(timeout_sec),
+            )
+        except ImportError:
+            req = SimpleNamespace(
+                source=sandbox_script,
+                actor_id="univerify",
+                task_id="univerify-python-check",
+                timeout_seconds=float(timeout_sec),
+            )
+        return cls._execute_and_classify(
+            backend=backend,
+            request=req,
+            cmd_str=cmd_str,
+            ws_root=ws_root,
+            pre_digest=pre_digest,
+            mode="python_check",
+            start=start,
+        )
+
+    @classmethod
+    def run_python_script(
+        cls,
+        script_path: str,
+        *,
+        cwd: Optional[str] = None,
+        timeout_sec: int = 60,
+        max_memory_bytes: int = 512 * 1024 * 1024,
+    ) -> TestRunResult:
+        """Execute `python <script.py>` verification inside UniExec Bubblewrap."""
+        start = time.perf_counter()
+        ws_root = Path(cwd).resolve() if cwd else Path.cwd().resolve()
+        cmd_str = f"uniexec:python {script_path}"
+        ws_root, target, err = _resolve_target_within_workspace(script_path, cwd)
+        if err or ws_root is None or target is None:
+            return TestRunResult(
+                command=cmd_str,
+                exit_code=2,
+                passed=False,
+                status="INVALID",
+                duration_sec=round(time.perf_counter() - start, 3),
+                output_summary=err or "Invalid script target.",
+                failures=[err or "PATH_TRAVERSAL_DENIED"],
+            )
+        inline_code = target.read_text(encoding="utf-8")
+        return cls.run_python_inline(
+            inline_code,
+            cwd=str(ws_root),
+            timeout_sec=timeout_sec,
+            max_memory_bytes=max_memory_bytes,
         )

@@ -6,8 +6,7 @@
 ---
 
 ### Live Tasks in this Dimension
-- [x] **T-SB-1** (`COMPLETED`): Sandbox check
-- [ ] **T-SB-2** (`READY`): Dependent
+- [x] **T-C3** (`COMPLETED`): UV-C3 Task
 
 ### Modular Specifications in this Dimension
 - [01_Service_Catalog_and_Taxonomy.md](./01_Service_Catalog_and_Taxonomy.md): Service Catalog, Taxonomy & Category Hierarchy

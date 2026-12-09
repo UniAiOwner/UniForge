@@ -513,9 +513,21 @@ def verify(
     retries: int = typer.Option(2, "--retries", help="Max self-healing attempts"),
     model: Optional[str] = typer.Option(None, "--model", "-m", help="Override LLM model name for auto-fix"),
     provider: Optional[str] = typer.Option(None, "--provider", "-p", help="Override provider (gemini|ollama)"),
+    use_univerify: Optional[bool] = typer.Option(
+        None,
+        "--use-univerify/--no-use-univerify",
+        help="Opt-in to UniVerify UniGovVerificationAdapter for Gate 2 verification",
+    ),
 ) -> None:
     """Run Zero-Trust verification gates with optional self-healing repair loop."""
-    verify_and_unlock(task_id, auto_fix=auto_fix, max_retries=retries, model=model, provider=provider)
+    verify_and_unlock(
+        task_id,
+        auto_fix=auto_fix,
+        max_retries=retries,
+        model=model,
+        provider=provider,
+        use_univerify=use_univerify,
+    )
 
 
 @app.command()

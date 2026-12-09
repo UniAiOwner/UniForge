@@ -12,11 +12,12 @@ import base64
 import os
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Any, Dict, Optional
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from pydantic import BaseModel, Field
 
+from univerify.evidence.canonicalization import canonical_json_bytes
 from univerify.evidence.manifest import EvidenceManifest
 
 
@@ -30,6 +31,8 @@ class KeyRecord(BaseModel):
 
 
 class AttestationEnvelope(BaseModel):
+    schema_version: str = "2.0"
+    attestation_id: str = Field(default_factory=lambda: f"att-{uuid.uuid4().hex[:12]}")
     signer_id: str = ""
     key_id: str = ""
     algorithm: str = "Ed25519"
@@ -39,6 +42,7 @@ class AttestationEnvelope(BaseModel):
     issued_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     expires_at: str = ""
     signed: bool = False
+    signed_payload: Optional[Dict[str, Any]] = None
 
 
 def load_private_key_from_env(env_var: str = "UNIVERIFY_SIGNING_KEY_PEM") -> Optional[Ed25519PrivateKey]:
@@ -52,6 +56,49 @@ def load_private_key_from_env(env_var: str = "UNIVERIFY_SIGNING_KEY_PEM") -> Opt
     return key
 
 
+def build_canonical_attestation_payload(
+    manifest: EvidenceManifest,
+    *,
+    attestation_id: str,
+    signer_id: str,
+    key_id: str,
+    algorithm: str,
+    issued_at: str,
+    expires_at: str,
+    nonce: str,
+    decision: str = "PASS",
+) -> Dict[str, Any]:
+    return {
+        "schema_version": "2.0",
+        "attestation_id": attestation_id,
+        "artifact": {
+            "artifact_id": manifest.artifact_identity.artifact_id,
+            "digest_algorithm": "sha256",
+            "digest": manifest.artifact_identity.artifact_sha256,
+        },
+        "evidence": {
+            "manifest_digest": manifest.manifest_digest,
+        },
+        "verification": {
+            "verification_id": manifest.verification_id,
+            "decision": decision,
+            "policy_id": manifest.policy_version,
+        },
+        "signer": {
+            "signer_id": signer_id,
+            "key_id": key_id,
+            "algorithm": algorithm,
+        },
+        "validity": {
+            "issued_at": issued_at,
+            "expires_at": expires_at,
+        },
+        "replay": {
+            "nonce": nonce,
+        },
+    }
+
+
 def sign_manifest(
     manifest: EvidenceManifest,
     *,
@@ -59,33 +106,57 @@ def sign_manifest(
     key_id: str = "",
     private_key: Optional[Ed25519PrivateKey] = None,
     ttl_seconds: int = 3600,
+    decision: str = "PASS",
 ) -> AttestationEnvelope:
     """
-    Sign `manifest.manifest_digest` using Ed25519 if `private_key` is provided.
+    Sign canonical attestation payload (`schema_version="2.0"`) using Ed25519 if `private_key` is provided.
     If no signing key is available, returns an explicit unsigned envelope (`signed=False`).
     """
     now = datetime.now(timezone.utc)
     exp = now + timedelta(seconds=ttl_seconds)
+    att_id = f"att-{uuid.uuid4().hex[:12]}"
+    nonce = uuid.uuid4().hex
+    issued_iso = now.isoformat()
+    exp_iso = exp.isoformat()
+
     if private_key is None:
         return AttestationEnvelope(
+            schema_version="2.0",
+            attestation_id=att_id,
             signer_id=signer_id,
             key_id=key_id or "none",
             algorithm="none",
             signature_b64="",
             manifest_digest=manifest.manifest_digest,
-            issued_at=now.isoformat(),
-            expires_at=exp.isoformat(),
+            nonce=nonce,
+            issued_at=issued_iso,
+            expires_at=exp_iso,
             signed=False,
         )
 
-    sig = private_key.sign(manifest.manifest_digest.encode("utf-8"))
+    payload = build_canonical_attestation_payload(
+        manifest,
+        attestation_id=att_id,
+        signer_id=signer_id,
+        key_id=key_id,
+        algorithm="Ed25519",
+        issued_at=issued_iso,
+        expires_at=exp_iso,
+        nonce=nonce,
+        decision=decision,
+    )
+    sig = private_key.sign(canonical_json_bytes(payload))
     return AttestationEnvelope(
+        schema_version="2.0",
+        attestation_id=att_id,
         signer_id=signer_id,
         key_id=key_id,
         algorithm="Ed25519",
         signature_b64=base64.b64encode(sig).decode("ascii"),
         manifest_digest=manifest.manifest_digest,
-        issued_at=now.isoformat(),
-        expires_at=exp.isoformat(),
+        nonce=nonce,
+        issued_at=issued_iso,
+        expires_at=exp_iso,
         signed=True,
+        signed_payload=payload,
     )

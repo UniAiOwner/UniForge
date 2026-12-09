@@ -1,0 +1,4 @@
+# UV-C3 Default Executor Implementation (`UV-C3.3`)
+
+- **`packages/unigov/src/unigov/executor.py`:** `verify_and_unlock` defaults to `use_univerify=True` (`_run_verify_with_univerify`), routing Gate 2 through `UniGovVerificationAdapter` with zero silent legacy fallback (`SandboxUnavailableError` if adapter missing). `_classify_and_build_sandbox_source` enables `pytest` when `allow_pytest=True` (`UV-C1` runtime). Legacy `_run_verify_in_sandbox` is retained only for explicit `use_univerify=False`.
+- **`packages/unigov/src/unigov/mcp_lifecycle.py`:** `submit_evidence_and_verify` routes through `_run_verify_with_univerify` by default when `verify_fn is None` and `use_legacy_sandbox=False`, recording `SANDBOX_UNAVAILABLE` and raising `MCPGovernanceError(VERIFICATION_REJECTED)` fail-closed if unavailable.

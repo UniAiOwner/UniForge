@@ -17,10 +17,11 @@ from univerify.analysis.lexical import (
 )
 from univerify.analysis.models import StaticAnalysisReport, StaticFinding
 from univerify.analysis.parsers import (
-    check_kotlin_parser_availability,
     detect_language,
     parse_javascript_syntax,
+    parse_kotlin_psi_isolated,
     parse_python_ast,
+    parse_typescript_ast_isolated,
 )
 
 CURRENCY_KEYWORDS = {"price", "amount", "balance", "tax", "discount", "paise", "total", "fee", "subtotal"}
@@ -378,34 +379,150 @@ class LayeredStaticAnalyzer:
             )
 
         if language == "kotlin":
-            avail, parser_name = check_kotlin_parser_availability()
+            psi_res = parse_kotlin_psi_isolated(code, filename=filename)
             findings.extend(_analyze_generic_non_python(code, filename=filename, language=language, layer="LEXICAL"))
-            if not avail:
-                unsupported_reasons.append("Kotlin PSI/kotlinc parser unavailable; lexical rules only.")
+            if psi_res.status == "INVALID_RESULT":
+                unsupported_reasons.extend(psi_res.errors or ["Kotlin PSI integrity/input validation failed."])
+                return StaticAnalysisReport(
+                    passed=False,
+                    status="INVALID",
+                    language=language,
+                    parser_used=f"{psi_res.parser_id}:{psi_res.parser_version or 'unknown'}",
+                    parser_available=False,
+                    capability="PSI",
+                    parser_result=psi_res,
+                    findings=findings,
+                    unsupported_reasons=unsupported_reasons,
+                )
+            if psi_res.status in ("UNAVAILABLE", "TIMEOUT", "CRASHED", "UNSUPPORTED"):
+                unsupported_reasons.extend(psi_res.errors or ["Kotlin PSI parser unavailable; lexical rules only."])
                 if require_parser:
                     return StaticAnalysisReport(
                         passed=False,
                         status="INCOMPLETE",
                         language=language,
-                        parser_used=parser_name,
+                        parser_used="kotlin-lexical-fallback",
                         parser_available=False,
+                        capability="LEXICAL",
+                        parser_result=psi_res,
                         findings=findings,
                         unsupported_reasons=unsupported_reasons,
                     )
+                has_critical = any(f.severity in ("CRITICAL", "HIGH") for f in findings)
+                return StaticAnalysisReport(
+                    passed=not has_critical,
+                    status="FAIL" if has_critical else "PASS",
+                    language=language,
+                    parser_used="kotlin-lexical-fallback",
+                    parser_available=False,
+                    capability="LEXICAL",
+                    parser_result=psi_res,
+                    findings=findings,
+                    unsupported_reasons=unsupported_reasons,
+                )
+            for d in psi_res.diagnostics:
+                findings.append(
+                    StaticFinding(
+                        rule_id=d.id,
+                        rule_name=d.id,
+                        severity=d.severity,
+                        file_path=filename,
+                        line_start=d.start_line,
+                        line_end=d.end_line,
+                        language="kotlin",
+                        evidence=d.message[:200],
+                        confidence=1.0,
+                        analysis_layer="PARSER",
+                        status="SYNTAX_ERROR",
+                    )
+                )
             has_critical = any(f.severity in ("CRITICAL", "HIGH") for f in findings)
             return StaticAnalysisReport(
                 passed=not has_critical,
                 status="FAIL" if has_critical else "PASS",
                 language=language,
-                parser_used=parser_name,
-                parser_available=avail,
+                parser_used=f"{psi_res.parser_id}:{psi_res.parser_version}",
+                parser_available=True,
+                capability="PSI",
+                parser_result=psi_res,
                 findings=findings,
                 unsupported_reasons=unsupported_reasons,
             )
 
-        if language in ("java", "typescript", "text", "markdown"):
+        if language == "typescript":
+            ts_res = parse_typescript_ast_isolated(code, filename=filename)
             findings.extend(_analyze_generic_non_python(code, filename=filename, language=language, layer="LEXICAL"))
-            if language in ("java", "typescript"):
+            if ts_res.status == "INVALID_RESULT":
+                unsupported_reasons.extend(ts_res.errors or ["TypeScript AST integrity/input validation failed."])
+                return StaticAnalysisReport(
+                    passed=False,
+                    status="INVALID",
+                    language=language,
+                    parser_used=f"{ts_res.parser_id}:{ts_res.parser_version or 'unknown'}",
+                    parser_available=False,
+                    capability="AST",
+                    parser_result=ts_res,
+                    findings=findings,
+                    unsupported_reasons=unsupported_reasons,
+                )
+            if ts_res.status in ("UNAVAILABLE", "TIMEOUT", "CRASHED", "UNSUPPORTED"):
+                unsupported_reasons.extend(ts_res.errors or ["TypeScript AST parser unavailable; lexical rules only."])
+                if require_parser:
+                    return StaticAnalysisReport(
+                        passed=False,
+                        status="INCOMPLETE",
+                        language=language,
+                        parser_used="typescript-lexical",
+                        parser_available=False,
+                        capability="LEXICAL",
+                        parser_result=ts_res,
+                        findings=findings,
+                        unsupported_reasons=unsupported_reasons,
+                    )
+                has_critical = any(f.severity in ("CRITICAL", "HIGH") for f in findings)
+                return StaticAnalysisReport(
+                    passed=not has_critical,
+                    status="FAIL" if has_critical else "PASS",
+                    language=language,
+                    parser_used="typescript-lexical",
+                    parser_available=False,
+                    capability="LEXICAL",
+                    parser_result=ts_res,
+                    findings=findings,
+                    unsupported_reasons=unsupported_reasons,
+                )
+            for d in ts_res.diagnostics:
+                findings.append(
+                    StaticFinding(
+                        rule_id=d.id,
+                        rule_name=d.id,
+                        severity=d.severity,
+                        file_path=filename,
+                        line_start=d.start_line,
+                        line_end=d.end_line,
+                        language="typescript",
+                        evidence=d.message[:200],
+                        confidence=1.0,
+                        analysis_layer="PARSER",
+                        status="SYNTAX_ERROR",
+                    )
+                )
+            has_critical = any(f.severity in ("CRITICAL", "HIGH") for f in findings)
+            return StaticAnalysisReport(
+                passed=not has_critical,
+                status="FAIL" if has_critical else "PASS",
+                language=language,
+                parser_used=f"{ts_res.parser_id}:{ts_res.parser_version}",
+                parser_available=True,
+                capability="AST",
+                parser_result=ts_res,
+                findings=findings,
+                unsupported_reasons=unsupported_reasons,
+            )
+
+        if language in ("java", "text", "markdown"):
+            findings.extend(_analyze_generic_non_python(code, filename=filename, language=language, layer="LEXICAL"))
+            if language == "java":
                 unsupported_reasons.append(f"{language} AST/compiler parser unavailable; lexical rules only.")
                 if require_parser:
                     return StaticAnalysisReport(

@@ -76,6 +76,7 @@ class LinuxSandboxConfig:
     workspace_ro_dir: str | None = None
     enable_scratch_tmp: bool = False
     scratch_tmp_bytes: int = 32 * 1024 * 1024
+    trusted_runtime_dir: str | None = None
 
     def __post_init__(self) -> None:
         if not self.bubblewrap_path:
@@ -110,6 +111,14 @@ class LinuxSandboxConfig:
             forbidden = {Path("/"), Path("/proc"), Path("/dev"), Path("/sys"), Path("/etc"), Path("/root"), Path("/usr"), Path("/lib"), Path("/lib64"), Path("/bin"), Path("/sbin"), Path("/var"), Path("/run"), Path("/boot")}
             if ws_resolved in forbidden or any(f != Path("/") and f in ws_resolved.parents for f in forbidden):
                 raise ValueError("workspace_ro_dir must not target a system root directory")
+        if self.trusted_runtime_dir is not None:
+            if not self.trusted_runtime_dir:
+                raise ValueError("trusted_runtime_dir must not be empty")
+            rt_path = Path(self.trusted_runtime_dir)
+            if not rt_path.is_absolute():
+                raise ValueError("trusted_runtime_dir must be an absolute path")
+            if ".." in rt_path.parts:
+                raise ValueError("trusted_runtime_dir must not contain '..' traversal")
         if not self.runtime_mounts:
             raise ValueError("at least one explicit runtime mount is required")
         for mount in self.runtime_mounts:
@@ -166,6 +175,17 @@ class LinuxBubblewrapBackend:
             if runtime_available
             else "Python executable is outside the configured runtime mounts or a mount is missing",
         ))
+        if self.config.trusted_runtime_dir is not None:
+            from uniexec.trusted_runtime import verify_trusted_runtime
+
+            rt_res = verify_trusted_runtime(self.config.trusted_runtime_dir)
+            checks.append(LinuxPreflightCheck(
+                "trusted_runtime",
+                rt_res.valid,
+                f"Trusted runtime verified ({rt_res.runtime_id} {rt_res.runtime_version})"
+                if rt_res.valid
+                else f"{rt_res.classification}:{rt_res.error_code}: {rt_res.reason}",
+            ))
         parent = Path(self.config.cgroup_parent) if self.config.cgroup_parent else None
         parent_exists = parent is not None and parent.is_dir()
         checks.append(LinuxPreflightCheck(
@@ -230,6 +250,16 @@ class LinuxBubblewrapBackend:
         if sys.platform != "linux":
             raise LinuxIsolationUnavailable("Linux Bubblewrap backend requires Linux")
 
+        rt_res = None
+        if self.config.trusted_runtime_dir is not None:
+            from uniexec.trusted_runtime import verify_trusted_runtime
+
+            rt_res = verify_trusted_runtime(self.config.trusted_runtime_dir)
+            if not rt_res.valid:
+                raise LinuxIsolationUnavailable(
+                    f"{rt_res.classification}:{rt_res.error_code}: {rt_res.reason}"
+                )
+
         executable = Path(self.config.python_executable or sys.executable).resolve()
         requested_mounts = [Path(item).resolve() for item in self.config.runtime_mounts]
         # A parent mount already exposes its descendants; avoid nested mounts
@@ -238,7 +268,7 @@ class LinuxBubblewrapBackend:
             mount for mount in requested_mounts
             if not any(parent != mount and parent in mount.parents for parent in requested_mounts)
         ]
-        if not any(executable == root or root in executable.parents for root in mounts):
+        if rt_res is None and not any(executable == root or root in executable.parents for root in mounts):
             raise LinuxIsolationUnavailable("Python runtime is outside configured read-only mounts")
         for mount in mounts:
             if not mount.exists() or not mount.is_dir():
@@ -281,6 +311,21 @@ class LinuxBubblewrapBackend:
             args.extend(["--symlink", str(target), str(alias)])
         if self.config.enable_scratch_tmp:
             args.extend(["--size", str(self.config.scratch_tmp_bytes), "--tmpfs", "/tmp"])
+
+        if rt_res is not None:
+            rt_root = Path(rt_res.runtime_dir)
+            for parent in reversed(rt_root.parents):
+                if parent == Path("/"):
+                    continue
+                parent_name = str(parent)
+                if parent_name not in created_dirs:
+                    args.extend(["--dir", parent_name])
+                    created_dirs.add(parent_name)
+            rt_name = str(rt_root)
+            if rt_name not in created_dirs:
+                args.extend(["--dir", rt_name])
+                created_dirs.add(rt_name)
+            args.extend(["--ro-bind", rt_name, rt_name])
 
         ws_resolved: Path | None = None
         if self.config.workspace_ro_dir is not None:
@@ -348,6 +393,13 @@ class LinuxBubblewrapBackend:
             "    'getrusage', 'prctl', 'arch_prctl', 'rt_sigaction', 'rt_sigprocmask', 'rt_sigreturn',",
             "    'sigaltstack', 'tgkill', 'tkill', 'kill', 'clock_gettime', 'clock_getres',",
             "    'clock_nanosleep', 'gettimeofday', 'nanosleep', 'getrandom', 'sched_yield', 'sched_getaffinity',",
+            *(
+                (
+                    "    'mkdir', 'mkdirat', 'rmdir', 'unlink', 'unlinkat', 'rename', 'renameat', 'renameat2',",
+                )
+                if self.config.trusted_runtime_dir
+                else ()
+            ),
             ")",
             "required = {'read', 'write', 'exit', 'exit_group', 'brk', 'mmap', 'futex'}",
             "try:",
@@ -446,16 +498,27 @@ class LinuxBubblewrapBackend:
                 "--setenv", "PYTHONDONTWRITEBYTECODE", "1",
                 "--setenv", "PYTEST_ADDOPTS", "-p no:cacheprovider",
             ])
+        if rt_res is not None:
+            args.extend(["--setenv", "PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1"])
         if preserve_rpc_fd:
             args.extend(["--setenv", "UNIEXEC_RPC_FD", "3"])
-        args.extend([
-            "--",
-            str(executable),
-            "-I",
-            "-S",
-            "-c",
-            bootstrap,
-        ])
+        if rt_res is not None:
+            args.extend([
+                "--",
+                rt_res.python_executable,
+                "-I",
+                "-c",
+                bootstrap,
+            ])
+        else:
+            args.extend([
+                "--",
+                str(executable),
+                "-I",
+                "-S",
+                "-c",
+                bootstrap,
+            ])
         return args
 
     @staticmethod

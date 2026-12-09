@@ -4,11 +4,61 @@ Normalized Models for UniVerify 2.0 Layered Static Analysis Engine (`UVM-R3`).
 
 from __future__ import annotations
 
-from typing import List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 SCANNER_VERSION = "2.0.0"
 DEFAULT_POLICY_VERSION = "2026.1"
+
+ParserCapability = Literal["LEXICAL", "SYNTAX", "AST", "PSI", "SEMANTIC"]
+ParserStatus = Literal[
+    "SUCCESS",
+    "SYNTAX_ERROR",
+    "UNAVAILABLE",
+    "UNSUPPORTED",
+    "TIMEOUT",
+    "CRASHED",
+    "INVALID_RESULT",
+]
+
+
+class ParserDiagnostic(BaseModel):
+    id: str
+    severity: Literal["CRITICAL", "HIGH", "WARNING", "INFO"] = "CRITICAL"
+    category: str = "SYNTAX_ERROR"
+    start_line: int = 1
+    start_col: int = 1
+    end_line: int = 1
+    end_col: int = 1
+    message: str
+    file_path: str = ""
+    parser_id: str = ""
+    source_digest: str = ""
+
+
+class ParserRequest(BaseModel):
+    request_id: str
+    language: str
+    source_path: str
+    source_digest: str
+    requested_capability: ParserCapability
+    policy: Literal["strict", "advisory"] = "strict"
+    timeout_sec: float = 15.0
+
+
+class ParserResult(BaseModel):
+    request_id: str
+    language: str
+    parser_id: str
+    parser_version: str = ""
+    runtime_id: str = ""
+    runtime_version: str = ""
+    capability: ParserCapability = "LEXICAL"
+    status: ParserStatus
+    source_digest: str = ""
+    diagnostics: List[ParserDiagnostic] = Field(default_factory=list)
+    structural_summary: Dict[str, Any] = Field(default_factory=dict)
+    errors: List[str] = Field(default_factory=list)
 
 
 class StaticFinding(BaseModel):
@@ -33,6 +83,8 @@ class StaticAnalysisReport(BaseModel):
     language: str
     parser_used: str
     parser_available: bool = True
+    capability: Optional[ParserCapability] = None
+    parser_result: Optional[ParserResult] = None
     findings: List[StaticFinding] = Field(default_factory=list)
     unsupported_reasons: List[str] = Field(default_factory=list)
     scanner_version: str = SCANNER_VERSION

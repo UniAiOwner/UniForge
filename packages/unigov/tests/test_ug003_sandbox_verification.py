@@ -59,7 +59,7 @@ def test_missing_bwrap_fails_closed_without_host_subprocess_fallback(tmp_path: P
     monkeypatch.setattr("unigov.executor.subprocess.run", _spy_no_host_verify)
     try:
         with pytest.raises(typer.Exit) as exc:
-            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path)
+            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path, use_univerify=False)
         assert exc.value.exit_code == 1
         assert conn.execute("SELECT status FROM tasks WHERE task_id = 'T-SB-1'").fetchone()["status"] == "FAILED"
         assert conn.execute("SELECT status FROM tasks WHERE task_id = 'T-SB-2'").fetchone()["status"] == "PENDING"
@@ -76,7 +76,7 @@ def test_missing_cgroup_fails_closed_without_host_fallback(tmp_path: Path, monke
     monkeypatch.setattr("uniexec.runtime.discover_delegated_cgroup_parent", lambda: None)
     try:
         with pytest.raises(typer.Exit) as exc:
-            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path)
+            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path, use_univerify=False)
         assert exc.value.exit_code == 1
         vr = conn.execute("SELECT status, passed FROM verification_runs WHERE task_id = 'T-SB-1'").fetchone()
         assert vr["status"] == "SANDBOX_UNAVAILABLE"
@@ -90,7 +90,7 @@ def test_unsupported_external_command_rejected_fail_closed(tmp_path: Path, bad_c
     conn = _setup_task(tmp_path, bad_cmd)
     try:
         with pytest.raises(typer.Exit) as exc:
-            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path)
+            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path, use_univerify=False)
         assert exc.value.exit_code == 1
         vr = conn.execute("SELECT status, passed FROM verification_runs WHERE task_id = 'T-SB-1'").fetchone()
         assert vr["status"] == "INVALID_COMMAND"
@@ -121,7 +121,7 @@ def test_live_sandbox_valid_python_verification_and_provenance(tmp_path: Path, m
     )
     conn = _setup_task(tmp_path, "python verify_ok.py")
     try:
-        verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path)
+        verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path, use_univerify=False)
         assert conn.execute("SELECT status FROM tasks WHERE task_id = 'T-SB-1'").fetchone()["status"] == "COMPLETED"
         assert conn.execute("SELECT status FROM tasks WHERE task_id = 'T-SB-2'").fetchone()["status"] == "READY"
         vr = conn.execute("SELECT * FROM verification_runs WHERE task_id = 'T-SB-1'").fetchone()
@@ -146,7 +146,7 @@ def test_live_sandbox_blocks_workspace_write(tmp_path: Path) -> None:
     conn = _setup_task(tmp_path, "python write_ws.py")
     try:
         with pytest.raises(typer.Exit) as exc:
-            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path)
+            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path, use_univerify=False)
         assert exc.value.exit_code == 1
         assert (tmp_path / "module.py").read_text(encoding="utf-8") == "VALUE = 42\n"
         assert conn.execute("SELECT status FROM tasks WHERE task_id = 'T-SB-1'").fetchone()["status"] == "FAILED"
@@ -163,7 +163,7 @@ def test_pytest_command_rejected_until_sandbox_runtime_packaged(tmp_path: Path, 
     conn = _setup_task(tmp_path, pytest_cmd)
     try:
         with pytest.raises(typer.Exit) as exc:
-            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path)
+            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path, use_univerify=False)
         assert exc.value.exit_code == 1
         vr = conn.execute("SELECT status, passed, output_snippet FROM verification_runs WHERE task_id = 'T-SB-1'").fetchone()
         assert vr["status"] == "INVALID_COMMAND"
@@ -184,7 +184,7 @@ def test_live_sandbox_cleans_up_child_cgroup_after_execution(tmp_path: Path) -> 
     (tmp_path / "ok.py").write_text("print('cgroup-cleanup-ok')\n", encoding="utf-8")
     conn = _setup_task(tmp_path, "python ok.py")
     try:
-        verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path)
+        verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path, use_univerify=False)
         after = {p.name for p in Path(parent).glob("uniexec-*")}
         assert after == before
     finally:
@@ -201,7 +201,7 @@ def test_live_sandbox_enforces_scratch_tmpfs_size_limit(tmp_path: Path) -> None:
     conn = _setup_task(tmp_path, "python fill_tmp.py")
     try:
         with pytest.raises(typer.Exit) as exc:
-            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path)
+            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path, use_univerify=False)
         assert exc.value.exit_code == 1
         assert conn.execute("SELECT status FROM tasks WHERE task_id = 'T-SB-1'").fetchone()["status"] == "FAILED"
         assert conn.execute("SELECT status FROM tasks WHERE task_id = 'T-SB-2'").fetchone()["status"] == "PENDING"
@@ -227,7 +227,7 @@ def test_sandbox_timeout_terminates_process_and_fails_closed(tmp_path: Path, mon
     conn = _setup_task(tmp_path, "python hang.py")
     try:
         with pytest.raises(typer.Exit) as exc:
-            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path)
+            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path, use_univerify=False)
         assert exc.value.exit_code == 1
         assert conn.execute("SELECT status FROM tasks WHERE task_id = 'T-SB-1'").fetchone()["status"] == "FAILED"
         vr = conn.execute("SELECT status, passed, failure_category FROM verification_runs WHERE task_id = 'T-SB-1'").fetchone()
@@ -249,7 +249,7 @@ def test_cgroup_setup_failure_fails_closed(tmp_path: Path, monkeypatch) -> None:
     conn = _setup_task(tmp_path, "python ok.py")
     try:
         with pytest.raises(typer.Exit) as exc:
-            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path)
+            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path, use_univerify=False)
         assert exc.value.exit_code == 1
         assert conn.execute("SELECT status FROM tasks WHERE task_id = 'T-SB-1'").fetchone()["status"] == "FAILED"
         assert conn.execute("SELECT status FROM tasks WHERE task_id = 'T-SB-2'").fetchone()["status"] == "PENDING"
@@ -283,7 +283,7 @@ def test_cgroup_cleanup_failure_fails_closed(tmp_path: Path, monkeypatch) -> Non
     conn = _setup_task(tmp_path, "python ok.py")
     try:
         with pytest.raises(typer.Exit) as exc:
-            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path)
+            verify_and_unlock("T-SB-1", conn=conn, repo_root=tmp_path, use_univerify=False)
         assert exc.value.exit_code == 1
         assert conn.execute("SELECT status FROM tasks WHERE task_id = 'T-SB-1'").fetchone()["status"] == "FAILED"
         assert conn.execute("SELECT status FROM tasks WHERE task_id = 'T-SB-2'").fetchone()["status"] == "PENDING"

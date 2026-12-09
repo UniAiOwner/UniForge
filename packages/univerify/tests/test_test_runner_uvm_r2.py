@@ -181,10 +181,22 @@ def test_live_uniexec_timeout_returns_fail(tmp_path: Path):
 
 
 @pytest.mark.skipif(not _uniexec_available(), reason="UniExec Bubblewrap/cgroup v2 not available")
-def test_live_uniexec_pytest_without_sandbox_pytest_returns_incomplete_no_host_fallback(tmp_path: Path):
+def test_live_uniexec_pytest_without_sandbox_pytest_returns_incomplete_no_host_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from uniexec.trusted_runtime import DEFAULT_TRUSTED_RUNTIME_ROOT
+
+    monkeypatch.setenv(
+        "UNIEXEC_PYTEST_RUNTIME_DIR",
+        str(DEFAULT_TRUSTED_RUNTIME_ROOT / "_missing_pytest_runtime_test"),
+    )
     tfile = tmp_path / "test_sample.py"
     tfile.write_text("def test_ok():\n    assert 1 == 1\n")
     res = TestRunner.run_pytest(str(tfile), cwd=str(tmp_path))
     assert not res.passed
     assert res.status == "INCOMPLETE"
-    assert any("UNIEXEC_PYTEST_UNAVAILABLE" in f for f in res.failures)
+    assert any(
+        code in f
+        for f in res.failures
+        for code in ("RUNTIME_NOT_INSTALLED", "UNIEXEC_PYTEST_UNAVAILABLE")
+    )

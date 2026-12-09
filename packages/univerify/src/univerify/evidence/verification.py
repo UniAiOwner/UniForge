@@ -11,7 +11,12 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from univerify.evidence.attestation import AttestationEnvelope, KeyRecord
+from univerify.evidence.attestation import (
+    AttestationEnvelope,
+    KeyRecord,
+    build_canonical_attestation_payload,
+)
+from univerify.evidence.canonicalization import canonical_json_bytes
 from univerify.evidence.manifest import EvidenceManifest
 
 
@@ -80,11 +85,26 @@ def verify_evidence_bundle(
 
     try:
         pub = serialization.load_pem_public_key(rec.public_key_pem.encode("utf-8"))
+        if attestation.schema_version == "2.0" or attestation.signed_payload is not None:
+            reconstructed = build_canonical_attestation_payload(
+                manifest,
+                attestation_id=attestation.attestation_id,
+                signer_id=attestation.signer_id,
+                key_id=attestation.key_id,
+                algorithm=attestation.algorithm,
+                issued_at=attestation.issued_at,
+                expires_at=attestation.expires_at,
+                nonce=attestation.nonce,
+            )
+            signed_bytes = canonical_json_bytes(reconstructed)
+        else:
+            signed_bytes = manifest.manifest_digest.encode("utf-8")
+
         if not isinstance(pub, Ed25519PublicKey):
             errors.append("UNSUPPORTED_PUBLIC_KEY_TYPE")
         else:
             sig_bytes = base64.b64decode(attestation.signature_b64.encode("ascii"))
-            pub.verify(sig_bytes, manifest.manifest_digest.encode("utf-8"))
+            pub.verify(sig_bytes, signed_bytes)
     except (InvalidSignature, ValueError, TypeError) as exc:
         errors.append(f"INVALID_SIGNATURE: {exc}")
 

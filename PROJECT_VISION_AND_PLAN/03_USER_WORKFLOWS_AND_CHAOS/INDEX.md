@@ -6,8 +6,7 @@
 ---
 
 ### Live Tasks in this Dimension
-- [x] **T-SB-1** (`COMPLETED`): Sandbox check
-- [ ] **T-SB-2** (`READY`): Dependent
+- [x] **T-C3** (`COMPLETED`): UV-C3 Task
 
 ### Modular Specifications in this Dimension
 - [01_Frontline_Happy_Paths.md](./01_Frontline_Happy_Paths.md): Frontline Operator Happy Path Workflows

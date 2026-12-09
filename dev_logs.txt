@@ -1032,3 +1032,161 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-09 — UV-C1 UniExec Runtime Enablement (Trusted Pytest Sandbox)
+
+### 🚀 Major Achievements:
+- Provisioned an immutable, version-pinned Python `3.12.3` + `pytest==9.2.0` (`pluggy==1.7.0`, `iniconfig==2.3.1`, `packaging==26.3`, `pygments==2.21.0`) trusted runtime at `/home/uniai/.local/share/uniexec/runtimes/python-pytest/` with `requirements.lock` mirrored at `packages/uniexec/runtimes/python-pytest/requirements.lock`.
+- Implemented `packages/uniexec/src/uniexec/trusted_runtime.py` (`generate_runtime_manifest`, `verify_trusted_runtime`, `RuntimeVerificationResult`) with fail-closed SHA-256 verification across 517 tracked files, path traversal/unapproved root rejection, symlink escape rejection, and live `-I` Python + `pytest` probe.
+- Integrated `trusted_runtime_dir` into `packages/uniexec/src/uniexec/platforms/linux.py` (`LinuxSandboxConfig`, `preflight()`, `_build_command()`): pre-exec verification, `--ro-bind` read-only runtime mount, `--setenv PYTEST_DISABLE_PLUGIN_AUTOLOAD 1`, `-I` isolated mode retained, and scoped `/tmp` scratch syscalls (`mkdir`, `mkdirat`, `rmdir`, `unlink`, `unlinkat`, `rename`, `renameat`, `renameat2`) on `--tmpfs /tmp` when `trusted_runtime_dir` is active.
+- Wired `packages/univerify/src/univerify/execution/uniexec_adapter.py` (`_build_backend(..., require_pytest_runtime=True)` and `run_pytest`) to invoke `pytest.main` exclusively inside Bubblewrap with JUnit XML evidence and zero host-side `pytest` fallback (`INVALID` on tamper/escape, `INCOMPLETE` on missing runtime/0 tests/malformed XML).
+- Added 10 trusted runtime unit/sandbox tests (`packages/uniexec/tests/test_trusted_runtime.py`) and 12 live Bubblewrap pytest integration/adversarial tests (`packages/univerify/tests/integration/test_uv_c1_live_pytest_sandbox.py`).
+- Delivered `UV_C1_RUNTIME_ARCHITECTURE.md`, `UV_C1_IMPLEMENTATION_REPORT.md`, `UV_C1_SECURITY_VALIDATION_REPORT.md`, `UV_C1_TEST_EVIDENCE.md`, and `UV_C1_COMPLETION_REPORT.md` under `packages/univerify/PLANNING/`.
+
+### 🧪 Verification:
+- `ruff check --select E,F,W --ignore E501` on all UV-C1 modified/added files: passed (0 errors).
+- `packages/uniexec/tests`: `188 passed, 18 skipped` (the 18 skips are pre-existing tests gated on `UNIEXEC_LIVE_CGROUP_PARENT`).
+- `packages/univerify/tests`: `104 passed` (0 skipped).
+- `packages/uniwatch/tests/test_sentinel.py` + `packages/uniskill/tests/contracts/test_phase6_to_8_lifecycle.py`: `8 passed`.
+- `uniforge doctor`: `17/17` diagnostic pillars passed.
+- `~/.unicortex/brain_memory.db` (`d61a0401...`) and `.unigov/state.db` (`60cce227...`) SHA-256 unchanged.
+
+### 📌 Current State:
+- UV-C1 status: **COMPLETE** (`AC-01`..`AC-15` all PASS).
+- Branch: `feature/univerify-2.0` (uncommitted UV-C1 changes ready for review/commit when requested).
+
+### 📝 Next Steps:
+- Review diff and commit/push UV-C1 changes if desired.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-09 — PRC-03 (Kotlin Parser) & PRC-06 (UniGov Opt-in Adapter) — 9/9 Production Readiness
+
+### 🚀 Major Achievements:
+- **PRC-03 (`kotlinc` Kotlin Parser):** Updated `packages/univerify/src/univerify/analysis/parsers.py` (`_resolve_kotlinc_bin`, `check_kotlin_parser_availability`, `parse_kotlin_syntax`) and `packages/univerify/src/univerify/analysis/orchestrator.py` to discover and execute `kotlinc-jvm 2.3.10` (`/opt/android-studio/plugins/Kotlin/kotlinc/bin/kotlinc` / `UNIVERIFY_KOTLINC_BIN` / `PATH`), catching real Kotlin syntax errors (`SYNTAX-ERROR-KOTLIN`) and failing closed (`INCOMPLETE`) when `kotlinc` is absent.
+- **PRC-06 (`UniGov` Opt-in `UniGovVerificationAdapter`):** Updated `packages/unigov/src/unigov/executor.py` (`_run_verify_with_univerify`, `verify_and_unlock(..., use_univerify=...)`, `UNIGOV_USE_UNIVERIFY` env) and `packages/unigov/src/unigov/cli.py` (`--use-univerify/--no-use-univerify`) for explicit opt-in delegation to `UniVerify`.
+- Added `packages/univerify/tests/test_prc03_kotlin_parser.py` (3 tests) and `packages/unigov/tests/test_prc06_univerify_optin.py` (2 tests).
+- Updated `packages/univerify/PLANNING/PRODUCTION_READINESS_REPORT.md` to **PRODUCTION-READY (`9 / 9` PRC PASS)**.
+
+### 🧪 Verification:
+- `ruff check --select E,F,W --ignore E501` on new/edited `univerify` & test files: passed.
+- `packages/univerify/tests`: `107 passed` (0 skipped).
+- `packages/unigov/tests`: `246 passed` (0 skipped).
+- `packages/uniexec/tests`: `188 passed, 18 skipped` (18 pre-existing `UNIEXEC_LIVE_CGROUP_PARENT` skips).
+- `uniforge doctor`: `17/17` diagnostic pillars passed.
+
+### 📌 Current State:
+- `UniVerify 2.0` Production Readiness: **PRODUCTION-READY (`9 / 9` PRC PASS)**.
+- `UV-C1` + `PRC-03` + `PRC-06` ready on `feature/univerify-2.0` (uncommitted).
+
+### 📝 Next Steps:
+- Commit and push `UV-C1` + `PRC-03` + `PRC-06` when authorized.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-09 — UV-C2 Language Parser Completion (Kotlin PSI + TypeScript AST in Bubblewrap)
+
+### 🚀 Major Achievements:
+- Provisioned isolated, SHA-256 manifest-verified `uniexec-kotlin-psi` (`kotlin-compiler.jar` `2.3.10` + `KotlinPsiAdapter.java` -> `kotlin_psi_adapter.jar` on OpenJDK `21.0.12.1`) and `uniexec-typescript-ast` (`typescript@5.8.3` + `ts_ast_adapter.mjs` on Node `v22.22.0`).
+- Added `verify_trusted_parser_runtime` in `packages/uniexec/src/uniexec/trusted_runtime.py` and `run_isolated_parser` in `packages/uniexec/src/uniexec/parser_sandbox.py` (`bwrap --unshare-all --clearenv --ro-bind`, `RLIMIT_*`, bounded I/O, zero host fallback).
+- Added unified `ParserRequest`, `ParserResult`, `ParserDiagnostic` contracts in `packages/univerify/src/univerify/analysis/models.py` and wired isolated Kotlin PSI + TypeScript `PARSE_ONLY` AST routing in `parsers.py` and `orchestrator.py`.
+- Added 18 UV-C2 integration & adversarial tests (`packages/univerify/tests/integration/test_uv_c2_language_parsers.py`, `C2-ADV-01`..`C2-ADV-15`).
+- Delivered all 8 UV-C2 planning/certification docs under `packages/univerify/PLANNING/`.
+
+### 🧪 Verification:
+- `ruff check --select E,F,W --ignore E501` on all UV-C2 files: passed.
+- `packages/univerify/tests`: `125 passed` (0 skipped).
+- `packages/uniexec/tests`: `188 passed, 18 skipped` (18 pre-existing `UNIEXEC_LIVE_CGROUP_PARENT` skips).
+- `packages/uniwatch/tests/test_sentinel.py` + `packages/uniskill/tests/contracts/test_phase6_to_8_lifecycle.py`: `8 passed`.
+- `uniforge doctor`: `17/17` diagnostic pillars passed.
+- `~/.unicortex/brain_memory.db` (`d61a0401...`) and `.unigov/state.db` (`60cce227...`) SHA-256 unchanged.
+
+### 📌 Current State:
+- UV-C2 status: **COMPLETE** (`C2-AC-01`..`C2-AC-15` all PASS).
+- Branch: `feature/univerify-2.0` (`HEAD b0c6880c`, uncommitted UV-C1/PRC/UV-C2 changes ready for commit when requested).
+
+### 📝 Next Steps:
+- Review diff and commit/push UV-C1 + PRC + UV-C2 changes when authorized.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-09 — UV-C3 UniGov Default Verification Activation
+
+### 🚀 Major Achievements:
+- Audited and formally defined `VerificationRequest`, `VerificationResponse`, `validate_verification_response`, and `GovernanceAction` (`ALLOW|DENY|HOLD|ESCALATE`) in `packages/univerify/src/univerify/integrations/unigov_adapter.py` and `packages/unigov/src/unigov/verification_policy.py`.
+- Activated `UniGovVerificationAdapter` as the default verification path in `packages/unigov/src/unigov/executor.py` (`verify_and_unlock` defaults to `use_univerify=True`) and `packages/unigov/src/unigov/mcp_lifecycle.py` (`submit_evidence_and_verify` routes through `_run_verify_with_univerify` by default) with zero silent legacy fallback.
+- Extended `UniExecAdapter` (`run_python_inline`, `run_python_script`) and `TestRunner.run_command` so `python -c` and `python script.py` verification commands execute inside Bubblewrap (`UniExec`).
+- Added `packages/unigov/tests/test_uv_c3_default_verification.py` (`C3-ADV-01`..`C3-ADV-20`) and delivered `UV_C3_*.md` closure reports under `packages/univerify/PLANNING/`.
+
+### 🧪 Verification:
+- `ruff check --select E,F,W --ignore E501`: passed.
+- `packages/unigov/tests`: `258 passed` (0 skipped).
+- `packages/univerify/tests`: `125 passed` (0 skipped).
+- `packages/uniexec/tests`: `188 passed, 18 skipped` (18 pre-existing `UNIEXEC_LIVE_CGROUP_PARENT` skips).
+- `packages/uniwatch/tests/test_sentinel.py` + `packages/uniskill/tests/contracts/test_phase6_to_8_lifecycle.py`: `8 passed`.
+- `uniforge doctor`: `17/17` diagnostic pillars passed.
+- `~/.unicortex/brain_memory.db` (`d61a0401...`) and `.unigov/state.db` (`60cce227...`) SHA-256 unchanged.
+
+### 📌 Current State:
+- **UV-C1 + UV-C2 + UV-C3 all COMPLETE** on `feature/univerify-2.0`.
+
+### 📝 Next Steps:
+- Commit and push `UV-C1`, `PRC-03/06`, `UV-C2`, and `UV-C3` changes when authorized.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-09 — UV-C4 Production Attestation Setup (Hardened Infrastructure; Prod Key Pending Auth)
+
+### 🚀 Major Achievements:
+- Audited existing Ed25519 signing (`UV_C4_BASELINE_AUDIT.md`) and upgraded `packages/univerify/src/univerify/evidence/attestation.py` + `verification.py` to `schema_version="2.0"` canonical signed payload (`canonical_json_bytes`), authenticating envelope `expires_at`, `nonce`, `signer_id`, `key_id`, `artifact`, and `manifest_digest`.
+- Implemented `packages/univerify/src/univerify/evidence/trust_registry.py` (`TrustKeyRegistry` with SHA-256 public-key fingerprint binding, duplicate/substitution defense, `rotate_key`, `revoke_key`, and `registry_sha256` verification).
+- Implemented `packages/univerify/src/univerify/evidence/replay_store.py` (`SqliteReplayStore` WAL atomic nonce persistence across restarts and concurrent threads).
+- Implemented `packages/univerify/src/univerify/evidence/independent_verifier.py` (`IndependentAttestationVerifier`, zero private-key access) and `key_provider.py` (`RestrictedFileKeyProvider` POSIX `0o700`/`0o600` + `AttestationAuditLogger` with PEM redaction).
+- Added `packages/univerify/tests/test_uv_c4_production_attestation.py` (7/7 passed) and all UV-C4 documentation under `packages/univerify/PLANNING/`.
+
+### 🧪 Verification:
+- `ruff check --select E,F,W --ignore E501`: passed.
+- `packages/univerify/tests`: `132 passed` (0 skipped).
+- `packages/unigov/tests`: `258 passed` (0 skipped).
+- `uniforge doctor`: `17/17` diagnostic pillars passed.
+- `~/.unicortex/brain_memory.db` (`d61a0401...`) and `.unigov/state.db` (`60cce227...`) SHA-256 unchanged.
+
+### 📌 Current State:
+- **UV-C4 status:** **`PARTIALLY_COMPLETE`** (`14 / 15` AC PASS; `C4-AC-03` real production private-key provisioning held pending explicit Founder authorization per Section 3.2).
+
+### 📝 Next Steps:
+- Authorize production key provisioning location/owner for `C4-AC-03` or proceed to `UV-C5` Independent Release Audit.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-09 — UV-C5 Independent Release Audit
+
+### 🚀 Major Achievements:
+- Audited and hardened the four `UV-C4` security points (`A`–`D`):
+  - **A (v1.0 Downgrade Defense):** Added `allow_legacy_v1: bool = False` to `IndependentAttestationVerifier.verify` so strict production policy rejects non-`2.0` attestations (`LEGACY_SCHEMA_V1_REJECTED` -> `INVALID`).
+  - **B (`RestrictedFileKeyProvider` Race & Link Defense):** Preserved raw `os.path.abspath` (without `.resolve()`), rejected symlinks (`is_symlink()`, `O_NOFOLLOW`), rejected hardlinks (`st.st_nlink > 1`), enforced atomic `O_CREAT | O_EXCL | O_NOFOLLOW` + `os.fsync` + `os.replace` writes, and verified `os.fstat(fd)` on open file descriptors.
+  - **C (Out-of-Band Trust Registry Anchor):** Added `expected_registry_sha256: Optional[str] = None` to `TrustKeyRegistry.load(...)` (`TRUST_REGISTRY_ANCHOR_MISMATCH`) to block self-rehashed `registry.json` replacement attacks.
+  - **D (Clean-Room Subprocess Verification):** Added `packages/univerify/tests/test_uv_c5_independent_release_audit.py` demonstrating isolated `python -I` subprocess verification with zero private-key access, pinned registry anchor, and fresh `SqliteReplayStore`.
+- Published `packages/univerify/PLANNING/UV_C5_INDEPENDENT_RELEASE_AUDIT.md` with honest verdict **`CONDITIONAL / PENDING_C4_AC_03_PROD_KEY`** (`UV-C4` kept at `PARTIALLY_COMPLETE` 14/15).
+
+### 🧪 Verification:
+- `ruff check --select E4,E7,E9,F` on modified/added files: passed.
+- `packages/univerify/tests`: `136 passed in 27.46s` (0 skipped).
+- `packages/unigov/tests` + `UniWatch` + `UniSkill`: `266 passed in 40.26s` (0 skipped).
+- `packages/uniexec/tests`: `188 passed, 18 skipped in 4.17s` (env-gated on `UNIEXEC_LIVE_CGROUP_PARENT`).
+- `uniforge doctor`: `17/17` diagnostic pillars passed.
+- `~/.unicortex/brain_memory.db` (`d61a0401...`) and `.unigov/state.db` (`60cce227...`) SHA-256 unchanged.
+
+### 📌 Current State:
+- **UV-C5 Verdict:** **`CONDITIONAL / PENDING_C4_AC_03_PROD_KEY`** (`UV-C1`, `UV-C2`, `UV-C3`, `UV-C4` A–D verified; `C4-AC-03` production key provisioning pending explicit Founder authorization).
+
+### 📝 Next Steps:
+- Authorize `C4-AC-03` production key provisioning when ready, or authorize Git commit/push for `feature/univerify-2.0`.
+
+---
+*Signed by: Shoeb Ahmad*
