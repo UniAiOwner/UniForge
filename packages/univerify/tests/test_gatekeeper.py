@@ -41,6 +41,9 @@ def test_gatekeeper_loop_safety_proven():
     res = gk.verify_loop_safety(max_iterations=50)
     assert res.is_passed
     assert res.overall_verdict == "RATIFIED"
+    assert res.level1_invariants is None
+    assert res.level3_artifact_score is None
+    assert "Level 1: Invariant Guard: NOT_RUN" in res.to_readable_summary()
 
 
 def test_gatekeeper_bounds_safety_proven():
@@ -48,6 +51,8 @@ def test_gatekeeper_bounds_safety_proven():
     res = gk.verify_bounds_safety(buffer_size=512, min_index=0, max_index=511)
     assert res.is_passed
     assert res.overall_verdict == "RATIFIED"
+    assert res.level1_invariants is None
+    assert res.level3_artifact_score is None
 
 
 def test_gatekeeper_bounds_safety_rejected_on_overflow():

@@ -20,6 +20,12 @@ from univerify.z3_prover import FormalZ3Prover
 from univerify.artifact_scorer import DeterministicArtifactScorer
 from univerify.test_runner import TestRunner
 from univerify.gatekeeper import Gatekeeper
+from univerify.formal import (
+    ProofObligation,
+    SolverConfiguration,
+    Z3SolverAdapter,
+    RankingTerminationProver,
+)
 
 __all__ = [
     "InvariantViolation",
@@ -34,6 +40,10 @@ __all__ = [
     "DeterministicArtifactScorer",
     "TestRunner",
     "Gatekeeper",
+    "ProofObligation",
+    "SolverConfiguration",
+    "Z3SolverAdapter",
+    "RankingTerminationProver",
 ]
 
-__version__ = "0.1.0"
+__version__ = "2026.1.0"

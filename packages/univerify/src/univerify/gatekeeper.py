@@ -1,175 +1,284 @@
 """
-UniVerify Gatekeeper Facade
-===========================
-Unified multi-level code & systems verification gatekeeper:
-- Level 1: Invariant & Security Guard (AST, Zero @Suppress, Zero Fake Passes, Zero Secrets)
-- Level 2: Z3 SMT Formal Mathematical Code Verifier (Loop Termination, Index Bounds, FSM Safety)
-- Level 3: Deterministic Physical Artifact Scorer (Soundness bounds >= 0.75, arXiv:2611.21407)
-- Level 4: Empirical Test Harness Runner (Real pytest execution, zero simulated passes)
+UniVerify Gatekeeper Facade (`UVM-R1` .. `UVM-R5`)
+====================================================
+Orchestrates all 4 technical verification engines, binds an immutable
+EvidenceManifest + AttestationEnvelope, and delegates final certification
+to the centralized DecisionEvaluator (`PASS | FAIL | INCOMPLETE | INVALID`).
 """
 
-import ast
-import time
-import re
-from pathlib import Path
-from typing import Dict, Any, List, Optional
+from __future__ import annotations
 
+import time
+import uuid
+from pathlib import Path
+from typing import Any, List, Optional, Tuple
+
+from univerify.analysis.orchestrator import LayeredStaticAnalyzer
+from univerify.artifact_scorer import DeterministicArtifactScorer
+from univerify.decision.evaluator import DecisionEvaluator, to_legacy_verdict
+from univerify.decision.policy import VerificationPolicy
+from univerify.evidence.artifact_identity import compute_artifact_identity_from_code
+from univerify.evidence.attestation import (
+    AttestationEnvelope,
+    load_private_key_from_env,
+    sign_manifest,
+)
+from univerify.evidence.manifest import EvidenceManifest
+from univerify.formal.termination import verify_python_loops_soundly
+from univerify.invariants import InvariantGuard
 from univerify.models import (
     GateResult,
     InvariantCheckResult,
+    InvariantViolation,
+    TestRunResult,
     Z3ProofResult,
-    ArtifactScoreResult,
-    TestRunResult
 )
-from univerify.invariants import InvariantGuard
-from univerify.z3_prover import FormalZ3Prover
-from univerify.artifact_scorer import DeterministicArtifactScorer
 from univerify.test_runner import TestRunner
+from univerify.z3_prover import FormalZ3Prover
 
 
 class Gatekeeper:
     """
-    Sovereign Code & Systems Verification Gatekeeper for UniCortex Brain.
-    Fail-Closed: Any invariant violation, AST syntax failure, or formal refutation blocks ratification.
+    Fail-closed unified verification orchestrator.
+    Sub-engines produce evidence; DecisionEvaluator issues the terminal verdict.
     """
 
-    def __init__(self):
+    def __init__(self, policy: Optional[VerificationPolicy] = None):
+        self.policy = policy or VerificationPolicy()
         self.invariants = InvariantGuard()
         self.prover = FormalZ3Prover()
         self.scorer = DeterministicArtifactScorer()
         self.runner = TestRunner()
 
-    def verify_code(
+    def verify_code_with_evidence(
         self,
         code_text: str,
         filename: str = "code.py",
         test_path: Optional[str] = None,
-        test_cwd: Optional[str] = None
-    ) -> GateResult:
-        """
-        Runs comprehensive multi-level verification on source code.
-        """
+        test_cwd: Optional[str] = None,
+        *,
+        policy: Optional[VerificationPolicy] = None,
+        correlation_id: str = "",
+        signing_key: Optional[Any] = None,
+        signer_id: str = "univerify-authority",
+        key_id: str = "default",
+    ) -> Tuple[GateResult, EvidenceManifest, AttestationEnvelope]:
+        """Execute full verification pipeline and return `(GateResult, EvidenceManifest, AttestationEnvelope)`."""
         start = time.perf_counter()
-        blockers: List[str] = []
+        active_policy = policy or self.policy
+        verification_id = f"uv-{uuid.uuid4().hex[:16]}"
+        artifact_id = compute_artifact_identity_from_code(code_text, filename=filename)
 
-        # Level 1: Invariant & Security Guard
+        # Level 1: Layered Static Analysis (preserving snippet dedent compat via InvariantGuard)
         l1_result = self.invariants.check_code(code_text, filename=filename)
-        if not l1_result.passed:
-            for v in l1_result.violations:
-                blockers.append(f"Level 1 [{v.severity}]: {v.rule_name} - {v.explanation}")
-
-        # Level 2: Formal Z3 Code Proofs
-        l2_proofs: List[Z3ProofResult] = []
-        # If code contains loops or retry mechanisms, inspect AST for unbounded while-True loops
-        if re.search(r'\b(while|for|retry|max_retries)\b', code_text):
-            break_guaranteed = True
-            if filename.endswith(".py"):
-                try:
-                    tree = ast.parse(code_text)
-                    for node in ast.walk(tree):
-                        if isinstance(node, ast.While) and isinstance(node.test, ast.Constant) and bool(node.test.value):
-                            has_exit = any(isinstance(sub, (ast.Break, ast.Return, ast.Raise)) for sub in ast.walk(node))
-                            if not has_exit:
-                                break_guaranteed = False
-                                break
-                except SyntaxError:
-                    pass
-            p_loop = self.prover.prove_loop_termination(
-                max_iterations=100,
-                break_condition_guaranteed=break_guaranteed,
-            )
-            l2_proofs.append(p_loop)
-            if not p_loop.is_satisfied:
-                blockers.append(f"Level 2 [Z3 Prover]: {p_loop.invariant_name} refutation - {p_loop.counter_example}")
-
-        # Level 3: Physical Artifact Soundness Scorer
-        l3_score = self.scorer.score_code_artifact(code_text, filename=filename)
-        if not l3_score.is_sound:
-            blockers.append(f"Level 3 [Artifact Scorer]: Score {l3_score.total_score:.2f} < 0.75 soundness threshold.")
-            for fr in l3_score.failure_reasons:
-                blockers.append(f"  • {fr}")
-
-        # Level 4: Empirical Test Runner (Optional)
-        l4_run: Optional[TestRunResult] = None
-        if test_path:
-            l4_run = self.runner.run_pytest(test_path, cwd=test_cwd)
-            if not l4_run.passed:
-                blockers.append(f"Level 4 [Test Harness]: Test suite failed with {l4_run.failed_tests} failure(s).")
-                for f in l4_run.failures[:3]:
-                    blockers.append(f"  • {f}")
-
-        is_passed = (
-            l1_result.passed and
-            all(p.is_satisfied for p in l2_proofs) and
-            l3_score.is_sound and
-            (l4_run is None or l4_run.passed)
+        static_report = LayeredStaticAnalyzer.analyze(
+            code_text if not (filename.endswith(".py") and code_text.lstrip("\r\n").startswith((" ", "\t")))
+            else __import__("textwrap").dedent(code_text),
+            filename=filename,
+            require_parser=active_policy.require_parser,
         )
 
-        overall_verdict = "RATIFIED" if is_passed else "REJECTED"
+        # Level 2: Formal Z3 Code Proofs (sound AST-to-ranking extraction)
+        l2_proofs: List[Z3ProofResult] = verify_python_loops_soundly(
+            code_text,
+            filename=filename,
+            timeout_ms=active_policy.max_solver_timeout_ms,
+        )
+
+        # Level 3: Deterministic Physical Artifact Soundness Scorer
+        l3_score = self.scorer.score_code_artifact(code_text, filename=filename)
+
+        # Level 4: Isolated UniExec Test Runner (when test_path supplied)
+        l4_run: Optional[TestRunResult] = None
+        if test_path:
+            l4_run = self.runner.run_pytest(
+                test_path, cwd=test_cwd, timeout_sec=active_policy.max_test_timeout_sec
+            )
+
+        # Recompute final artifact digest to guard against in-memory tampering
+        final_id = compute_artifact_identity_from_code(code_text, filename=filename)
+        digest_valid = artifact_id.artifact_sha256 == final_id.artifact_sha256
+
+        # Assemble canonical manifest & optional external attestation first (unsigned if key absent)
+        ext_key = signing_key if signing_key is not None else load_private_key_from_env()
+        manifest = EvidenceManifest(
+            verification_id=verification_id,
+            correlation_id=correlation_id,
+            artifact_identity=artifact_id,
+            original_digest=artifact_id.artifact_sha256,
+            tested_digest=artifact_id.artifact_sha256,
+            final_digest=final_id.artifact_sha256,
+            static_evidence={
+                "language": static_report.language,
+                "parser_used": static_report.parser_used,
+                "parser_available": static_report.parser_available,
+                "status": static_report.status,
+                "finding_count": len(static_report.findings),
+            },
+            formal_evidence={
+                "proofs": [
+                    {
+                        "obligation_id": p.obligation_id or p.invariant_name,
+                        "obligation_digest": p.obligation_digest,
+                        "status": p.proof_status,
+                        "solver_outcome": p.solver_outcome,
+                        "solver_version": p.solver_version,
+                    }
+                    for p in l2_proofs
+                ]
+            },
+            execution_evidence=(
+                l4_run.model_dump()
+                if l4_run is not None
+                else {"status": "NOT_RUN", "sandbox": "none"}
+            ),
+            security_evidence={
+                "sandbox_enforced": l4_run is not None,
+                "host_fallback_allowed": False,
+            },
+            policy_id=active_policy.policy_id,
+            policy_version=active_policy.policy_version,
+        )
+        attestation = sign_manifest(
+            manifest,
+            signer_id=signer_id,
+            key_id=key_id,
+            private_key=ext_key,
+        )
+
+        decision_status, blockers = DecisionEvaluator.evaluate(
+            policy=active_policy,
+            l1_invariants=l1_result,
+            l2_proofs=l2_proofs,
+            l3_score=l3_score,
+            l4_run=l4_run,
+            static_report=static_report,
+            attestation=attestation,
+            artifact_digest_valid=digest_valid,
+            test_requested=bool(test_path),
+        )
+
+        # Bind final decision into manifest copy for canonical completeness
+        manifest = manifest.model_copy(
+            update={
+                "decision_evidence": {
+                    "decision_status": decision_status,
+                    "blockers": blockers,
+                },
+                "manifest_digest": "",
+            }
+        )
+        manifest = manifest.model_copy(update={"manifest_digest": manifest.compute_digest()})
+        attestation = sign_manifest(
+            manifest,
+            signer_id=signer_id,
+            key_id=key_id,
+            private_key=ext_key,
+        )
+
+        is_passed = decision_status == "PASS"
+        overall_verdict = to_legacy_verdict(decision_status)
         latency = (time.perf_counter() - start) * 1000.0
 
-        return GateResult(
+        gate_res = GateResult(
             is_passed=is_passed,
             level1_invariants=l1_result,
             level2_z3_proofs=l2_proofs,
             level3_artifact_score=l3_score,
             level4_test_run=l4_run,
             overall_verdict=overall_verdict,
+            decision_status=decision_status,
+            verification_id=verification_id,
+            manifest_digest=manifest.manifest_digest,
             latency_ms=round(latency, 2),
-            blockers=blockers
+            blockers=blockers,
         )
+        return gate_res, manifest, attestation
 
-    def verify_file(self, file_path: str, test_path: Optional[str] = None) -> GateResult:
+    def verify_code(
+        self,
+        code_text: str,
+        filename: str = "code.py",
+        test_path: Optional[str] = None,
+        test_cwd: Optional[str] = None,
+    ) -> GateResult:
+        """Execute all verification gates across a raw code string or diff."""
+        gate_res, _, _ = self.verify_code_with_evidence(
+            code_text=code_text,
+            filename=filename,
+            test_path=test_path,
+            test_cwd=test_cwd,
+        )
+        return gate_res
+
+    def verify_file(
+        self,
+        file_path: str,
+        test_path: Optional[str] = None,
+        test_cwd: Optional[str] = None,
+    ) -> GateResult:
         """Reads a file and verifies it against the gatekeeper."""
         path = Path(file_path)
         if not path.exists():
             return GateResult(
                 is_passed=False,
-                level1_invariants=InvariantCheckResult(passed=False),
-                level3_artifact_score=ArtifactScoreResult(total_score=0.0, is_sound=False),
+                level1_invariants=None,
+                level3_artifact_score=None,
                 overall_verdict="REJECTED",
+                decision_status="INVALID",
                 latency_ms=0.0,
-                blockers=[f"File not found: {file_path}"]
+                blockers=[f"File not found: {file_path}"],
             )
         code_text = path.read_text(encoding="utf-8", errors="replace")
-        return self.verify_code(code_text, filename=path.name, test_path=test_path)
+        return self.verify_code(code_text, filename=path.name, test_path=test_path, test_cwd=test_cwd)
 
     def verify_loop_safety(self, max_iterations: int, step: int = 1) -> GateResult:
-        """Direct formal proof of algorithmic loop/retry termination."""
+        """Direct formal proof of algorithmic loop/retry termination (L1/L3 NOT_RUN)."""
         start = time.perf_counter()
         proof = self.prover.prove_loop_termination(max_iterations, decrement_step=step)
         latency = (time.perf_counter() - start) * 1000.0
 
         blockers = []
         if not proof.is_satisfied:
-            blockers.append(f"Z3 Refutation: {proof.mathematical_rationale} (Counter-example: {proof.counter_example})")
+            blockers.append(
+                f"Z3 Refutation: {proof.mathematical_rationale} (Counter-example: {proof.counter_example})"
+            )
+
+        decision_status = proof.proof_status if proof.proof_status != "REFUTED" else "FAIL"
+        if proof.proof_status == "PROVEN":
+            decision_status = "PASS"
 
         return GateResult(
             is_passed=proof.is_satisfied,
-            level1_invariants=InvariantCheckResult(passed=True),
+            level1_invariants=None,
             level2_z3_proofs=[proof],
-            level3_artifact_score=ArtifactScoreResult(total_score=1.0, is_sound=True),
+            level3_artifact_score=None,
             overall_verdict="RATIFIED" if proof.is_satisfied else "REJECTED",
+            decision_status=decision_status,  # type: ignore[arg-type]
             latency_ms=round(latency, 2),
-            blockers=blockers
+            blockers=blockers,
         )
 
     def verify_bounds_safety(self, buffer_size: int, min_index: int, max_index: int) -> GateResult:
-        """Direct formal proof of array/buffer index bounds safety."""
+        """Direct formal proof of array/buffer index bounds safety (L1/L3 NOT_RUN)."""
         start = time.perf_counter()
         proof = self.prover.prove_buffer_index_bounds(buffer_size, min_index, max_index)
         latency = (time.perf_counter() - start) * 1000.0
 
         blockers = []
         if not proof.is_satisfied:
-            blockers.append(f"Z3 Refutation: {proof.mathematical_rationale} (Counter-example: {proof.counter_example})")
+            blockers.append(
+                f"Z3 Refutation: {proof.mathematical_rationale} (Counter-example: {proof.counter_example})"
+            )
 
+        decision_status = "PASS" if proof.is_satisfied else ("INVALID" if proof.proof_status == "INVALID" else "FAIL")
         return GateResult(
             is_passed=proof.is_satisfied,
-            level1_invariants=InvariantCheckResult(passed=True),
+            level1_invariants=None,
             level2_z3_proofs=[proof],
-            level3_artifact_score=ArtifactScoreResult(total_score=1.0, is_sound=True),
+            level3_artifact_score=None,
             overall_verdict="RATIFIED" if proof.is_satisfied else "REJECTED",
+            decision_status=decision_status,  # type: ignore[arg-type]
             latency_ms=round(latency, 2),
-            blockers=blockers
+            blockers=blockers,
         )

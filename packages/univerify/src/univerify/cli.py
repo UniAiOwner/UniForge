@@ -195,41 +195,72 @@ def scan_project(
 ):
     """Scan all source files in a project for Law-000 shortcuts, @Suppress, and float currency."""
     import os
-    guard = InvariantGuard()
+    from univerify.analysis.orchestrator import LayeredStaticAnalyzer
+
+    root_resolved = project_path.resolve()
     extensions = {".kt", ".java", ".py", ".ts", ".tsx", ".js"}
     ignored = {".git", ".gradle", "build", "dist", "node_modules", ".unigov", ".idea", "__pycache__", ".next", ".pytest_cache"}
 
-    total_scanned = 0
+    discovered = 0
+    scanned = 0
+    verified = 0
+    failed = 0
+    unsupported = 0
     total_violations = 0
 
-    table = Table(title=f"UniVerify Project Invariant Audit: {project_path.resolve().name}")
+    table = Table(title=f"UniVerify Project Invariant Audit: {root_resolved.name}")
     table.add_column("File", style="cyan")
     table.add_column("Rule", style="bold red")
     table.add_column("Line", style="magenta", justify="right")
     table.add_column("Details", style="white")
 
-    for root, dirs, files in os.walk(project_path):
-        dirs[:] = [d for d in dirs if d not in ignored]
-        for f in files:
+    for root, dirs, files in os.walk(root_resolved, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if d not in ignored and not (Path(root) / d).is_symlink())
+        for f in sorted(files):
             p = Path(root) / f
-            if p.suffix.lower() in extensions:
-                total_scanned += 1
+            if p.suffix.lower() not in extensions:
+                continue
+            discovered += 1
+            if p.is_symlink():
                 try:
-                    code = p.read_text(encoding="utf-8", errors="ignore")
-                    res = guard.check_code(code, filename=p.name)
-                    if not res.passed:
-                        for v in res.violations:
-                            total_violations += 1
-                            rel = p.relative_to(project_path) if p.is_relative_to(project_path) else p
-                            table.add_row(str(rel), v.rule_name, str(v.line_number or "-"), v.explanation[:60])
-                except Exception:
-                    pass
+                    resolved = p.resolve(strict=True)
+                    if root_resolved not in resolved.parents and resolved != root_resolved:
+                        failed += 1
+                        total_violations += 1
+                        table.add_row(str(p.relative_to(root_resolved)), "SYMLINK-ESCAPE-DENIED", "1", "Symlink escapes workspace root")
+                        continue
+                except OSError:
+                    failed += 1
+                    total_violations += 1
+                    table.add_row(f, "BROKEN-SYMLINK", "1", "Unresolvable symlink")
+                    continue
+            try:
+                code = p.read_text(encoding="utf-8", errors="strict")
+            except Exception as exc:
+                failed += 1
+                total_violations += 1
+                table.add_row(str(p.relative_to(root_resolved)), "READ-DECODE-ERROR", "1", str(exc)[:60])
+                continue
 
-    if total_violations == 0:
-        console.print(f"[bold green]✔ CLEAN:[/bold green] All {total_scanned} files passed Law-000 and Law ACC-001 checks (0 violations).")
+            scanned += 1
+            report = LayeredStaticAnalyzer.analyze(code, filename=p.name)
+            if not report.parser_available:
+                unsupported += 1
+            if report.passed:
+                verified += 1
+            else:
+                failed += 1
+                for finding in report.findings:
+                    if finding.severity in ("CRITICAL", "HIGH") or finding.status == "SYNTAX_ERROR":
+                        total_violations += 1
+                        table.add_row(str(p.relative_to(root_resolved)), finding.rule_id, str(finding.line_start), finding.evidence[:60])
+
+    console.print(f"Discovered={discovered} Scanned={scanned} Verified={verified} Failed={failed} UnsupportedParser={unsupported}")
+    if total_violations == 0 and failed == 0:
+        console.print(f"[bold green]✔ CLEAN:[/bold green] All {scanned} scanned files passed (0 violations).")
     else:
         console.print(table)
-        console.print(f"\n[bold red]❌ Total {total_violations} invariant violations detected across {total_scanned} files.[/bold red]")
+        console.print(f"\n[bold red]❌ Total {total_violations} invariant violations across {failed} failed files.[/bold red]")
         raise typer.Exit(code=1)
 
 

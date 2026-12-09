@@ -65,7 +65,10 @@ def get_db_connection(
         if not target_path.exists():
             raise DatabasePermissionError(f"Read-only database target does not exist: {target_path}")
         try:
-            uri_str = f"{target_path.resolve().as_uri()}?mode=ro"
+            wal_path = Path(f"{target_path}-wal")
+            has_live_wal = wal_path.exists() and wal_path.stat().st_size > 0
+            q_params = "mode=ro" if has_live_wal else "mode=ro&immutable=1"
+            uri_str = f"{target_path.resolve().as_uri()}?{q_params}"
             conn = sqlite3.connect(uri_str, uri=True, timeout=10.0)
         except (sqlite3.Error, OSError) as exc:
             raise classify_sqlite_error(exc, f"Failed to open READ_ONLY connection to {target_path}") from exc
@@ -382,12 +385,328 @@ def _migration_v5_approval_audit_and_revocations(conn: sqlite3.Connection) -> No
     """)
 
 
+def _migration_v6_um_pie_project_intelligence(conn: sqlite3.Connection) -> None:
+    """UM-PIE: Project source registry, versioned project knowledge, conflicts, and runs."""
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS project_sources (
+            source_id TEXT PRIMARY KEY,
+            project_scope TEXT NOT NULL,
+            source_type TEXT NOT NULL,
+            relative_path TEXT NOT NULL,
+            content_hash TEXT NOT NULL,
+            source_version TEXT NOT NULL DEFAULT '1.0',
+            authority_level TEXT NOT NULL DEFAULT 'PROPOSAL',
+            parser_version TEXT NOT NULL DEFAULT '1.0.0',
+            status TEXT NOT NULL DEFAULT 'ACTIVE',
+            error_message TEXT NOT NULL DEFAULT '',
+            first_seen_at TEXT NOT NULL,
+            last_seen_at TEXT NOT NULL,
+            last_processed_at TEXT NOT NULL,
+            deleted_at TEXT
+        );
+    """)
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_proj_src_scope_path ON project_sources(project_scope, relative_path);")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS project_knowledge (
+            knowledge_id TEXT PRIMARY KEY,
+            project_scope TEXT NOT NULL,
+            entity_type TEXT NOT NULL,
+            canonical_name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            source_section TEXT NOT NULL DEFAULT '',
+            extraction_method TEXT NOT NULL DEFAULT 'deterministic',
+            confidence REAL NOT NULL DEFAULT 1.0,
+            plan_status TEXT NOT NULL DEFAULT 'PROPOSED',
+            implementation_status TEXT NOT NULL DEFAULT 'NOT_STARTED',
+            verification_status TEXT NOT NULL DEFAULT 'NOT_VERIFIED',
+            deployment_status TEXT NOT NULL DEFAULT 'NOT_DEPLOYED',
+            revision INTEGER NOT NULL DEFAULT 1,
+            superseded_by TEXT,
+            valid_from TEXT NOT NULL,
+            valid_to TEXT,
+            is_current INTEGER NOT NULL DEFAULT 1,
+            tx_from TEXT NOT NULL,
+            tx_to TEXT,
+            metadata_json TEXT NOT NULL DEFAULT '{}',
+            FOREIGN KEY (source_id) REFERENCES project_sources(source_id)
+        );
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_pk_scope_current ON project_knowledge(project_scope, is_current);")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_pk_scope_name ON project_knowledge(project_scope, canonical_name);")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS project_conflicts (
+            conflict_id TEXT PRIMARY KEY,
+            project_scope TEXT NOT NULL,
+            entity_name TEXT NOT NULL,
+            conflict_type TEXT NOT NULL,
+            existing_knowledge_id TEXT NOT NULL,
+            incoming_knowledge_id TEXT NOT NULL,
+            existing_source_id TEXT NOT NULL,
+            incoming_source_id TEXT NOT NULL,
+            details TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'OPEN',
+            resolution_note TEXT NOT NULL DEFAULT '',
+            resolved_by TEXT,
+            created_at TEXT NOT NULL,
+            resolved_at TEXT
+        );
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_pconf_scope_status ON project_conflicts(project_scope, status);")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS project_processing_runs (
+            run_id TEXT PRIMARY KEY,
+            project_scope TEXT NOT NULL,
+            project_root TEXT NOT NULL,
+            status TEXT NOT NULL,
+            discovered_count INTEGER NOT NULL DEFAULT 0,
+            changed_count INTEGER NOT NULL DEFAULT 0,
+            extracted_count INTEGER NOT NULL DEFAULT 0,
+            conflict_count INTEGER NOT NULL DEFAULT 0,
+            error_count INTEGER NOT NULL DEFAULT 0,
+            started_at TEXT NOT NULL,
+            completed_at TEXT,
+            error_message TEXT NOT NULL DEFAULT ''
+        );
+    """)
+
+
+def _migration_v7_upis_phase1_immutability(conn: sqlite3.Connection) -> None:
+    """UPIS Phase 1: Immutable document version history & bitemporal index."""
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS project_source_versions (
+            version_id TEXT PRIMARY KEY,
+            source_id TEXT NOT NULL,
+            project_scope TEXT NOT NULL,
+            relative_path TEXT NOT NULL,
+            content_hash TEXT NOT NULL,
+            source_version TEXT NOT NULL DEFAULT '1.0',
+            authority_level TEXT NOT NULL DEFAULT 'PROPOSAL',
+            parser_version TEXT NOT NULL DEFAULT '1.0.0',
+            supersedes_version_id TEXT,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (source_id) REFERENCES project_sources(source_id)
+        );
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_psv_source_created ON project_source_versions(source_id, created_at);")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_psv_scope_path ON project_source_versions(project_scope, relative_path);")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_pk_bitemporal ON project_knowledge(project_scope, valid_from, valid_to, tx_from, tx_to);")
+
+    # Backfill existing project_sources into immutable project_source_versions
+    existing = conn.execute("SELECT * FROM project_sources").fetchall()
+    for row in existing:
+        raw_key = f"{row['source_id']}:{row['content_hash']}"
+        vid = f"ver-{hashlib.sha256(raw_key.encode()).hexdigest()[:16]}"
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO project_source_versions (
+                version_id, source_id, project_scope, relative_path, content_hash,
+                source_version, authority_level, parser_version, supersedes_version_id, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+            """,
+            (
+                vid,
+                row["source_id"],
+                row["project_scope"],
+                row["relative_path"],
+                row["content_hash"],
+                row["source_version"],
+                row["authority_level"],
+                row["parser_version"],
+                row["first_seen_at"],
+            ),
+        )
+
+
+def _migration_v8_entity_resolution_candidates(conn: sqlite3.Connection) -> None:
+    """UPIS Phase 2: Project-scoped entity resolution candidates (no silent auto-merge)."""
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS entity_resolution_candidates (
+            candidate_id TEXT PRIMARY KEY,
+            project_scope TEXT NOT NULL,
+            source_name TEXT NOT NULL,
+            target_knowledge_id TEXT NOT NULL,
+            target_canonical_name TEXT NOT NULL,
+            match_reason TEXT NOT NULL,
+            similarity_score REAL NOT NULL DEFAULT 0.0,
+            status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING', 'ACCEPTED', 'REJECTED')),
+            created_at TEXT NOT NULL,
+            resolved_at TEXT,
+            UNIQUE(project_scope, source_name, target_knowledge_id)
+        );
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_erc_scope_status ON entity_resolution_candidates(project_scope, status);")
+
+
+def _migration_v9_upis_phase3_proposals(conn: sqlite3.Connection) -> None:
+    """UPIS Phase 3: Durable knowledge proposals, operations, approval records, and lifecycle events."""
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS knowledge_proposals (
+            proposal_id TEXT PRIMARY KEY,
+            project_scope TEXT NOT NULL,
+            source_document_id TEXT NOT NULL,
+            source_version_id TEXT NOT NULL,
+            source_path TEXT NOT NULL,
+            source_category TEXT NOT NULL,
+            source_content_hash TEXT NOT NULL,
+            proposal_type TEXT NOT NULL,
+            lifecycle_status TEXT NOT NULL CHECK(
+                lifecycle_status IN (
+                    'DETECTED','ANALYZED','VALIDATED','PENDING_APPROVAL',
+                    'APPROVED','REJECTED','DEFERRED','INTEGRATED','INDEXED'
+                )
+            ),
+            impact_level TEXT NOT NULL DEFAULT 'I1',
+            proposal_revision INTEGER NOT NULL DEFAULT 1,
+            content_hash TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            explanation_json TEXT NOT NULL,
+            comparison_json TEXT NOT NULL,
+            conflict_refs_json TEXT NOT NULL DEFAULT '[]',
+            supersession_refs_json TEXT NOT NULL DEFAULT '[]',
+            validation_json TEXT NOT NULL DEFAULT '{}',
+            detected_at TEXT NOT NULL,
+            analyzed_at TEXT,
+            validated_at TEXT,
+            submitted_at TEXT,
+            resolved_at TEXT,
+            integrated_at TEXT,
+            indexed_at TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            last_error TEXT NOT NULL DEFAULT ''
+        );
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_kp_scope_status ON knowledge_proposals(project_scope, lifecycle_status);")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_kp_source_ver ON knowledge_proposals(source_document_id, source_version_id);")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS proposal_operations (
+            operation_id TEXT PRIMARY KEY,
+            proposal_id TEXT NOT NULL,
+            project_scope TEXT NOT NULL,
+            operation_order INTEGER NOT NULL,
+            operation_type TEXT NOT NULL,
+            target_knowledge_id TEXT,
+            target_canonical_name TEXT NOT NULL,
+            entity_type TEXT NOT NULL,
+            classification TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','APPLIED','ROLLED_BACK','FAILED')),
+            idempotency_key TEXT UNIQUE NOT NULL,
+            applied_at TEXT,
+            error_message TEXT NOT NULL DEFAULT '',
+            FOREIGN KEY (proposal_id) REFERENCES knowledge_proposals(proposal_id)
+        );
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_po_proposal ON proposal_operations(proposal_id, operation_order);")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS approval_records (
+            approval_id TEXT PRIMARY KEY,
+            proposal_id TEXT NOT NULL,
+            project_scope TEXT NOT NULL,
+            proposal_revision INTEGER NOT NULL,
+            content_hash TEXT NOT NULL,
+            decision TEXT NOT NULL CHECK(decision IN ('APPROVED','REJECTED','DEFERRED')),
+            actor_id TEXT NOT NULL,
+            actor_type TEXT NOT NULL CHECK(actor_type IN ('human','governor','founder')),
+            rationale TEXT NOT NULL DEFAULT '',
+            decided_at TEXT NOT NULL,
+            FOREIGN KEY (proposal_id) REFERENCES knowledge_proposals(proposal_id)
+        );
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_ar_proposal ON approval_records(proposal_id, decided_at);")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS proposal_lifecycle_events (
+            event_id TEXT PRIMARY KEY,
+            proposal_id TEXT NOT NULL,
+            project_scope TEXT NOT NULL,
+            from_status TEXT,
+            to_status TEXT NOT NULL,
+            actor_id TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (proposal_id) REFERENCES knowledge_proposals(proposal_id)
+        );
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_ple_proposal ON proposal_lifecycle_events(proposal_id, created_at);")
+
+
+def _migration_v10_upis_phase6_events(conn: sqlite3.Connection) -> None:
+    """UPIS Phase 6: Durable signed event log, replay/sequence protection, and key revocation ledger."""
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS upis_event_log (
+            event_id TEXT PRIMARY KEY,
+            idempotency_key TEXT NOT NULL UNIQUE,
+            event_type TEXT NOT NULL,
+            schema_version TEXT NOT NULL DEFAULT '1.0',
+            source_module TEXT NOT NULL,
+            source_instance TEXT NOT NULL,
+            project_id TEXT NOT NULL,
+            aggregate_id TEXT NOT NULL DEFAULT '',
+            sequence_number INTEGER,
+            correlation_id TEXT NOT NULL DEFAULT '',
+            causation_id TEXT NOT NULL DEFAULT '',
+            payload_json TEXT NOT NULL,
+            payload_hash TEXT NOT NULL,
+            key_id TEXT NOT NULL DEFAULT '',
+            signature_algorithm TEXT NOT NULL DEFAULT 'none',
+            signature_status TEXT NOT NULL DEFAULT 'UNVERIFIED',
+            processing_status TEXT NOT NULL DEFAULT 'RECEIVED' CHECK(
+                processing_status IN (
+                    'RECEIVED','AUTHENTICATED','VALIDATED','ACCEPTED','PROCESSED',
+                    'REJECTED','DUPLICATE','INVALID_SIGNATURE','INVALID_SCHEMA',
+                    'UNAUTHORIZED_PROJECT','PROCESSING_FAILED','RETRY_PENDING'
+                )
+            ),
+            retry_count INTEGER NOT NULL DEFAULT 0,
+            max_retries INTEGER NOT NULL DEFAULT 3,
+            proposal_id TEXT NOT NULL DEFAULT '',
+            error_code TEXT NOT NULL DEFAULT '',
+            error_message TEXT NOT NULL DEFAULT '',
+            provenance_json TEXT NOT NULL DEFAULT '{}',
+            occurred_at TEXT NOT NULL,
+            received_at TEXT NOT NULL,
+            processed_at TEXT
+        );
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_upis_evt_proj_status ON upis_event_log(project_id, processing_status);")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_upis_evt_type ON upis_event_log(event_type, received_at);")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS upis_replay_nonces (
+            source_key TEXT PRIMARY KEY,
+            last_sequence_number INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL
+        );
+    """)
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS upis_event_key_revocations (
+            key_id TEXT PRIMARY KEY,
+            reason TEXT NOT NULL DEFAULT 'revoked',
+            revoked_by TEXT NOT NULL DEFAULT 'founder',
+            revoked_at TEXT NOT NULL
+        );
+    """)
+
+
 MIGRATIONS: list[tuple[int, str, Callable[[sqlite3.Connection], None]]] = [
     (1, "core_schema_and_fts5", _migration_v1_core_schema),
     (2, "vfs_scan_generations", _migration_v2_vfs_generations),
     (3, "bitemporal_and_entity_aliases", _migration_v3_bitemporal_and_aliases),
     (4, "phase3_memory_intelligence", _migration_v4_phase3_memory_intelligence),
     (5, "approval_audit_and_revocations", _migration_v5_approval_audit_and_revocations),
+    (6, "um_pie_project_intelligence", _migration_v6_um_pie_project_intelligence),
+    (7, "upis_phase1_immutability", _migration_v7_upis_phase1_immutability),
+    (8, "upis_phase2_entity_resolution", _migration_v8_entity_resolution_candidates),
+    (9, "upis_phase3_proposals", _migration_v9_upis_phase3_proposals),
+    (10, "upis_phase6_events", _migration_v10_upis_phase6_events),
 ]
 
 
@@ -484,7 +803,7 @@ def backup_database(source_path: Path, backup_path: Path) -> dict[str, Any]:
 
 
 def restore_database(backup_path: Path, dest_path: Path) -> dict[str, Any]:
-    """Verifies backup integrity and restores it into dest_path via SQLite online backup API."""
+    """Verifies backup integrity and atomically restores it into dest_path via staged SQLite backup."""
     bkp = Path(backup_path)
     dst = Path(dest_path)
     bkp_conn = get_db_connection(bkp, mode=ConnectionMode.READ_ONLY)
@@ -493,12 +812,27 @@ def restore_database(backup_path: Path, dest_path: Path) -> dict[str, Any]:
         if check != ["ok"]:
             raise DatabaseCorruptionError(f"Cannot restore corrupted backup {bkp}: {check}")
         dst.parent.mkdir(parents=True, exist_ok=True)
-        dst_conn = sqlite3.connect(str(dst), timeout=10.0)
+        staged_tmp = dst.with_name(f".{dst.name}.{os.getpid()}.restore_tmp")
+        if staged_tmp.exists():
+            staged_tmp.unlink()
+        dst_conn = sqlite3.connect(str(staged_tmp), timeout=10.0)
         try:
             bkp_conn.backup(dst_conn)
             dst_conn.commit()
-        finally:
+            restored_check = [r[0] for r in dst_conn.execute("PRAGMA quick_check;").fetchall()]
+            if restored_check != ["ok"]:
+                raise DatabaseCorruptionError(f"Staged restore verification failed: {restored_check}")
+        except Exception:
             dst_conn.close()
+            if staged_tmp.exists():
+                staged_tmp.unlink()
+            raise
+        dst_conn.close()
+        for suffix in ("-wal", "-shm"):
+            sidecar = Path(f"{dst}{suffix}")
+            if sidecar.exists():
+                sidecar.unlink()
+        os.replace(staged_tmp, dst)
         return {"status": "RESTORED", "dest_path": str(dst), "integrity_ok": True}
     finally:
         bkp_conn.close()

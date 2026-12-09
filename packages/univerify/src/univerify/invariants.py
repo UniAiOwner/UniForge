@@ -49,20 +49,10 @@ TEST_DECL_REGEX = re.compile(
 
 
 def strip_code_comments(text: str, ext: str = "") -> str:
-    """Strip comments/docstrings while preserving line count for accurate line-number reporting."""
-    ext_norm = ext.lower().lstrip(".")
+    """Strip comments while preserving line count and string literals (UVM-R3)."""
+    from univerify.analysis.lexical import strip_code_comments_safe
 
-    def _preserve_newlines(match: re.Match) -> str:
-        return "\n" * match.group(0).count("\n")
-
-    result = text
-    if ext_norm in ("kt", "kts", "java", "ts", "tsx", "js", "jsx", "rs", "go", "c", "cpp", ""):
-        result = re.sub(r"/\*.*?\*/", _preserve_newlines, result, flags=re.DOTALL)
-        result = re.sub(r"//[^\r\n]*", "", result)
-    if ext_norm in ("py", ""):
-        result = re.sub(r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'', _preserve_newlines, result)
-        result = re.sub(r"#[^\r\n]*", "", result)
-    return result
+    return strip_code_comments_safe(text, ext=ext)
 
 
 class InvariantGuard:
@@ -107,77 +97,32 @@ class InvariantGuard:
 
     @classmethod
     def check_code(cls, code_or_patch: str, filename: str = "code") -> InvariantCheckResult:
-        """Runs Level 1 checks across the input code or patch string."""
+        """Runs layered static analysis (Lexical -> Parser -> Semantic) via UVM-R3."""
+        import textwrap
+        from univerify.analysis.orchestrator import LayeredStaticAnalyzer
+
+        source = code_or_patch
+        if filename.endswith(".py") and source.lstrip("\r\n").startswith((" ", "\t")):
+            dedented = textwrap.dedent(source)
+            if dedented != source:
+                source = dedented
+
+        report = LayeredStaticAnalyzer.analyze(source, filename=filename)
         violations: List[InvariantViolation] = []
-        lines = code_or_patch.splitlines()
-        ext = filename.rsplit(".", 1)[-1] if "." in filename else ""
-        stripped_lines = strip_code_comments(code_or_patch, ext=ext).splitlines()
-
-        for idx, line in enumerate(lines):
-            line_no = idx + 1
-            trimmed = line.strip()
-            stripped_trimmed = stripped_lines[idx].strip() if idx < len(stripped_lines) else ""
-            if not trimmed:
+        for f in report.findings:
+            if f.status == "UNSUPPORTED" and f.severity == "INFO":
                 continue
-
-            # 1. Zero @Suppress / Python Shortcut Rule (Constitutional Law-000)
-            if re.search(r"^\s*@(?:Suppress|suppress)\b", trimmed) or re.search(r"#\s*(?:type:\s*ignore|noqa)\b", trimmed):
-                violations.append(InvariantViolation(
-                    rule_name="LAW-000-ZERO-SUPPRESS",
-                    severity="CRITICAL",
-                    line_number=line_no,
-                    snippet=trimmed[:120],
-                    explanation="Forbidden @Suppress / ignore / noqa shortcut detected. Fix the underlying type or lint issue instead."
-                ))
-
-            # 2. Fake Pass / Shortcut Detector (Constitutional Law-000)
-            for fake_name, regex in FAKE_PASS_PATTERNS.items():
-                if regex.search(trimmed):
-                    violations.append(InvariantViolation(
-                        rule_name=f"LAW-000-SHORTCUT: {fake_name}",
-                        severity="CRITICAL",
-                        line_number=line_no,
-                        snippet=trimmed[:120],
-                        explanation="Fake pass or mock shortcut detected. Real domain implementation required."
-                    ))
-
-            # 3. Secret Signatures Scrubber
-            for secret_name, regex in SECRET_REGEXES.items():
-                if regex.search(trimmed):
-                    violations.append(InvariantViolation(
-                        rule_name="SECRET-LEAK-DETECTED",
-                        severity="CRITICAL",
-                        line_number=line_no,
-                        snippet="[REDACTED SECRET SIGNATURE]",
-                        explanation=f"Potential hardcoded {secret_name} detected in diff/source."
-                    ))
-
-            # 4. Unsafe Code Execution (skip comments/docstrings)
-            if stripped_trimmed:
-                for unsafe_name, regex in UNSAFE_PATTERNS.items():
-                    if regex.search(stripped_trimmed):
-                        violations.append(InvariantViolation(
-                            rule_name="UNSAFE-DYNAMIC-EXEC",
-                            severity="CRITICAL",
-                            line_number=line_no,
-                            snippet=stripped_trimmed[:120],
-                            explanation=f"Dangerous dynamic execution or destructive call: {unsafe_name}."
-                        ))
-
-            # 5. Law ACC-001 Integer Paise (Floating-Point Currency Detection, comment-aware)
-            stripped_lower = stripped_trimmed.lower()
-            if stripped_lower and any(k in stripped_lower for k in CURRENCY_KEYWORDS):
-                if re.search(r":\s*(?:Double|Float|float)\b", stripped_trimmed) or re.search(r"\b(?:double|float)\s+[a-zA-Z0-9_]*[Pp]rice", stripped_trimmed):
-                    violations.append(InvariantViolation(
-                        rule_name="LAW-ACC-001-INTEGER-PAISE",
-                        severity="CRITICAL",
-                        line_number=line_no,
-                        snippet=stripped_trimmed[:120],
-                        explanation="Floating-point Double/Float/float currency type detected. Law ACC-001 strictly mandates Integer Paise (Long/Int) to prevent rounding drift."
-                    ))
-
-        has_critical = any(v.severity == "CRITICAL" for v in violations)
+            violations.append(
+                InvariantViolation(
+                    rule_id=f.rule_id,
+                    rule_name=f.rule_name,
+                    severity=f.severity,
+                    line_number=f.line_start,
+                    snippet=f.evidence[:120],
+                    explanation=f.evidence or f.rule_name,
+                )
+            )
         return InvariantCheckResult(
-            passed=(not has_critical),
-            violations=violations
+            passed=report.passed,
+            violations=violations,
         )

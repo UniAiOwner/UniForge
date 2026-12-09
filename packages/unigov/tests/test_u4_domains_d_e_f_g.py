@@ -264,6 +264,7 @@ def test_domain_g2_g3_cross_domain_attack_chains(
             changed_files=["src/app.py"],
             test_command="python -c \"print('ok')\"",
             workspace_root=ws,
+            use_legacy_sandbox=True,
         )
     assert erev.value.code == MCPErrorCode.AGENT_REVOKED
 
@@ -307,6 +308,7 @@ def test_rr_u4_01_mcp_verification_routes_through_uniexec_and_fails_closed(
             changed_files=["src/app.py"],
             test_command="python -c \"print('ok')\"",
             workspace_root=ws,
+            use_legacy_sandbox=True,
         )
     assert esb.value.code == MCPErrorCode.VERIFICATION_REJECTED
     assert "no host fallback" in esb.value.message.lower()
@@ -332,6 +334,7 @@ def test_rr_u4_01_mcp_verification_routes_through_uniexec_and_fails_closed(
             changed_files=["src/app.py"],
             test_command="python -c \"print('ok')\"",
             workspace_root=ws,
+            use_legacy_sandbox=True,
         )
     assert eto.value.code == MCPErrorCode.VERIFICATION_REJECTED
 
@@ -349,6 +352,7 @@ def test_rr_u4_01_mcp_verification_routes_through_uniexec_and_fails_closed(
         changed_files=["src/app.py"],
         test_command="python -c \"print('ok')\"",
         workspace_root=ws,
+        use_legacy_sandbox=True,
     )
     assert ok_res["task_status"] == "COMPLETED"
 

@@ -46,11 +46,30 @@ class DeterministicArtifactScorer:
                 syntax_score = 0.0
                 failure_reasons.append(f"Python Syntax Error at line {e.lineno}: {e.msg}")
         else:
-            # Bracket balance check for non-python (Kotlin, Rust, TS, etc.)
+            # Comment/string-aware bracket balance check for non-python (Kotlin, Rust, TS, etc.)
+            from univerify.analysis.lexical import strip_code_comments_safe
+
+            ext = filename.rsplit(".", 1)[-1] if "." in filename else ""
+            cleaned = strip_code_comments_safe(code_text, ext=ext)
             stack = []
             matching = {')': '(', '}': '{', ']': '['}
             balanced = True
-            for char in code_text:
+            quote_char = None
+            idx_c = 0
+            while idx_c < len(cleaned):
+                char = cleaned[idx_c]
+                if quote_char is not None:
+                    if char == "\\" and idx_c + 1 < len(cleaned):
+                        idx_c += 2
+                        continue
+                    if char == quote_char:
+                        quote_char = None
+                    idx_c += 1
+                    continue
+                if char in ('"', "'", "`"):
+                    quote_char = char
+                    idx_c += 1
+                    continue
                 if char in '({[':
                     stack.append(char)
                 elif char in ')}]':
@@ -58,6 +77,7 @@ class DeterministicArtifactScorer:
                         balanced = False
                         break
                     stack.pop()
+                idx_c += 1
             if balanced and not stack:
                 syntax_score = 0.30
             else:
@@ -67,7 +87,7 @@ class DeterministicArtifactScorer:
         # 2. Structural Discipline & Typing (0.25 max)
         # Check for type annotations or typed signatures, docstrings, function definitions
         has_functions = bool(re.search(r'\b(def|fun|fn|function|class)\b', code_text))
-        has_typing = bool(re.search(r'(:\s*[A-Z][a-zA-Z0-9_\[\]]+|->\s*[A-Z][a-zA-Z0-9_\[\]]+|val\s+\w+:\s*|let\s+\w+:\s*)', code_text))
+        has_typing = bool(re.search(r'(:\s*[a-zA-Z_][a-zA-Z0-9_\[\]]+|->\s*[a-zA-Z_][a-zA-Z0-9_\[\]]+|val\s+\w+:\s*|let\s+\w+:\s*)', code_text))
         has_docs = bool(re.search(r'("""|\'\'\'|/\*\*|///)', code_text))
 
         if has_functions and has_typing and has_docs:

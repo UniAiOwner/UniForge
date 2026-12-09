@@ -5,11 +5,10 @@ import os
 import re
 import shlex
 import subprocess
-import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import typer
 from rich.console import Console
@@ -805,13 +804,17 @@ class SandboxUnavailableError(RuntimeError):
     """Raised when UniExec Bubblewrap/cgroup sandbox cannot be provisioned."""
 
 
-def _classify_and_build_sandbox_source(argv: list[str], work_root: Path) -> tuple[str, str]:
+def _classify_and_build_sandbox_source(
+    argv: list[str], work_root: Path, *, allow_pytest: bool = False
+) -> tuple[str, str]:
     """Translate an approved Python/Pytest verify_cmd into an in-sandbox Python bootstrap."""
     exe_name = Path(argv[0]).name.lower()
     is_python = exe_name == "python" or exe_name.startswith("python3")
     ws_literal = repr(str(work_root))
 
     if exe_name == "pytest":
+        if allow_pytest:
+            return "PYTEST", ""
         raise ValueError(
             "pytest is temporarily unsupported inside the UniExec sandbox until packaged in the approved runtime (UG-003-BL-PYTEST)"
         )
@@ -826,6 +829,8 @@ def _classify_and_build_sandbox_source(argv: list[str], work_root: Path) -> tupl
         mod_name = argv[2]
         mod_args = argv[3:]
         if mod_name == "pytest":
+            if allow_pytest:
+                return "PYTEST", ""
             raise ValueError(
                 "python -m pytest is temporarily unsupported inside the UniExec sandbox until packaged in the approved runtime (UG-003-BL-PYTEST)"
             )
@@ -1018,6 +1023,75 @@ def _record_verification_failure(
             )
 
 
+def _run_verify_with_univerify(
+    *,
+    task_id: str,
+    work_root: Path,
+    exec_cmd: str,
+    classification: str,
+    adapter: Any = None,
+) -> dict:
+    """Delegate verification to UniVerify's UniGovVerificationAdapter (default UV-C3 path)."""
+    from .verification_policy import map_decision_to_governance_action, validate_univerify_response
+
+    if adapter is None:
+        try:
+            from univerify.integrations.unigov_adapter import UniGovVerificationAdapter
+        except ImportError as exc:
+            raise SandboxUnavailableError(f"UniVerify adapter unavailable: {exc}") from exc
+        adapter = UniGovVerificationAdapter()
+
+    res = adapter.verify_task_workspace(
+        task_id=task_id,
+        workspace_root=work_root,
+        test_command=exec_cmd,
+    )
+    valid_resp, val_errors = validate_univerify_response(res, expected_task_id=task_id)
+    if not valid_resp:
+        return {
+            "exit_code": 2,
+            "stdout": "",
+            "stderr": "; ".join(val_errors),
+            "sandbox_backend": "univerify-uniexec-adapter",
+            "sandbox_profile": str(res.get("sandbox_profile") or "univerify-policy-v2")
+            if isinstance(res, dict)
+            else "univerify-policy-v2",
+            "command_classification": classification,
+            "cgroup_parent": None,
+            "failure_category": "UNIVERIFY_INVALID_RESPONSE",
+            "decision_status": "INVALID",
+            "governance_action": "ESCALATE",
+        }
+
+    decision_status = str(res["decision_status"])
+    governance_action = map_decision_to_governance_action(decision_status)
+    passed = bool(res.get("passed")) and decision_status == "PASS" and governance_action == "ALLOW"
+    exit_code = 0 if passed else (int(res.get("exit_code") or 1))
+    failure_category = None if passed else f"UNIVERIFY_{decision_status}"
+    failures = res.get("failures") or []
+    stderr_text = "\n".join(str(f) for f in failures)
+    stdout_text = str(res.get("summary") or "")
+    combined_lower = (stderr_text + "\n" + stdout_text).lower()
+    if decision_status == "INCOMPLETE" and any(
+        tok in combined_lower for tok in ("unavailable", "preflight_failed", "cgroup", "bubblewrap")
+    ):
+        raise SandboxUnavailableError(stderr_text or stdout_text or "UniExec sandbox unavailable")
+    return {
+        "exit_code": exit_code,
+        "stdout": stdout_text,
+        "stderr": stderr_text,
+        "sandbox_backend": "univerify-uniexec-adapter",
+        "sandbox_profile": str(res.get("sandbox_profile") or "univerify-policy-v2"),
+        "command_classification": classification,
+        "cgroup_parent": None,
+        "failure_category": failure_category,
+        "decision_status": decision_status,
+        "governance_action": governance_action,
+        "artifact_digest": str(res.get("artifact_digest") or ""),
+        "evidence_digest": str(res.get("evidence_digest") or ""),
+    }
+
+
 def verify_and_unlock(
     task_id: str,
     auto_fix: bool = False,
@@ -1025,9 +1099,11 @@ def verify_and_unlock(
     max_retries: int = 2,
     model: Optional[str] = None,
     provider: Optional[str] = None,
+    use_univerify: Optional[bool] = None,
     *,
     conn=None,
     repo_root: Optional[Path] = None,
+    univerify_adapter: Any = None,
 ) -> None:
     if conn is None:
         conn = get_db()
@@ -1127,9 +1203,12 @@ def verify_and_unlock(
         from .tia import get_targeted_verification_command
         targeted_cmd = get_targeted_verification_command(work_root, target_files, fallback_cmd=verify_cmd)
         exec_cmd = targeted_cmd if targeted_cmd else verify_cmd
+        univerify_enabled = True if use_univerify is None else bool(use_univerify)
         try:
             argv = _parse_safe_verify_argv(exec_cmd)
-            classification, _ = _classify_and_build_sandbox_source(argv, work_root)
+            classification, _ = _classify_and_build_sandbox_source(
+                argv, work_root, allow_pytest=univerify_enabled
+            )
         except ValueError as exc:
             err_msg = f"Invalid verification command '{exec_cmd}': {exc}"
             console.print(f"[bold red]Gate 2 Failed:[/bold red] {err_msg}")
@@ -1165,11 +1244,22 @@ def verify_and_unlock(
 
         if exec_cmd != verify_cmd:
             console.print(f"[cyan]Smart TIA (Attempt {attempt + 1}):[/cyan] {exec_cmd}")
+        elif univerify_enabled:
+            console.print(f"[cyan]Running Gate 2 via UniVerify Adapter (Attempt {attempt + 1}):[/cyan] {exec_cmd}")
         else:
-            console.print(f"[cyan]Running Gate 2 in UniExec Sandbox (Attempt {attempt + 1}):[/cyan] {exec_cmd}")
+            console.print(f"[cyan]Running Gate 2 in Legacy UniExec Sandbox (Attempt {attempt + 1}):[/cyan] {exec_cmd}")
 
         try:
-            sb_res = _run_verify_in_sandbox(argv=argv, work_root=work_root, task_id=task_id)
+            if univerify_enabled:
+                sb_res = _run_verify_with_univerify(
+                    task_id=task_id,
+                    work_root=work_root,
+                    exec_cmd=exec_cmd,
+                    classification=classification,
+                    adapter=univerify_adapter,
+                )
+            else:
+                sb_res = _run_verify_in_sandbox(argv=argv, work_root=work_root, task_id=task_id)
         except SandboxUnavailableError as exc:
             err_msg = f"Sandbox unavailable: {exc}"
             console.print(f"[bold red]Gate 2 Sandbox Unavailable:[/bold red] {err_msg}")
@@ -1219,6 +1309,9 @@ def verify_and_unlock(
         full_raw = ((sb_res["stderr"] or "") + "\n" + (sb_res["stdout"] or "")).strip()
 
         if sb_res["exit_code"] != 0:
+            latest_task = conn.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+            latest_rev = compute_task_revision(latest_task) if latest_task else task_revision
+            fail_status = "STALE_EVIDENCE" if latest_rev != task_revision else "VERIFICATION_FAILED"
             err_out = extract_actionable_error_log(full_raw)
             console.print(Panel(err_out, title="Gate 2 Failed: Actionable Diagnostics", border_style="red"))
             _record_verification_failure(
@@ -1228,7 +1321,7 @@ def verify_and_unlock(
                 task_revision=task_revision,
                 command_executed=exec_cmd,
                 exit_code=sb_res["exit_code"],
-                status="VERIFICATION_FAILED",
+                status=fail_status,
                 output_text=err_out,
                 git_before=git_before,
                 git_after=git_after,

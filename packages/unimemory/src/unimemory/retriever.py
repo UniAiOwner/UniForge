@@ -22,6 +22,8 @@ from unimemory.exceptions import RetrievalError
 from unimemory.models import (
     EpisodicEntry,
     MemoryRecallResult,
+    ProceduralInvariant,
+    ProjectKnowledgeItem,
     RankedRecallCandidate,
     SemanticFact,
     SymbolItem,
@@ -135,7 +137,13 @@ class UnifiedRetriever:
         # 2. FTS5 BM25 Search across all indexed tiers
         cur = self._conn.cursor()
         clean_tokens = self.analyze_query(query)
-        fts_hits: dict[str, list[tuple[str, float]]] = {"episodic": [], "semantic": [], "symbol": []}
+        fts_hits: dict[str, list[tuple[str, float]]] = {
+            "episodic": [],
+            "semantic": [],
+            "symbol": [],
+            "procedural": [],
+            "project_knowledge": [],
+        }
 
         if clean_tokens:
             fts_expr = " OR ".join(f'"{t}"*' for t in clean_tokens)
@@ -280,6 +288,92 @@ class UnifiedRetriever:
                     f"{sym.symbol_type} {sym.symbol_name} in {sym.file_path}:{sym.line_number}",
                 )
 
+        # 6. Tier 5: Approved Active Procedural Invariants (UM-H05)
+        matched_procedural: list[ProceduralInvariant] = []
+        proc_norm = self._normalize_bm25_scores(fts_hits["procedural"][:top_k])
+        if proc_norm:
+            p_ids = list(proc_norm.keys())
+            placeholders = ",".join("?" for _ in p_ids)
+            p_rows = cur.execute(
+                f"""
+                SELECT * FROM procedural_invariants
+                WHERE rule_id IN ({placeholders}) AND status = 'ACTIVE'
+                ORDER BY updated_at DESC, rule_id ASC;
+                """,
+                p_ids,
+            ).fetchall()
+            for r in p_rows:
+                pinv = ProceduralInvariant(
+                    rule_id=r["rule_id"],
+                    project_scope=r["project_scope"],
+                    category=r["category"],
+                    title=r["title"],
+                    rule_text=r["rule_text"],
+                    authority=r["authority"],
+                    provenance=r["provenance"],
+                    impact_level=r["impact_level"],
+                    status=r["status"],
+                    approved_by=r["approved_by"],
+                    created_at=str(r["created_at"]),
+                    updated_at=str(r["updated_at"]),
+                )
+                matched_procedural.append(pinv)
+                _register_candidate(
+                    pinv.rule_id,
+                    "procedural",
+                    next((s for d, s in fts_hits["procedural"] if d == pinv.rule_id), 0.0),
+                    proc_norm.get(pinv.rule_id, 0.7),
+                    "fts5_bm25_procedural_active",
+                    f"[{pinv.impact_level}] {pinv.title}: {pinv.rule_text}",
+                )
+
+        # 7. Tier 6: UM-PIE Project Knowledge
+        matched_project_knowledge: list[ProjectKnowledgeItem] = []
+        pk_norm = self._normalize_bm25_scores(fts_hits["project_knowledge"][:top_k])
+        if pk_norm:
+            pk_ids = list(pk_norm.keys())
+            placeholders = ",".join("?" for _ in pk_ids)
+            pk_rows = cur.execute(
+                f"""
+                SELECT * FROM project_knowledge
+                WHERE knowledge_id IN ({placeholders}) AND is_current = 1
+                ORDER BY revision DESC, knowledge_id ASC;
+                """,
+                pk_ids,
+            ).fetchall()
+            for r in pk_rows:
+                pk_item = ProjectKnowledgeItem(
+                    knowledge_id=r["knowledge_id"],
+                    project_scope=r["project_scope"],
+                    entity_type=r["entity_type"],
+                    canonical_name=r["canonical_name"],
+                    description=r["description"],
+                    source_id=r["source_id"],
+                    source_section=r["source_section"],
+                    extraction_method=r["extraction_method"],
+                    confidence=float(r["confidence"]),
+                    plan_status=r["plan_status"],
+                    implementation_status=r["implementation_status"],
+                    verification_status=r["verification_status"],
+                    deployment_status=r["deployment_status"],
+                    revision=int(r["revision"]),
+                    superseded_by=r["superseded_by"],
+                    is_current=bool(r["is_current"]),
+                    valid_from=str(r["valid_from"]),
+                    valid_to=r["valid_to"],
+                    tx_from=str(r["tx_from"]),
+                    tx_to=r["tx_to"],
+                )
+                matched_project_knowledge.append(pk_item)
+                _register_candidate(
+                    pk_item.knowledge_id,
+                    "project_knowledge",
+                    next((s for d, s in fts_hits["project_knowledge"] if d == pk_item.knowledge_id), 0.0),
+                    pk_norm.get(pk_item.knowledge_id, 0.75),
+                    f"um_pie:{pk_item.source_id}",
+                    f"[{pk_item.entity_type}] {pk_item.canonical_name} (Plan={pk_item.plan_status}, Impl={pk_item.implementation_status}, Ver={pk_item.verification_status})",
+                )
+
         # Deterministic ranking & tie-breaking across all tiers
         ranked_candidates.sort(key=lambda c: (-c.normalized_score, c.tier, c.doc_id))
         latency = (time.perf_counter() - start_t) * 1000.0
@@ -290,6 +384,8 @@ class UnifiedRetriever:
             episodic_lessons=matched_episodes[:top_k],
             semantic_facts=matched_facts[:top_k],
             codebase_symbols=matched_symbols[:top_k],
+            procedural_invariants=matched_procedural[:top_k],
+            project_knowledge=matched_project_knowledge[:top_k],
             ranked_candidates=ranked_candidates[: top_k * 2],
             retrieval_warnings=warnings,
             retrieval_latency_ms=round(latency, 2),

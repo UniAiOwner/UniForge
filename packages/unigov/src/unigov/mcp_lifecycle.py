@@ -947,6 +947,7 @@ def submit_evidence_and_verify(
     workspace_root: str | Path,
     verify_fn: Callable[[Path, str], tuple[int, str]] | None = None,
     idempotency_key: str | None = None,
+    use_legacy_sandbox: bool = False,
 ) -> dict[str, Any]:
     """Submit Antigravity completion candidate and run independent UniGov verification."""
     sess = get_validated_session(conn, session_id=session_id, agent_id=agent_id, workspace_root=workspace_root)
@@ -1034,9 +1035,44 @@ def submit_evidence_and_verify(
             require_evidence=False,
         )
 
-    # Independent UniGov verification via canonical UniExec sandbox (never host fallback)
+    # Authoritative UniVerify default verification path (zero silent legacy fallback)
     if verify_fn is not None:
         exit_code, output_text = verify_fn(ws_path, test_command)
+        sandbox_status = "VERIFICATION_PASSED" if exit_code == 0 else "VERIFICATION_FAILED"
+    elif not use_legacy_sandbox:
+        from unigov.executor import SandboxUnavailableError, _run_verify_with_univerify
+
+        try:
+            sb_res = _run_verify_with_univerify(
+                task_id=task_id,
+                work_root=ws_path,
+                exec_cmd=test_command,
+                classification="UNIVERIFY",
+            )
+        except SandboxUnavailableError as exc:
+            run_id = f"vrun_{uuid.uuid4().hex[:14]}"
+            now_iso = _utc_iso()
+            with conn:
+                conn.execute(
+                    """
+                    INSERT INTO verification_runs (
+                        run_id, task_id, task_revision, command_executed, exit_code, status,
+                        passed, output_snippet, started_at, finished_at
+                    ) VALUES (?, ?, ?, ?, ?, 'SANDBOX_UNAVAILABLE', 0, ?, ?, ?)
+                    """,
+                    (run_id, task_id, task_revision, test_command, -1, str(exc)[:4000], now_iso, now_iso),
+                )
+            raise MCPGovernanceError(
+                MCPErrorCode.VERIFICATION_REJECTED,
+                f"UniVerify/UniExec sandbox unavailable (fail-closed, no host fallback, no legacy fallback): {exc}",
+            ) from exc
+        exit_code = int(sb_res["exit_code"])
+        output_text = (sb_res["stderr"] + "\n" + sb_res["stdout"]).strip()
+        if sb_res.get("failure_category") == "UNIVERIFY_INCOMPLETE" and "unavailable" in output_text.lower():
+            raise MCPGovernanceError(
+                MCPErrorCode.VERIFICATION_REJECTED,
+                f"UniVerify/UniExec sandbox unavailable (no host fallback): {output_text}",
+            )
         sandbox_status = "VERIFICATION_PASSED" if exit_code == 0 else "VERIFICATION_FAILED"
     else:
         from unigov.executor import SandboxUnavailableError, _run_verify_in_sandbox

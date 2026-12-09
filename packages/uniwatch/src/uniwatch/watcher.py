@@ -78,11 +78,13 @@ class WatcherLoop:
         debounce_ms: int = DEFAULT_DEBOUNCE_MS,
         on_violation: Optional[Callable[[FileWatchAuditResult], None]] = None,
         bus: Optional[Any] = None,
+        on_file_audited: Optional[Callable[[FileWatchAuditResult], None]] = None,
     ):
         self.root_dir = Path(root_dir).resolve()
         self.debounce_ms = debounce_ms
         self.on_violation = on_violation or (lambda res: None)
         self.bus = bus
+        self.on_file_audited = on_file_audited
         self.inotify = NativeInotify()
         self.is_running = False
         self.last_seen_times: Dict[str, float] = {}
@@ -160,6 +162,9 @@ class WatcherLoop:
                     res = audit_file(p, bus=self.bus)
                     self.total_scans += 1
                     events_processed += 1
+
+                    if self.on_file_audited is not None:
+                        self.on_file_audited(res)
 
                     if not res.is_passed:
                         self.total_violations += 1

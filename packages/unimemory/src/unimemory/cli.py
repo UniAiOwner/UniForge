@@ -13,8 +13,10 @@ from rich.table import Table
 
 from unimemory.engine import get_engine
 from unimemory.migrator import migrate_legacy_databases
+from unimemory.project_intelligence.cli import upis_app
 
 app = typer.Typer(help="UniMemory: Sovereign Cognitive Memory Substrate CLI", no_args_is_help=True)
+app.add_typer(upis_app, name="upis")
 console = Console()
 
 
@@ -263,6 +265,48 @@ def import_sync_cmd(
     console.print(
         f"[bold green]✔ Synced:[/bold green] imported={res['imported']}, skipped_duplicates={res['skipped_duplicates']}"
     )
+
+
+@app.command(name="sync-knowledge")
+def sync_knowledge_cmd(
+    project_path: Path = typer.Argument(Path("."), help="Project directory to ingest into UM-PIE"),
+    scope: str = typer.Option("GLOBAL", "--scope", "-s", help="Project scope"),
+):
+    """Synchronize project plans, ADRs, reports, and code into UM-PIE."""
+    engine = get_engine()
+    res = engine.sync_project_knowledge(project_path, project_scope=scope)
+    console.print(
+        f"[bold green]✔ UM-PIE Sync ({scope}):[/bold green] "
+        f"discovered={res['discovered']}, changed={res['changed']}, extracted={res['extracted']}, "
+        f"conflicts={res['conflicts']}, deleted={res['deleted']}, errors={res['errors']} in {res['duration_ms']}ms"
+    )
+
+
+@app.command(name="project-state")
+def project_state_cmd(
+    scope: str = typer.Option("GLOBAL", "--scope", "-s", help="Project scope"),
+):
+    """Display current UM-PIE project knowledge state."""
+    engine = get_engine()
+    items = engine.get_project_state(project_scope=scope)
+    for item in items:
+        console.print(
+            f"[{item.entity_type}] {item.canonical_name} | "
+            f"Plan={item.plan_status} Impl={item.implementation_status} Ver={item.verification_status} "
+            f"(rev {item.revision})"
+        )
+
+
+@app.command(name="conflicts")
+def conflicts_cmd(
+    scope: str = typer.Option("GLOBAL", "--scope", "-s", help="Project scope"),
+    status: str = typer.Option("OPEN", "--status", help="Conflict status filter"),
+):
+    """List UM-PIE project conflicts."""
+    engine = get_engine()
+    rows = engine.get_project_conflicts(project_scope=scope, status=status)
+    for r in rows:
+        console.print(f"[{r['conflict_id']}] {r['conflict_type']} ({r['entity_name']}): {r['details']}")
 
 
 if __name__ == "__main__":
