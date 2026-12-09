@@ -1235,3 +1235,27 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-09 — UniReview Phase 2 (`UR-04` Remediation & `UR-05` Certification)
+
+### 🚀 Major Achievements:
+- Implemented `src/uniforge/unireview_remediate.py` completing **`UR-04` (Approval-Controlled Remediation)** and **`UR-05` (Independent Re-review & Certification)**:
+  - `build_remediation_plan`: prioritizes findings without cosmetic churn when `stop_recommended=True`, separating deterministic safe fixes (`LAW-000`, `UR-DOC-001`) from `manual_review_required` items.
+  - `remediate_and_certify`: enforces fail-closed `approved=True` gate (`AWAITING_APPROVAL` when unapproved), executes optional test command (`--test-cmd`), automatically rolls back bytes on test failure (`ROLLED_BACK`), and performs fresh independent `UniReviewEngine` + `LayeredStaticAnalyzer` certification (`CERTIFIED`).
+- Extended `uniforge unireview` CLI in `src/uniforge/cli.py` with `--plan`, `--apply`, `--approve`, and `--test-cmd`.
+- Added `tests/test_unireview_remediation.py` covering approval gating, end-to-end `CERTIFIED` upgrade, and automatic test-failure rollback.
+
+### 🧪 Verification:
+- `ruff check --select E4,E7,E9,F`: passed across all UniReview modules and tests.
+- `pytest tests/test_unireview.py tests/test_unireview_remediation.py tests/test_review_engine.py tests/test_cli_smoke.py -v`: `14 passed in 3.98s` (`0 failed, 0 skipped`).
+- Self-review scores (with `has_tests=True`): `unireview.py` = `9.7/10.0`, `unireview_remediate.py` = `9.78/10.0` (`stop_recommended=True`, `0` findings).
+- `~/.unicortex/brain_memory.db` (`d61a0401...`) and `.unigov/state.db` (`60cce227...`) SHA-256 unchanged.
+
+### 📌 Current State:
+- **UniReview (`UR-01`..`UR-05`):** **100% COMPLETE** on `feature/unireview`.
+
+### 📝 Next Steps:
+- Merge `feature/unireview` into `master` when ready, or apply `UniReview` to real product repos (`UniRetail` / `UniMed`).
+
+---
+*Signed by: Shoeb Ahmad*

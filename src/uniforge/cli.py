@@ -1122,15 +1122,37 @@ def review_cmd(
 @app.command("unireview")
 def unireview_cmd(
     target: Path = typer.Argument(Path("."), help="Source file or repository root to review"),
+    plan: bool = typer.Option(False, "--plan", help="Emit UR-04 remediation plan for a file without editing"),
+    apply: bool = typer.Option(False, "--apply", help="Run UR-04 remediation + UR-05 certification on a file"),
+    approve: bool = typer.Option(False, "--approve", help="Explicit approval required for --apply mutations"),
+    test_cmd: Optional[str] = typer.Option(None, "--test-cmd", help="Optional test command for UR-05 certification"),
     json_out: bool = typer.Option(False, "--json", help="Output structured JSON report"),
 ) -> None:
-    """Run UniReview (UR-01..UR-03) 10-dimension quality & UQI audit."""
+    """Run UniReview (UR-01..UR-05) 10-dimension quality, UQI, remediation & certification."""
     from uniforge.unireview import UniReviewEngine
+    from uniforge.unireview_remediate import build_remediation_plan, remediate_and_certify
 
     engine = UniReviewEngine()
     resolved = target.resolve()
     if resolved.is_file():
+        if apply:
+            cert = remediate_and_certify(resolved, approved=approve, test_cmd=test_cmd)
+            if json_out:
+                typer.echo(cert.model_dump_json(indent=2))
+            else:
+                console.print(
+                    f"[bold cyan]UniReview UR-04/05:[/bold cyan] {cert.file_path} -> "
+                    f"{cert.status} ({cert.initial_score} -> {cert.final_score}, certified={cert.certified})"
+                )
+            return
         report = engine.review_file(resolved)
+        if plan:
+            rem_plan = build_remediation_plan(report)
+            if json_out:
+                typer.echo(rem_plan.model_dump_json(indent=2))
+            else:
+                console.print(f"[bold cyan]UR-04 Plan:[/bold cyan] {rem_plan.file_path} ({len(rem_plan.actions)} actions)")
+            return
         if json_out:
             typer.echo(report.model_dump_json(indent=2))
             return
