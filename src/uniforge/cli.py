@@ -1119,6 +1119,64 @@ def review_cmd(
         raise typer.Exit(code=1)
 
 
+@app.command("unireview")
+def unireview_cmd(
+    target: Path = typer.Argument(Path("."), help="Source file or repository root to review"),
+    plan: bool = typer.Option(False, "--plan", help="Emit UR-04 remediation plan for a file without editing"),
+    apply: bool = typer.Option(False, "--apply", help="Run UR-04 remediation + UR-05 certification on a file"),
+    approve: bool = typer.Option(False, "--approve", help="Explicit approval required for --apply mutations"),
+    test_cmd: Optional[str] = typer.Option(None, "--test-cmd", help="Optional test command for UR-05 certification"),
+    json_out: bool = typer.Option(False, "--json", help="Output structured JSON report"),
+) -> None:
+    """Run UniReview (UR-01..UR-05) 10-dimension quality, UQI, remediation & certification."""
+    from uniforge.unireview import UniReviewEngine
+    from uniforge.unireview_remediate import build_remediation_plan, remediate_and_certify
+
+    engine = UniReviewEngine()
+    resolved = target.resolve()
+    if resolved.is_file():
+        if apply:
+            cert = remediate_and_certify(resolved, approved=approve, test_cmd=test_cmd)
+            if json_out:
+                typer.echo(cert.model_dump_json(indent=2))
+            else:
+                console.print(
+                    f"[bold cyan]UniReview UR-04/05:[/bold cyan] {cert.file_path} -> "
+                    f"{cert.status} ({cert.initial_score} -> {cert.final_score}, certified={cert.certified})"
+                )
+            return
+        report = engine.review_file(resolved)
+        if plan:
+            rem_plan = build_remediation_plan(report)
+            if json_out:
+                typer.echo(rem_plan.model_dump_json(indent=2))
+            else:
+                console.print(f"[bold cyan]UR-04 Plan:[/bold cyan] {rem_plan.file_path} ({len(rem_plan.actions)} actions)")
+            return
+        if json_out:
+            typer.echo(report.model_dump_json(indent=2))
+            return
+        console.print(
+            f"[bold cyan]UniReview File:[/bold cyan] {report.file_path} -> "
+            f"[bold]{report.overall_score}/10.0[/bold] (confidence={report.review_confidence}, stop={report.stop_recommended})"
+        )
+        for f in report.findings[:10]:
+            console.print(f"  [{f.severity}] [{f.rule_id}] L{f.line or '-'}: {f.message}")
+        return
+
+    repo_report = engine.review_repo(resolved)
+    if json_out:
+        typer.echo(repo_report.model_dump_json(indent=2))
+        return
+    console.print(
+        f"[bold cyan]UniReview Repository UQI:[/bold cyan] {repo_report.repository_uqi}/10.0 "
+        f"(files={repo_report.files_reviewed}, has_tests={repo_report.has_tests})"
+    )
+    for pkg in repo_report.package_uqi[:10]:
+        console.print(f"  • {pkg.package_name}: UQI {pkg.uqi_score}/10.0 ({pkg.files_count} files)")
+
+
+
 @design_app.command("generate")
 def design_generate_cmd(
     vision: str = typer.Argument(..., help="App vision / domain context"),
