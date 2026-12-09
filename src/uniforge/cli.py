@@ -1119,6 +1119,42 @@ def review_cmd(
         raise typer.Exit(code=1)
 
 
+@app.command("unireview")
+def unireview_cmd(
+    target: Path = typer.Argument(Path("."), help="Source file or repository root to review"),
+    json_out: bool = typer.Option(False, "--json", help="Output structured JSON report"),
+) -> None:
+    """Run UniReview (UR-01..UR-03) 10-dimension quality & UQI audit."""
+    from uniforge.unireview import UniReviewEngine
+
+    engine = UniReviewEngine()
+    resolved = target.resolve()
+    if resolved.is_file():
+        report = engine.review_file(resolved)
+        if json_out:
+            typer.echo(report.model_dump_json(indent=2))
+            return
+        console.print(
+            f"[bold cyan]UniReview File:[/bold cyan] {report.file_path} -> "
+            f"[bold]{report.overall_score}/10.0[/bold] (confidence={report.review_confidence}, stop={report.stop_recommended})"
+        )
+        for f in report.findings[:10]:
+            console.print(f"  [{f.severity}] [{f.rule_id}] L{f.line or '-'}: {f.message}")
+        return
+
+    repo_report = engine.review_repo(resolved)
+    if json_out:
+        typer.echo(repo_report.model_dump_json(indent=2))
+        return
+    console.print(
+        f"[bold cyan]UniReview Repository UQI:[/bold cyan] {repo_report.repository_uqi}/10.0 "
+        f"(files={repo_report.files_reviewed}, has_tests={repo_report.has_tests})"
+    )
+    for pkg in repo_report.package_uqi[:10]:
+        console.print(f"  • {pkg.package_name}: UQI {pkg.uqi_score}/10.0 ({pkg.files_count} files)")
+
+
+
 @design_app.command("generate")
 def design_generate_cmd(
     vision: str = typer.Argument(..., help="App vision / domain context"),
