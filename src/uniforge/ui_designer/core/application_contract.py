@@ -209,7 +209,13 @@ class ApplicationContract(BaseModel):
             )
             for c in design_system.components
         ]
-        domain_val = "PHARMACY" if "pharmacy" in self.app_name.lower() or self.project_name.lower() == "unimed" else "WORKSPACE"
+        app_lower = self.app_name.lower()
+        if "pharmacy" in app_lower:
+            domain_val = "PHARMACY"
+        elif "retail" in app_lower or "pos" in app_lower:
+            domain_val = "RETAIL_POS"
+        else:
+            domain_val = "WORKSPACE"
 
         contracts: List[UniDesignContract] = []
         screen_compositions: List[ScreenComposition] = []

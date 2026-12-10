@@ -8,12 +8,12 @@ from typing import List, Tuple
 class CameraGenerator:
     """Emits fail-closed permission FSM, CameraX preview/analyzer, and GS1 DataMatrix parser."""
 
-    def emit_files(self, package_name: str) -> List[Tuple[str, str]]:
+    def emit_files(self, package_name: str, app_name: str = "This app") -> List[Tuple[str, str]]:
         java_base = f"app/src/main/java/{package_name.replace('.', '/')}"
         return [
             (f"{java_base}/camera/CameraPermissionState.kt", self._permission_fsm_kt(package_name)),
             (f"{java_base}/camera/Gs1DataMatrixParser.kt", self._gs1_parser_kt(package_name)),
-            (f"{java_base}/camera/CameraScannerPane.kt", self._scanner_pane_kt(package_name)),
+            (f"{java_base}/camera/CameraScannerPane.kt", self._scanner_pane_kt(package_name, app_name=app_name)),
         ]
 
     def _permission_fsm_kt(self, package_name: str) -> str:
@@ -267,7 +267,7 @@ object Gs1DataMatrixParser {{
 }}
 """
 
-    def _scanner_pane_kt(self, package_name: str) -> str:
+    def _scanner_pane_kt(self, package_name: str, app_name: str = "This app") -> str:
         return f"""package {package_name}.camera
 
 import android.Manifest
@@ -377,7 +377,7 @@ fun CameraScannerPane(
                 CameraPermissionStatus.RATIONALE_REQUIRED,
                 CameraPermissionStatus.NOT_REQUESTED -> {{
                     Text(
-                        text = "UniMed uses your rear camera only when you scan medicine GS1 DataMatrix barcodes. Frames stay local and are never uploaded.",
+                        text = "{app_name} uses your rear camera only when you scan barcodes or GS1 DataMatrix labels. Frames stay local and are never uploaded.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Button(

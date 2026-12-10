@@ -90,14 +90,13 @@ def test_cross_app_isolation_matrix(tmp_path: Path) -> None:
     )
     assert not any(a.rel_path.endswith("CameraScannerPane.kt") for a in res_no_cam.artifacts)
 
-    # 2. UniRetail, UniForge & substring collisions WITH L11 / CAMERA permission -> still excluded from P8.4 CameraX
-    for name in ("UniRetail", "UniForge", "UniMedPlus", "MyUniMed"):
+    # 2. Any app WITHOUT L11 / CAMERA permission -> must not emit CameraX (capability-driven, not name-driven)
+    for name in ("RetailApp", "WorkspaceApp", "PharmacyLite"):
         ctx_x = designer.build_product_context("App", project_name=name, platforms=[TargetPlatform.ANDROID])
         ds_x = designer.generate_design_system(ctx_x)
         bundle_x = designer.compose(ctx_x, ds_x)
         for c in bundle_x.contracts:
-            if LayerId.L11 not in c.architecture.applicable_layers:
-                c.architecture.applicable_layers.append(LayerId.L11)
+            c.architecture.applicable_layers = [layer for layer in c.architecture.applicable_layers if layer != LayerId.L11]
         pkg = f"com.uniforge.{name.lower()}"
         res_x = designer.generate_android(
             bundle_x,
@@ -105,7 +104,7 @@ def test_cross_app_isolation_matrix(tmp_path: Path) -> None:
             tmp_path / f"iso_{name.lower()}",
             AndroidTargetConfig(mode=ProjectMode.NEW, package_name=pkg, application_id=pkg),
         )
-        assert not any(a.rel_path.endswith("CameraScannerPane.kt") for a in res_x.artifacts), f"{name} must not emit CameraX"
+        assert not any(a.rel_path.endswith("CameraScannerPane.kt") for a in res_x.artifacts), f"{name} without L11 must not emit CameraX"
 
     # 3. Casing variations of UniMed WITH L11 / CAMERA -> enabled
     for idx, name in enumerate(("unimed", "UNIMED")):

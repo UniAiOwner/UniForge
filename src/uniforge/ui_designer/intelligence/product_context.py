@@ -16,8 +16,8 @@ from uniforge.ui_designer.core.intelligence_models import (
 from uniforge.ui_designer.core.models import LayerId, TargetPlatform
 
 _DOMAIN_RULES: Tuple[Tuple[str, str, str, Tuple[str, ...]], ...] = (
-    ("PHARMACY", "PHARMACY", "PHARMACY_PRECISION", ("pharmacy", "medicine", "batch", "fefo", "expiry", "unimed", "rx", "tablet")),
-    ("RETAIL_POS", "POS", "TACTILE_SHOP_POS", ("pos", "retail", "shop", "showroom", "billing", "cart", "inventory", "uniretail", "khata")),
+    ("PHARMACY", "PHARMACY", "PHARMACY_PRECISION", ("pharmacy", "medicine", "batch", "fefo", "expiry", "rx", "tablet")),
+    ("RETAIL_POS", "POS", "TACTILE_SHOP_POS", ("pos", "retail", "shop", "showroom", "billing", "cart", "inventory", "khata")),
     ("FINTECH", "FINTECH", "FINTECH_LEDGER", ("fintech", "ledger", "accounting", "invoice", "gst", "payment", "paise", "debit", "credit")),
     ("CLI", "CLI", "HIGH_CONTRAST_CLI", ("cli", "terminal", "console", "tui", "command-line", "developer tool")),
     ("WORKSPACE", "WORKSPACE", "LINEAR_MINIMAL_WORKSPACE", ("workspace", "dashboard", "notes", "tasks", "kanban", "crm", "admin")),

@@ -226,10 +226,7 @@ class AndroidComposeCompiler:
         )
         artifacts.append(_artifact(f"{java_base}/adaptive/AdaptiveLayoutScaffold.kt", adaptive_kt, "adaptive_compiler"))
 
-        camera_enabled = (
-            "android.permission.CAMERA" in ir.shell.permissions
-            and ir.project_name.strip().lower() == "unimed"
-        )
+        camera_enabled = "android.permission.CAMERA" in ir.shell.permissions
         screen_symbols: Dict[str, str] = {}
         for idx, scr in enumerate(ir.screens):
             state_kt = self.state_compiler.emit_state_kotlin(
@@ -248,7 +245,7 @@ class AndroidComposeCompiler:
             screen_symbols[scr.route] = f"{scr.kotlin_name}Screen"
 
         if camera_enabled:
-            for rel_cam, cam_kt in self.camera_gen.emit_files(ir.package_name):
+            for rel_cam, cam_kt in self.camera_gen.emit_files(ir.package_name, app_name=ir.project_name):
                 artifacts.append(_artifact(rel_cam, cam_kt, "camera_generator"))
 
         nav_kt = self.nav_compiler.emit_kotlin(ir.package_name, ir.navigation.model_dump(), screen_symbols)
@@ -406,10 +403,7 @@ class AndroidComposeCompiler:
         artifacts.append(_artifact(f"{java_base}/adaptive/AdaptiveLayoutScaffold.kt", adaptive_kt, "adaptive_compiler"))
 
         app_screens_by_id = {s.screen_id: s for s in app_contract.screens}
-        camera_enabled = (
-            "android.permission.CAMERA" in ir.shell.permissions
-            and ir.project_name.strip().lower() == "unimed"
-        )
+        camera_enabled = "android.permission.CAMERA" in ir.shell.permissions
         screen_symbols: Dict[str, str] = {}
         for scr in ir.screens:
             spec = app_screens_by_id[scr.screen_id]
@@ -436,7 +430,7 @@ class AndroidComposeCompiler:
             screen_symbols[scr.route] = f"{scr.kotlin_name}Screen"
 
         if camera_enabled:
-            for rel_cam, cam_kt in self.camera_gen.emit_files(ir.package_name):
+            for rel_cam, cam_kt in self.camera_gen.emit_files(ir.package_name, app_name=ir.project_name):
                 artifacts.append(_artifact(rel_cam, cam_kt, "camera_generator"))
 
         nav_kt = self.nav_compiler.emit_kotlin(ir.package_name, ir.navigation.model_dump(), screen_symbols)

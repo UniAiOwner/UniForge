@@ -22,8 +22,8 @@ from uniforge.ui_designer.architecture.screen_graph import ScreenGraphEngine
 from uniforge.ui_designer.core.application_contract import (
     ApplicationContract,
     ApplicationScreenSpec,
+    ComponentRefSpec,
     NavigationEdgeSpec,
-    build_unimed_application_contract,
 )
 from uniforge.ui_designer.core.models import TargetPlatform
 
@@ -185,7 +185,15 @@ class ApplicationPlanningEngine:
         norm_ids: List[str] = []
 
         app_slug = re.sub(r"[^a-z0-9_]+", "_", brief.app_name.strip().lower()).strip("_") or "app"
-        default_shared = build_unimed_application_contract().shared_components
+        default_shared = [
+            ComponentRefSpec(component_id="primary_button", category="input", token_refs=["color.primary"], accessibility_label="Primary Action Button"),
+            ComponentRefSpec(component_id="text_input", category="input", token_refs=["color.surface"], accessibility_label="Text Input Field"),
+            ComponentRefSpec(component_id="summary_card", category="data", token_refs=["color.surface", "spacing.md"], accessibility_label="Summary Card"),
+            ComponentRefSpec(component_id="nav_destination_bar", category="navigation", token_refs=["color.primary"], accessibility_label="Navigation Bar"),
+            ComponentRefSpec(component_id="search_field", category="input", token_refs=["color.surface"], accessibility_label="Search Field"),
+            ComponentRefSpec(component_id="entity_list_item", category="data", token_refs=["color.surface", "spacing.sm"], accessibility_label="Directory List Item"),
+            ComponentRefSpec(component_id="state_feedback_views", category="feedback", token_refs=["color.error", "spacing.md"], accessibility_label="State Feedback View"),
+        ]
         shared_ids = [c.component_id for c in default_shared]
 
         for idx, raw in enumerate(raw_names):
