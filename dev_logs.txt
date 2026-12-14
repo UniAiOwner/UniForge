@@ -1708,3 +1708,25 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-14 — Incremental Post-Commit Sync & Skill Symlink Cleanup
+
+### 🚀 Major Achievements:
+- Added `target_files` incremental mode to `ProjectIntelligenceEngine.sync_project_knowledge` and `UniMemoryEngine.sync_project_knowledge`, and wired `src/uniforge/change_tracker.py` (`record_git_commit`, `scan_uncommitted_changes`, `record_file_change`) to index only changed files instead of walking the entire repository on every commit.
+- Repaired dangling symlink `/home/uniai/.agents/skills/graphiti-bitemporal-memory-engine/SKILL.md` -> `/home/uniai/.gemini/config/skills/graphiti-bitemporal-memory-engine/SKILL.md` (`broken_symlinks: 0`).
+- Added `tests/test_incremental_sync.py` verifying incremental `target_files` indexing and single-file deletion retirement.
+
+### 🧪 Verification:
+- `ruff check --select E9,F63,F7,F82 src/ packages/ tests/test_incremental_sync.py`: passed.
+- `pytest tests/test_incremental_sync.py tests/test_self_learning_v2.py -q`: `4 passed in 0.72s`.
+- `uniforge uniskill hygiene --json`: `scanned_skills: 216, broken_symlinks: 0`.
+
+### 📌 Current State:
+- `record-commit` post-commit hook now performs targeted incremental indexing.
+
+### 📝 Next Steps:
+- Apply UniForge 2.0 to active `UniRetail` tasks.
+
+---
+*Signed by: Shoeb Ahmad*

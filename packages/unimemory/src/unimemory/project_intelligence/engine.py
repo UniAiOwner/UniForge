@@ -84,6 +84,7 @@ class ProjectIntelligenceEngine:
         project_scope: str = "GLOBAL",
         *,
         fail_at_stage: str | None = None,
+        target_files: list[str] | tuple[str, ...] | None = None,
     ) -> dict[str, Any]:
         """
         Incrementally synchronize project documents and code into UniMemory:
@@ -120,172 +121,197 @@ class ProjectIntelligenceEngine:
 
         try:
             with db_transaction(conn, immediate=True):
-                for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
-                    dirnames[:] = sorted(
-                        d for d in dirnames if d not in IGNORED_DIRS and not (Path(dirpath) / d).is_symlink()
-                    )
-                    for fname in sorted(filenames):
-                        fpath = Path(dirpath) / fname
-                        rel_path = fpath.relative_to(root).as_posix()
+                candidate_paths: list[Path] = []
+                missing_target_rel_paths: set[str] = set()
+                if target_files is not None:
+                    for raw_rel in sorted({p.replace("\\", "/").lstrip("./") for p in target_files if p}):
+                        if any(part in IGNORED_DIRS for part in Path(raw_rel).parts):
+                            continue
+                        fpath = root / raw_rel
+                        if not fpath.exists() and not fpath.is_symlink():
+                            missing_target_rel_paths.add(raw_rel)
+                        else:
+                            candidate_paths.append(fpath)
+                else:
+                    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+                        dirnames[:] = sorted(
+                            d for d in dirnames if d not in IGNORED_DIRS and not (Path(dirpath) / d).is_symlink()
+                        )
+                        for fname in sorted(filenames):
+                            candidate_paths.append(Path(dirpath) / fname)
 
-                        # Security: Reject symlinks escaping project root
-                        if fpath.is_symlink():
-                            try:
-                                resolved = fpath.resolve(strict=True)
-                                if root not in resolved.parents and resolved != root:
-                                    errors_total += 1
-                                    warnings.append(f"SYMLINK_ESCAPE_DENIED: {rel_path}")
-                                    continue
-                            except OSError:
+                for fpath in candidate_paths:
+                    fname = fpath.name
+                    rel_path = fpath.relative_to(root).as_posix()
+
+                    # Security: Reject symlinks escaping project root
+                    if fpath.is_symlink():
+                        try:
+                            resolved = fpath.resolve(strict=True)
+                            if root not in resolved.parents and resolved != root:
                                 errors_total += 1
-                                warnings.append(f"BROKEN_SYMLINK: {rel_path}")
+                                warnings.append(f"SYMLINK_ESCAPE_DENIED: {rel_path}")
                                 continue
-
-                        if fpath.suffix.lower() not in SUPPORTED_EXTENSIONS:
-                            continue
-                        if fpath.suffix.lower() == ".json" and fname.startswith("real") and "data" in fpath.parts:
-                            continue
-
-                        discovered += 1
-                        seen_rel_paths.add(rel_path)
-
-                        try:
-                            raw_bytes = fpath.read_bytes()
-                            text = raw_bytes.decode("utf-8")
-                        except (OSError, UnicodeDecodeError) as exc:
+                        except OSError:
                             errors_total += 1
-                            warnings.append(f"READ_ERROR ({rel_path}): {exc}")
+                            warnings.append(f"BROKEN_SYMLINK: {rel_path}")
                             continue
 
-                        content_hash = hashlib.sha256(raw_bytes).hexdigest()
-                        sid = _source_id(project_scope, rel_path)
-                        existing_src = conn.execute(
-                            "SELECT content_hash, deleted_at FROM project_sources WHERE source_id = ?",
-                            (sid,),
-                        ).fetchone()
+                    if fpath.suffix.lower() not in SUPPORTED_EXTENSIONS:
+                        continue
+                    if fpath.suffix.lower() == ".json" and fname.startswith("real") and "data" in fpath.parts:
+                        continue
 
-                        if existing_src and existing_src["content_hash"] == content_hash and existing_src["deleted_at"] is None:
-                            conn.execute(
-                                "UPDATE project_sources SET last_seen_at = ? WHERE source_id = ?",
-                                (now, sid),
-                            )
-                            skipped_unchanged += 1
-                            continue
+                    discovered += 1
+                    seen_rel_paths.add(rel_path)
 
-                        changed += 1
-                        fm, body = parse_frontmatter(text) if rel_path.lower().endswith(".md") else ({}, text)
-                        source_cat = classify_source_category(rel_path, fm)
-                        src_version = str(fm.get("version", "1.0"))
+                    try:
+                        raw_bytes = fpath.read_bytes()
+                        text = raw_bytes.decode("utf-8")
+                    except (OSError, UnicodeDecodeError) as exc:
+                        errors_total += 1
+                        warnings.append(f"READ_ERROR ({rel_path}): {exc}")
+                        continue
 
+                    content_hash = hashlib.sha256(raw_bytes).hexdigest()
+                    sid = _source_id(project_scope, rel_path)
+                    existing_src = conn.execute(
+                        "SELECT content_hash, deleted_at FROM project_sources WHERE source_id = ?",
+                        (sid,),
+                    ).fetchone()
+
+                    if existing_src and existing_src["content_hash"] == content_hash and existing_src["deleted_at"] is None:
                         conn.execute(
-                            """
-                            INSERT INTO project_sources (
-                                source_id, project_scope, source_type, relative_path, content_hash,
-                                source_version, authority_level, parser_version, status, error_message,
-                                first_seen_at, last_seen_at, last_processed_at, deleted_at
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, '1.0.0', 'ACTIVE', '', ?, ?, ?, NULL)
-                            ON CONFLICT(source_id) DO UPDATE SET
-                                source_type = excluded.source_type,
-                                content_hash = excluded.content_hash,
-                                source_version = excluded.source_version,
-                                authority_level = excluded.authority_level,
-                                parser_version = excluded.parser_version,
-                                status = 'ACTIVE',
-                                error_message = '',
-                                last_seen_at = excluded.last_seen_at,
-                                last_processed_at = excluded.last_processed_at,
-                                deleted_at = NULL
-                            """,
-                            (sid, project_scope, source_cat, rel_path, content_hash, src_version, source_cat, now, now, now),
+                            "UPDATE project_sources SET last_seen_at = ? WHERE source_id = ?",
+                            (now, sid),
                         )
+                        skipped_unchanged += 1
+                        continue
 
-                        prev_ver_row = conn.execute(
-                            """
-                            SELECT version_id FROM project_source_versions
-                            WHERE source_id = ?
-                            ORDER BY created_at DESC, rowid DESC
-                            LIMIT 1
-                            """,
-                            (sid,),
-                        ).fetchone()
-                        supersedes_vid = prev_ver_row["version_id"] if prev_ver_row else None
-                        ver_id = f"ver-{hashlib.sha256(f'{sid}:{content_hash}:{now}'.encode()).hexdigest()[:16]}"
-                        conn.execute(
-                            """
-                            INSERT INTO project_source_versions (
-                                version_id, source_id, project_scope, relative_path, content_hash,
-                                source_version, authority_level, parser_version, supersedes_version_id, created_at
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, '1.0.0', ?, ?)
-                            """,
-                            (ver_id, sid, project_scope, rel_path, content_hash, src_version, source_cat, supersedes_vid, now),
-                        )
+                    changed += 1
+                    fm, body = parse_frontmatter(text) if rel_path.lower().endswith(".md") else ({}, text)
+                    source_cat = classify_source_category(rel_path, fm)
+                    src_version = str(fm.get("version", "1.0"))
 
-                        if fail_at_stage == "after_source_registration":
-                            raise RuntimeError("Injected failure after_source_registration")
+                    conn.execute(
+                        """
+                        INSERT INTO project_sources (
+                            source_id, project_scope, source_type, relative_path, content_hash,
+                            source_version, authority_level, parser_version, status, error_message,
+                            first_seen_at, last_seen_at, last_processed_at, deleted_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, '1.0.0', 'ACTIVE', '', ?, ?, ?, NULL)
+                        ON CONFLICT(source_id) DO UPDATE SET
+                            source_type = excluded.source_type,
+                            content_hash = excluded.content_hash,
+                            source_version = excluded.source_version,
+                            authority_level = excluded.authority_level,
+                            parser_version = excluded.parser_version,
+                            status = 'ACTIVE',
+                            error_message = '',
+                            last_seen_at = excluded.last_seen_at,
+                            last_processed_at = excluded.last_processed_at,
+                            deleted_at = NULL
+                        """,
+                        (sid, project_scope, source_cat, rel_path, content_hash, src_version, source_cat, now, now, now),
+                    )
 
-                        # Parse & extract (auto-chunk oversized text/spec files)
-                        try:
-                            if rel_path.lower().endswith((".md", ".txt")):
-                                items, rels = [], []
-                                for chunk in _chunk_large_text(body):
-                                    c_items, c_rels = extract_from_markdown(
-                                        relative_path=rel_path,
-                                        text=chunk,
-                                        frontmatter=fm,
-                                        source_category=source_cat,
-                                    )
-                                    items.extend(c_items)
-                                    rels.extend(c_rels)
-                            elif rel_path.lower().endswith(".json"):
-                                items, rels = extract_from_json(
+                    prev_ver_row = conn.execute(
+                        """
+                        SELECT version_id FROM project_source_versions
+                        WHERE source_id = ?
+                        ORDER BY created_at DESC, rowid DESC
+                        LIMIT 1
+                        """,
+                        (sid,),
+                    ).fetchone()
+                    supersedes_vid = prev_ver_row["version_id"] if prev_ver_row else None
+                    ver_id = f"ver-{hashlib.sha256(f'{sid}:{content_hash}:{now}'.encode()).hexdigest()[:16]}"
+                    conn.execute(
+                        """
+                        INSERT INTO project_source_versions (
+                            version_id, source_id, project_scope, relative_path, content_hash,
+                            source_version, authority_level, parser_version, supersedes_version_id, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, '1.0.0', ?, ?)
+                        """,
+                        (ver_id, sid, project_scope, rel_path, content_hash, src_version, source_cat, supersedes_vid, now),
+                    )
+
+                    if fail_at_stage == "after_source_registration":
+                        raise RuntimeError("Injected failure after_source_registration")
+
+                    # Parse & extract (auto-chunk oversized text/spec files)
+                    try:
+                        if rel_path.lower().endswith((".md", ".txt")):
+                            items, rels = [], []
+                            for chunk in _chunk_large_text(body):
+                                c_items, c_rels = extract_from_markdown(
                                     relative_path=rel_path,
-                                    text=text,
+                                    text=chunk,
+                                    frontmatter=fm,
                                     source_category=source_cat,
                                 )
-                            else:
-                                items, rels = [], []
-                                for chunk in _chunk_large_text(text):
-                                    c_items, c_rels = extract_from_source_code(
-                                        relative_path=rel_path,
-                                        text=chunk,
-                                    )
-                                    items.extend(c_items)
-                                    rels.extend(c_rels)
-                        except Exception as exc:
-                            errors_total += 1
-                            conn.execute(
-                                "UPDATE project_sources SET status = 'ERROR', error_message = ? WHERE source_id = ?",
-                                (str(exc)[:300], sid),
+                                items.extend(c_items)
+                                rels.extend(c_rels)
+                        elif rel_path.lower().endswith(".json"):
+                            items, rels = extract_from_json(
+                                relative_path=rel_path,
+                                text=text,
+                                source_category=source_cat,
                             )
-                            warnings.append(f"PARSE_ERROR ({rel_path}): {exc}")
-                            continue
-
-                        if fail_at_stage == "after_parse":
-                            raise RuntimeError("Injected failure after_parse")
-
-                        rec = reconciler.reconcile_source_knowledge(
-                            project_scope=project_scope,
-                            source_id=sid,
-                            source_category=source_cat,
-                            frontmatter=fm,
-                            items=items,
-                            relations=rels,
-                            now_iso=now,
+                        else:
+                            items, rels = [], []
+                            for chunk in _chunk_large_text(text):
+                                c_items, c_rels = extract_from_source_code(
+                                    relative_path=rel_path,
+                                    text=chunk,
+                                )
+                                items.extend(c_items)
+                                rels.extend(c_rels)
+                    except Exception as exc:
+                        errors_total += 1
+                        conn.execute(
+                            "UPDATE project_sources SET status = 'ERROR', error_message = ? WHERE source_id = ?",
+                            (str(exc)[:300], sid),
                         )
-                        extracted_total += rec["extracted_count"]
-                        conflicts_total += rec["conflict_count"]
-                        warnings.extend(rec["authority_warnings"])
+                        warnings.append(f"PARSE_ERROR ({rel_path}): {exc}")
+                        continue
 
-                        if fail_at_stage == "before_run_complete":
-                            raise RuntimeError("Injected failure before_run_complete")
+                    if fail_at_stage == "after_parse":
+                        raise RuntimeError("Injected failure after_parse")
+
+                    rec = reconciler.reconcile_source_knowledge(
+                        project_scope=project_scope,
+                        source_id=sid,
+                        source_category=source_cat,
+                        frontmatter=fm,
+                        items=items,
+                        relations=rels,
+                        now_iso=now,
+                    )
+                    extracted_total += rec["extracted_count"]
+                    conflicts_total += rec["conflict_count"]
+                    warnings.extend(rec["authority_warnings"])
+
+                    if fail_at_stage == "before_run_complete":
+                        raise RuntimeError("Injected failure before_run_complete")
 
                 # Handle deleted sources (retire current knowledge + clean FTS5)
-                active_sources = conn.execute(
-                    "SELECT source_id, relative_path FROM project_sources WHERE project_scope = ? AND deleted_at IS NULL",
-                    (project_scope,),
-                ).fetchall()
+                if target_files is not None:
+                    active_sources = (
+                        conn.execute(
+                            f"SELECT source_id, relative_path FROM project_sources WHERE project_scope = ? AND deleted_at IS NULL AND relative_path IN ({','.join('?' for _ in missing_target_rel_paths)})",
+                            (project_scope, *sorted(missing_target_rel_paths)),
+                        ).fetchall()
+                        if missing_target_rel_paths
+                        else []
+                    )
+                else:
+                    active_sources = conn.execute(
+                        "SELECT source_id, relative_path FROM project_sources WHERE project_scope = ? AND deleted_at IS NULL",
+                        (project_scope,),
+                    ).fetchall()
                 for srow in active_sources:
-                    if srow["relative_path"] not in seen_rel_paths:
+                    if target_files is not None or srow["relative_path"] not in seen_rel_paths:
                         deleted_count += 1
                         conn.execute(
                             "UPDATE project_sources SET status = 'DELETED', deleted_at = ? WHERE source_id = ?",

@@ -70,13 +70,21 @@ def _extract_diff_summary(repo_root: Path, rel_path: str) -> dict[str, Any]:
     return {"added": added, "deleted": deleted, "hunks": hunks}
 
 
-def _sync_memory_for_repo(repo_root: Path, reason_note: str = "") -> int:
+def _sync_memory_for_repo(
+    repo_root: Path,
+    reason_note: str = "",
+    changed_files: list[str] | None = None,
+) -> int:
     """Incrementally refresh UniMemory VFS symbols and optionally record a semantic note."""
     try:
         from unimemory.engine import get_engine
 
         eng = get_engine()
-        res = eng.sync_project_knowledge(repo_root, project_scope=repo_root.name)
+        res = eng.sync_project_knowledge(
+            repo_root,
+            project_scope=repo_root.name,
+            target_files=changed_files,
+        )
         if reason_note:
             try:
                 eng.record_episode(
@@ -117,7 +125,7 @@ def record_file_change(
         "reason": reason or "Working-tree edit detected",
     }
     log_path = _append_change_log(abs_root, entry)
-    symbols = _sync_memory_for_repo(abs_root) if refresh_memory else 0
+    symbols = _sync_memory_for_repo(abs_root, changed_files=[norm_rel]) if refresh_memory else 0
     return {**entry, "log_path": str(log_path), "symbols_refreshed": symbols}
 
 
@@ -141,7 +149,7 @@ def scan_uncommitted_changes(repo_root: Path, reason: str = "") -> dict[str, Any
         changed.append(path_part)
         record_file_change(abs_root, path_part, event_type=code, reason=reason, refresh_memory=False)
 
-    symbols = _sync_memory_for_repo(abs_root) if changed else 0
+    symbols = _sync_memory_for_repo(abs_root, changed_files=changed) if changed else 0
     return {"status": "RECORDED", "changed_files": changed, "symbols_refreshed": symbols}
 
 
@@ -179,7 +187,8 @@ def record_git_commit(
     }
     log_path = _append_change_log(abs_root, entry)
     note = f"[{abs_root.name}] Commit {commit_sha[:8]}: {reason} ({len(files)} files)"
-    symbols = _sync_memory_for_repo(abs_root, reason_note=note)
+    changed_paths = [f["file_path"] for f in files]
+    symbols = _sync_memory_for_repo(abs_root, reason_note=note, changed_files=changed_paths)
     return {
         "status": "RECORDED",
         "commit_sha": commit_sha,

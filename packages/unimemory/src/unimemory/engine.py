@@ -207,11 +207,14 @@ class UniMemoryEngine:
         self,
         project_path: Path | str,
         project_scope: str = "GLOBAL",
+        *,
+        target_files: list[str] | tuple[str, ...] | None = None,
     ) -> dict[str, Any]:
         """Synchronize project plans, ADRs, reports, and source files via UM-PIE."""
         return self.project_intelligence.sync_project_knowledge(
             project_path=project_path,
             project_scope=project_scope,
+            target_files=target_files,
         )
 
     def get_project_state(self, project_scope: str = "GLOBAL"):
