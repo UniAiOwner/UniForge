@@ -646,7 +646,8 @@ class UnifiedInvocationDispatcher:
                         LinuxSandboxConfig(
                             cgroup_parent=cg,
                             python_executable="/usr/bin/python3",
-                            allow_unverified_for_testing=True,
+                            allow_unverified_for_testing=False,
+                            trust_mode="VERIFIED_LOCAL",
                             workspace_ro_dir=str(self.project_root),
                             max_timeout_seconds=sbx_timeout,
                         )

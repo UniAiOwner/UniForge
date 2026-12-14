@@ -9,9 +9,9 @@
 ## A. Executive Summary
 All 8 tasks from the Serial Master Remediation Plan were independently inspected and empirically probed. Core reliability, sandbox isolation (`14/14` live `cgroup v2` + `seccomp` + adversarial `bwrap` tests), `JvmGradleBubblewrapRunner` live `cgroup v2` enforcement (`memory.max=6G`, `cpu.max=200%`, `pids.max=256`), `ProgressiveContextBuilder` adversarial path confinement (`10/10` cases), `UniMemory` 8-thread concurrency, and `171/171` regression tests are **VERIFIED**.
 
-Two carried risks remain explicitly documented:
-1. **`RISK-02` (`RISK_02_PARTIALLY_MITIGATED`):** Same-UID process isolation is not solved by `ext4` `0o700`/`0o600` alone; dedicated OS UID separation is still required.
-2. **Production Trust Opt-In (`SEC-02`):** `allow_unverified_for_testing=True` remains in 6 production call sites (`AUTHORIZATION_REQUIRED` to remove globally).
+Two carried risks — status update after Founder-approved `SEC-02` closure:
+1. **`SEC-02` (`CLOSED`):** All 6 production/diagnostic call sites migrated from `allow_unverified_for_testing=True` to `allow_unverified_for_testing=False, trust_mode="VERIFIED_LOCAL"` and verified via `tests/test_sec02_production_trust.py` and `unigov.doctor.check_uniexec_runtime()`.
+2. **`RISK-02` (`RISK_02_PARTIALLY_MITIGATED` / `MITIGATED_USERNS_LOCAL`):** Sandboxed workloads run under `bwrap --unshare-user --uid 65534 --gid 65534` and cannot access the host UID's `0o700`/`0o600` state store. Unsandboxed host processes running under the same OS UID still require a dedicated OS service user / `systemd DynamicUser=yes` daemon if multi-process host isolation is desired.
 
 ---
 
@@ -30,8 +30,8 @@ Two carried risks remain explicitly documented:
 ---
 
 ## C. Production Trust Matrix & D. `RISK-02` Determination
-- **Production Trust Audit:** 6 call sites explicitly pass `allow_unverified_for_testing=True` ([07_PRODUCTION_TRUST_CALLSITE_AUDIT.md](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniForge/PLANNING/UF_RCA_001/07_PRODUCTION_TRUST_CALLSITE_AUDIT.md)).
-- **`RISK-02` Determination:** **`RISK_02_PARTIALLY_MITIGATED`** (cross-UID & `fuseblk` exposure addressed by helper; same-UID isolation remains `OPEN`).
+- **Production Trust Audit (`SEC-02`):** **CLOSED** — 0 production `allow_unverified_for_testing=True` call sites remain; all 6 enforce `trust_mode="VERIFIED_LOCAL"` ([07_PRODUCTION_TRUST_CALLSITE_AUDIT.md](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniForge/PLANNING/UF_RCA_001/07_PRODUCTION_TRUST_CALLSITE_AUDIT.md)).
+- **`RISK-02` Determination:** **`RISK_02_PARTIALLY_MITIGATED`** (`MITIGATED_USERNS_LOCAL` for sandboxed workloads via `bwrap --unshare-user --uid 65534 --gid 65534` + `ext4` `0o700`/`0o600`; unsandboxed same-UID host processes still require a dedicated OS service user).
 
 ---
 

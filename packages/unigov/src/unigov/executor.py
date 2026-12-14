@@ -902,7 +902,8 @@ def _run_verify_in_sandbox(
         python_executable=_resolve_sandbox_python(),
         workspace_ro_dir=str(work_root),
         enable_scratch_tmp=True,
-        allow_unverified_for_testing=True,
+        allow_unverified_for_testing=False,
+        trust_mode="VERIFIED_LOCAL",
         max_timeout_seconds=timeout_seconds,
     )
     backend = LinuxBubblewrapBackend(config)
