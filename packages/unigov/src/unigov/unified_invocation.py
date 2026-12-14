@@ -1180,7 +1180,7 @@ def build_default_dispatcher(project_root: Path) -> UnifiedInvocationDispatcher:
         CapabilitySpec(capability_id="unigov.governed.action", description="High-risk governed action requiring verified human approval.", handler=_governed_action_handler, requires_human_approval=True, required_params=["action"]),
         CapabilitySpec(capability_id="unigov.sandbox.inspect", description="Inspect and hash a workspace file inside UniExec Bubblewrap sandbox.", execution_mode="SANDBOX_REQUIRED", sandbox_source_builder=lambda r: _build_sandbox_inspect_source(root, r), requires_human_approval=False, required_params=["target_path"], timeout_seconds=10.0),
         CapabilitySpec(capability_id="uniretail.gradle.test", description="Run targeted Gradle unit tests inside UniExec Bubblewrap JVM/Android SDK sandbox.", execution_mode="SANDBOX_GRADLE", gradle_args_builder=lambda r: [":app:testDebugUnitTest", *[arg for p in r.parameters.get("test_filters", []) for arg in ("--tests", str(p))]], requires_human_approval=False, timeout_seconds=300.0),
-        CapabilitySpec(capability_id="uniretail.gradle.assemble", description="Assemble UniRetail debug APK inside UniExec Bubblewrap JVM/Android SDK sandbox.", execution_mode="SANDBOX_GRADLE", gradle_args_builder=lambda r: [":app:assembleDebug"], requires_human_approval=False, timeout_seconds=600.0),
+        CapabilitySpec(capability_id="uniretail.gradle.assemble", description="Assemble Android debug APK inside UniExec Bubblewrap JVM/Android SDK sandbox.", execution_mode="SANDBOX_GRADLE", gradle_args_builder=lambda r: [":app:assembleDebug"], requires_human_approval=False, timeout_seconds=600.0),
     ):
         registry.register(spec)
     return UnifiedInvocationDispatcher(project_root=root, registry=registry)

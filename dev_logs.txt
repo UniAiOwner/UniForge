@@ -1572,3 +1572,26 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-14 — Plan #2: GitHub Monorepo CI Hardening & Portability Fixes
+
+### 🚀 Major Achievements:
+- **Hardened `.github/workflows/monorepo-ci.yml`:**
+  - Added `feat/**` branch triggers, isolated `UNICORTEX_BRAIN_MEMORY_DB=/tmp/ci_brain_memory.db`, and added `ruff check --select E9,F63,F7,F82 src/ packages/` gate.
+- **Fixed Real Bugs Caught by CI Gates:**
+  - Fixed 10 `F821` undefined-name/missing-import bugs across `src/uniforge/cli.py`, `src/uniforge/resume.py`, `src/uniforge/review_engine.py`, `src/uniforge/soak_observer.py`, `packages/unigov/src/unigov/introspect.py`, and `packages/unigov/src/unigov/progressive_context.py`.
+  - Fixed `test_portability_gate.py` violations in `src/uniforge/repo_anatomy.py` (`UNIFORGE_CLONE_BASE` env/relative path) and `packages/unigov/src/unigov/unified_invocation.py`.
+  - Added bounded WAL lock-contention retry to `packages/unimemory/src/unimemory/db.py` `db_transaction`.
+
+### 🧪 Verification:
+- `ruff check --select E9,F63,F7,F82 src/ packages/`: `All checks passed!`
+- `pytest tests/test_portability_gate.py tests/test_autonomous_benchmark.py tests/test_phase2_integration.py tests/ui_designer/test_p6_adapters_and_workflows.py -q`: `7 passed in 4.48s`.
+
+### 📌 Current State:
+- Plan #2 implemented, verified, and synced to `UniForge-2.0` (`v2`).
+
+### 📝 Next Steps:
+- Plan #3: Multi-tenant / sandbox trust hardening (`RISK-02` & production trust gate) or Plan #4 (Web/Desktop E2E).
+
+---
+*Signed by: Shoeb Ahmad*

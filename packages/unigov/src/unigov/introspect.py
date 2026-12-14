@@ -1,6 +1,7 @@
 import logging
 import os
 import json
+import typer
 
 logger = logging.getLogger(__name__)
 import sqlite3

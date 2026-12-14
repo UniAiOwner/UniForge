@@ -130,7 +130,17 @@ def db_transaction(conn: sqlite3.Connection, immediate: bool = True) -> Iterator
     started_here = not conn.in_transaction
     try:
         if started_here:
-            conn.execute("BEGIN IMMEDIATE;" if immediate else "BEGIN;")
+            begin_sql = "BEGIN IMMEDIATE;" if immediate else "BEGIN;"
+            for attempt in range(5):
+                try:
+                    conn.execute(begin_sql)
+                    break
+                except sqlite3.OperationalError as exc:
+                    msg = str(exc).lower()
+                    if attempt < 4 and ("locked" in msg or "busy" in msg):
+                        time.sleep(0.05 * (attempt + 1))
+                        continue
+                    raise
         yield conn
         if started_here and conn.in_transaction:
             conn.commit()

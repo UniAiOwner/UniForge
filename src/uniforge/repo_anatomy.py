@@ -10,13 +10,19 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import os
 import re
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-DEFAULT_CLONE_BASE = Path("/media/uniai/UniAi/PROJECTS_MIGRATED/Imp GitHub Projects for Future")
+DEFAULT_CLONE_BASE = Path(
+    os.environ.get(
+        "UNIFORGE_CLONE_BASE",
+        str(Path(__file__).resolve().parents[3] / "Imp GitHub Projects for Future"),
+    )
+)
 INERT_GIT_FLAGS = ("-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgSign=false")
 SKIP_DIRS = frozenset({".git", "__pycache__", "node_modules", ".venv", "venv", "dist", "build", ".gradle", ".idea", "target"})
 TEXT_EXTS = frozenset({".py", ".md", ".kt", ".java", ".ts", ".tsx", ".js", ".rs", ".toml", ".json", ".yaml", ".yml", ".sh", ".sql"})

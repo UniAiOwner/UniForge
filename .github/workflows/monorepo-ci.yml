@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - main
+      - "feat/**"
       - feature/uniexec-2.0-rewrite
   pull_request:
     branches:
@@ -20,6 +21,7 @@ jobs:
     env:
       NO_COLOR: "1"
       TERM: dumb
+      UNICORTEX_BRAIN_MEMORY_DB: /tmp/ci_brain_memory.db
     steps:
       - uses: actions/checkout@v4
 
@@ -54,6 +56,9 @@ jobs:
           print("DAG_CHECK:", dag_res)
           assert dag_res["passed"], dag_res
           PY
+
+      - name: Ruff Critical Syntax & Undefined-Name Gate
+        run: python -m ruff check --select E9,F63,F7,F82 src/ packages/
 
       - name: Run root test suite
         run: python -m pytest tests/ -q

@@ -3,6 +3,7 @@
 
 import json
 import logging
+import subprocess
 import sys
 import typer
 from pathlib import Path
