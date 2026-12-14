@@ -1661,3 +1661,27 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-14 — Self-Learning v2 (Post-Task Capture, Skill Hygiene & Outcome Effectiveness)
+
+### 🚀 Major Achievements:
+- **Gap 1 — Automatic Post-Task Capture (`packages/uniskill/src/uniskill/learner.py`, `src/uniforge/cli.py`):**
+  - Added `capture_post_task_proposals()` and `uniforge learn-capture` to idempotently queue `dev_logs.txt` lessons into `LearningProposalLedger` (`PROPOSED`, never auto-promoted) alongside a unified hygiene + effectiveness digest.
+- **Gap 2 — Skill Hygiene & Deduplication (`packages/uniskill/src/uniskill/learning_lifecycle.py`, `packages/uniskill/src/uniskill/cli.py`):**
+  - Added `audit_skill_hygiene()` and `uniforge uniskill hygiene` to detect near-duplicate (`>= 0.85` Jaccard), conflicting, and stale skills.
+- **Gap 3 — Empirical Outcome Effectiveness (`packages/uniskill/src/uniskill/learning_lifecycle.py`, `packages/unigov/src/unigov/drift.py`):**
+  - Added `skill_outcome_telemetry` table, `SkillOutcomeType`, `record_skill_outcome()`, `compute_skill_effectiveness()`, `uniforge uniskill effectiveness`, and automatic non-blocking telemetry in `unigov check-drift`.
+
+### 🧪 Verification:
+- `ruff check --select E9,F63,F7,F82 src/ packages/`: `All checks passed!`
+- `check_dependency_dag()`: `Strict acyclic DAG verified across 9 packages (0 cycles)`.
+- `pytest tests/test_self_learning_v2.py tests/test_uf_ma_02_wp1_proposals.py tests/test_uf_ma_02_wp2_promotion.py -q`: passed.
+
+### 📌 Current State:
+- Self-Learning v2 implemented, verified, and synced to `UniForge-2.0` (`v2`).
+
+### 📝 Next Steps:
+- Periodically review `uniforge learn-capture` and `uniforge uniskill hygiene` outputs across active projects.
+
+---
+*Signed by: Shoeb Ahmad*

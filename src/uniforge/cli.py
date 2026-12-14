@@ -1692,6 +1692,29 @@ def web_audit(
         raise typer.Exit(code=1)
 
 
+@app.command(name="learn-capture")
+def learn_capture(
+    project: Path = typer.Option(Path("."), "--project", "-p", help="Project root directory"),
+    skill_id: str = typer.Option("uniforge", "--skill", "-s", help="Target skill_id for dev_log proposal"),
+    stale_days: int = typer.Option(90, "--stale-days", help="Stale threshold in days"),
+    json_out: bool = typer.Option(False, "--json", help="Emit JSON digest"),
+) -> None:
+    """Capture latest dev_logs lesson into governed LearningProposalLedger and show hygiene/effectiveness digest."""
+    from uniskill.learner import capture_post_task_proposals
+
+    digest = capture_post_task_proposals(project, skill_id=skill_id, stale_days=stale_days)
+    if json_out:
+        console.print_json(data=digest)
+        return
+    console.print(
+        f"[bold]Learn Capture ({digest['project']}):[/bold] {digest['capture_status']} "
+        f"| Hygiene: dups={digest['hygiene_summary']['duplicate_pairs']}, "
+        f"conflicts={digest['hygiene_summary']['conflict_pairs']}, "
+        f"stale={digest['hygiene_summary']['stale_skills']} "
+        f"| Demote={digest['demotion_candidates']}"
+    )
+
+
 if __name__ == "__main__":
     try:
         from uniforge.composition import (

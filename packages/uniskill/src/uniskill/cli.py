@@ -621,5 +621,48 @@ def lifecycle_audit_cmd(
     console.print(table)
 
 
+@app.command("hygiene")
+def hygiene_cmd(
+    skills_root: Optional[str] = typer.Option(None, "--skills-root", help="Skills directory to scan"),
+    state_db: Optional[str] = typer.Option(None, "--state-db", help="Optional .unigov/state.db path"),
+    stale_days: int = typer.Option(90, "--stale-days", help="Days threshold for stale detection"),
+    json_out: bool = typer.Option(False, "--json", help="Emit JSON report"),
+):
+    """Read-only hygiene audit for duplicate, conflicting, and stale skills."""
+    from unibus.contracts import resolve_gov_dir
+    from uniskill.learning_lifecycle import audit_skill_hygiene
+
+    root = Path(skills_root) if skills_root else (Path.home() / ".agents" / "skills")
+    db = Path(state_db) if state_db else (resolve_gov_dir(Path(".")) / "state.db")
+    report = audit_skill_hygiene(root, db_path=db, stale_days=stale_days)
+    if json_out:
+        typer.echo(json.dumps(report, indent=2))
+        return
+    console.print(
+        f"Skills Scanned: {report['scanned_skills']} | Duplicates: {len(report['duplicate_pairs'])} "
+        f"| Conflicts: {len(report['conflict_pairs'])} | Stale: {len(report['stale_skills'])}"
+    )
+
+
+@app.command("effectiveness")
+def effectiveness_cmd(
+    skill: Optional[str] = typer.Option(None, "--skill", "-s", help="Optional skill_id filter"),
+    state_db: Optional[str] = typer.Option(None, "--state-db", help="Optional .unigov/state.db path"),
+    json_out: bool = typer.Option(False, "--json", help="Emit JSON report"),
+):
+    """Show empirical outcome helpfulness scores and demotion recommendations."""
+    from unibus.contracts import resolve_gov_dir
+    from uniskill.learning_lifecycle import compute_skill_effectiveness
+
+    db = Path(state_db) if state_db else (resolve_gov_dir(Path(".")) / "state.db")
+    report = compute_skill_effectiveness(db, skill_id=skill)
+    if json_out:
+        typer.echo(json.dumps(report, indent=2))
+        return
+    console.print(
+        f"Tracked Skills: {len(report['skills'])} | Demotion Candidates: {report['demotion_candidates']}"
+    )
+
+
 if __name__ == "__main__":
     app()

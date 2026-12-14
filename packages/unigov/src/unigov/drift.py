@@ -274,6 +274,20 @@ def run_drift_check(
 
     conn.execute("INSERT INTO audit_logs (check_type, passed, output_snippet) VALUES ('DRIFT_CHECK', 1, 'Clean')")
     conn.commit()
+    try:
+        from unibus.contracts import resolve_gov_dir
+        from uniskill.learning_lifecycle import SkillOutcomeType, record_skill_outcome
+
+        state_db = resolve_gov_dir(Path(".")) / "state.db"
+        if state_db.exists():
+            record_skill_outcome(
+                state_db,
+                skill_id="unigov-drift-gate",
+                outcome=SkillOutcomeType.APPLIED_CLEAN,
+                source_check="check-drift",
+            )
+    except Exception:
+        pass
     console.print("[bold green]Drift Check Passed:[/bold green] Changes comply with Vision & ADRs.")
 
 

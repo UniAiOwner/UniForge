@@ -131,3 +131,78 @@ def distill_lesson_into_skill(
         "promoted": False,
         "synced": False,
     }
+
+
+def capture_post_task_proposals(
+    project_root: Path,
+    *,
+    state_db_path: Optional[Path] = None,
+    skill_id: str = "uniforge",
+    skills_root: Optional[Path] = None,
+    stale_days: int = 90,
+) -> Dict[str, Any]:
+    """Capture latest dev_logs lesson into LearningProposalLedger and return unified learn-status digest."""
+    from unibus.contracts import resolve_gov_dir
+    from uniskill.learning_lifecycle import (
+        EpisodeObservationRef,
+        LearningLifecycleError,
+        LearningProposalLedger,
+        audit_skill_hygiene,
+        compute_skill_effectiveness,
+    )
+
+    resolved_root = Path(project_root).resolve()
+    gov_db = Path(state_db_path) if state_db_path else (resolve_gov_dir(resolved_root) / "state.db")
+    latest = parse_latest_dev_log(resolved_root)
+    queued_proposal: Optional[Dict[str, Any]] = None
+    capture_status = "NO_DEV_LOG"
+
+    if latest is not None:
+        entry_formatted = f"### Lesson from {resolved_root.name} ({latest['title']})\n{latest['raw_text']}\n"
+        obs_id = f"devlog-{hashlib.sha256(latest['raw_text'].encode('utf-8')).hexdigest()[:12]}"
+        obs = [
+            EpisodeObservationRef(
+                episode_id=obs_id,
+                source_component="uniforge.learn_capture",
+                error_category="DEV_LOG",
+                failure_signature=obs_id,
+            )
+        ]
+        try:
+            ledger = LearningProposalLedger(gov_db)
+            prop = ledger.create_proposal(
+                skill_id=skill_id,
+                baseline_version="1.0.0",
+                target_version="1.0.1-proposed",
+                candidate_lesson=entry_formatted,
+                source_component="uniforge.learn_capture",
+                observations=obs,
+            )
+            capture_status = "QUEUED" if prop.duplicate_of_proposal_id is None else "DEDUPLICATED"
+            queued_proposal = {
+                "proposal_id": prop.proposal_id,
+                "skill_id": prop.skill_id,
+                "status": prop.status.value,
+                "classification": prop.classification.value,
+                "duplicate_of": prop.duplicate_of_proposal_id,
+            }
+        except LearningLifecycleError as exc:
+            capture_status = f"REJECTED: {exc}"
+
+    resolved_skills = Path(skills_root) if skills_root else (Path.home() / ".agents" / "skills")
+    hygiene = audit_skill_hygiene(resolved_skills, db_path=gov_db, stale_days=stale_days)
+    effectiveness = compute_skill_effectiveness(gov_db)
+
+    return {
+        "project": resolved_root.name,
+        "state_db": str(gov_db),
+        "capture_status": capture_status,
+        "queued_proposal": queued_proposal,
+        "hygiene_summary": {
+            "scanned_skills": hygiene["scanned_skills"],
+            "duplicate_pairs": len(hygiene["duplicate_pairs"]),
+            "conflict_pairs": len(hygiene["conflict_pairs"]),
+            "stale_skills": len(hygiene["stale_skills"]),
+        },
+        "demotion_candidates": effectiveness["demotion_candidates"],
+    }
