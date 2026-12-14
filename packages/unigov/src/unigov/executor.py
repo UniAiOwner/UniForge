@@ -1496,16 +1496,29 @@ def verify_and_unlock(
         except (ImportError, OSError, RuntimeError, ValueError) as exc:
             logger.debug("Skill pass outcome recording skipped: %s", exc)
 
-        # 🧠 Closed-Loop Reflexive Skill Learning
+        # 🧠 Governed Learning Proposal Extraction (WP-3 P2: never direct-writes canonical skills)
         try:
             import sys
             skills_src = str(Path(__file__).resolve().parents[3] / "uniskill" / "src")
             if Path(skills_src).exists() and skills_src not in sys.path:
                 sys.path.insert(0, skills_src)
+            from unigov.db import resolve_gov_dir
             from uniskill.learner import distill_lesson_into_skill
-            distill_lesson_into_skill(Path("."))
+
+            ok, msg, details = distill_lesson_into_skill(
+                Path("."),
+                state_db_path=resolve_gov_dir(Path(".")) / "state.db",
+                source_component="unigov.executor",
+            )
+            if ok:
+                console.print(
+                    f"[cyan]Learning Proposal Submitted:[/cyan] {details.get('proposal_id')} "
+                    f"({details.get('status')}, promoted={details.get('promoted')})"
+                )
+            else:
+                logger.debug("Governed learning proposal not created: %s", msg)
         except (ImportError, OSError, RuntimeError, ValueError) as exc:
-            logger.debug("Reflexive skill lesson distillation skipped: %s", exc)
+            logger.debug("Governed learning proposal skipped: %s", exc)
 
         return
 

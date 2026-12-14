@@ -33,9 +33,34 @@ from unimemory.project_intelligence.reconciler import KnowledgeReconciler
 from unimemory.project_intelligence.resolution import EntityResolver
 from unimemory.project_intelligence.unigov_adapter import UniGovReadOnlyAdapter
 
-SUPPORTED_EXTENSIONS = {".md", ".json", ".py", ".kt", ".kts", ".rs", ".ts", ".tsx", ".js", ".sql"}
-IGNORED_DIRS = {".git", "__pycache__", ".pytest_cache", "node_modules", "build", "dist", ".venv", ".unigov"}
+SUPPORTED_EXTENSIONS = {".md", ".txt", ".json", ".py", ".kt", ".kts", ".rs", ".ts", ".tsx", ".js", ".sql"}
+IGNORED_DIRS = {
+    ".git", ".next", ".gradle", ".kotlin", ".uniforge",
+    "__pycache__", ".pytest_cache", "node_modules", "build", "dist", ".venv", ".unigov",
+    "backups_live_device", "backups_pixel7a_nov",
+}
 MAX_SOURCE_BYTES = 2 * 1024 * 1024
+MAX_CHUNK_CHARS = 250_000
+
+
+def _chunk_large_text(text: str, max_chars: int = MAX_CHUNK_CHARS) -> list[str]:
+    """Split oversized documents cleanly on Markdown heading or newline boundaries."""
+    if len(text) <= max_chars:
+        return [text]
+    chunks: list[str] = []
+    start = 0
+    n = len(text)
+    while start < n:
+        end = min(start + max_chars, n)
+        if end < n:
+            split_at = text.rfind("\n## ", start, end)
+            if split_at <= start:
+                split_at = text.rfind("\n", start, end)
+            if split_at > start:
+                end = split_at + 1
+        chunks.append(text[start:end])
+        start = end
+    return chunks
 
 
 def _source_id(project_scope: str, rel_path: str) -> str:
@@ -118,16 +143,14 @@ class ProjectIntelligenceEngine:
 
                         if fpath.suffix.lower() not in SUPPORTED_EXTENSIONS:
                             continue
+                        if fpath.suffix.lower() == ".json" and fname.startswith("real") and "data" in fpath.parts:
+                            continue
 
                         discovered += 1
                         seen_rel_paths.add(rel_path)
 
                         try:
                             raw_bytes = fpath.read_bytes()
-                            if len(raw_bytes) > MAX_SOURCE_BYTES:
-                                errors_total += 1
-                                warnings.append(f"FILE_TOO_LARGE: {rel_path}")
-                                continue
                             text = raw_bytes.decode("utf-8")
                         except (OSError, UnicodeDecodeError) as exc:
                             errors_total += 1
@@ -200,15 +223,19 @@ class ProjectIntelligenceEngine:
                         if fail_at_stage == "after_source_registration":
                             raise RuntimeError("Injected failure after_source_registration")
 
-                        # Parse & extract
+                        # Parse & extract (auto-chunk oversized text/spec files)
                         try:
-                            if rel_path.lower().endswith(".md"):
-                                items, rels = extract_from_markdown(
-                                    relative_path=rel_path,
-                                    text=body,
-                                    frontmatter=fm,
-                                    source_category=source_cat,
-                                )
+                            if rel_path.lower().endswith((".md", ".txt")):
+                                items, rels = [], []
+                                for chunk in _chunk_large_text(body):
+                                    c_items, c_rels = extract_from_markdown(
+                                        relative_path=rel_path,
+                                        text=chunk,
+                                        frontmatter=fm,
+                                        source_category=source_cat,
+                                    )
+                                    items.extend(c_items)
+                                    rels.extend(c_rels)
                             elif rel_path.lower().endswith(".json"):
                                 items, rels = extract_from_json(
                                     relative_path=rel_path,
@@ -216,10 +243,14 @@ class ProjectIntelligenceEngine:
                                     source_category=source_cat,
                                 )
                             else:
-                                items, rels = extract_from_source_code(
-                                    relative_path=rel_path,
-                                    text=text,
-                                )
+                                items, rels = [], []
+                                for chunk in _chunk_large_text(text):
+                                    c_items, c_rels = extract_from_source_code(
+                                        relative_path=rel_path,
+                                        text=chunk,
+                                    )
+                                    items.extend(c_items)
+                                    rels.extend(c_rels)
                         except Exception as exc:
                             errors_total += 1
                             conn.execute(

@@ -468,6 +468,25 @@ TOOLS_MANIFEST = [
             "required": ["session_id", "agent_id"],
         },
     },
+    {
+        "name": "unigov_invoke",
+        "description": "Invoke a UniGov capability through the Unified Invocation Contract (UF-MA-07).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string"},
+                "capability_id": {"type": "string"},
+                "parameters": {"type": "object"},
+                "actor_id": {"type": "string"},
+                "principal_type": {"type": "string"},
+                "task_id": {"type": "string"},
+                "context_query": {"type": "string"},
+                "idempotency_key": {"type": "string"},
+                "timeout_seconds": {"type": "number"},
+            },
+            "required": ["capability_id"],
+        },
+    },
 ]
 
 
@@ -952,6 +971,19 @@ def handle_unigov_diagnostics(args: Dict[str, Any]) -> Dict[str, Any]:
     return _run_u3(args, _diag)
 
 
+def handle_unigov_invoke(args: Dict[str, Any]) -> Dict[str, Any]:
+    from .unified_invocation import MCPInvocationAdapter, build_default_dispatcher
+
+    project_path = Path(str(args.get("project_path", "."))).resolve()
+    capability_id = str(args.get("capability_id", "")).strip()
+    if not capability_id:
+        return {"status": "FAILED", "exit_code": 1, "error": {"code": "MISSING_CAPABILITY_ID", "message": "capability_id is required"}}
+    dispatcher = build_default_dispatcher(project_path)
+    adapter = MCPInvocationAdapter(dispatcher)
+    forwarded_args = {k: v for k, v in args.items() if k not in ("project_path", "capability_id")}
+    return adapter.invoke_tool(capability_id, forwarded_args)
+
+
 TOOL_HANDLERS = {
     "unigov_status": handle_unigov_status,
     "unigov_get_ready_tasks": handle_unigov_get_ready_tasks,
@@ -984,6 +1016,7 @@ TOOL_HANDLERS = {
     "unigov_cancel_task": handle_unigov_cancel_task,
     "unigov_recover_execution": handle_unigov_recover_execution,
     "unigov_diagnostics": handle_unigov_diagnostics,
+    "unigov_invoke": handle_unigov_invoke,
 }
 
 

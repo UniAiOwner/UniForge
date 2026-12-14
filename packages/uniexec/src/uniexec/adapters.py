@@ -49,18 +49,41 @@ def _str_scope(key: str, default: str) -> Any:
     return _resolve
 
 
+_MEMORY_RECALL_HANDLER: ActionHandler | None = None
+_MEMORY_STORE_FACT_HANDLER: ActionHandler | None = None
+_GET_BEACON_HANDLER: ActionHandler | None = None
+_CHECK_DRIFT_HANDLER: ActionHandler | None = None
+
+
+def register_memory_action_handlers(
+    *,
+    recall: ActionHandler | None = None,
+    store_fact: ActionHandler | None = None,
+    get_beacon: ActionHandler | None = None,
+    check_drift: ActionHandler | None = None,
+) -> None:
+    """Bind or clear composition-layer handlers for UniMemory RPC actions."""
+    global _MEMORY_RECALL_HANDLER, _MEMORY_STORE_FACT_HANDLER, _GET_BEACON_HANDLER, _CHECK_DRIFT_HANDLER
+    _MEMORY_RECALL_HANDLER = recall
+    _MEMORY_STORE_FACT_HANDLER = store_fact
+    _GET_BEACON_HANDLER = get_beacon
+    _CHECK_DRIFT_HANDLER = check_drift
+
+
+def _require_memory_handler(handler: ActionHandler | None, action_name: str) -> ActionHandler:
+    if handler is None:
+        raise RuntimeError(
+            f"MEMORY_ADAPTER_NOT_WIRED: {action_name} requires composition-layer wiring "
+            "(uniforge.composition.wire_execution_memory_bridge) or explicit override."
+        )
+    return handler
+
+
 def _default_memory_recall(args: Arguments) -> str:
     query = _require_nonempty_str(args, "query", max_len=8_192)
     top_k = _validate_int_range(args, "top_k", default=5, minimum=1, maximum=100)
-
-    from unimemory.engine import get_engine
-
-    res = get_engine().recall(
-        query=query,
-        project_scope=args.get("project_scope"),
-        top_k=top_k,
-    )
-    return str(res.to_readable_summary())
+    handler = _require_memory_handler(_MEMORY_RECALL_HANDLER, "memory.recall")
+    return str(handler({"query": query, "project_scope": args.get("project_scope"), "top_k": top_k}))
 
 
 def _default_memory_store_fact(args: Arguments) -> dict[str, Any]:
@@ -68,15 +91,15 @@ def _default_memory_store_fact(args: Arguments) -> dict[str, Any]:
     predicate = _require_nonempty_str(args, "predicate", max_len=512)
     target_object = _require_nonempty_str(args, "target_object", max_len=16_384)
     confidence = _validate_float_range(args, "confidence", default=1.0, minimum=0.0, maximum=1.0)
-
-    from unimemory.engine import get_engine
-
+    handler = _require_memory_handler(_MEMORY_STORE_FACT_HANDLER, "memory.store_fact")
     return dict(
-        get_engine().store_fact(
-            subject=subject,
-            predicate=predicate,
-            target_object=target_object,
-            confidence=confidence,
+        handler(
+            {
+                "subject": subject,
+                "predicate": predicate,
+                "target_object": target_object,
+                "confidence": confidence,
+            }
         )
     )
 
@@ -114,23 +137,14 @@ def _default_verify_code_gate(args: Arguments) -> str:
     return str(handler(args))
 
 
-def _default_get_beacon(_args: Arguments) -> dict[str, Any]:
-    from unimemory.engine import get_engine
-
-    beacon = get_engine().get_beacon()
-    if not beacon:
-        return {"status": "NONE"}
-    return dict(beacon.model_dump())
+def _default_get_beacon(args: Arguments) -> dict[str, Any]:
+    handler = _require_memory_handler(_GET_BEACON_HANDLER, "beacon.get")
+    return dict(handler(args))
 
 
 def _default_check_drift(args: Arguments) -> dict[str, Any]:
-    from unimemory.engine import get_engine
-
-    res = get_engine().check_drift(
-        target_path=args.get("target_path"),
-        intent_summary=str(args.get("intent_summary", "")),
-    )
-    return dict(res.model_dump())
+    handler = _require_memory_handler(_CHECK_DRIFT_HANDLER, "beacon.check_drift")
+    return dict(handler(args))
 
 
 def _default_consult_scientist(args: Arguments) -> dict[str, Any]:

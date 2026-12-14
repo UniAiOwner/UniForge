@@ -4,27 +4,35 @@ Repairs YAML frontmatter, sanitizes forbidden nomenclature,
 updates blueprints to 2026 SOTA standards, and re-syncs across environments.
 """
 
+import hashlib
 import logging
 import re
 import sqlite3
 from pathlib import Path
-from typing import Dict, Any, Tuple
+from typing import Dict, Any, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
 from uniskill.invariants import (
     validate_skill_file,
     parse_and_validate_frontmatter,
+    check_devanagari_invariant,
+    check_vehicle_metaphor_invariant,
     InvariantViolation,
     DEVANAGARI_REGEX,
 )
+from uniskill.learning_lifecycle import (
+    EpisodeObservationRef,
+    LearningLifecycleError,
+    LearningProposalLedger,
+)
+from uniskill.promotion_engine import DurablePromotionEngine
 from uniskill.registry import (
     compute_file_sha256,
     infer_domain_category,
     infer_compatibility_matrix,
     DEFAULT_DB_PATH,
 )
-from uniskill.sync import sync_skill_to_all_environments
 
 
 METAPHOR_REPLACEMENTS = {
@@ -86,8 +94,16 @@ def format_frontmatter_block_scalar(name: str, description: str) -> str:
 def upgrade_skill_file(
     skill_path: Path,
     db_path: Path = DEFAULT_DB_PATH,
+    *,
+    state_db_path: Optional[Path] = None,
+    canonical_root: Optional[Path] = None,
+    source_component: str = "uniskill.cli",
+    auto_promote: bool = False,
+    governance_decision_id: Optional[str] = None,
+    verification_bundle: Any = None,
+    require_human_approval: bool = True,
 ) -> Tuple[bool, str, Dict[str, Any]]:
-    """Upgrades a skill file to 2026 SOTA invariants.
+    """Proposes a governed upgrade to 2026 SOTA invariants without direct canonical writes or auto-sync.
     Returns (success, message, details).
     """
     if not skill_path.exists():
@@ -125,57 +141,88 @@ def upgrade_skill_file(
     new_frontmatter = format_frontmatter_block_scalar(name, clean_desc)
     upgraded_content = f"{new_frontmatter}\n\n{clean_body.strip()}\n"
 
-    # Pre-flight invariant check
-    validate_skill_file(skill_path)  # test existing first
-    skill_path.write_text(upgraded_content, encoding="utf-8")
-
-    # Post-write invariant validation
-    post_check = validate_skill_file(skill_path)
-    if not post_check["valid"]:
-        # Revert on failure
-        skill_path.write_text(raw_content, encoding="utf-8")
-        return False, f"Post-upgrade validation failed: {'; '.join(post_check['errors'])}", post_check
-
-    after_sha = compute_file_sha256(skill_path)
-
-    # Update SQLite database
+    # Pre-flight invariant check on existing canonical file and in-memory candidate
+    validate_skill_file(skill_path)
+    pre_errors = []
     try:
-        conn = sqlite3.connect(db_path)
-        category = infer_domain_category(name, clean_desc)
-        compat = infer_compatibility_matrix(name, clean_body)
+        parse_and_validate_frontmatter(upgraded_content)
+    except InvariantViolation as iv:
+        pre_errors.append(str(iv))
+    if check_devanagari_invariant(upgraded_content):
+        pre_errors.append("Devanagari character violation in upgraded candidate.")
+    if check_vehicle_metaphor_invariant(upgraded_content):
+        pre_errors.append("Forbidden transport metaphor in upgraded candidate.")
+    if pre_errors:
+        return False, f"Post-upgrade validation failed: {'; '.join(pre_errors)}", {
+            "valid": False,
+            "errors": pre_errors,
+            "promoted": False,
+            "synced": False,
+        }
 
-        conn.execute("""
-        INSERT OR REPLACE INTO skills_catalog (
-            id, name, category, description, version, sha256_hash, status,
-            compatibility_matrix_json, file_path, last_audited_at
-        ) VALUES (?, ?, ?, ?, '2026.1', ?, 'ACTIVE', ?, ?, CURRENT_TIMESTAMP)
-        """, (
-            name,
-            name,
-            category,
-            clean_desc,
-            after_sha,
-            __import__("json").dumps(compat),
-            str(skill_path),
-        ))
+    # Route upgrade through WP-1 LearningProposalLedger & WP-2 candidate staging (no direct canonical write)
+    gov_state_db = Path(state_db_path) if state_db_path is not None else Path(db_path)
+    canon_root = Path(canonical_root) if canonical_root is not None else skill_path.parent.parent
+    obs_id = f"upgrade-{hashlib.sha256(upgraded_content.encode('utf-8')).hexdigest()[:12]}"
+    obs = [
+        EpisodeObservationRef(
+            episode_id=obs_id,
+            source_component=source_component,
+            error_category="SKILL_UPGRADE",
+            failure_signature=obs_id,
+        )
+    ]
 
-        conn.execute("""
-        INSERT INTO skill_lifecycle_events (
-            event_type, skill_name, diff_summary, sha256_before, sha256_after, status
-        ) VALUES ('UPGRADE', ?, 'Surgically upgraded frontmatter and nomenclature to 2026 SOTA standard', ?, ?, 'SUCCESS')
-        """, (name, before_sha, after_sha))
+    try:
+        ledger = LearningProposalLedger(gov_state_db)
+        prop = ledger.create_proposal(
+            skill_id=name,
+            baseline_version="2026.1",
+            target_version="2026.2-proposed",
+            candidate_lesson=upgraded_content,
+            source_component=source_component,
+            observations=obs,
+        )
+        promo_engine = DurablePromotionEngine(gov_state_db, canon_root)
+        staged_path = promo_engine.stage_candidate_artifact(prop.proposal_id)
+    except LearningLifecycleError as exc:
+        return False, f"Upgrade proposal rejected for '{name}': {exc}", {
+            "name": name,
+            "skill_name": name,
+            "promoted": False,
+            "synced": False,
+            "status": "REJECTED",
+        }
 
-        conn.commit()
-        conn.close()
-    except sqlite3.Error as exc:
-        logger.warning("Failed to record skill upgrade event for %s: %s", name, exc)
+    promoted = False
+    final_status = prop.status.value
+    promo_error = None
+    if auto_promote:
+        promo_res = promo_engine.promote_proposal(
+            proposal_id=prop.proposal_id,
+            verification_bundle=verification_bundle,
+            governance_decision_id=governance_decision_id or "",
+            require_human_approval=require_human_approval,
+        )
+        promoted = promo_res.promoted
+        final_status = promo_res.status.value
+        promo_error = promo_res.error_code
 
-    # Synchronize across all 3 environments
-    sync_ok, sync_msg = sync_skill_to_all_environments(name, source_env="config", db_path=db_path)
-
-    return True, f"Skill '{name}' successfully upgraded and synchronized: {sync_msg}", {
+    return True, (
+        f"Governed upgrade proposal '{prop.proposal_id}' staged for '{name}' "
+        f"(status={final_status}, promoted={promoted}, synced=False)."
+    ), {
         "name": name,
+        "skill_name": name,
+        "proposal_id": prop.proposal_id,
+        "status": final_status,
+        "classification": prop.classification.value,
+        "candidate_digest": prop.candidate_digest,
+        "staged_path": str(staged_path),
         "before_sha": before_sha[:8],
-        "after_sha": after_sha[:8],
-        "sync_status": sync_msg,
+        "after_sha": compute_file_sha256(skill_path)[:8],
+        "promoted": promoted,
+        "synced": False,
+        "error_code": promo_error,
+        "sync_status": "PENDING_GOVERNED_SYNC",
     }

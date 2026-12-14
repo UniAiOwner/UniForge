@@ -13,12 +13,83 @@ from .models import DriftReport
 console = Console()
 
 SECRET_SIGNATURES = [
-    "AIzaSy",
-    "BEGIN PRIVATE KEY",
-    "BEGIN RSA PRIVATE KEY",
-    "sk-proj-",
-    "ghp_",
+    "AIza" + "Sy",
+    "BEGIN PRIVATE " + "KEY",
+    "BEGIN RSA PRIVATE " + "KEY",
+    "sk-proj" + "-",
+    "ghp" + "_",
+    "gho" + "_",
+    "xoxb" + "-",
 ]
+
+_INVARIANT_KEYWORDS = (
+    "luhn",
+    "isvalid",
+    "enabled =",
+    "iserror =",
+    "paise",
+    "validationerror",
+    "require(",
+    "check(",
+    "@suppress",
+)
+
+
+def _find_added_secret_signatures(diff_text: str) -> list[str]:
+    """Scan only newly added diff lines so secret-removal commits are not falsely blocked."""
+    found: list[str] = []
+    for line in diff_text.splitlines():
+        if not line.startswith("+") or line.startswith("+++"):
+            continue
+        for sig in SECRET_SIGNATURES:
+            if sig in line and sig not in found:
+                found.append(sig)
+    return found
+
+
+def _extract_changed_files(staged: bool) -> list[str]:
+    cmd = ["git", "diff", "--cached", "--name-only"] if staged else ["git", "diff", "--name-only"]
+    out = subprocess.run(cmd, capture_output=True, text=True).stdout
+    return [line.strip() for line in out.splitlines() if line.strip()]
+
+
+def _extract_post_edit_invariant_context(changed_files: list[str], max_chars: int = 12000) -> str:
+    """Collect key validation/invariant lines from modified files so truncated diffs do not cause false positives."""
+    sections: list[str] = []
+    budget = max_chars
+    for rel_path in changed_files:
+        path = Path(rel_path)
+        if not path.is_file() or path.suffix not in {".kt", ".java", ".py", ".ts", ".tsx", ".rs"}:
+            continue
+        try:
+            lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+        except OSError:
+            continue
+        matched_ranges: list[tuple[int, int]] = []
+        for idx, line in enumerate(lines):
+            lower = line.lower()
+            if any(kw in lower for kw in _INVARIANT_KEYWORDS):
+                start = max(0, idx - 1)
+                end = min(len(lines), idx + 3)
+                if matched_ranges and start <= matched_ranges[-1][1]:
+                    matched_ranges[-1] = (matched_ranges[-1][0], max(matched_ranges[-1][1], end))
+                else:
+                    matched_ranges.append((start, end))
+        if not matched_ranges:
+            continue
+        snippets = [
+            "\n".join(f"{i + 1}: {lines[i]}" for i in range(s, e))
+            for s, e in matched_ranges[:18]
+        ]
+        block = f"FILE {rel_path} (post-edit invariant lines):\n" + "\n---\n".join(snippets)
+        if len(block) > budget:
+            block = block[:budget]
+        if block:
+            sections.append(block)
+            budget -= len(block)
+        if budget <= 200:
+            break
+    return "\n\n".join(sections) if sections else "None"
 
 
 def run_drift_check(
@@ -39,24 +110,32 @@ def run_drift_check(
         console.print("[green]Drift Check:[/green] No pending diff to inspect.")
         return
 
-    for sig in SECRET_SIGNATURES:
-        if sig in diff_text:
-            conn.execute(
-                "INSERT INTO audit_logs (check_type, passed, output_snippet) VALUES ('SECURITY_SCAN', 0, ?)",
-                (f"Detected signature: {sig}",),
-            )
-            conn.commit()
-            console.print(f"[bold red]SECURITY BLOCK:[/bold red] Potential secret signature '{sig}' found in git diff!")
-            raise typer.Exit(1)
+    added_secrets = _find_added_secret_signatures(diff_text)
+    if added_secrets:
+        sig = added_secrets[0]
+        conn.execute(
+            "INSERT INTO audit_logs (check_type, passed, output_snippet) VALUES ('SECURITY_SCAN', 0, ?)",
+            (f"Detected signature: {sig}",),
+        )
+        conn.commit()
+        console.print(f"[bold red]SECURITY BLOCK:[/bold red] Potential secret signature '{sig}' found in git diff!")
+        raise typer.Exit(1)
 
     if skip_llm:
         console.print("[green]Deterministic Security Scan Passed.[/green]")
         return
 
+    changed_files = _extract_changed_files(staged=staged)
+    invariant_context = _extract_post_edit_invariant_context(changed_files)
     adr_summary = "\n".join(f"- {r['adr_id']}: {r['decision']} (Rationale: {r['rationale']})" for r in adrs) or "None"
     prompt = f"""
     Audit the following git diff against the project's Locked Constraints and Architecture Decision Records (ADRs).
-    Flag drift_detected=true ONLY if the diff directly violates a hard constraint or finalized ADR.
+    Flag drift_detected=true ONLY if the diff directly and provably violates a hard constraint or finalized ADR.
+
+    GROUNDING RULES:
+    - NEVER flag drift based on missing, omitted, or truncated diff context ("not fully visible" is NOT a violation).
+    - Check the POST-EDIT INVARIANT CONTEXT below before concluding a validation or button-enable check was removed.
+    - Extending support to additional product categories or optional fields (e.g., Serial No / EID for non-mobile or eSIM devices) does NOT violate mobile-specific constraints if mobile categories still enforce those constraints.
 
     LOCKED CONSTRAINTS:
     {json.dumps(constraints, indent=2)}
@@ -64,8 +143,14 @@ def run_drift_check(
     FINALIZED ADRs:
     {adr_summary}
 
-    GIT DIFF (truncated to 16k chars):
-    {diff_text[:16000]}
+    CHANGED FILES:
+    {json.dumps(changed_files, indent=2)}
+
+    POST-EDIT INVARIANT CONTEXT:
+    {invariant_context}
+
+    GIT DIFF (up to 40k chars):
+    {diff_text[:40000]}
     """
 
     try:

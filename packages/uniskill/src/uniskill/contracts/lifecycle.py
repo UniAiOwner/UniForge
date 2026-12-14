@@ -3,9 +3,34 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from enum import StrEnum
-from typing import Dict, FrozenSet, List, Optional, Protocol
+from typing import Any, Dict, FrozenSet, List, Optional, Protocol
 
 from pydantic import BaseModel, Field
+
+
+class PolicyAuthorizationStatus(StrEnum):
+    POLICY_ALLOWED = "POLICY_ALLOWED"
+    POLICY_DENIED = "POLICY_DENIED"
+    POLICY_REQUIRES_HUMAN_APPROVAL = "POLICY_REQUIRES_HUMAN_APPROVAL"
+
+
+class HumanApprovalStatus(StrEnum):
+    NOT_REQUIRED = "NOT_REQUIRED"
+    PENDING_APPROVAL = "PENDING_APPROVAL"
+    HUMAN_APPROVED = "HUMAN_APPROVED"
+    HUMAN_REJECTED = "HUMAN_REJECTED"
+    APPROVAL_EXPIRED = "APPROVAL_EXPIRED"
+    APPROVAL_REVOKED = "APPROVAL_REVOKED"
+
+
+_MACHINE_APPROVER_IDS: FrozenSet[str] = frozenset({
+    "unigov-policy-engine",
+    "policy-engine",
+    "system",
+    "auto",
+    "bot",
+    "agent",
+})
 
 
 class SkillLifecycleState(StrEnum):
@@ -70,10 +95,35 @@ class GovernanceApprovalDecision(BaseModel):
     human_approved: bool = False
     reason: str = ""
     expires_at: Optional[datetime] = None
+    policy_status: PolicyAuthorizationStatus = PolicyAuthorizationStatus.POLICY_ALLOWED
+    human_approval_status: HumanApprovalStatus = HumanApprovalStatus.NOT_REQUIRED
+    approval_request_id: Optional[str] = None
+    operation_id: Optional[str] = None
+    approver_role: Optional[str] = None
+    decision_timestamp: Optional[datetime] = None
+    approval_scope: Dict[str, Any] = Field(default_factory=dict)
+    evidence_refs: List[str] = Field(default_factory=list)
+    correlation_id: Optional[str] = None
+    policy_context: Dict[str, Any] = Field(default_factory=dict)
 
     def is_valid(self, now: Optional[datetime] = None) -> bool:
         if not self.approved:
             return False
+        if self.policy_status == PolicyAuthorizationStatus.POLICY_DENIED:
+            return False
+        if self.human_approval_status in (
+            HumanApprovalStatus.PENDING_APPROVAL,
+            HumanApprovalStatus.HUMAN_REJECTED,
+            HumanApprovalStatus.APPROVAL_EXPIRED,
+            HumanApprovalStatus.APPROVAL_REVOKED,
+        ):
+            return False
+        if self.policy_status == PolicyAuthorizationStatus.POLICY_REQUIRES_HUMAN_APPROVAL:
+            if not (
+                self.human_approved
+                and self.human_approval_status == HumanApprovalStatus.HUMAN_APPROVED
+            ):
+                return False
         if self.expires_at is not None:
             ref = now or datetime.now(timezone.utc)
             exp = self.expires_at
@@ -82,6 +132,19 @@ class GovernanceApprovalDecision(BaseModel):
             if ref >= exp:
                 return False
         return True
+
+    def is_human_approval_authentic(self, now: Optional[datetime] = None) -> bool:
+        """Verify this decision carries genuine, non-machine human approval evidence."""
+        if not self.is_valid(now=now):
+            return False
+        if not self.human_approved or self.human_approval_status != HumanApprovalStatus.HUMAN_APPROVED:
+            return False
+        actor = self.approver_id.strip().lower()
+        if not actor or actor in _MACHINE_APPROVER_IDS:
+            return False
+        if self.decision_timestamp is None:
+            return False
+        return bool(self.approval_request_id or self.decision_id)
 
 
 class GovernanceApprovalPort(Protocol):

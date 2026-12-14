@@ -6,11 +6,12 @@ import logging
 import sys
 import typer
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 from rich.console import Console
 from rich.panel import Panel
 from unimemory.project_intelligence.cli import upis_app
 from uniforge.ui_designer.cli import ui_app
+from uniskill.cli import app as uniskill_app
 
 app = typer.Typer(
     help="UniForge: Sovereign Autonomous Developer Suite & Engineering Machine",
@@ -54,6 +55,9 @@ app.add_typer(design_app, name="design")
 app.add_typer(ui_app, name="ui")
 app.add_typer(invent_app, name="invent")
 app.add_typer(upis_app, name="upis")
+rag_app = typer.Typer(help="UF-RAG-01: Unified Evidence Intelligence & Live Code RAG", no_args_is_help=True)
+app.add_typer(rag_app, name="rag")
+app.add_typer(uniskill_app, name="uniskill")
 console = Console()
 
 
@@ -68,15 +72,35 @@ def help_cmd() -> None:
 def activate_cmd(
     project_path: Optional[str] = typer.Argument(
         ".", help="Target project root directory path (default: current directory)"
-    )
+    ),
+    timeout: float = typer.Option(5.0, "--timeout", help="Bounded timeout (seconds) for runtime pillar scans"),
+    json_out: bool = typer.Option(False, "--json", help="Emit structured JSON activation status"),
 ) -> None:
     """1-Phrase Autonomous Activation: Introspects workspace, activates UniGov, UniMemory, UniVerify, and UniWatch."""
     from uniforge.activator import activate_project
-    target = Path(project_path)
-    res = activate_project(target)
-    
+    target = Path(project_path or ".")
+    res = activate_project(
+        target,
+        scan_timeout_seconds=timeout,
+        sync_timeout_seconds=max(timeout * 2.0, 10.0),
+    )
+
+    if json_out:
+        typer.echo(json.dumps(res, indent=2, default=str))
+        if not res.get("ready"):
+            raise typer.Exit(code=1)
+        return
+
     constraints_text = "\n".join([f" • {c}" for c in res.get("constraints", [])])
-    
+    degraded = res.get("degraded_pillars", [])
+    degraded_line = f"\n[yellow]Degraded Scans:[/yellow] {', '.join(degraded)}" if degraded else ""
+
+    if res.get("ready"):
+        status_line = "[bold green]STATUS: 100% OPERATIONAL & READY TO ENGINEER.[/bold green]"
+    else:
+        err_text = "; ".join(res.get("errors", [])) or "Mandatory governance initialization failed"
+        status_line = f"[bold red]STATUS: FAILED ({err_text})[/bold red]"
+
     panel_content = (
         f"[bold cyan]{res['project_name']}[/bold cyan] [dim]({res['project_path']})[/dim]\n"
         f"[white]{res['objective']}[/white]\n"
@@ -84,18 +108,50 @@ def activate_cmd(
         f"[bold green][✓] UniGov:[/bold green] Governance {res['gov_status']} | Pre-commit hook: {'Installed' if res['git_hook'] else 'Skipped'}\n"
         f"[bold green][✓] UniMemory:[/bold green] Living memory active ({res['memory_facts']} facts, ~{res['memory_symbols']} source files indexed)\n"
         f"[bold green][✓] UniVerify:[/bold green] Code gate active ({'Clean, 0 drift' if res['verify_clean'] else ', '.join(res['violations'])})\n"
-        f"[bold green][✓] UniWatch:[/bold green] Real-time Inotify Sentinel {'Active' if res['watch_active'] else 'Inactive'}\n\n"
+        f"[bold green][✓] UniWatch:[/bold green] Real-time Inotify Sentinel {'Active' if res['watch_active'] else 'Inactive'}{degraded_line}\n\n"
         f"[bold magenta]Locked Constraints ({len(res['constraints'])}):[/bold magenta]\n{constraints_text}\n\n"
         f"[bold white]Tasks Ingested:[/bold white] [cyan]{res['task_count']} atomic tasks in DAG[/cyan]\n"
-        f"[bold green]STATUS: 100% OPERATIONAL & READY TO ENGINEER.[/bold green]"
+        f"{status_line}"
     )
-    
+
     console.print(
         Panel.fit(
             panel_content,
             title="⬢ UniForge Sovereign Autonomous Activation",
-            border_style="cyan"
+            border_style="cyan" if res.get("ready") else "red"
         )
+    )
+    if not res.get("ready"):
+        raise typer.Exit(code=1)
+
+
+@app.command("invoke")
+def invoke_cmd(
+    capability_id: str = typer.Argument(..., help="Capability ID to invoke via MA-07 Unified Invocation Contract"),
+    input_json: str = typer.Option("{}", "--input-json", help="JSON object of capability parameters"),
+    project_path: Path = typer.Option(Path("."), "--project", help="Project root path"),
+    actor_id: str = typer.Option("cli-operator", "--actor-id", help="Caller actor ID"),
+    principal_type: str = typer.Option("SERVICE_AUTHENTICATED", "--principal-type", help="Claimed principal type"),
+    task_id: Optional[str] = typer.Option(None, "--task-id", help="Optional task ID"),
+    context_query: Optional[str] = typer.Option(None, "--context-query", help="Optional MA-05 context query"),
+    idempotency_key: Optional[str] = typer.Option(None, "--idempotency-key", help="Optional idempotency key"),
+    timeout: float = typer.Option(30.0, "--timeout", help="Execution timeout in seconds"),
+    json_out: bool = typer.Option(False, "--json", help="Emit full InvocationResult JSON"),
+) -> None:
+    """Single-command governed invocation (Skill + Memory + MA-05 Context + UniGov + Ledger)."""
+    from unigov.cli import invoke_cmd as unigov_invoke_cmd
+
+    unigov_invoke_cmd(
+        capability_id=capability_id,
+        input_json=input_json,
+        project_path=project_path,
+        actor_id=actor_id,
+        principal_type=principal_type,
+        task_id=task_id,
+        context_query=context_query,
+        idempotency_key=idempotency_key,
+        timeout=timeout,
+        json_out=json_out,
     )
 
 
@@ -1124,7 +1180,8 @@ def review_cmd(
 
 @app.command("unireview")
 def unireview_cmd(
-    target: Path = typer.Argument(Path("."), help="Source file or repository root to review"),
+    targets: Optional[List[Path]] = typer.Argument(None, help="Source file(s) or repository root to review"),
+    changed: bool = typer.Option(False, "--changed", help="Review git-modified and untracked files in current repo"),
     plan: bool = typer.Option(False, "--plan", help="Emit UR-04 remediation plan for a file without editing"),
     apply: bool = typer.Option(False, "--apply", help="Run UR-04 remediation + UR-05 certification on a file"),
     approve: bool = typer.Option(False, "--approve", help="Explicit approval required for --apply mutations"),
@@ -1132,41 +1189,91 @@ def unireview_cmd(
     json_out: bool = typer.Option(False, "--json", help="Output structured JSON report"),
 ) -> None:
     """Run UniReview (UR-01..UR-05) 10-dimension quality, UQI, remediation & certification."""
-    from uniforge.unireview import UniReviewEngine
+    from uniforge.unireview import SUPPORTED_EXTENSIONS, UniReviewEngine
     from uniforge.unireview_remediate import build_remediation_plan, remediate_and_certify
 
     engine = UniReviewEngine()
-    resolved = target.resolve()
-    if resolved.is_file():
-        if apply:
-            cert = remediate_and_certify(resolved, approved=approve, test_cmd=test_cmd)
-            if json_out:
-                typer.echo(cert.model_dump_json(indent=2))
-            else:
-                console.print(
-                    f"[bold cyan]UniReview UR-04/05:[/bold cyan] {cert.file_path} -> "
-                    f"{cert.status} ({cert.initial_score} -> {cert.final_score}, certified={cert.certified})"
-                )
-            return
-        report = engine.review_file(resolved)
-        if plan:
-            rem_plan = build_remediation_plan(report)
-            if json_out:
-                typer.echo(rem_plan.model_dump_json(indent=2))
-            else:
-                console.print(f"[bold cyan]UR-04 Plan:[/bold cyan] {rem_plan.file_path} ({len(rem_plan.actions)} actions)")
-            return
-        if json_out:
-            typer.echo(report.model_dump_json(indent=2))
-            return
-        console.print(
-            f"[bold cyan]UniReview File:[/bold cyan] {report.file_path} -> "
-            f"[bold]{report.overall_score}/10.0[/bold] (confidence={report.review_confidence}, stop={report.stop_recommended})"
+    target_list: List[Path] = list(targets) if targets else []
+
+    if changed:
+        import subprocess
+
+        root = (target_list[0].resolve() if target_list and target_list[0].is_dir() else Path.cwd().resolve())
+        proc = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            check=False,
         )
-        for f in report.findings[:10]:
-            console.print(f"  [{f.severity}] [{f.rule_id}] L{f.line or '-'}: {f.message}")
+        changed_files: List[Path] = []
+        for raw_line in proc.stdout.splitlines():
+            if len(raw_line) < 4:
+                continue
+            rel = raw_line[3:].strip().split(" -> ")[-1].strip('"')
+            cand = (root / rel).resolve()
+            if cand.is_file() and cand.suffix.lower() in SUPPORTED_EXTENSIONS:
+                changed_files.append(cand)
+        if not changed_files:
+            if json_out:
+                typer.echo("[]")
+            else:
+                console.print("[bold yellow]UniReview:[/bold yellow] No git-changed supported files found.")
+            return
+        target_list = changed_files
+
+    if not target_list:
+        target_list = [Path(".")]
+
+    if len(target_list) > 1 or (len(target_list) == 1 and target_list[0].resolve().is_file()):
+        resolved_files = [p.resolve() for p in target_list]
+        if len(resolved_files) == 1:
+            resolved = resolved_files[0]
+            if apply:
+                cert = remediate_and_certify(resolved, approved=approve, test_cmd=test_cmd)
+                if json_out:
+                    typer.echo(cert.model_dump_json(indent=2))
+                else:
+                    console.print(
+                        f"[bold cyan]UniReview UR-04/05:[/bold cyan] {cert.file_path} -> "
+                        f"{cert.status} ({cert.initial_score} -> {cert.final_score}, certified={cert.certified})"
+                    )
+                return
+            report = engine.review_file(resolved)
+            if plan:
+                rem_plan = build_remediation_plan(report)
+                if json_out:
+                    typer.echo(rem_plan.model_dump_json(indent=2))
+                else:
+                    console.print(f"[bold cyan]UR-04 Plan:[/bold cyan] {rem_plan.file_path} ({len(rem_plan.actions)} actions)")
+                return
+            if json_out:
+                typer.echo(report.model_dump_json(indent=2))
+                return
+            console.print(
+                f"[bold cyan]UniReview File:[/bold cyan] {report.file_path} -> "
+                f"[bold]{report.overall_score}/10.0[/bold] (confidence={report.review_confidence}, stop={report.stop_recommended})"
+            )
+            for f in report.findings[:10]:
+                console.print(f"  [{f.severity}] [{f.rule_id}] L{f.line or '-'}: {f.message}")
+            return
+
+        reports = [engine.review_file(f) for f in resolved_files if f.is_file()]
+        if json_out:
+            import json as _json
+
+            typer.echo(_json.dumps([r.model_dump(mode="json") for r in reports], indent=2))
+            return
+        for r in reports:
+            console.print(
+                f"[bold cyan]UniReview File:[/bold cyan] {r.file_path} -> "
+                f"[bold]{r.overall_score}/10.0[/bold] (confidence={r.review_confidence}, stop={r.stop_recommended})"
+            )
+            for f in r.findings[:5]:
+                console.print(f"  [{f.severity}] [{f.rule_id}] L{f.line or '-'}: {f.message}")
         return
 
+    resolved = target_list[0].resolve()
     repo_report = engine.review_repo(resolved)
     if json_out:
         typer.echo(repo_report.model_dump_json(indent=2))
@@ -1178,6 +1285,157 @@ def unireview_cmd(
     for pkg in repo_report.package_uqi[:10]:
         console.print(f"  • {pkg.package_name}: UQI {pkg.uqi_score}/10.0 ({pkg.files_count} files)")
 
+
+@app.command("audit-firebase")
+def audit_firebase_cmd(
+    repo: Path = typer.Argument(Path("."), help="Firebase/Android/Web repository root"),
+    live: bool = typer.Option(False, "--live", help="Verify live Firestore store ownerUid and active members"),
+    store_id: str = typer.Option("UNIRETAIL-01", "--store-id", help="Store ID to check when --live is enabled"),
+    json_out: bool = typer.Option(False, "--json", help="Output structured JSON report"),
+) -> None:
+    """Audit Firestore rules, indexes, project IDs, and source collection parity."""
+    from uniforge.firebase_audit import audit_firebase_project
+
+    report = audit_firebase_project(repo, check_live=live, store_id=store_id)
+    if json_out:
+        typer.echo(report.model_dump_json(indent=2))
+    else:
+        status_tag = "[bold green]PASS[/bold green]" if report.passed else "[bold red]FAIL[/bold red]"
+        console.print(
+            f"[bold cyan]UniForge Firebase Audit:[/bold cyan] {status_tag} "
+            f"(projects={report.project_ids or ['none']}, rules_cols={len(report.rules_collections)}, "
+            f"code_cols={len(report.code_collections)}, indexes={report.index_count})"
+        )
+        if report.live_checks:
+            console.print(f"  Live Firestore Check: {report.live_checks}")
+        for f in report.findings[:15]:
+            console.print(f"  [{f.severity}] [{f.rule_id}] {f.file_path}:{f.line or '-'} -> {f.message}")
+    if not report.passed:
+        raise typer.Exit(code=1)
+
+
+@app.command("record-commit")
+def record_commit_cmd(
+    root: Path = typer.Option(Path("."), "--root", "-r", help="Git repository root"),
+    ref: str = typer.Option("HEAD", "--ref", help="Git commit reference"),
+    reason: str = typer.Option("", "--reason", help="Optional explicit reason override"),
+    json_out: bool = typer.Option(False, "--json", help="Output structured JSON"),
+) -> None:
+    """Record a git commit's changed files and reason into `.unigov/change_log.jsonl` and UniMemory."""
+    from uniforge.change_tracker import record_git_commit
+
+    res = record_git_commit(root, commit_ref=ref, reason_override=reason)
+    if json_out:
+        typer.echo(json.dumps(res, indent=2))
+    else:
+        console.print(f"[bold green]✓ Recorded Commit:[/bold green] {res.get('commit_sha', '')[:8]} ({res.get('files_count', 0)} files) — {res.get('reason', '')}")
+
+
+@app.command("wiring-map")
+def wiring_map_cmd(
+    root: Path = typer.Option(Path("."), "--root", "-r", help="Kotlin/Android repository root"),
+    json_out: bool = typer.Option(False, "--json", help="Output structured JSON"),
+) -> None:
+    """Extract Screen -> ViewModel -> Repository -> DAO -> Entity -> Firestore wiring graph."""
+    from uniforge.kotlin_wiring import build_kotlin_wiring_graph
+
+    graph = build_kotlin_wiring_graph(root, write_output=True)
+    if json_out:
+        typer.echo(json.dumps(graph, indent=2))
+    else:
+        c = graph["counts"]
+        console.print(
+            f"[bold cyan]UniForge Kotlin Wiring Map:[/bold cyan] "
+            f"files={c['kotlin_files']}, screens={c['screens']}, viewmodels={c['viewmodels']}, "
+            f"repos={c['repositories']}, daos={c['daos']}, entities={c['entities']} -> {graph.get('output_path', '')}"
+        )
+
+
+
+@rag_app.command("status")
+def rag_status_cmd(json_out: bool = typer.Option(False, "--json", help="Output JSON")) -> None:
+    """Show UniMemory and UF-RAG-01 evidence ledger counts."""
+    from uniforge.evidence_rag import EvidenceIntelligenceEngine
+
+    eng = EvidenceIntelligenceEngine()
+    try:
+        res = eng.status_report()
+        if json_out:
+            typer.echo(json.dumps(res, indent=2))
+        else:
+            console.print(f"[bold cyan]UF-RAG-01 Status:[/bold cyan] {res['counts']}")
+    finally:
+        eng.close()
+
+
+@rag_app.command("index")
+def rag_index_cmd(
+    repo: Path = typer.Argument(Path("."), help="Target repository root"),
+    project_id: Optional[str] = typer.Option(None, "--project", help="Project scope override"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Idempotently ingest UniGov, campaign evidence, wiring graph, and change logs into UniMemory."""
+    from uniforge.evidence_rag import EvidenceIntelligenceEngine
+
+    eng = EvidenceIntelligenceEngine()
+    try:
+        res = eng.index_all(repo, project_id=project_id)
+        if json_out:
+            typer.echo(json.dumps(res, indent=2))
+        else:
+            console.print(f"[bold green]✓ UF-RAG-01 Indexed ({res['project_id']}):[/bold green] {res}")
+    finally:
+        eng.close()
+
+
+@rag_app.command("query")
+def rag_query_cmd(
+    query: str = typer.Argument(..., help="Natural-language or symbol query"),
+    project: Optional[str] = typer.Option(None, "--project", "-p", help="Filter by project scope"),
+    repo: Optional[Path] = typer.Option(None, "--repo", "-r", help="Optional repo root for stale check"),
+    top_k: int = typer.Option(8, "--top-k", "-k", help="Max items per tier"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Query Vision + Code + Wiring + Change + Verification Evidence with provenance."""
+    from uniforge.evidence_rag import EvidenceIntelligenceEngine
+
+    eng = EvidenceIntelligenceEngine()
+    try:
+        res = eng.query_intelligence(query, project_scope=project, repo_root=repo, top_k=top_k)
+        if json_out:
+            typer.echo(json.dumps(res, indent=2))
+        else:
+            console.print(
+                f"[bold cyan]UF-RAG-01 Query ({res['intent']}):[/bold cyan] "
+                f"evidence={res['evidence_count']}, memory={res['memory_candidates_count']}, statuses={res['verification_statuses']}"
+            )
+            for item in res["evidence"][:5]:
+                console.print(f"  • [{item['status']}] {item['subject_id']} ({item['source_path']}): {item['summary'][:120]}")
+    finally:
+        eng.close()
+
+
+@rag_app.command("verify")
+def rag_verify_cmd(
+    repo: Path = typer.Argument(Path("."), help="Repository root to check for stale indexes"),
+    project: Optional[str] = typer.Option(None, "--project", "-p", help="Project scope override"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Detect stale VFS hashes and verify evidence ledger integrity."""
+    from uniforge.evidence_rag import EvidenceIntelligenceEngine
+
+    eng = EvidenceIntelligenceEngine()
+    try:
+        res = eng.detect_stale_files(repo, project_id=project)
+        if json_out:
+            typer.echo(json.dumps(res, indent=2))
+        else:
+            console.print(
+                f"[bold cyan]UF-RAG-01 Stale Check ({res['project_id']}):[/bold cyan] "
+                f"tracked={res['tracked_files']}, stale={len(res['stale_files'])}, missing={len(res['missing_files'])}"
+            )
+    finally:
+        eng.close()
 
 
 @design_app.command("generate")
@@ -1329,6 +1587,28 @@ def antigravity_handoff_cmd(
         console.print(f"[yellow]{packet.get('error', 'No task available')}[/yellow]")
 
 
+@app.command("ingest-repo")
+def ingest_repo_cmd(
+    repo_source: str = typer.Argument(..., help="External Git URL or local repository directory path"),
+    project_root: Path = typer.Option(Path("."), "--project", "-p", help="Active project root for PLANNING/REPO_ANATOMY & RAG sync"),
+    no_rag_sync: bool = typer.Option(False, "--no-rag-sync", help="Skip UniMemory Planning RAG sync"),
+    json_out: bool = typer.Option(False, "--json", help="Emit structured JSON output"),
+) -> None:
+    """Dissect an external/local repository file-by-file and sync its complete anatomy into the project's Planning RAG."""
+    from uniforge.repo_anatomy import ingest_repo_anatomy
+
+    res = ingest_repo_anatomy(repo_source, project_root=project_root, sync_rag=not no_rag_sync)
+    if json_out:
+        typer.echo(json.dumps(res, indent=2, default=str))
+        return
+    console.print(
+        f"[bold green]✓ Repo Anatomy Ingested:[/bold green] {res['repo_name']} "
+        f"({res['total_files']} files, {res['total_lines']} lines)\n"
+        f"  Anatomy: {res['markdown_path']}\n"
+        f"  RAG Sync: {res['rag_sync']}"
+    )
+
+
 @app.command("resume")
 def resume_cmd(
     project_root: Path = typer.Option(Path("."), "--project-root", "-r", help="Target project root"),
@@ -1355,9 +1635,13 @@ def resume_cmd(
 
 if __name__ == "__main__":
     try:
-        from uniforge.composition import wire_execution_verification_bridge
+        from uniforge.composition import (
+            wire_execution_memory_bridge,
+            wire_execution_verification_bridge,
+        )
 
         wire_execution_verification_bridge()
+        wire_execution_memory_bridge()
     except (ImportError, RuntimeError, OSError) as exc:
-        logging.getLogger(__name__).warning("Execution verification bridge wiring skipped: %s", exc)
+        logging.getLogger(__name__).warning("Execution bridge wiring skipped: %s", exc)
     app()

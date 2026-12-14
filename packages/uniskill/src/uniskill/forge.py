@@ -83,11 +83,28 @@ def synthesize_new_skill(
     capabilities: Optional[List[str]] = None,
     target_root: Path = DEFAULT_SKILLS_ROOT,
     db_path: Path = DEFAULT_DB_PATH,
+    *,
+    sync: bool = False,
+    state_db_path: Optional[Path] = None,
+    sync_decision_id: Optional[str] = None,
 ) -> Tuple[bool, str, Dict[str, Any]]:
-    """Synthesizes a brand new skill from scratch, validates invariants,
-    and registers it across the ecosystem.
-    """
+    """Synthesizes a brand new skill from scratch, refuses existing overwrites, and keeps sync explicit."""
+    if not skill_name or "/" in skill_name or "\\" in skill_name or ".." in skill_name or "\x00" in skill_name:
+        return False, f"PATH_CONFINEMENT_VIOLATION: Invalid skill name '{skill_name}'.", {}
+
     clean_name = re.sub(r"[^a-z0-9_\-]", "-", skill_name.lower()).strip("-")
+    if not clean_name:
+        return False, "INVALID_SKILL_NAME: Empty sanitized skill name.", {}
+
+    resolved_root = Path(target_root).resolve()
+    candidate_dir = target_root / clean_name
+    if candidate_dir.is_symlink():
+        return False, f"SYMLINK_ESCAPE: '{candidate_dir}' cannot be a symlink.", {}
+    if candidate_dir.exists():
+        return False, f"EXISTING_SKILL_OVERWRITE_PROHIBITED: Canonical skill '{clean_name}' already exists.", {}
+    if resolved_root not in candidate_dir.resolve(strict=False).parents:
+        return False, f"PATH_CONFINEMENT_VIOLATION: '{candidate_dir}' escapes target_root.", {}
+
     clean_desc = sanitize_text(description.strip())
 
     if not category:
@@ -180,12 +197,30 @@ if __name__ == "__main__":
     except sqlite3.Error as exc:
         logger.warning("Failed to record skill forge event for %s: %s", clean_name, exc)
 
-    # Synchronize across all 3 environments
-    sync_ok, sync_msg = sync_skill_to_all_environments(clean_name, source_env="config", db_path=db_path)
+    # Explicit opt-in sync only (WP-3 P3-E: never auto-sync; --sync alone is not authorization)
+    sync_ok = False
+    sync_msg = "Not requested (local canonical creation only)."
+    if sync:
+        sync_ok, sync_msg = sync_skill_to_all_environments(
+            clean_name,
+            source_env="config",
+            db_path=db_path,
+            state_db_path=state_db_path,
+            authorization_decision_id=sync_decision_id,
+        )
+        if not sync_ok:
+            return False, f"Skill created locally, but explicit sync rejected: {sync_msg}", {
+                "name": clean_name,
+                "category": category,
+                "sha256": sha256[:8],
+                "synced": False,
+                "sync_status": sync_msg,
+            }
 
-    return True, f"Skill '{clean_name}' successfully synthesized and synchronized: {sync_msg}", {
+    return True, f"Skill '{clean_name}' successfully synthesized: {sync_msg}", {
         "name": clean_name,
         "category": category,
         "sha256": sha256[:8],
+        "synced": sync_ok,
         "sync_status": sync_msg,
     }

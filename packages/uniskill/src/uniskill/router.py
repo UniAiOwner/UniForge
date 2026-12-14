@@ -107,3 +107,56 @@ def route_skills_for_task(
         })
 
     return results
+
+
+def build_progressive_skill_candidates(
+    task_description: str,
+    *,
+    top_k: int = 3,
+    db_path: Path = DEFAULT_DB_PATH,
+    lazy_load: bool = True,
+) -> List[Any]:
+    """Build lazy-loaded Stage 4 ContextCandidate objects from routed skills."""
+    from unibus.contracts import (
+        ContextCandidate,
+        ContextCategory,
+        ContextProvenance,
+        EpistemicKind,
+        LoadingStage,
+    )
+
+    routed = route_skills_for_task(task_description, top_k=top_k, db_path=db_path)
+    candidates: List[ContextCandidate] = []
+    for item in routed:
+        skill_name = item["skill_name"]
+        skill_path = item["file_path"]
+        score = float(item["relevance_score"]) / 100.0
+        if lazy_load:
+            content = (
+                f"Skill: {skill_name} (category={item['category']}, "
+                f"scripts={item['available_scripts']}, pointer={skill_path})"
+            )
+        else:
+            p = Path(skill_path)
+            content = p.read_text(encoding="utf-8") if p.exists() else f"Skill: {skill_name}"
+        candidates.append(
+            ContextCandidate(
+                item_id=f"skill:{skill_name}",
+                category=ContextCategory.LAZY_SCHEMA,
+                stage=LoadingStage.STAGE_4_LAZY_SCHEMA,
+                content=content,
+                priority=40,
+                relevance_score=max(0.01, score),
+                file_path=skill_path,
+                lazy_loader_ref=skill_path if lazy_load else None,
+                provenance=ContextProvenance(
+                    source_type="uniskill_router",
+                    source_id=skill_name,
+                    source_ref=skill_path,
+                    retrieval_method="route_skills_for_task",
+                    selection_reason=f"Matched task intent with score {item['relevance_score']}%",
+                    epistemic_kind=EpistemicKind.OBSERVATION,
+                ),
+            )
+        )
+    return candidates

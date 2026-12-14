@@ -1,20 +1,26 @@
-"""Reflexive Skill Learning & Knowledge Distillation Engine.
+"""Governed Skill Learning Candidate Extractor (WP-3 P2).
 
-Extracts verified architectural patterns and bug fixes from project dev_logs.txt
-and distills them into relevant skills' references/LESSONS_LEARNED.md.
+Extracts candidate patterns from project dev_logs.txt and routes them through
+the WP-1 LearningProposalLedger and WP-2 candidate staging — never appending
+directly to canonical LESSONS_LEARNED.md or auto-syncing environments.
 """
 
+import hashlib
 import logging
-import re
-import sqlite3
 from pathlib import Path
-from typing import Dict, Optional, Any, Tuple
+import re
+from typing import Any, Dict, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
+from uniskill.learning_lifecycle import (
+    EpisodeObservationRef,
+    LearningLifecycleError,
+    LearningProposalLedger,
+)
+from uniskill.promotion_engine import DurablePromotionEngine
+from uniskill.registry import DEFAULT_DB_PATH, get_skill
 from uniskill.router import route_skills_for_task
-from uniskill.sync import sync_skill_to_all_environments
-from uniskill.registry import get_skill, DEFAULT_DB_PATH
 
 
 def parse_latest_dev_log(project_root: Path) -> Optional[Dict[str, str]]:
@@ -44,60 +50,84 @@ def distill_lesson_into_skill(
     project_root: Path,
     target_skill_name: Optional[str] = None,
     db_path: Path = DEFAULT_DB_PATH,
+    *,
+    state_db_path: Optional[Path] = None,
+    canonical_root: Optional[Path] = None,
+    source_component: str = "uniskill.cli",
 ) -> Tuple[bool, str, Dict[str, Any]]:
-    """Extracts latest lessons from project dev_logs and distills into skill references."""
+    """Extracts latest dev_logs pattern and submits a governed WP-1 proposal (never direct-writes canonical skills)."""
     latest = parse_latest_dev_log(project_root)
     if not latest:
-        return False, f"No dev_logs.txt found in {project_root}", {}
+        return False, f"No dev_logs.txt found in {project_root}", {"promoted": False, "synced": False}
 
-    # If skill not provided, route automatically based on title and achievements
     skill_name = target_skill_name
     if not skill_name:
         routed = route_skills_for_task(latest["raw_text"], top_k=1, db_path=db_path)
         if not routed:
-            return False, "Could not determine relevant skill for dev log content.", {}
+            return False, "Could not determine relevant skill for dev log content.", {"promoted": False, "synced": False}
         skill_name = routed[0]["skill_name"]
 
     skill = get_skill(skill_name, db_path=db_path)
     if not skill:
-        return False, f"Target skill '{skill_name}' not found in catalog.", {}
+        return False, f"Target skill '{skill_name}' not found in catalog.", {"promoted": False, "synced": False}
 
     skill_file = Path(skill["file_path"])
     skill_dir = skill_file.parent
-    ref_dir = skill_dir / "references"
-    ref_dir.mkdir(parents=True, exist_ok=True)
+    canon_root = canonical_root or skill_dir.parent
 
-    lessons_file = ref_dir / "LESSONS_LEARNED.md"
-    entry_formatted = f"""
-### 🔬 Lesson from {project_root.name} ({latest['title']})
-{latest['raw_text']}
+    if state_db_path is None:
+        from unibus.contracts import resolve_gov_dir
 
----
-"""
-    if not lessons_file.exists():
-        lessons_file.write_text(f"# Lessons Learned & Grounded Field Verification\n\n{entry_formatted}", encoding="utf-8")
+        gov_state_db = resolve_gov_dir(project_root) / "state.db"
     else:
-        with lessons_file.open("a", encoding="utf-8") as f:
-            f.write(entry_formatted)
+        gov_state_db = Path(state_db_path)
 
-    # Sync skill across environments so all 3 get the updated reference
-    sync_ok, sync_msg = sync_skill_to_all_environments(skill_name, source_env="config", db_path=db_path)
+    entry_formatted = (
+        f"### Lesson from {project_root.name} ({latest['title']})\n"
+        f"{latest['raw_text']}\n"
+    )
+    obs_id = f"devlog-{hashlib.sha256(latest['raw_text'].encode('utf-8')).hexdigest()[:12]}"
+    obs = [
+        EpisodeObservationRef(
+            episode_id=obs_id,
+            source_component=source_component,
+            error_category="DEV_LOG",
+            failure_signature=obs_id,
+        )
+    ]
 
-    # Record event in SQLite
     try:
-        conn = sqlite3.connect(db_path)
-        conn.execute("""
-        INSERT INTO skill_lifecycle_events (
-            event_type, skill_name, diff_summary, sha256_before, sha256_after, status
-        ) VALUES ('LEARN', ?, ?, 'SAME', 'SAME', 'SUCCESS')
-        """, (skill_name, f"Distilled lesson from {project_root.name}: {latest['title']}"))
-        conn.commit()
-        conn.close()
-    except sqlite3.Error as exc:
-        logger.warning("Failed to record skill learn event for %s: %s", skill_name, exc)
+        ledger = LearningProposalLedger(gov_state_db)
+        prop = ledger.create_proposal(
+            skill_id=skill_name,
+            baseline_version=str(skill.get("version") or "1.0.0"),
+            target_version="1.0.1-proposed",
+            candidate_lesson=entry_formatted,
+            source_component=source_component,
+            observations=obs,
+        )
+        promo_engine = DurablePromotionEngine(gov_state_db, canon_root)
+        staged_path = promo_engine.stage_candidate_artifact(prop.proposal_id)
+    except LearningLifecycleError as exc:
+        return False, f"Candidate rejected for '{skill_name}': {exc}", {
+            "skill_name": skill_name,
+            "project": project_root.name,
+            "promoted": False,
+            "synced": False,
+            "status": "REJECTED",
+        }
 
-    return True, f"Successfully distilled lesson into '{skill_name}': {sync_msg}", {
+    return True, (
+        f"Governed proposal '{prop.proposal_id}' created for '{skill_name}' "
+        f"(status={prop.status.value}, promoted=False, synced=False)."
+    ), {
         "skill_name": skill_name,
         "project": project_root.name,
-        "synced": sync_ok,
+        "proposal_id": prop.proposal_id,
+        "status": prop.status.value,
+        "classification": prop.classification.value,
+        "candidate_digest": prop.candidate_digest,
+        "staged_path": str(staged_path),
+        "promoted": False,
+        "synced": False,
     }

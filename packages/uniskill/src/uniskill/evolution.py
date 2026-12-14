@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from collections import Counter
-from typing import Dict, List, Optional
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -76,11 +77,40 @@ def generate_verified_improvement_proposals(
 class SkillEvolutionEngine:
     """WS-16: Candidate comparison, governed promotion, immutable publish, and rollback."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        db_path: Optional[Path] = None,
+        canonical_root: Optional[Path] = None,
+    ) -> None:
         self._published_versions: Dict[str, List[str]] = {}
         self._active_version: Dict[str, str] = {}
         self._deprecated: Dict[str, set[str]] = {}
         self._revoked: Dict[str, set[str]] = {}
+        self._durable = None
+        if db_path is not None and canonical_root is not None:
+            from uniskill.promotion_engine import DurablePromotionEngine
+
+            self._durable = DurablePromotionEngine(db_path=db_path, canonical_root=canonical_root)
+
+    @property
+    def durable_engine(self) -> Any:
+        if self._durable is None:
+            raise RuntimeError("DurablePromotionEngine requires db_path and canonical_root.")
+        return self._durable
+
+    def promote_proposal(self, **kwargs: Any) -> Any:
+        return self.durable_engine.promote_proposal(**kwargs)
+
+    def rollback_version(self, *, skill_id: str, target_version: str, actor_id: str = "operator") -> Any:
+        return self.durable_engine.rollback_version(
+            skill_id=skill_id,
+            target_version=target_version,
+            actor_id=actor_id,
+        )
+
+    def reconcile_incomplete_promotions(self, *, skill_id: Optional[str] = None, crash_hook: Optional[Callable[[str, str], None]] = None) -> Any:
+        return self.durable_engine.reconcile_incomplete_promotions(skill_id=skill_id, crash_hook=crash_hook)
 
     def register_baseline(self, skill_id: str, version: str) -> None:
         self._published_versions.setdefault(skill_id, [])

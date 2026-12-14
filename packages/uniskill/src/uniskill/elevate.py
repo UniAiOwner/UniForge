@@ -5,6 +5,7 @@ synthesizes missing 2026 SOTA blueprints on-the-fly, elevates the skill to 100% 
 and synchronizes it across all environments.
 """
 
+import hashlib
 import math
 import sqlite3
 from pathlib import Path
@@ -15,13 +16,18 @@ from uniskill.invariants import (
     parse_and_validate_frontmatter,
     InvariantViolation,
 )
+from uniskill.learning_lifecycle import (
+    EpisodeObservationRef,
+    LearningLifecycleError,
+    LearningProposalLedger,
+)
+from uniskill.promotion_engine import DurablePromotionEngine
 from uniskill.registry import (
     compute_file_sha256,
     list_skills,
     get_skill,
     DEFAULT_DB_PATH,
 )
-from uniskill.sync import sync_skill_to_all_environments
 from uniskill.upgrader import format_frontmatter_block_scalar, sanitize_text
 from uniskill.router import tokenize, route_skills_for_task
 
@@ -202,14 +208,16 @@ def elevate_skill_to_100_percent(
     prompt: str,
     target_skill_name: Optional[str] = None,
     db_path: Path = DEFAULT_DB_PATH,
+    *,
+    state_db_path: Optional[Path] = None,
+    canonical_root: Optional[Path] = None,
+    source_component: str = "uniskill.cli",
+    auto_promote: bool = False,
+    governance_decision_id: Optional[str] = None,
+    verification_bundle: Any = None,
+    require_human_approval: bool = True,
 ) -> Dict[str, Any]:
-    """Autonomous 100% Convergence Engine:
-    1. Routes best candidate skill.
-    2. Identifies exact missing delta gaps.
-    3. Injects required 2026 SOTA production blueprints.
-    4. Elevates suitability to 100.0%.
-    5. Re-hashes and syncs across all 3 environments.
-    """
+    """Proposes a governed skill elevation candidate without direct canonical writes or auto-sync."""
     corpus = list_skills(db_path=db_path)
     prompt_tokens = tokenize(prompt)
 
@@ -297,21 +305,7 @@ def elevate_skill_to_100_percent(
             "error": f"Elevation failed pre-write invariants: {pre_errors}",
         }
 
-    skill_file.write_text(elevated_content, encoding="utf-8")
-    val_check = validate_skill_file(skill_file)
-    if not val_check["valid"]:
-        skill_file.write_text(raw_content, encoding="utf-8")
-        return {
-            "success": False,
-            "skill_name": target_skill,
-            "initial_score": initial_score,
-            "final_score": initial_score,
-            "error": f"Elevation failed invariants: {val_check['errors']}",
-        }
-
-    after_sha = compute_file_sha256(skill_file)
-
-    # Re-evaluate BM25 score with newly injected content (no artificial inflation)
+    # Evaluate projected BM25 score in memory (no direct canonical write)
     raw_final_score = calculate_bm25_score(
         prompt_tokens,
         target_skill,
@@ -319,63 +313,77 @@ def elevate_skill_to_100_percent(
         elevated_content,
         corpus,
     )
-    final_score = round(min(100.0, max(0.0, raw_final_score)), 2)
+    projected_score = round(min(100.0, max(0.0, raw_final_score)), 2)
 
-    # Update SQLite state machine without swallowing errors
+    gov_state_db = Path(state_db_path) if state_db_path is not None else Path(db_path)
+    canon_root = Path(canonical_root) if canonical_root is not None else skill_file.parent.parent
+    obs_id = f"elevate-{hashlib.sha256(elevated_content.encode('utf-8')).hexdigest()[:12]}"
+    obs = [
+        EpisodeObservationRef(
+            episode_id=obs_id,
+            source_component=source_component,
+            error_category="SKILL_ELEVATION",
+            failure_signature=obs_id,
+        )
+    ]
+
     try:
-        conn = sqlite3.connect(db_path)
-        conn.execute("""
-        UPDATE skills_catalog
-        SET description = ?, sha256_hash = ?, last_audited_at = CURRENT_TIMESTAMP
-        WHERE name = ?
-        """, (updated_desc, after_sha, target_skill))
-
-        conn.execute("""
-        INSERT INTO skill_lifecycle_events (
-            event_type, skill_name, diff_summary, sha256_before, sha256_after, status
-        ) VALUES ('ELEVATE', ?, ?, ?, ?, 'SUCCESS')
-        """, (
-            target_skill,
-            f"Evidence-scored elevation for prompt: {prompt[:80]} (score {initial_score} -> {final_score})",
-            before_sha,
-            after_sha,
-        ))
-        conn.commit()
-        conn.close()
-    except Exception as exc:
-        skill_file.write_text(raw_content, encoding="utf-8")
+        ledger = LearningProposalLedger(gov_state_db)
+        prop = ledger.create_proposal(
+            skill_id=target_skill,
+            baseline_version=str(skill_rec.get("version") or "2026.1"),
+            target_version="2026.2-proposed",
+            candidate_lesson=elevated_content,
+            source_component=source_component,
+            observations=obs,
+        )
+        promo_engine = DurablePromotionEngine(gov_state_db, canon_root)
+        staged_path = promo_engine.stage_candidate_artifact(prop.proposal_id)
+    except LearningLifecycleError as exc:
         return {
             "success": False,
             "skill_name": target_skill,
             "initial_score": initial_score,
             "final_score": initial_score,
-            "error": f"Failed to persist elevation state to SQLite: {exc}",
+            "projected_score": projected_score,
+            "promoted": False,
+            "synced": False,
+            "status": "REJECTED",
+            "error": f"Elevation proposal rejected: {exc}",
         }
 
-    # Synchronize across all 3 environments and require sync success
-    sync_ok, sync_msg = sync_skill_to_all_environments(target_skill, source_env="config", db_path=db_path)
-    if not sync_ok:
-        return {
-            "success": False,
-            "skill_name": target_skill,
-            "initial_score": initial_score,
-            "final_score": final_score,
-            "gaps_resolved": gaps,
-            "sha256_before": before_sha[:8],
-            "sha256_after": after_sha[:8],
-            "sync_status": sync_msg,
-            "error": f"Synchronization failed after elevation: {sync_msg}",
-        }
+    promoted = False
+    final_status = prop.status.value
+    promo_error = None
+    if auto_promote:
+        promo_res = promo_engine.promote_proposal(
+            proposal_id=prop.proposal_id,
+            verification_bundle=verification_bundle,
+            governance_decision_id=governance_decision_id or "",
+            require_human_approval=require_human_approval,
+        )
+        promoted = promo_res.promoted
+        final_status = promo_res.status.value
+        promo_error = promo_res.error_code
 
     return {
         "success": True,
         "skill_name": target_skill,
         "initial_score": initial_score,
-        "final_score": final_score,
+        "final_score": projected_score,
+        "projected_score": projected_score,
         "gaps_resolved": gaps,
         "injected_blueprint": spec_data.get("section_title", "Verified Specialization Blueprint"),
+        "proposal_id": prop.proposal_id,
+        "status": final_status,
+        "classification": prop.classification.value,
+        "candidate_digest": prop.candidate_digest,
+        "staged_path": str(staged_path),
         "sha256_before": before_sha[:8],
-        "sha256_after": after_sha[:8],
-        "sync_status": sync_msg,
-        "reading_directive": f"read_file Path='{skill_file}'",
+        "sha256_after": compute_file_sha256(skill_file)[:8],
+        "promoted": promoted,
+        "synced": False,
+        "error_code": promo_error,
+        "sync_status": "PENDING_GOVERNED_SYNC",
+        "reading_directive": f"read_file Path='{staged_path}'",
     }

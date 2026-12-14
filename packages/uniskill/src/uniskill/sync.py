@@ -10,8 +10,11 @@ import logging
 import os
 import shutil
 import sqlite3
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Tuple, Any
+from typing import Dict, List, Optional, Tuple, Any
+from pydantic import BaseModel, Field
 
 from uniskill.registry import compute_file_sha256, DEFAULT_DB_PATH
 
@@ -139,67 +142,173 @@ def _staged_atomic_sync_dir(source_dir: Path, target_dir: Path, source_manifest:
             shutil.rmtree(staging_dir, ignore_errors=True)
 
 
+class EnvironmentSyncRequest(BaseModel):
+    skill_id: str
+    canonical_version: str = "1.0.0"
+    canonical_digest: Optional[str] = None
+    source_env: str = "config"
+    target_envs: Optional[List[str]] = None
+    authorization_decision_id: str
+    state_db_path: Path
+    require_human_approval: bool = False
+    request_id: str = Field(default_factory=lambda: f"sync-req-{uuid.uuid4().hex[:12]}")
+    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+def request_environment_sync(req: EnvironmentSyncRequest) -> Dict[str, Any]:
+    """WP-3 P3-C: Governed environment sync wrapper requiring canonical digest & UniGov DB authorization."""
+    from unibus.contracts import verify_governance_decision as verify_governance_decision_in_db
+    from uniskill.promotion_engine import DurablePromotionEngine, SyncStatus
+
+    if not req.skill_id or "/" in req.skill_id or "\\" in req.skill_id or ".." in req.skill_id or "\x00" in req.skill_id:
+        return {"success": False, "status": "REJECTED", "error": "PATH_CONFINEMENT_VIOLATION: Invalid skill_id."}
+
+    if req.source_env not in ENVIRONMENTS:
+        return {"success": False, "status": "REJECTED", "error": f"UNAUTHORIZED_SOURCE_ENV: '{req.source_env}'."}
+
+    source_root = ENVIRONMENTS[req.source_env]
+    source_dir = source_root / req.skill_id
+    source_skill_md = source_dir / "SKILL.md"
+    if not source_skill_md.is_file():
+        return {"success": False, "status": "REJECTED", "error": f"Source SKILL.md missing in {req.source_env}: {req.skill_id}"}
+
+    actual_digest = compute_file_sha256(source_skill_md)
+    if req.canonical_digest is not None and req.canonical_digest != actual_digest:
+        return {
+            "success": False,
+            "status": "REJECTED",
+            "error": f"CANONICAL_DIGEST_MISMATCH: expected={req.canonical_digest}, actual={actual_digest}",
+        }
+
+    targets = req.target_envs if req.target_envs is not None else [k for k in ENVIRONMENTS if k != req.source_env]
+    invalid_targets = [t for t in targets if t not in ENVIRONMENTS or t == req.source_env]
+    if invalid_targets or not targets:
+        return {"success": False, "status": "REJECTED", "error": f"INVALID_TARGET_ENVS: {invalid_targets or 'empty'}"}
+
+    if req.require_human_approval:
+        return {
+            "success": False,
+            "status": "AUTHORIZATION_PENDING",
+            "error": "AUTHORIZATION_PENDING: Human-gated sync requires authenticated human principal.",
+        }
+
+    op_id = f"skill.sync:{req.skill_id}"
+    expected_scope = {
+        "skill_id": req.skill_id,
+        "canonical_version": req.canonical_version,
+        "canonical_digest": actual_digest,
+        "target_envs": sorted(targets),
+    }
+    gov_ok, gov_reason, _ = verify_governance_decision_in_db(
+        Path(req.state_db_path),
+        decision_id=req.authorization_decision_id,
+        operation_id=op_id,
+        expected_scope=expected_scope,
+        require_human_approval=False,
+    )
+    if not gov_ok:
+        return {"success": False, "status": "REJECTED", "error": gov_reason}
+
+    if compute_file_sha256(source_skill_md) != actual_digest:
+        return {"success": False, "status": "REJECTED", "error": "TOCTOU_CANONICAL_MUTATION_DETECTED"}
+
+    promo_engine = DurablePromotionEngine(Path(req.state_db_path), source_root)
+    source_manifest = _compute_dir_manifest(source_dir)
+    per_env: Dict[str, str] = {}
+    errors: List[str] = []
+
+    for env_name in targets:
+        target_dir = ENVIRONMENTS[env_name] / req.skill_id
+        try:
+            _staged_atomic_sync_dir(source_dir, target_dir, source_manifest)
+            promo_engine.record_env_sync_status(
+                skill_id=req.skill_id,
+                canonical_version=req.canonical_version,
+                environment_name=env_name,
+                target_digest=actual_digest,
+                sync_status=SyncStatus.SYNCED,
+            )
+            per_env[env_name] = SyncStatus.SYNCED.value
+        except Exception as exc:
+            err_msg = f"{env_name}: {exc}"
+            errors.append(err_msg)
+            promo_engine.record_env_sync_status(
+                skill_id=req.skill_id,
+                canonical_version=req.canonical_version,
+                environment_name=env_name,
+                target_digest=actual_digest,
+                sync_status=SyncStatus.SYNC_FAILED,
+                error_summary=str(exc),
+            )
+            per_env[env_name] = SyncStatus.SYNC_FAILED.value
+
+    if not errors:
+        overall = SyncStatus.SYNCED.value
+    elif any(v == SyncStatus.SYNCED.value for v in per_env.values()):
+        overall = SyncStatus.SYNC_PARTIAL.value
+    else:
+        overall = SyncStatus.SYNC_FAILED.value
+
+    return {
+        "success": len(errors) == 0,
+        "status": overall,
+        "skill_id": req.skill_id,
+        "canonical_digest": actual_digest,
+        "results": per_env,
+        "errors": errors,
+    }
+
+
 def sync_skill_to_all_environments(
     skill_name: str,
     source_env: str = "config",
     db_path: Path = DEFAULT_DB_PATH,
+    *,
+    state_db_path: Optional[Path] = None,
+    authorization_decision_id: Optional[str] = None,
+    canonical_version: str = "1.0.0",
+    canonical_digest: Optional[str] = None,
+    require_human_approval: bool = False,
 ) -> Tuple[bool, str]:
-    """Synchronizes a single skill directory from source_env to all other environments atomically.
-    Verifies SHA-256 manifests before activation and rolls back on failure.
-    Returns (success, message).
-    """
-    source_root = ENVIRONMENTS.get(source_env)
-    if not source_root or not (source_root / skill_name).exists():
-        return False, f"Source skill not found in {source_env}: {skill_name}"
+    """Governed sync entrypoint; fails closed if authoritative authorization is absent."""
+    if not isinstance(skill_name, str) or not skill_name.strip():
+        return False, "INVALID_SKILL_NAME: skill_name must be a non-empty string."
+    if state_db_path is None or not (authorization_decision_id or "").strip():
+        return False, "SYNC_AUTHORIZATION_REQUIRED: Explicit state_db_path and authorization_decision_id required."
 
-    source_dir = source_root / skill_name
-    source_skill_md = source_dir / "SKILL.md"
-    if not source_skill_md.exists():
-        return False, f"Source SKILL.md missing in {source_env}: {skill_name}"
-
-    source_hash = compute_file_sha256(source_skill_md)
-    source_manifest = _compute_dir_manifest(source_dir)
-
-    synced_targets = []
-    for env_name, target_root in ENVIRONMENTS.items():
-        if env_name == source_env:
-            continue
-        target_dir = target_root / skill_name
-        try:
-            _staged_atomic_sync_dir(source_dir, target_dir, source_manifest)
-            synced_targets.append(env_name)
-        except Exception as exc:
-            return False, f"Atomic sync failed for '{skill_name}' in '{env_name}': {exc}"
-
-    # Record in SQLite lifecycle events if table exists
-    try:
-        conn = sqlite3.connect(db_path)
-        conn.execute("""
-        INSERT INTO skill_lifecycle_events (
-            event_type, skill_name, diff_summary, sha256_before, sha256_after, status
-        ) VALUES ('SYNC', ?, ?, ?, ?, 'SUCCESS')
-        """, (
-            skill_name,
-            f"Synced to {', '.join(synced_targets)}",
-            source_hash,
-            source_hash,
-        ))
-        conn.commit()
-        conn.close()
-    except sqlite3.OperationalError as exc:
-        logger.debug("Skipping lifecycle event log for %s (pre-init DB): %s", skill_name, exc)
-
-    return True, f"Successfully synced '{skill_name}' across {len(synced_targets)} environments."
+    res = request_environment_sync(
+        EnvironmentSyncRequest(
+            skill_id=skill_name,
+            canonical_version=canonical_version,
+            canonical_digest=canonical_digest,
+            source_env=source_env,
+            authorization_decision_id=authorization_decision_id,
+            state_db_path=state_db_path,
+            require_human_approval=require_human_approval,
+        )
+    )
+    if res["success"]:
+        return True, f"Successfully synced '{skill_name}' ({res['status']})."
+    return False, str(res.get("error") or res.get("errors") or res["status"])
 
 
 def sync_all_skills_across_environments(
     source_env: str = "config",
     db_path: Path = DEFAULT_DB_PATH,
+    *,
+    state_db_path: Optional[Path] = None,
+    authorization_decisions: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
-    """Synchronizes all skills from source_env across all 3 environments."""
+    """Governed bulk sync; fails closed if authoritative per-skill authorization is absent."""
     source_root = ENVIRONMENTS.get(source_env)
     if not source_root or not source_root.exists():
         return {"success": False, "error": f"Invalid source environment: {source_env}"}
+    if state_db_path is None or not authorization_decisions:
+        return {
+            "success": False,
+            "synced_count": 0,
+            "errors": ["SYNC_AUTHORIZATION_REQUIRED: Bulk sync requires state_db_path and per-skill authorization_decisions."],
+        }
 
     synced_count = 0
     errors = []
@@ -207,7 +316,13 @@ def sync_all_skills_across_environments(
     for item in sorted(source_root.iterdir()):
         if not item.is_dir() or not (item / "SKILL.md").exists():
             continue
-        ok, msg = sync_skill_to_all_environments(item.name, source_env=source_env, db_path=db_path)
+        ok, msg = sync_skill_to_all_environments(
+            item.name,
+            source_env=source_env,
+            db_path=db_path,
+            state_db_path=state_db_path,
+            authorization_decision_id=authorization_decisions.get(item.name),
+        )
         if ok:
             synced_count += 1
         else:

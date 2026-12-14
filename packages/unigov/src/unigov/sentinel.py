@@ -5,12 +5,14 @@ verifies constitutional invariants (Law-000 Zero Suppress, Law ACC-001 Integer C
 Zero Secrets), matches changes against active WBS tasks, and logs live sentinel telemetry.
 """
 
+import hashlib
 import json
 import logging
 import os
 import re
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3
 import time
@@ -45,8 +47,8 @@ def send_desktop_notification(title: str, message: str, urgency: str = "normal")
     """Fires native Linux desktop notification via notify-send."""
     try:
         subprocess.run(["notify-send", "-u", urgency, title, message], check=False, capture_output=True)
-    except Exception:
-        pass
+    except (OSError, subprocess.SubprocessError) as exc:
+        logger.debug("Desktop notification failed: %s", exc)
 
 SECRET_SIGNATURES = [
     "AIzaSy",
@@ -105,7 +107,15 @@ def check_file_invariants(
             reject_hardlinks=True,
             expected_root_identity=expected_root_identity,
         )
-    except Exception:
+    except Exception as exc:
+        violations.append(
+            InvariantViolation(
+                rule_id="INSPECTION_FAILED",
+                file_path=rel_path,
+                message=f"Fail-closed sentinel inspection failure: {type(exc).__name__}: {exc}",
+                severity="CRITICAL",
+            )
+        )
         return violations
 
     # Law-000: Zero @Suppress Annotations across Kotlin and Java
@@ -157,8 +167,8 @@ def check_file_invariants(
                     severity="HIGH",
                 )
             )
-    except Exception:
-        pass
+    except (ImportError, OSError, RuntimeError) as exc:
+        logger.debug("Optional uniskill invariant check skipped for %s: %s", rel_path, exc)
 
     return violations
 
@@ -217,8 +227,8 @@ def auto_heal_file(
             if sanitized != modified_content:
                 modified_content = sanitized
                 actions.append("Sanitized nomenclature/Devanagari")
-        except Exception:
-            pass
+        except (ImportError, OSError, RuntimeError) as exc:
+            logger.debug("Optional text sanitization skipped for %s: %s", file_path, exc)
 
     # 3. SKILL.md Frontmatter repair
     if file_path.name == "SKILL.md":
@@ -227,12 +237,15 @@ def auto_heal_file(
             val = validate_skill_file(file_path)
             if not val.get("valid"):
                 from uniskill.upgrader import upgrade_skill_file
-                upg_res = upgrade_skill_file(file_path)
-                if upg_res.get("upgraded"):
+                upg_ok, _upg_msg, upg_details = upgrade_skill_file(file_path)
+                if upg_ok and upg_details.get("promoted"):
                     actions.append("Repaired SKILL.md YAML 1.2 frontmatter")
                     return {"healed": True, "actions": actions}
-        except Exception:
-            pass
+                if upg_ok:
+                    actions.append(f"Staged governed SKILL.md repair proposal ({upg_details.get('proposal_id')})")
+                    return {"healed": False, "proposal_id": upg_details.get("proposal_id"), "actions": actions}
+        except (ImportError, OSError, RuntimeError) as exc:
+            logger.debug("Optional SKILL.md frontmatter auto-repair skipped for %s: %s", file_path, exc)
 
     if actions and modified_content != content:
         try:
@@ -318,8 +331,8 @@ class SentinelState:
                 )
             else:
                 self.state_file.write_text(payload_text, encoding="utf-8")
-        except Exception:
-            pass
+        except (OSError, RuntimeError, PathConfinementError) as exc:
+            logger.warning("Failed to persist sentinel state to %s: %s", self.state_file, exc)
 
 
 class ProjectSentinelHandler(FileSystemEventHandler if WATCHDOG_AVAILABLE else object):
@@ -379,8 +392,8 @@ class ProjectSentinelHandler(FileSystemEventHandler if WATCHDOG_AVAILABLE else o
             try:
                 with open(self.watch_log, "a", encoding="utf-8") as f:
                     f.write(f"[{ts}] [WATCHDOG] REJECTED {action} {raw_rel} -> {exc}\n")
-            except Exception:
-                pass
+            except OSError as log_exc:
+                logger.warning("Failed to append rejected path to %s: %s", self.watch_log, log_exc)
             return
 
         violations = check_file_invariants(
@@ -436,8 +449,8 @@ class ProjectSentinelHandler(FileSystemEventHandler if WATCHDOG_AVAILABLE else o
                 if jit_skills and jit_skills[0]["relevance_score"] >= 40.0:
                     top_s = jit_skills[0]
                     jit_line = f"[{ts}] [JIT SKILL] For {rel_path} -> Recommended: {top_s['skill_name']} ({top_s['relevance_score']}%)"
-            except Exception:
-                pass
+            except (ImportError, OSError, RuntimeError) as exc:
+                logger.debug("JIT skill recommendation skipped for %s: %s", rel_path, exc)
 
         try:
             with open(self.watch_log, "a", encoding="utf-8") as f:
@@ -446,8 +459,8 @@ class ProjectSentinelHandler(FileSystemEventHandler if WATCHDOG_AVAILABLE else o
                     f.write(f"   ! [{v.rule_id}] {v.message}\n")
                 if jit_line:
                     f.write(jit_line + "\n")
-        except Exception:
-            pass
+        except OSError as exc:
+            logger.warning("Failed to append watch event to %s: %s", self.watch_log, exc)
 
         # Record in state.db audit_logs
         try:
@@ -461,33 +474,73 @@ class ProjectSentinelHandler(FileSystemEventHandler if WATCHDOG_AVAILABLE else o
                 ),
             )
             self.db_conn.commit()
-        except Exception:
-            pass
+        except sqlite3.Error as exc:
+            logger.warning("Failed to record watchdog audit log in state.db: %s", exc)
 
         self.sentinel_state.record_event(action, rel_path, f"{action} {rel_path}", violations)
 
 
 class SkillsCatalogSentinelHandler(FileSystemEventHandler if WATCHDOG_AVAILABLE else object):
-    """Watches the primary skills directory for additions or edits to SKILL.md and auto-syncs."""
+    """Watches skills for manual SKILL.md changes and emits alert-only OBSERVED drift events (WP-3 P3-A)."""
+
+    def __init__(self, canonical_root: Optional[Path] = None) -> None:
+        super().__init__()
+        self.canonical_root = Path(canonical_root).resolve() if canonical_root else None
+        self.drift_alerts: List[Dict[str, Any]] = []
+        self._seen_events: set[tuple[str, str, str]] = set()
 
     def on_modified(self, event):
         if event.is_directory or not str(event.src_path).endswith("SKILL.md"):
             return
-        self._sync_skill(Path(event.src_path))
+        self._record_skill_drift(Path(event.src_path), event_type="MODIFIED")
 
     def on_created(self, event):
         if event.is_directory or not str(event.src_path).endswith("SKILL.md"):
             return
-        self._sync_skill(Path(event.src_path))
+        self._record_skill_drift(Path(event.src_path), event_type="CREATED")
 
-    def _sync_skill(self, skill_file: Path):
-        try:
-            from uniskill.sync import sync_skill_to_all_environments
-            skill_folder = skill_file.parent
-            sync_res = sync_skill_to_all_environments(skill_folder)
-            send_desktop_notification("🔄 UniSkill Auto-Synced", f"{skill_folder.name} synced to all 3 environments with 100% parity", urgency="low")
-        except Exception as e:
-            logger.warning(f"Failed to auto-sync skill {skill_file}: {e}")
+    def on_deleted(self, event):
+        if event.is_directory or not str(event.src_path).endswith("SKILL.md"):
+            return
+        self._record_skill_drift(Path(event.src_path), event_type="DELETED")
+
+    def _record_skill_drift(self, skill_file: Path, *, event_type: str = "MODIFIED") -> Dict[str, Any]:
+        skill_id = skill_file.parent.name
+        observed_digest = hashlib.sha256(skill_file.read_bytes()).hexdigest() if skill_file.is_file() else "MISSING"
+        canonical_digest = "UNKNOWN"
+        if self.canonical_root is not None:
+            canon_file = self.canonical_root / skill_id / "SKILL.md"
+            if canon_file.is_file():
+                canonical_digest = hashlib.sha256(canon_file.read_bytes()).hexdigest()
+
+        dedup_key = (str(skill_file), observed_digest, event_type)
+        alert = {
+            "status": "OBSERVED",
+            "skill_id": skill_id,
+            "observed_path": str(skill_file),
+            "canonical_digest": canonical_digest,
+            "observed_digest": observed_digest,
+            "event_type": event_type,
+            "detection_timestamp": datetime.now(timezone.utc).isoformat(),
+            "source_component": "unigov.sentinel",
+            "auto_synced": False,
+        }
+        if dedup_key not in self._seen_events:
+            self._seen_events.add(dedup_key)
+            self.drift_alerts.append(alert)
+            logger.warning(
+                "SENTINEL_SKILL_DRIFT_OBSERVED: skill=%s event=%s canonical=%s observed=%s (alert-only, no auto-sync)",
+                skill_id,
+                event_type,
+                canonical_digest[:12],
+                observed_digest[:12],
+            )
+            send_desktop_notification(
+                "UniSkill Drift Observed (Alert-Only)",
+                f"Manual {event_type} detected on {skill_id}/SKILL.md; explicit governed sync required.",
+                urgency="normal",
+            )
+        return alert
 
 
 def start_sentinel_monitor(project_root: Optional[Path] = None, run_forever: bool = False, auto_heal: bool = True):

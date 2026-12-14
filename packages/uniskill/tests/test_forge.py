@@ -58,40 +58,51 @@ class TestForgeAndUpgrader(unittest.TestCase):
         self.assertIn("management console", cleaned.lower())
 
     def test_synthesize_new_skill(self):
-        with patch("uniskill.forge.sync_skill_to_all_environments", return_value=(True, "Mock Synced")):
-            ok, msg, details = synthesize_new_skill(
-                skill_name="quantum-ledger-sync",
-                description="Synchronizes distributed transaction state across nodes.",
-                category="Invoicing, Retail POS & Pharma",
-                target_root=self.skills_dir,
-                db_path=self.db_path,
-            )
-            self.assertTrue(ok)
-            self.assertEqual(details["name"], "quantum-ledger-sync")
+        ok, msg, details = synthesize_new_skill(
+            skill_name="quantum-ledger-sync",
+            description="Synchronizes distributed transaction state across nodes.",
+            category="Invoicing, Retail POS & Pharma",
+            target_root=self.skills_dir,
+            db_path=self.db_path,
+        )
+        self.assertTrue(ok, msg)
+        self.assertEqual(details["name"], "quantum-ledger-sync")
+        self.assertFalse(details["synced"])
 
-            skill_md = self.skills_dir / "quantum-ledger-sync" / "SKILL.md"
-            self.assertTrue(skill_md.exists())
-            content = skill_md.read_text(encoding="utf-8")
-            self.assertIn("description: >-", content)
-            self.assertIn("name: quantum-ledger-sync", content)
+        skill_md = self.skills_dir / "quantum-ledger-sync" / "SKILL.md"
+        self.assertTrue(skill_md.exists())
+        content = skill_md.read_text(encoding="utf-8")
+        self.assertIn("description: >-", content)
+        self.assertIn("name: quantum-ledger-sync", content)
 
     def test_upgrade_skill_file(self):
         sample_dir = self.skills_dir / "sample-legacy"
         sample_dir.mkdir()
         skill_file = sample_dir / "SKILL.md"
-        skill_file.write_text("""---
-name: sample-legacy
-description: Legacy skill coordinating an aircraft """ + "f" + """leet.
----
-# Content
-""")
-        with patch("uniskill.upgrader.sync_skill_to_all_environments", return_value=(True, "Mock Synced")):
-            ok, msg, details = upgrade_skill_file(skill_file, db_path=self.db_path)
-            self.assertTrue(ok)
-            upgraded_text = skill_file.read_text(encoding="utf-8")
-            self.assertIn("description: >-", upgraded_text)
-            self.assertNotIn("f" "leet", upgraded_text)
-            self.assertIn("cluster", upgraded_text)
+        original_text = (
+            "---\n"
+            "name: sample-legacy\n"
+            "description: Legacy skill coordinating an aircraft " + "f" + "leet.\n"
+            "---\n"
+            "# Content\n"
+        )
+        skill_file.write_text(original_text)
+        ok, msg, details = upgrade_skill_file(
+            skill_file,
+            db_path=self.db_path,
+            state_db_path=self.db_path,
+            canonical_root=self.skills_dir,
+        )
+        self.assertTrue(ok, msg)
+        self.assertFalse(details["promoted"])
+        self.assertFalse(details["synced"])
+        # Canonical SKILL.md must NOT be directly overwritten
+        self.assertEqual(skill_file.read_text(encoding="utf-8"), original_text)
+        # Candidate artifact is staged under .candidates/<proposal_id>/LESSONS_LEARNED.md
+        staged_text = Path(details["staged_path"]).read_text(encoding="utf-8")
+        self.assertIn("description: >-", staged_text)
+        self.assertNotIn("f" "leet", staged_text)
+        self.assertIn("cluster", staged_text)
 
 
 if __name__ == "__main__":

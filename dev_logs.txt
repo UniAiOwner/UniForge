@@ -1412,3 +1412,139 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-11 — UniReview Kotlin/Compose Rules, Multi-File CLI, and Firebase Parity Audit
+
+### 🚀 Major Achievements:
+- Added `_inspect_kotlin_source` to `src/uniforge/unireview.py` detecting `LAW-ACC-001` (Float/Double monetary fields), `UR-COMPOSE-001` (hardcoded `Color(0xFF...)` outside theme/invoice files), `UR-SYNC-001` (`LaunchedEffect(activeSession)` missing `activeStoreId`), and `UR-KT-001` (`!!` overuse).
+- Added multi-target and `--changed` support to `uniforge unireview` in `src/uniforge/cli.py`.
+- Added `src/uniforge/firebase_audit.py` and `uniforge audit-firebase` CLI command to cross-check `firestore.rules`, `firestore.indexes.json`, `google-services.json`/`.firebaserc`, and source `.collection(...)` calls.
+- Added unit tests in `tests/test_kotlin_and_firebase_audit.py`.
+
+### 🧪 Verification:
+- `pytest tests/test_kotlin_and_firebase_audit.py tests/test_unireview.py tests/test_cli_smoke.py -q`: `14 passed in 9.56s`.
+- Live run on `UniRetail` caught `FirestoreSyncRepository.kt:2289` (`store_terminals` missing from `firestore.rules`).
+
+### 📌 Current State:
+- Upgraded `uniforge` CLI active in `/home/uniai/.local/bin/uniforge`.
+
+### 📝 Next Steps:
+- Expand Kotlin AST checks as new Compose/Android invariants are encountered.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-11 — UniForge 3-Gap Upgrade (Change-Reason Tracker, Live Firebase Readiness, Kotlin Wiring Graph)
+
+### 🚀 Major Achievements:
+- **Gap #1 Fixed (`change_tracker.py`, `workspace.py`, `activator.py`, `uniwatch/watcher.py`, `cli.py`):**
+  - Added `record_file_change`, `scan_uncommitted_changes`, and `record_git_commit` writing structured diff + reason telemetry to `.unigov/change_log.jsonl` and refreshing `UniMemory`.
+  - Installed `post-commit` git hook alongside `pre-commit` via `install_git_hooks()`, automatically calling `uniforge record-commit --root .` on every commit.
+  - Wired `WatcherLoop.start` in `uniwatch` to log working-tree diff telemetry when monitored files change.
+- **Gap #2 Fixed (`firebase_audit.py`, `cli.py`):**
+  - Added `--live` and `--store-id` options to `uniforge audit-firebase` to verify live Firestore `stores/{storeId}` has `ownerUid` or `ACTIVE` members when `firestore.rules` uses `isStoreMember` / `isStoreOwner` (preventing `PERMISSION_DENIED` + Circuit Breaker lockouts), with automatic `gcloud auth print-access-token` fallback on `HTTP 401`.
+- **Gap #3 Fixed (`kotlin_wiring.py`, `activator.py`, `cli.py`):**
+  - Added `uniforge wiring-map` and automatic Kotlin wiring extraction during `uniforge activate` (`Screen -> ViewModel -> Repository -> DAO -> Entity -> Firestore Collection`), emitting `.unigov/wiring_graph.json`.
+
+### 🧪 Verification:
+- `ruff check --ignore EXE002 src/uniforge/firebase_audit.py` -> All checks passed.
+- `pytest tests/test_change_tracker_and_wiring.py packages/uniwatch/tests/ -q` -> **31 passed in 10.33s**.
+- Live verification on `UniRetail`:
+  - `uniforge wiring-map`: `files=568, screens=27, viewmodels=24, repos=38, daos=24, entities=20`.
+  - `uniforge audit-firebase --live`: `PASS`, `Live Firestore Check: {'status': 'CHECKED', 'project_id': 'uniretail-a02ca', 'store_id': 'UNIRETAIL-01', 'has_owner_uid': True, 'active_members_count': 1}`.
+
+### 📌 Current State:
+- All 3 identified UniForge engineering gaps resolved, tested, and verified live on `UniRetail`.
+
+### 📝 Next Steps:
+- Proceed to permanent Sync / Invoice Serial fixes or next product feature in `UniRetail`.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-11 — UniForge 2.0 Master Remediation & Assurance Campaign (`UF-REM-2026-01`)
+
+### 🚀 Major Achievements:
+- **Stage 0–7 Completed:**
+  - `F-01`: Added `numpy>=1.26.0` & `pillow>=10.0.0` to `pyproject.toml`; fixed `TaskEngine.prepare_antigravity_handoff` `get_engine()` call (`206 passed` in root `tests/`).
+  - `F-03`: Hardened `packages/unigov/src/unigov/sentinel.py` to emit `INSPECTION_FAILED` (`CRITICAL`) on inspection errors + adversarial tests (`261 passed` in `unigov`).
+  - `F-04`: Added SQLite durable idempotency store to `IntegrationOrchestrator` + crash-restart test (`127 passed` in `tests/ui_designer/`).
+  - `F-05`: Added runtime & adversarial test suites for `triad` (`13 passed`) and `deliberation` (`11 passed`).
+  - `F-06`: Refreshed `UNIFORGE_SYSTEM_CERTIFICATION.md` baseline to `master` @ `e28efcb` + remediation delta.
+- **Stage 8 (`F-02`) Partial + Honest Block:**
+  - Added `list_connected_adb_devices()` & `capture_real_apk_screenshot()` fail-closed gate to `visual_feedback.py` (`8 passed` in P12 tests).
+  - Marked `UF-REM-S8-T3` & `UF-REM-S8` `BLOCKED` (`REAL_DEVICE_UNAVAILABLE` — 0 online Android devices/emulators).
+
+### 🧪 Verification:
+- Root `tests/`: `206 passed` | `unigov`: `261 passed` | `uniskill`: `53 passed` | `unimemory`: `84 passed` | `univerify`: `136 passed` | `uniexec`: `188 passed, 18 skipped` | `unibus`: `29 passed` | `uniwatch`: `27 passed` | `triad`: `13 passed` | `deliberation`: `11 passed` | `tests/ui_designer/`: `127 passed` (incl. `test_durable_idempotency.py` & `test_p12_real_device_gate.py`).
+
+### 📌 Current State:
+- `UNIFORGE_CONDITIONALLY_READY` (`34 COMPLETED | 2 BLOCKED (UF-REM-S8, UF-REM-S8-T3)` in `.unigov/state.db`).
+
+### 📝 Next Steps:
+- Connect an Android device/emulator to run `UF-REM-S8-T3` (`P12` live APK screenshot cycle), then begin `UF-RAG-01` Evidence Intelligence Integration.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-11 — Stage 8 Live ADB Closure (`UF-REM-S8`, `F-02`)
+
+### 🚀 Major Achievements:
+- Executed P12 Real APK Visual Validation on connected `RMX3998` (`XGQ8JFZXEITGJ7IB`, Android `16`, `1080x2400` @ `480dpi`).
+- Launched `com.unicore.uniretail/.MainActivity`, executed real scroll interaction (`input swipe 540 1600 540 700 300`), captured 2 real PNG screenshots (`uniretail_dashboard_real.png`, `uniretail_scrolled_real.png`), and evaluated both with P11 Visual Intelligence (`p11_real_eval.json`).
+- Closed `UF-REM-S8-T3`, `UF-REM-S8`, and `UF-REM-00` as `COMPLETED` (`37/37` DAG nodes complete).
+
+### 🧪 Verification:
+- `RMX3998` real APK P11 scores: Dashboard `42.5`, Scrolled `57.25`, Overall **`49.88`** (honest real-device score).
+- `tests/ui_designer/test_p12_real_device_gate.py` + `test_p12_autonomous_engineering.py`: **8 passed in 2.19s**.
+
+### 📌 Current State:
+- `UF-REM-2026-01` Campaign **100% Executed** (`37/37` tasks `COMPLETED`, `UNIFORGE_CONDITIONALLY_READY`).
+
+### 📝 Next Steps:
+- Proceed to separate follow-on workstream **`UF-RAG-01` (Evidence Intelligence Integration)** or UniRetail product work.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-11 — UF-RAG-01 Unified Evidence Intelligence & Live Code RAG Campaign
+
+### 🚀 Major Achievements:
+- Built `src/uniforge/evidence_rag.py` (`EvidenceIntelligenceEngine`) and `uniforge rag status | index | query | verify` CLI commands on top of `UniMemoryEngine` (preserving all `44,695` Vision RAG rows).
+- Fixed `change_tracker.py` `record_episode(...)` call signature.
+- Indexed `UniForge` (`107` UniGov tasks, `16` campaign reports including `P12` `49.88` `CONDITIONAL` score) and `UniRetail` (`96` UniGov tasks, `80` vertical wiring edges, `20` change records, `1,445` VFS tracked files).
+
+### 🧪 Verification:
+- `pytest tests/test_uf_rag_01.py -q`: **4 passed in 0.42s** (isolated temp DBs).
+- Live `uniforge rag status` & 4 live `uniforge rag query` demos passed (`rag_evidence_ledger: 319`, `semantic_triplets: 8,839`, `0` stale files on `UniRetail`).
+
+### 📌 Current State:
+- **`UF_RAG_01_VERIFIED`** — Vision, Live Code Wiring, Change History, and Verification Evidence unified in `UniMemory`.
+
+### 📝 Next Steps:
+- Proceed to UniRetail permanent Sync/Serial hardening and product feature development (using `uniforge rag query` for instant grounded impact traces).
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-14 — UniGov Drift Checker Upgrade (Post-Edit Invariant Context & Added-Line Secret Scan)
+
+### 🚀 Major Achievements:
+- **Upgraded `packages/unigov/src/unigov/drift.py`:**
+  - Added `_find_added_secret_signatures` to scan only `+` added diff lines so secret-removal commits are not falsely blocked, while expanding `SECRET_SIGNATURES`.
+  - Added `_extract_changed_files` and `_extract_post_edit_invariant_context` to feed key post-edit validation/invariant lines (`Luhn`, `enabled =`, `isError =`, `paise`, `require(`, `@Suppress`) alongside a 40k-char diff window.
+  - Added explicit grounding rules in the drift audit prompt so truncated diffs or new category/optional field extensions no longer cause false-positive `ARCHITECTURE DRIFT DETECTED` blocks.
+
+### 🧪 Verification:
+- `pytest packages/unigov/tests/test_phase1_reliability.py packages/unigov/tests/test_sentinel_fail_closed.py -q`: `7 passed in 0.95s`.
+- Live verification on `UniRetail/BillingHandsetCatalogModal.kt` (`unigov check-drift --staged`): `Drift Check Passed: Changes comply with Vision & ADRs.`
+
+### 📌 Current State:
+- `unigov` editable install active and verified on both `UniForge` and `UniRetail` pre-commit hooks.
+
+### 📝 Next Steps:
+- Optional: Add dedicated unit tests for `_find_added_secret_signatures` and `_extract_post_edit_invariant_context`.
+
+---
+*Signed by: Shoeb Ahmad*

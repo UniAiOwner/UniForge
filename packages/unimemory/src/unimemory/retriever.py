@@ -390,3 +390,55 @@ class UnifiedRetriever:
             retrieval_warnings=warnings,
             retrieval_latency_ms=round(latency, 2),
         )
+
+    def recall_progressive_candidates(
+        self,
+        query: str,
+        *,
+        project_scope: str | None = None,
+        top_k: int = 5,
+    ) -> list[Any]:
+        """Execute hybrid recall and return Stage 3 ContextCandidate items with provenance."""
+        from unibus.contracts import (
+            ContextCandidate,
+            ContextCategory,
+            ContextProvenance,
+            EpistemicKind,
+            LoadingStage,
+        )
+
+        res = self.recall(
+            query=query,
+            project_scope=project_scope,
+            top_k=top_k,
+            raise_on_error=True,
+        )
+        tier_epistemic = {
+            "semantic": EpistemicKind.FACT,
+            "procedural": EpistemicKind.CONFIRMED_DECISION,
+            "episodic": EpistemicKind.OBSERVATION,
+            "working": EpistemicKind.OBSERVATION,
+            "vfs": EpistemicKind.FACT,
+        }
+        candidates: list[ContextCandidate] = []
+        for idx, cand in enumerate(res.ranked_candidates):
+            candidates.append(
+                ContextCandidate(
+                    item_id=f"mem:{cand.tier}:{cand.doc_id}",
+                    category=ContextCategory.RETRIEVED_EVIDENCE,
+                    stage=LoadingStage.STAGE_3_RETRIEVED_EVIDENCE,
+                    content=cand.summary,
+                    priority=max(10, 80 - idx * 5),
+                    relevance_score=max(0.01, float(cand.normalized_score)),
+                    project_scope=project_scope,
+                    provenance=ContextProvenance(
+                        source_type=f"unimemory_{cand.tier}",
+                        source_id=cand.doc_id,
+                        source_ref=f"unimemory://{cand.tier}/{cand.doc_id}",
+                        retrieval_method="UnifiedRetriever.recall",
+                        selection_reason=cand.source_reason,
+                        epistemic_kind=tier_epistemic.get(cand.tier, EpistemicKind.OBSERVATION),
+                    ),
+                )
+            )
+        return candidates

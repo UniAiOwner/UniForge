@@ -38,6 +38,8 @@ class ExecutionRequestContract(BaseModel):
     timeout_seconds: int = 10
     allowed_permissions: List[str] = Field(default_factory=list)
     governance_decision_id: str
+    workspace_id: Optional[str] = None
+    workspace_root: Optional[str] = None
 
 
 class ExecutionResponseContract(BaseModel):
@@ -47,6 +49,9 @@ class ExecutionResponseContract(BaseModel):
     stderr: str = ""
     error_code: Optional[str] = None
     error_message: Optional[str] = None
+    execution_id: Optional[str] = None
+    workspace_id: Optional[str] = None
+    workspace_root: Optional[str] = None
 
 
 class VerificationResultContract(BaseModel):
@@ -55,6 +60,14 @@ class VerificationResultContract(BaseModel):
     evidence_id: str
     summary: str
     independent: bool = True
+    verification_id: Optional[str] = None
+    execution_id: Optional[str] = None
+    verified_digest: Optional[str] = None
+    artifact_evidence: List[Dict[str, Any]] = Field(default_factory=list)
+    test_evidence_refs: List[str] = Field(default_factory=list)
+    failure_reasons: List[str] = Field(default_factory=list)
+    verdict: Optional[str] = None
+    provenance: str = "univerify-gatekeeper"
 
 
 class UniExecPort(Protocol):
@@ -190,6 +203,7 @@ def execute_governed_skill_lifecycle(
         return trace
 
     script_rel = (script_by_skill or {}).get(primary.skill_id, "scripts/run.py")
+    skill_ws = skill_dirs.get(primary.skill_id)
     exec_req = ExecutionRequestContract(
         correlation_id=correlation_id,
         task_id=task_spec.task_id,
@@ -198,6 +212,8 @@ def execute_governed_skill_lifecycle(
         script_path=script_rel,
         allowed_permissions=sorted(trust_policy.allowed_permissions),
         governance_decision_id=gov_dec.decision_id,
+        workspace_id=f"ws-{primary.skill_id}" if skill_ws else None,
+        workspace_root=str(skill_ws) if skill_ws else None,
     )
     exec_resp = uniexec_port.execute_isolated(exec_req)
     trace.execution_status = "SUCCESS" if exec_resp.executed and exec_resp.exit_code == 0 else "FAILED"

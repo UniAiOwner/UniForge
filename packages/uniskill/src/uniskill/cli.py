@@ -99,14 +99,31 @@ def index(
 
 
 @app.command()
-def sync():
-    """Synchronize all skills across config, antigravity, and antigravity-ide environments."""
-    console.print("[cyan]Enforcing 100% SHA-256 bit-parity across all 3 environments...[/cyan]")
-    res = sync_all_skills_across_environments(source_env="config")
-    if res["success"]:
-        console.print(f"[bold green]Bit-parity restored! Synced {res['synced_count']} skills cleanly.[/bold green]")
+def sync(
+    skill_name: Optional[str] = typer.Option(None, "--skill", "-s", help="Canonical skill ID to synchronize"),
+    decision_id: Optional[str] = typer.Option(None, "--decision-id", "-d", help="Authoritative UniGov sync decision ID"),
+    state_db: str = typer.Option(".unigov/state.db", "--state-db", help="Path to authoritative .unigov/state.db"),
+):
+    """Explicitly synchronize a canonically promoted skill with UniGov authorization."""
+    from uniskill.sync import EnvironmentSyncRequest, request_environment_sync
+
+    if not skill_name or not decision_id:
+        console.print(
+            "[bold red]SYNC REJECTED:[/bold red] --skill and authoritative --decision-id are required (fail-closed)."
+        )
+        raise typer.Exit(1)
+
+    res = request_environment_sync(
+        EnvironmentSyncRequest(
+            skill_id=skill_name,
+            authorization_decision_id=decision_id,
+            state_db_path=Path(state_db),
+        )
+    )
+    if res.get("success"):
+        console.print(f"[bold green]SYNC {res['status']}:[/bold green] {res['results']}")
     else:
-        console.print(f"[bold red]Sync encountered errors:[/bold red] {res['errors']}")
+        console.print(f"[bold red]SYNC {res.get('status', 'FAILED')}:[/bold red] {res.get('error') or res.get('errors')}")
         raise typer.Exit(1)
 
 
@@ -272,13 +289,19 @@ def learn_cmd(
     project_path: str = typer.Option(".", "--project", "-p", help="Project root containing dev_logs.txt"),
     skill_name: Optional[str] = typer.Option(None, "--skill", "-s", autocompletion=complete_skill_name, help="Target skill (optional, auto-routed if omitted)"),
 ):
-    """Distill latest verified patterns from project dev_logs into skill references."""
-    console.print(f"[cyan]Distilling verified patterns from {project_path}...[/cyan]")
+    """Extract candidate lessons from project dev_logs into a governed learning proposal."""
+    console.print(f"[cyan]Creating governed learning proposal from {project_path}...[/cyan]")
     ok, msg, details = distill_lesson_into_skill(Path(project_path), target_skill_name=skill_name)
-    if ok:
+    if ok and details.get("status") == "PROMOTED" and details.get("promoted") is True:
         console.print(f"[bold green]LEARNING SEALED:[/bold green] {msg}")
+    elif ok:
+        console.print(
+            f"[bold yellow]PROPOSAL CREATED:[/bold yellow] {msg} "
+            f"(proposal_id={details.get('proposal_id')}, status={details.get('status')})"
+        )
     else:
-        console.print(f"[bold red]LEARNING FAILED:[/bold red] {msg}")
+        console.print(f"[bold red]PROPOSAL REJECTED:[/bold red] {msg}")
+        raise typer.Exit(1)
 
 
 @app.command("feedback")
@@ -379,7 +402,8 @@ def ensure_cmd(
 
     table.add_row("Target Skill", f"[bold green]{res['skill_name']}[/bold green]")
     table.add_row("Initial Relevance", f"[yellow]{res['initial_score']}%[/yellow]")
-    table.add_row("Elevated Precision", f"[bold green]{res['final_score']}% (PERFECT 100% ALIGNMENT)[/bold green]")
+    table.add_row("Projected Precision", f"[bold green]{res['final_score']}%[/bold green]")
+    table.add_row("Lifecycle Status", f"[cyan]{res.get('status', 'CLASSIFIED')}[/cyan]")
     table.add_row("Injected Blueprint", res.get("injected_blueprint", "Tailored SOTA Code"))
     table.add_row("Delta Gaps Closed", ", ".join(res.get("gaps_resolved", [])) or "[green]None[/green]")
     table.add_row("SHA-256 Transition", f"{res['sha256_before']} -> [bold green]{res['sha256_after']}[/bold green]")
@@ -387,7 +411,13 @@ def ensure_cmd(
     table.add_row("Direct Directive", f"[bold yellow]{res['reading_directive']}[/bold yellow]")
 
     console.print(table)
-    console.print("[bold green]Skill is now 100% tailored and locked for execution.[/bold green]")
+    if res.get("promoted"):
+        console.print("[bold green]Skill is now promoted and tailored for execution.[/bold green]")
+    else:
+        console.print(
+            f"[bold yellow]PROPOSAL STAGED ({res.get('proposal_id', 'N/A')}):[/bold yellow] "
+            "Canonical SKILL.md unchanged until UniVerify + UniGov promotion."
+        )
 
 
 @app.command("outdated")
@@ -565,6 +595,30 @@ def trust_verify_cmd(
         console.print(f"[bold red]BLOCKED:[/bold red] {skill_id}@{version} blockers={latest.get('blocker_codes')}")
         raise typer.Exit(1)
     console.print(f"[bold green]ELIGIBLE:[/bold green] {skill_id}@{version} ({latest.get('trust_tier')})")
+
+
+@app.command("lifecycle-audit")
+def lifecycle_audit_cmd(
+    state_db: Optional[str] = typer.Option(None, "--state-db", help="Path to .unigov/state.db"),
+    skill: Optional[str] = typer.Option(None, "--skill", "-s", help="Optional skill_id filter"),
+    limit: int = typer.Option(50, "--limit", "-n", help="Max rows per table"),
+    json_out: bool = typer.Option(False, "--json", help="Emit structured JSON snapshot"),
+):
+    """WP-4: Read-only audit of proposals, promotion journal, versions, env sync, and quarantine."""
+    from unibus.contracts import resolve_gov_dir
+    from uniskill.lifecycle_inspector import inspect_learning_lifecycle
+
+    db = Path(state_db) if state_db else (resolve_gov_dir(Path(".")) / "state.db")
+    snapshot = inspect_learning_lifecycle(db, skill_id=skill, limit=limit)
+    if json_out:
+        typer.echo(json.dumps(snapshot, indent=2, default=str))
+        return
+    table = Table(title="UF-MA-02 Governed Learning Lifecycle (Read-Only)")
+    table.add_column("Table", style="cyan")
+    table.add_column("Count", justify="right", style="bold green")
+    for name, count in snapshot["counts"].items():
+        table.add_row(name, str(count))
+    console.print(table)
 
 
 if __name__ == "__main__":

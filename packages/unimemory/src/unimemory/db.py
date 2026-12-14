@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import hashlib
 import os
+import random
 import sqlite3
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from enum import Enum
@@ -83,19 +85,26 @@ def get_db_connection(
 
     conn.row_factory = sqlite3.Row
 
-    # Apply performance & integrity pragmas without silent swallowing
+    # Apply busy_timeout first so subsequent WAL/schema pragmas wait cleanly on contention
     cur = conn.cursor()
+    cur.execute("PRAGMA busy_timeout = 5000;")
     for pragma_name, pragma_val in PRAGMAS.items():
         if effective_mode == ConnectionMode.READ_ONLY and pragma_name in ("journal_mode", "synchronous"):
             continue
-        try:
-            cur.execute(f"PRAGMA {pragma_name} = {pragma_val};")
-        except sqlite3.Error as exc:
-            conn.close()
-            mapped = classify_sqlite_error(exc, f"PRAGMA {pragma_name}={pragma_val} failed")
-            if type(mapped) is UniMemoryDatabaseError:
-                raise DatabaseSchemaError(f"PRAGMA {pragma_name}={pragma_val} failed: {exc}") from exc
-            raise mapped from exc
+        for attempt in range(3):
+            try:
+                cur.execute(f"PRAGMA {pragma_name} = {pragma_val};")
+                break
+            except sqlite3.Error as exc:
+                msg = str(exc).lower()
+                if attempt < 2 and ("locked" in msg or "busy" in msg):
+                    time.sleep(0.05 * (attempt + 1) + random.uniform(0.0, 0.03))
+                    continue
+                conn.close()
+                mapped = classify_sqlite_error(exc, f"PRAGMA {pragma_name}={pragma_val} failed")
+                if type(mapped) is UniMemoryDatabaseError:
+                    raise DatabaseSchemaError(f"PRAGMA {pragma_name}={pragma_val} failed: {exc}") from exc
+                raise mapped from exc
 
     # Verify writeability explicitly in READ_WRITE mode when database already exists
     if effective_mode == ConnectionMode.READ_WRITE:

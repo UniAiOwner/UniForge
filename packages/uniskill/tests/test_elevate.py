@@ -79,24 +79,30 @@ Basic CameraX migration guidelines.
 
     def test_100_percent_elevation(self):
         prompt = "How do I setup 60 FPS barcode scanning in Jetpack Compose using CameraX and ML Kit?"
-        with patch("uniskill.elevate.sync_skill_to_all_environments", return_value=(True, "Mock Synced")):
-            res = elevate_skill_to_100_percent(
-                prompt,
-                target_skill_name="camera1-to-camerax",
-                db_path=self.db_path,
-            )
-            self.assertTrue(res["success"])
-            self.assertGreater(res["final_score"], res["initial_score"])
-            self.assertGreaterEqual(res["final_score"], 0.0)
-            self.assertLess(res["final_score"], 100.0)
-            self.assertEqual(res["skill_name"], "camera1-to-camerax")
+        original_content = self.skill_file.read_text(encoding="utf-8")
+        res = elevate_skill_to_100_percent(
+            prompt,
+            target_skill_name="camera1-to-camerax",
+            db_path=self.db_path,
+            state_db_path=self.db_path,
+            canonical_root=Path(self.temp_dir.name),
+        )
+        self.assertTrue(res["success"], res)
+        self.assertGreater(res["final_score"], res["initial_score"])
+        self.assertGreaterEqual(res["final_score"], 0.0)
+        self.assertLess(res["final_score"], 100.0)
+        self.assertEqual(res["skill_name"], "camera1-to-camerax")
+        self.assertFalse(res["promoted"])
+        self.assertFalse(res["synced"])
+        # Canonical SKILL.md must NOT be directly overwritten
+        self.assertEqual(self.skill_file.read_text(encoding="utf-8"), original_content)
 
-            # Check that file now contains the 60 FPS Jetpack Compose code
-            content = self.skill_file.read_text(encoding="utf-8")
-            self.assertIn("CameraXBarcodeScannerSurface", content)
-            self.assertIn("AndroidView", content)
-            self.assertIn("BarcodeScanning.getClient()", content)
-            self.assertIn("STRATEGY_KEEP_ONLY_LATEST", content)
+        # Staged candidate contains the 60 FPS Jetpack Compose code
+        staged_content = Path(res["staged_path"]).read_text(encoding="utf-8")
+        self.assertIn("CameraXBarcodeScannerSurface", staged_content)
+        self.assertIn("AndroidView", staged_content)
+        self.assertIn("BarcodeScanning.getClient()", staged_content)
+        self.assertIn("STRATEGY_KEEP_ONLY_LATEST", staged_content)
 
 
 if __name__ == "__main__":

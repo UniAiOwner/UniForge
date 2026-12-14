@@ -1,8 +1,10 @@
 import hashlib
 import json
 import logging
+import os
 import shutil
 import sqlite3
+import stat
 
 logger = logging.getLogger(__name__)
 from pathlib import Path
@@ -62,37 +64,76 @@ def _try_register_project(project_root: Path, gov_dir: Path) -> None:
         logger.debug("Skipping project auto-registration for %s: %s", project_root, exc)
 
 
-def resolve_gov_dir(project_root: Path = Path(".")) -> Path:
-    """Resolves sovereign governance directory, respecting .unigov first then legacy .antigravity.
-    Walks up from project_root to locate .unigov or .antigravity directory.
-    If current directory is uninitialized, does NOT fall back to an unrelated active project."""
-    abs_root = project_root.resolve()
+from unibus.contracts import register_gov_dir_hook, resolve_gov_dir
 
-    # Walk up the directory tree to find an initialized governance folder
-    curr = abs_root
-    while curr != curr.parent:
-        if curr != Path.home():
-            unigov_dir = curr / ".unigov"
-            ag_dir = curr / ".antigravity"
-            if (unigov_dir / "state.db").exists():
-                _try_register_project(curr, unigov_dir)
-                return unigov_dir
-            if (ag_dir / "state.db").exists():
-                _try_register_project(curr, ag_dir)
-                return ag_dir
-        curr = curr.parent
+register_gov_dir_hook(_try_register_project)
 
-    # Support freshly created directory (e.g. during unigov init)
-    local_unigov = abs_root / ".unigov"
-    if local_unigov.exists() and (local_unigov / "docs").exists():
-        return local_unigov
 
-    local_ag = abs_root / ".antigravity"
-    if local_ag.exists():
-        return local_ag
+_NON_POSIX_FS_TYPES = frozenset({"fuseblk", "ntfs", "ntfs3", "vfat", "exfat", "msdos", "cifs", "smb3"})
 
-    # Return local .unigov for the target project (uninitialized)
-    return local_unigov
+
+def detect_filesystem_type(path: Path) -> str:
+    """Return the Linux mount filesystem type for ``path`` (or 'unknown')."""
+    mounts_file = Path("/proc/mounts")
+    if not mounts_file.is_file():
+        return "unknown"
+    target = str(Path(path).resolve())
+    best_len = -1
+    best_fs = "unknown"
+    try:
+        for line in mounts_file.read_text(encoding="utf-8", errors="replace").splitlines():
+            parts = line.split()
+            if len(parts) < 3:
+                continue
+            mnt_point = parts[1].replace("\\040", " ")
+            fs_type = parts[2]
+            if (target == mnt_point or target.startswith(mnt_point.rstrip("/") + "/") or mnt_point == "/") and len(mnt_point) > best_len:
+                best_len = len(mnt_point)
+                best_fs = fs_type
+    except OSError:
+        return "unknown"
+    return best_fs
+
+
+def is_non_posix_mount(path: Path) -> bool:
+    """True when ``path`` resides on a filesystem that does not enforce POSIX 0o600/0o700 permissions."""
+    return detect_filesystem_type(path).lower() in _NON_POSIX_FS_TYPES
+
+
+def resolve_posix_state_dir(project_root: Path) -> Path:
+    """Return a POSIX-permission-enforcing directory (0o700) for governance DBs."""
+    abs_root = Path(project_root).resolve()
+    if not is_non_posix_mount(abs_root):
+        return resolve_gov_dir(abs_root)
+    ws_hash = hashlib.sha256(str(abs_root).encode("utf-8")).hexdigest()[:16]
+    posix_dir = Path.home() / ".local" / "share" / "unigov" / "workspaces" / ws_hash
+    posix_dir.mkdir(parents=True, exist_ok=True)
+    os.chmod(posix_dir, 0o700)
+    return posix_dir
+
+
+def migrate_state_to_posix_store(project_root: Path) -> Tuple[bool, Path, str]:
+    """Copy state.db and turn_ledger.db from a non-POSIX mount to an ext4 0o700/0o600 directory."""
+    abs_root = Path(project_root).resolve()
+    src_dir = resolve_gov_dir(abs_root)
+    dst_dir = resolve_posix_state_dir(abs_root)
+    if src_dir.resolve() == dst_dir.resolve():
+        return True, dst_dir, "Workspace already resides on a POSIX-enforcing filesystem."
+    copied: list[str] = []
+    for name in ("state.db", "turn_ledger.db"):
+        src_file = src_dir / name
+        if src_file.is_file():
+            dst_file = dst_dir / name
+            backup = dst_dir / f"{name}.bak"
+            if dst_file.is_file():
+                shutil.copy2(dst_file, backup)
+                os.chmod(backup, 0o600)
+            shutil.copy2(src_file, dst_file)
+            os.chmod(dst_file, 0o600)
+            copied.append(name)
+    if not copied:
+        return False, dst_dir, f"No governance databases found under {src_dir}."
+    return True, dst_dir, f"Migrated {', '.join(copied)} to POSIX 0o700/0o600 store at {dst_dir}."
 
 
 AG_DIR = Path(".unigov")
@@ -214,6 +255,12 @@ def get_db(project_root: Any = None, require_init: bool = True) -> sqlite3.Conne
         conn.execute("PRAGMA journal_mode = WAL;")
         conn.execute("PRAGMA busy_timeout = 5000;")
         init_schema(conn)
+        if db_file.exists() and not is_non_posix_mount(db_file):
+            try:
+                if stat.S_IMODE(db_file.stat().st_mode) & 0o077:
+                    os.chmod(db_file, 0o600)
+            except OSError as exc:
+                logger.debug("Skipping chmod 0o600 on %s: %s", db_file, exc)
     except sqlite3.OperationalError:
         uri = f"file:{db_file.resolve().as_posix()}?immutable=1"
         conn = sqlite3.connect(uri, uri=True)

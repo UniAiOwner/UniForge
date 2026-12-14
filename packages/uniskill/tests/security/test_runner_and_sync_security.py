@@ -95,11 +95,37 @@ class TestRunnerAndSyncSecurity(unittest.TestCase):
                 "SKILL.md": sync_mod.compute_file_sha256(directory / "SKILL.md")
             }
 
+        from unigov.governance_approvals import ensure_governance_approval_schema, evaluate_governance_approval
+
+        conn = sqlite3.connect(self.db_path)
+        ensure_governance_approval_schema(conn)
+        conn.commit()
+        conn.close()
+        digest = sync_mod.compute_file_sha256(cfg / "demo-skill" / "SKILL.md")
+        dec = evaluate_governance_approval(
+            self.db_path,
+            operation_id="skill.sync:demo-skill",
+            operation_type="SKILL_SYNC",
+            scope={
+                "skill_id": "demo-skill",
+                "canonical_version": "1.0.0",
+                "canonical_digest": digest,
+                "target_envs": ["antigravity", "antigravity_ide"],
+            },
+            evidence_ids=["ev-sync-sec-1"],
+            require_human_approval=False,
+        )
+
         with patch.dict(sync_mod.ENVIRONMENTS, fake_envs, clear=True):
             with patch("uniskill.sync._compute_dir_manifest", side_effect=_corrupt_manifest):
                 ok, msg = sync_mod.sync_skill_to_all_environments(
-                    "demo-skill", source_env="config", db_path=self.db_path
+                    "demo-skill",
+                    source_env="config",
+                    db_path=self.db_path,
+                    state_db_path=self.db_path,
+                    authorization_decision_id=dec["decision_id"],
+                    require_human_approval=False,
                 )
         self.assertFalse(ok)
-        self.assertIn("Atomic sync failed", msg)
+        self.assertIn("Integrity verification failed in staging directory", msg)
         self.assertEqual((ag / "demo-skill" / "SKILL.md").read_text(encoding="utf-8"), "previous-valid-content")
