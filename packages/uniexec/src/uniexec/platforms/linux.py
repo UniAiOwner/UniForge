@@ -33,6 +33,95 @@ class LinuxIsolationUnavailable(RuntimeError):
     """Raised when the host cannot provide the required Linux isolation."""
 
 
+_NON_POSIX_FS_TYPES = frozenset({"fuseblk", "ntfs", "ntfs3", "vfat", "exfat", "msdos", "cifs", "smb3"})
+
+
+def _check_posix_state_dir(state_dir: Path) -> tuple[bool, str]:
+    resolved = state_dir.resolve()
+    mounts = Path("/proc/mounts")
+    if mounts.is_file():
+        best_len = -1
+        best_fs = "unknown"
+        target_str = str(resolved)
+        for line in mounts.read_text(encoding="utf-8", errors="ignore").splitlines():
+            parts = line.split()
+            if len(parts) < 3:
+                continue
+            mp, fstype = parts[1], parts[2]
+            if (target_str == mp or target_str.startswith(mp.rstrip("/") + "/")) and len(mp) > best_len:
+                best_len = len(mp)
+                best_fs = fstype
+        if best_fs in _NON_POSIX_FS_TYPES:
+            return False, f"state_dir resides on non-POSIX filesystem ({best_fs})"
+    if resolved.exists():
+        mode = resolved.stat().st_mode
+        if (mode & 0o077) != 0:
+            return False, f"state_dir permissions too permissive ({oct(mode & 0o777)}, expected 0o700)"
+    return True, "ok"
+
+
+def verify_sandbox_trust_posture(
+    bubblewrap_path: str = "bwrap",
+    state_dir: Path | None = None,
+) -> dict[str, object]:
+    """Probe host Bubblewrap, user-namespace UID mapping, and optional POSIX state directory."""
+    reasons: list[str] = []
+    bwrap_resolved = shutil.which(bubblewrap_path)
+    bwrap_ok = bwrap_resolved is not None
+    if not bwrap_ok:
+        reasons.append(f"bubblewrap binary not found: {bubblewrap_path}")
+
+    userns_ok = False
+    seccomp_ok = bool(ctypes.util.find_library("seccomp"))
+    if not seccomp_ok:
+        reasons.append("libseccomp shared library unavailable")
+
+    if bwrap_ok and bwrap_resolved is not None:
+        probe_cmd = [
+            bwrap_resolved,
+            "--unshare-user",
+            "--uid",
+            "65534",
+            "--gid",
+            "65534",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+        ]
+        if Path("/lib64").exists():
+            probe_cmd.extend(["--ro-bind", "/lib64", "/lib64"])
+        probe_cmd.extend(["--clearenv", "/usr/bin/true"])
+        try:
+            proc = subprocess.run(probe_cmd, capture_output=True, text=True, timeout=5, check=False)
+            userns_ok = proc.returncode == 0
+            if not userns_ok:
+                reasons.append(f"bwrap userns probe failed: {proc.stderr.strip() or proc.returncode}")
+        except (OSError, subprocess.SubprocessError) as exc:
+            reasons.append(f"bwrap userns probe error: {exc}")
+
+    state_ok = True
+    if state_dir is not None:
+        state_ok, state_reason = _check_posix_state_dir(state_dir)
+        if not state_ok:
+            reasons.append(state_reason)
+
+    verified = bwrap_ok and userns_ok and seccomp_ok and state_ok
+    return {
+        "verified": verified,
+        "risk_02_status": "MITIGATED_USERNS_LOCAL" if userns_ok else "OPEN_SAME_UID",
+        "checks": {
+            "bwrap_binary": bwrap_ok,
+            "userns_uid_isolation": userns_ok,
+            "libseccomp": seccomp_ok,
+            "posix_state_dir": state_ok,
+        },
+        "reasons": reasons,
+    }
+
+
 class OutputLimitExceeded(RuntimeError):
     """Raised when combined stdout/stderr exceeds the configured byte budget."""
 
@@ -75,6 +164,7 @@ class LinuxSandboxConfig:
     cpu_quota_us: int = 50_000
     cpu_period_us: int = 100_000
     allow_unverified_for_testing: bool = False
+    trust_mode: str = "FAIL_CLOSED"
     python_executable: str | None = None
     workspace_ro_dir: str | None = None
     enable_scratch_tmp: bool = False
@@ -82,6 +172,8 @@ class LinuxSandboxConfig:
     trusted_runtime_dir: str | None = None
 
     def __post_init__(self) -> None:
+        if self.trust_mode not in {"FAIL_CLOSED", "VERIFIED_LOCAL", "TESTING_OPT_IN"}:
+            raise ValueError(f"Unsupported trust_mode: {self.trust_mode}")
         if not self.bubblewrap_path:
             raise ValueError("bubblewrap_path must not be empty")
         if not math.isfinite(self.max_timeout_seconds) or self.max_timeout_seconds <= 0:
@@ -580,9 +672,16 @@ class LinuxBubblewrapBackend:
         if sys.platform != "linux":
             raise LinuxIsolationUnavailable("Linux Bubblewrap backend requires Linux")
         if not self.config.allow_unverified_for_testing:
-            raise LinuxIsolationUnavailable(
-                "Backend is experimental and disabled; explicit testing opt-in is required"
-            )
+            if self.config.trust_mode == "VERIFIED_LOCAL":
+                posture = verify_sandbox_trust_posture(self.config.bubblewrap_path)
+                if not posture["verified"]:
+                    raise LinuxIsolationUnavailable(
+                        f"TRUST_GATE_FAILED: {'; '.join(posture['reasons'])}"
+                    )
+            else:
+                raise LinuxIsolationUnavailable(
+                    "Backend is experimental and disabled; explicit testing opt-in or VERIFIED_LOCAL trust posture is required"
+                )
         source = request.source.encode("utf-8")
         if len(source) > request.max_source_bytes:
             raise ValueError("Source exceeds request byte limit")

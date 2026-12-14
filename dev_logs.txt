@@ -1595,3 +1595,27 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-14 — Plan #3: Sandbox Production Trust Gate & `RISK-02` Boundary Enforcement
+
+### 🚀 Major Achievements:
+- **Real Trust Posture Probe (`packages/uniexec/src/uniexec/platforms/linux.py`):**
+  - Added `verify_sandbox_trust_posture()` and `_check_posix_state_dir()` checking Bubblewrap binary, live `--unshare-user --uid 65534 --gid 65534 --clearenv` UID isolation, `libseccomp`, and POSIX `0o700` state directory permissions.
+  - Added `trust_mode` (`FAIL_CLOSED` default, `VERIFIED_LOCAL`, `TESTING_OPT_IN`) while preserving `allow_unverified_for_testing=False` default invariant.
+- **Runtime Wiring (`packages/uniexec/src/uniexec/runtime.py`):**
+  - Exposed `trust_mode` in `build_default_compat_engine()`.
+- **Adversarial Tests (`packages/uniexec/tests/test_sandbox_trust_gate.py`):**
+  - Verified fail-closed default, invalid `trust_mode` rejection, `TRUST_GATE_FAILED` on probe failure, and permissive `0o777` state_dir rejection.
+
+### 🧪 Verification:
+- `ruff check --select E9,F63,F7,F82 packages/uniexec/`: `All checks passed!`
+- `pytest packages/uniexec/tests/test_sandbox_trust_gate.py packages/uniexec/tests/test_phase3_hardening.py tests/test_ode016_uniexec_sandbox_integration.py -q`: passed.
+
+### 📌 Current State:
+- Plan #3 implemented, verified, and synced to `UniForge-2.0` (`v2`).
+
+### 📝 Next Steps:
+- Plan #4: Deterministic AST pre-checks in `unigov check-drift` + Web/Desktop E2E loop.
+
+---
+*Signed by: Shoeb Ahmad*

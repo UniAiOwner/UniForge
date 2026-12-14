@@ -133,6 +133,7 @@ def build_default_compat_engine(
     backend: ExecutionBackend | None = None,
     action_overrides: Mapping[str, ActionHandler] | None = None,
     allow_unverified_for_testing: bool = False,
+    trust_mode: str = "FAIL_CLOSED",
     signing_key: bytes | None = None,
 ) -> CompatUniExecEngine:
     """Build a fail-closed CompatUniExecEngine wired to SQLite audit, revocation, and RPC."""
@@ -191,6 +192,7 @@ def build_default_compat_engine(
                 LinuxSandboxConfig(
                     cgroup_parent=resolved_cgroup,
                     allow_unverified_for_testing=allow_unverified_for_testing,
+                    trust_mode=trust_mode,
                     python_executable=_resolve_sandbox_python(),
                 )
             )
