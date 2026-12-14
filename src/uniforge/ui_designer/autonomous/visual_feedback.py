@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from PIL import Image, ImageDraw
 
@@ -283,3 +285,215 @@ class VisualFeedbackController:
                 "Visual feedback evaluated deterministic rendered previews; live device screenshots remain unverified where FLAG_SECURE applies."
             ],
         )
+
+
+_BOUNDS_RE = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+
+
+def _parse_bounds(bounds_str: str) -> Optional[Tuple[int, int, int, int]]:
+    m = _BOUNDS_RE.fullmatch(bounds_str.strip())
+    if not m:
+        return None
+    return int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))
+
+
+def _has_descendant_label(node: ET.Element) -> bool:
+    for child in node.iter():
+        if child is node:
+            continue
+        if (child.attrib.get("text") or "").strip() or (child.attrib.get("content-desc") or "").strip():
+            return True
+    return False
+
+
+def _audit_clickable_node(
+    node: ET.Element,
+    *,
+    scale: float,
+    min_touch_dp: float,
+    findings: List[Dict[str, Any]],
+) -> Optional[Tuple[str, Tuple[int, int, int, int]]]:
+    """Audit a single UIAutomator node and return `(label, bounds)` if clickable."""
+    attrib = node.attrib
+    bounds = _parse_bounds(attrib.get("bounds", ""))
+    if bounds is None:
+        return None
+    x1, y1, x2, y2 = bounds
+    w_px, h_px = x2 - x1, y2 - y1
+    text_val = (attrib.get("text") or "").strip()
+    desc_val = (attrib.get("content-desc") or "").strip()
+    cls_name = attrib.get("class", "")
+    is_clickable = attrib.get("clickable") == "true"
+
+    if (is_clickable or text_val) and (w_px <= 0 or h_px <= 0):
+        findings.append({
+            "code": "ZERO_OR_CLIPPED_BOUNDS",
+            "severity": "HIGH",
+            "node": text_val or desc_val or cls_name,
+            "bounds": attrib.get("bounds", ""),
+            "detail": f"Visible node has non-positive dimensions ({w_px}x{h_px}px).",
+        })
+        return None
+
+    if not is_clickable:
+        return None
+
+    w_dp = round(w_px * scale, 1)
+    h_dp = round(h_px * scale, 1)
+    node_label = text_val or desc_val or attrib.get("resource-id") or cls_name
+
+    if w_dp < min_touch_dp - 0.5 or h_dp < min_touch_dp - 0.5:
+        findings.append({
+            "code": "SMALL_TOUCH_TARGET",
+            "severity": "MEDIUM",
+            "node": node_label,
+            "bounds": attrib.get("bounds", ""),
+            "detail": f"Touch target {w_dp}x{h_dp}dp is below {min_touch_dp}dp minimum.",
+        })
+
+    if not text_val and not desc_val and "EditText" not in cls_name and not _has_descendant_label(node):
+        findings.append({
+            "code": "MISSING_ACCESSIBILITY_LABEL",
+            "severity": "LOW",
+            "node": cls_name or "unknown",
+            "bounds": attrib.get("bounds", ""),
+            "detail": "Clickable element has neither text nor content-desc.",
+        })
+
+    return node_label, bounds
+
+
+def _check_sibling_overlaps(
+    siblings: List[Tuple[str, Tuple[int, int, int, int]]],
+    findings: List[Dict[str, Any]],
+) -> None:
+    """Flag sibling clickable elements whose bounding boxes overlap by more than 20%."""
+    for idx, (lbl_a, b_a) in enumerate(siblings):
+        for lbl_b, b_b in siblings[idx + 1 :]:
+            ix1, iy1 = max(b_a[0], b_b[0]), max(b_a[1], b_b[1])
+            ix2, iy2 = min(b_a[2], b_b[2]), min(b_a[3], b_b[3])
+            if ix2 <= ix1 or iy2 <= iy1:
+                continue
+            inter_area = (ix2 - ix1) * (iy2 - iy1)
+            min_area = min((b_a[2] - b_a[0]) * (b_a[3] - b_a[1]), (b_b[2] - b_b[0]) * (b_b[3] - b_b[1]))
+            if min_area > 0 and (inter_area / float(min_area)) > 0.20:
+                findings.append({
+                    "code": "OVERLAPPING_CLICKABLES",
+                    "severity": "HIGH",
+                    "node": f"{lbl_a} <-> {lbl_b}",
+                    "bounds": f"{b_a} vs {b_b}",
+                    "detail": "Sibling clickable bounds overlap by more than 20%.",
+                })
+
+
+def audit_uiautomator_xml(
+    xml_text: str,
+    *,
+    density_dpi: int = 420,
+    min_touch_dp: float = 48.0,
+) -> Dict[str, Any]:
+    """Deterministically audit a UIAutomator XML hierarchy for touch targets, clipping, overlap, and labels."""
+    if density_dpi <= 0:
+        raise ValueError("density_dpi must be positive")
+    sanitized = re.sub(r"<!DOCTYPE[^>]*>", "", xml_text, flags=re.IGNORECASE)
+    root = ET.fromstring(sanitized)
+
+    findings: List[Dict[str, Any]] = []
+    clickable_count = 0
+    scale = 160.0 / float(density_dpi)
+
+    for parent in root.iter():
+        sibling_clickables: List[Tuple[str, Tuple[int, int, int, int]]] = []
+        for node in list(parent):
+            clickable = _audit_clickable_node(node, scale=scale, min_touch_dp=min_touch_dp, findings=findings)
+            if clickable is not None:
+                clickable_count += 1
+                sibling_clickables.append(clickable)
+        _check_sibling_overlaps(sibling_clickables, findings)
+
+    high_or_med = sum(1 for f in findings if f["severity"] in {"HIGH", "MEDIUM"})
+    return {
+        "passed": high_or_med == 0,
+        "density_dpi": density_dpi,
+        "clickable_nodes_checked": clickable_count,
+        "finding_count": len(findings),
+        "blocking_findings": high_or_med,
+        "findings": findings,
+    }
+
+
+def get_device_density_dpi(adb_serial: str) -> int:
+    """Query connected ADB device display density (falls back to 420 dpi if unavailable)."""
+    proc = subprocess.run(
+        ["adb", "-s", adb_serial, "shell", "wm", "density"],
+        capture_output=True,
+        text=True,
+        timeout=5,
+        check=False,
+    )
+    if proc.returncode == 0:
+        matches = re.findall(r"density:\s*(\d+)", proc.stdout)
+        if matches:
+            return int(matches[-1])
+    return 420
+
+
+def capture_uiautomator_hierarchy(
+    out_xml: Path,
+    *,
+    adb_serial: Optional[str] = None,
+) -> Path:
+    """Dump the live Android UI hierarchy via uiautomator to a local XML file."""
+    devices = VisualFeedbackController.list_connected_adb_devices()
+    target = adb_serial or (devices[0] if devices else None)
+    if not target or target not in devices:
+        raise RuntimeError("REAL_DEVICE_UNAVAILABLE: No online Android device or emulator detected via adb.")
+
+    remote_xml = "/sdcard/uniforge_window_dump.xml"
+    dump = subprocess.run(
+        ["adb", "-s", target, "shell", "uiautomator", "dump", remote_xml],
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+    if dump.returncode != 0:
+        raise RuntimeError(f"UIAUTOMATOR_DUMP_FAILED: {dump.stderr.strip() or dump.stdout.strip()}")
+
+    out_xml.parent.mkdir(parents=True, exist_ok=True)
+    pull = subprocess.run(
+        ["adb", "-s", target, "exec-out", "cat", remote_xml],
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=True,
+    )
+    out_xml.write_text(pull.stdout, encoding="utf-8")
+    return out_xml
+
+
+def audit_live_device_screen(
+    out_dir: Path,
+    *,
+    adb_serial: Optional[str] = None,
+    component: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Capture live screenshot + UIAutomator XML from ADB device and run deterministic layout audit."""
+    devices = VisualFeedbackController.list_connected_adb_devices()
+    target = adb_serial or (devices[0] if devices else None)
+    if not target or target not in devices:
+        raise RuntimeError("REAL_DEVICE_UNAVAILABLE: No online Android device or emulator detected via adb.")
+
+    out_dir = Path(out_dir).resolve()
+    screenshot_path = VisualFeedbackController.capture_real_apk_screenshot(
+        out_dir / "live_screen.png",
+        adb_serial=target,
+        component=component,
+    )
+    xml_path = capture_uiautomator_hierarchy(out_dir / "window_dump.xml", adb_serial=target)
+    dpi = get_device_density_dpi(target)
+    audit = audit_uiautomator_xml(xml_path.read_text(encoding="utf-8"), density_dpi=dpi)
+    audit["device_serial"] = target
+    audit["screenshot_path"] = str(screenshot_path)
+    audit["xml_path"] = str(xml_path)
+    return audit

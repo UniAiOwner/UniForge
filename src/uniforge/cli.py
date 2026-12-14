@@ -1633,6 +1633,40 @@ def resume_cmd(
         raise typer.Exit(code=2)
 
 
+@app.command(name="visual-audit")
+def visual_audit(
+    serial: Optional[str] = typer.Option(None, "--serial", "-s", help="ADB device serial"),
+    component: Optional[str] = typer.Option(None, "--component", "-c", help="Optional Android component to launch"),
+    out_dir: Path = typer.Option(Path(".uniforge_previews"), "--out-dir", "-o", help="Output directory for screenshot & XML"),
+    json_out: bool = typer.Option(False, "--json", help="Emit JSON audit report"),
+) -> None:
+    """Capture live ADB screenshot + UIAutomator hierarchy and audit touch targets, clipping, and overlaps."""
+    from uniforge.ui_designer.autonomous.visual_feedback import audit_live_device_screen
+
+    try:
+        report = audit_live_device_screen(out_dir, adb_serial=serial, component=component)
+    except (RuntimeError, subprocess.SubprocessError, OSError) as exc:
+        if json_out:
+            console.print_json(data={"passed": False, "error": str(exc)})
+        else:
+            console.print(f"[red]Visual audit failed:[/red] {exc}")
+        raise typer.Exit(code=1)
+
+    if json_out:
+        console.print_json(data=report)
+    else:
+        status = "[green]PASS[/green]" if report["passed"] else "[red]FAIL[/red]"
+        console.print(
+            f"Visual Audit ({report['device_serial']} @ {report['density_dpi']}dpi): {status} "
+            f"| Clickables: {report['clickable_nodes_checked']} | Findings: {report['finding_count']}"
+        )
+        for item in report["findings"]:
+            console.print(f"  [{item['severity']}] {item['code']} ({item['node']}): {item['detail']}")
+        console.print(f"Screenshot: {report['screenshot_path']}")
+    if not report["passed"]:
+        raise typer.Exit(code=1)
+
+
 if __name__ == "__main__":
     try:
         from uniforge.composition import (
