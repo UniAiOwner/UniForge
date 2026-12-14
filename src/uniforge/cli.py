@@ -1668,6 +1668,30 @@ def visual_audit(
         raise typer.Exit(code=1)
 
 
+@app.command(name="web-audit")
+def web_audit(
+    web_dir: Path = typer.Option(Path("web"), "--dir", "-d", help="Web project directory (with package.json)"),
+    url: Optional[str] = typer.Option(None, "--url", "-u", help="Optional running base URL (e.g. http://localhost:3000)"),
+    routes: Optional[str] = typer.Option(None, "--routes", "-r", help="Comma-separated routes (default: auto-discover)"),
+    out_dir: Path = typer.Option(Path(".uniforge_previews/web"), "--out-dir", "-o", help="Screenshot output dir"),
+    json_out: bool = typer.Option(False, "--json", help="Emit JSON audit report"),
+) -> None:
+    """Audit a Next.js/Web project via tsc/lint, SSR HTML checks, and headless browser viewports."""
+    from uniforge.web_audit import run_web_project_audit
+
+    route_list = [r.strip() for r in routes.split(",") if r.strip()] if routes else None
+    report = run_web_project_audit(web_dir, url=url, routes=route_list, out_dir=out_dir)
+    if json_out:
+        console.print_json(data=report)
+    else:
+        status = "[green]PASS[/green]" if report["passed"] else "[red]FAIL[/red]"
+        console.print(f"Web Audit ({report['web_dir']}): {status} | Routes: {report['routes_checked']}")
+        console.print(f"  Static: tsc={report['static_checks']['tsc_passed']} lint={report['static_checks']['lint_passed']}")
+        console.print(f"  Browser executed: {report['browser_audit'].get('browser_audit_executed')}")
+    if not report["passed"]:
+        raise typer.Exit(code=1)
+
+
 if __name__ == "__main__":
     try:
         from uniforge.composition import (

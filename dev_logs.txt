@@ -1641,3 +1641,23 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-14 — Plan #5: Web (`Next.js`) Static, SSR HTML & Multi-Viewport Audit Gate (`uniforge web-audit`)
+
+### 🚀 Major Achievements:
+- **Web Audit Engine (`src/uniforge/web_audit.py`):**
+  - Added `discover_nextjs_routes()`, `audit_html_document()`, `_run_static_web_checks()` (`tsc --noEmit` + `npm run lint`), `_run_playwright_viewport_audit()` (Mobile `390x844` + Desktop `1440x900` console/pageerror/overflow/44px tap-target checks), and `run_web_project_audit()`.
+- **CLI Command (`src/uniforge/cli.py`):**
+  - Added `uniforge web-audit [--dir] [--url] [--routes] [--out-dir] [--json]`.
+- **Unit Tests (`tests/test_web_audit.py`):**
+  - Verified App Router route discovery, HTML error-overlay + accessibility checks, and honest `browser_audit_executed=False` reporting when no `--url` is provided.
+
+### 🧪 Verification:
+- `ruff check --select E9,F63,F7,F82 src/uniforge/web_audit.py src/uniforge/cli.py`: `All checks passed!`
+- `pytest tests/test_web_audit.py -q`: `3 passed`.
+
+### 📌 Current State:
+- All 5 improvement plans completed, verified, and synced to `UniForge-2.0` (`v2`).
+
+---
+*Signed by: Shoeb Ahmad*
