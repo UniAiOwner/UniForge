@@ -1,7 +1,8 @@
 import json
+import re
 import subprocess
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 import typer
 from rich.console import Console
 from rich.panel import Panel
@@ -92,6 +93,96 @@ def _extract_post_edit_invariant_context(changed_files: list[str], max_chars: in
     return "\n\n".join(sections) if sections else "None"
 
 
+_SUPPRESS_RE = re.compile(r"@Suppress(?:Warnings)?\b")
+_FLOAT_PAISE_RE = re.compile(r"\b\w*(?:paise|amount|total|price|gst|tax)\w*\s*:\s*(?:Double|Float)\b")
+
+
+def _split_diff_by_file(diff_text: str) -> list[tuple[str, str]]:
+    """Split a unified git diff into `(rel_path, file_diff)` pairs."""
+    chunks: list[tuple[str, str]] = []
+    current_path = "unknown"
+    current_lines: list[str] = []
+    for line in diff_text.splitlines(keepends=True):
+        if line.startswith("diff --git "):
+            if current_lines:
+                chunks.append((current_path, "".join(current_lines)))
+            parts = line.strip().split(" b/", 1)
+            current_path = parts[1] if len(parts) == 2 else line.strip()
+            current_lines = [line]
+        else:
+            current_lines.append(line)
+    if current_lines:
+        chunks.append((current_path, "".join(current_lines)))
+    return chunks
+
+
+def _deterministic_code_invariant_scan(diff_text: str, constraints: list[str]) -> list[str]:
+    """Run 0ms deterministic checks on added diff lines before any LLM call."""
+    violations: list[str] = []
+    check_paise = any("paise" in str(c).lower() or "acc-001" in str(c).lower() for c in constraints)
+    for rel_path, file_diff in _split_diff_by_file(diff_text):
+        is_jvm = rel_path.endswith((".kt", ".java"))
+        if not is_jvm:
+            continue
+        for line in file_diff.splitlines():
+            if not line.startswith("+") or line.startswith("+++"):
+                continue
+            added = line[1:]
+            if _SUPPRESS_RE.search(added):
+                violations.append(f"{rel_path}: @Suppress annotation is forbidden in added code.")
+                break
+            if check_paise and _FLOAT_PAISE_RE.search(added):
+                violations.append(f"{rel_path}: Float/Double monetary field violates integer paise invariant.")
+                break
+    return violations
+
+
+def _audit_diff_chunk(
+    conn: Any,
+    *,
+    constraints: list[str],
+    adr_summary: str,
+    changed_files: list[str],
+    invariant_context: str,
+    diff_chunk: str,
+    model: Optional[str],
+    provider: Optional[str],
+) -> DriftReport:
+    prompt = f"""
+    Audit the following git diff against the project's Locked Constraints and Architecture Decision Records (ADRs).
+    Flag drift_detected=true ONLY if the diff directly and provably violates a hard constraint or finalized ADR.
+
+    GROUNDING RULES:
+    - NEVER flag drift based on missing, omitted, or truncated diff context ("not fully visible" is NOT a violation).
+    - Check the POST-EDIT INVARIANT CONTEXT below before concluding a validation or button-enable check was removed.
+    - Extending support to additional product categories or optional fields (e.g., Serial No / EID for non-mobile or eSIM devices) does NOT violate mobile-specific constraints if mobile categories still enforce those constraints.
+
+    LOCKED CONSTRAINTS:
+    {json.dumps(constraints, indent=2)}
+
+    FINALIZED ADRs:
+    {adr_summary}
+
+    CHANGED FILES:
+    {json.dumps(changed_files, indent=2)}
+
+    POST-EDIT INVARIANT CONTEXT:
+    {invariant_context}
+
+    GIT DIFF (up to 24k chars):
+    {diff_chunk[:24000]}
+    """
+    return generate_structured(
+        conn,
+        "check-drift",
+        prompt,
+        DriftReport,
+        complexity="fast",
+        model=model,
+        provider=provider,
+    )
+
+
 def run_drift_check(
     staged: bool = True,
     skip_llm: bool = False,
@@ -121,48 +212,48 @@ def run_drift_check(
         console.print(f"[bold red]SECURITY BLOCK:[/bold red] Potential secret signature '{sig}' found in git diff!")
         raise typer.Exit(1)
 
+    det_violations = _deterministic_code_invariant_scan(diff_text, constraints)
+    if det_violations:
+        conn.execute(
+            "INSERT INTO audit_logs (check_type, passed, output_snippet) VALUES ('DRIFT_CHECK', 0, ?)",
+            ("; ".join(det_violations)[:500],),
+        )
+        conn.commit()
+        console.print(Panel(
+            "[bold red]ARCHITECTURE DRIFT DETECTED (DETERMINISTIC)![/bold red]\n\n" + "\n".join(det_violations),
+            border_style="red",
+        ))
+        raise typer.Exit(1)
+
     if skip_llm:
         console.print("[green]Deterministic Security Scan Passed.[/green]")
         return
 
     changed_files = _extract_changed_files(staged=staged)
-    invariant_context = _extract_post_edit_invariant_context(changed_files)
     adr_summary = "\n".join(f"- {r['adr_id']}: {r['decision']} (Rationale: {r['rationale']})" for r in adrs) or "None"
-    prompt = f"""
-    Audit the following git diff against the project's Locked Constraints and Architecture Decision Records (ADRs).
-    Flag drift_detected=true ONLY if the diff directly and provably violates a hard constraint or finalized ADR.
-
-    GROUNDING RULES:
-    - NEVER flag drift based on missing, omitted, or truncated diff context ("not fully visible" is NOT a violation).
-    - Check the POST-EDIT INVARIANT CONTEXT below before concluding a validation or button-enable check was removed.
-    - Extending support to additional product categories or optional fields (e.g., Serial No / EID for non-mobile or eSIM devices) does NOT violate mobile-specific constraints if mobile categories still enforce those constraints.
-
-    LOCKED CONSTRAINTS:
-    {json.dumps(constraints, indent=2)}
-
-    FINALIZED ADRs:
-    {adr_summary}
-
-    CHANGED FILES:
-    {json.dumps(changed_files, indent=2)}
-
-    POST-EDIT INVARIANT CONTEXT:
-    {invariant_context}
-
-    GIT DIFF (up to 40k chars):
-    {diff_text[:40000]}
-    """
 
     try:
-        report = generate_structured(
-            conn,
-            "check-drift",
-            prompt,
-            DriftReport,
-            complexity="fast",
-            model=model,
-            provider=provider,
-        )
+        if len(diff_text) > 24000:
+            chunks = _split_diff_by_file(diff_text)
+        else:
+            chunks = [("all", diff_text)]
+
+        report = DriftReport(drift_detected=False, explanation="Clean")
+        for chunk_path, chunk_diff in chunks:
+            scope_files = changed_files if chunk_path == "all" else [chunk_path]
+            inv_ctx = _extract_post_edit_invariant_context(scope_files)
+            report = _audit_diff_chunk(
+                conn,
+                constraints=constraints,
+                adr_summary=adr_summary,
+                changed_files=scope_files,
+                invariant_context=inv_ctx,
+                diff_chunk=chunk_diff,
+                model=model,
+                provider=provider,
+            )
+            if report.drift_detected:
+                break
     except Exception as e:
         console.print(f"[yellow]LLM drift check unavailable ({e}). Secret scans passed; proceeding with offline invariant verification.[/yellow]")
         report = DriftReport(drift_detected=False, explanation="Offline deterministic verification passed.")

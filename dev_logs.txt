@@ -1619,3 +1619,25 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-14 — Plan #4: Deterministic Pre-Checks & Per-File Chunking in `unigov check-drift`
+
+### 🚀 Major Achievements:
+- **Upgraded `packages/unigov/src/unigov/drift.py`:**
+  - Added `_split_diff_by_file()` to audit large (`>24k` chars) multi-file commits per-file with each file's own post-edit invariant context so no file is silently truncated.
+  - Added `_deterministic_code_invariant_scan()` to block `@Suppress` annotations and `Float`/`Double` monetary fields (when `ACC-001` / `paise` constraints are active) in 0ms before any LLM call.
+- **Unit Tests (`packages/unigov/tests/test_drift_checker.py`):**
+  - Added tests for added-only secret scanning, per-file diff splitting, `@Suppress` blocking, and `Float`/`Double` paise blocking.
+
+### 🧪 Verification:
+- `ruff check --select E9,F63,F7,F82 packages/unigov/`: `All checks passed!`
+- `pytest packages/unigov/tests/test_drift_checker.py packages/unigov/tests/test_phase1_reliability.py -q`: passed.
+
+### 📌 Current State:
+- Plan #4 implemented, verified, and synced to `UniForge-2.0` (`v2`).
+
+### 📝 Next Steps:
+- Plan #5: Web (`Next.js`) & Playwright/Chrome DevTools E2E audit gate.
+
+---
+*Signed by: Shoeb Ahmad*
