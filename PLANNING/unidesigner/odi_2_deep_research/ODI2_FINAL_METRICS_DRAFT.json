@@ -1,0 +1,71 @@
+{
+  "checked_at": "2026-12-10T09:02+05:30",
+  "json_files_total": 12,
+  "json_files_valid": 12,
+  "json_invalid": [],
+  "markdown_reports_total": 20,
+  "markdown_reports_substantive": 20,
+  "rendered_pngs_total": 50,
+  "json_inventory": {
+    "ODI2_40_DIRECTIONS.json": {
+      "valid": true,
+      "size_bytes": 15674,
+      "items": 40
+    },
+    "ODI2_CVD_CONTRAST_AUDIT.json": {
+      "valid": true,
+      "size_bytes": 4045,
+      "items": 6
+    },
+    "ODI2_DIVERSITY_BENCHMARK.json": {
+      "valid": true,
+      "size_bytes": 4908,
+      "items": 5
+    },
+    "ODI2_EXPERIMENT_SUMMARY.json": {
+      "valid": true,
+      "size_bytes": 7914,
+      "items": 5
+    },
+    "ODI2_INDUSTRY_PROFILES.json": {
+      "valid": true,
+      "size_bytes": 7295,
+      "items": 15
+    },
+    "ODI2_PROVENANCE_METRICS.json": {
+      "valid": true,
+      "size_bytes": 1349,
+      "items": 8
+    },
+    "ODI2_RESEARCH_COVERAGE.json": {
+      "valid": true,
+      "size_bytes": 353,
+      "items": 5
+    },
+    "ODI2_SOURCE_OBSERVATIONS.json": {
+      "valid": true,
+      "size_bytes": 130194,
+      "items": 129
+    },
+    "ODI2_SOURCE_REGISTER.json": {
+      "valid": true,
+      "size_bytes": 54259,
+      "items": 140
+    },
+    "ODI2_TYPOGRAPHY_SCALING_AUDIT.json": {
+      "valid": true,
+      "size_bytes": 2223,
+      "items": 5
+    },
+    "ODI2_UNIFIELD_COMPARATIVE_STUDY.json": {
+      "valid": true,
+      "size_bytes": 591,
+      "items": 4
+    },
+    "ODI2_UNIMED_COMPARATIVE_STUDY.json": {
+      "valid": true,
+      "size_bytes": 1215,
+      "items": 6
+    }
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "total_palettes_audited": 33,
+  "aa_failures_under_cvd": 0,
+  "semantic_success_error_low_sep": 32,
+  "failure_details": [],
+  "semantic_collision_sample": [
+    {
+      "palette_id": "warm_neutrals_light",
+      "cvd": "deuteranopia",
+      "success_vs_error_contrast": 1.03
+    },
+    {
+      "palette_id": "warm_neutrals_light",
+      "cvd": "tritanopia",
+      "success_vs_error_contrast": 1.17
+    },
+    {
+      "palette_id": "cool_neutrals_light",
+      "cvd": "deuteranopia",
+      "success_vs_error_contrast": 1.03
+    },
+    {
+      "palette_id": "cool_neutrals_light",
+      "cvd": "tritanopia",
+      "success_vs_error_contrast": 1.17
+    },
+    {
+      "palette_id": "earth_tones_light",
+      "cvd": "deuteranopia",
+      "success_vs_error_contrast": 1.03
+    },
+    {
+      "palette_id": "earth_tones_light",
+      "cvd": "tritanopia",
+      "success_vs_error_contrast": 1.17
+    }
+  ],
+  "sample": [
+    {
+      "palette_id": "warm_neutrals_light",
+      "mode": "light",
+      "base_text_cr": 18.07,
+      "base_primary_cr": 7.15,
+      "cvd": {
+        "protanopia": {
+          "text_primary_on_surface": 18.12,
+          "text_secondary_on_surface": 8.48,
+          "primary_on_surface": 7.34,
+          "success_vs_error_contrast": 1.94
+        },
+        "deuteranopia": {
+          "text_primary_on_surface": 18.03,
+          "text_secondary_on_surface": 8.41,
+          "primary_on_surface": 7.03,
+          "success_vs_error_contrast": 1.03
+        },
+        "tritanopia": {
+          "text_primary_on_surface": 18.08,
+          "text_secondary_on_surface": 8.44,
+          "primary_on_surface": 7.17,
+          "success_vs_error_contrast": 1.17
+        }
+      }
+    },
+    {
+      "palette_id": "warm_neutrals_dark",
+      "mode": "dark",
+      "base_text_cr": 16.28,
+      "base_primary_cr": 8.73,
+      "cvd": {
+        "protanopia": {
+          "text_primary_on_surface": 16.24,
+          "text_secondary_on_surface": 10.03,
+          "primary_on_surface": 8.6,
+          "success_vs_error_contrast": 2.15
+        },
+        "deuteranopia": {
+          "text_primary_on_surface": 16.3,
+          "text_secondary_on_surface": 10.15,
+          "primary_on_surface": 8.82,
+          "success_vs_error_contrast": 1.32
+        },
+        "tritanopia": {
+          "text_primary_on_surface": 16.27,
+          "text_secondary_on_surface": 10.09,
+          "primary_on_surface": 8.71,
+          "success_vs_error_contrast": 1.71
+        }
+      }
+    },
+    {
+      "palette_id": "cool_neutrals_light",
+      "mode": "light",
+      "base_text_cr": 18.16,
+      "base_primary_cr": 7.11,
+      "cvd": {
+        "protanopia": {
+          "text_primary_on_surface": 18.1,
+          "text_secondary_on_surface": 8.34,
+          "primary_on_surface": 6.9,
+          "success_vs_error_contrast": 1.94
+        },
+        "deuteranopia": {
+          "text_primary_on_surface": 18.2,
+          "text_secondary_on_surface": 8.44,
+          "primary_on_surface": 7.25,
+          "success_vs_error_contrast": 1.03
+        },
+        "tritanopia": {
+          "text_primary_on_surface": 18.15,
+          "text_secondary_on_surface": 8.39,
+          "primary_on_surface": 7.08,
+          "success_vs_error_contrast": 1.17
+        }
+      }
+    },
+    {
+      "palette_id": "cool_neutrals_dark",
+      "mode": "dark",
+      "base_text_cr": 16.21,
+      "base_primary_cr": 8.75,
+      "cvd": {
+        "protanopia": {
+          "text_primary_on_surface": 16.27,
+          "text_secondary_on_surface": 10.16,
+          "primary_on_surface": 8.92,
+          "success_vs_error_contrast": 2.15
+        },
+        "deuteranopia": {
+          "text_primary_on_surface": 16.17,
+          "text_secondary_on_surface": 10.02,
+          "primary_on_surface": 8.64,
+          "success_vs_error_contrast": 1.32
+        },
+        "tritanopia": {
+          "text_primary_on_surface": 16.22,
+          "text_secondary_on_surface": 10.08,
+          "primary_on_surface": 8.77,
+          "success_vs_error_contrast": 1.71
+        }
+      }
+    }
+  ]
+}

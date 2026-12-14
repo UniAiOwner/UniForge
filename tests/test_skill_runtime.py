@@ -92,7 +92,7 @@ class TestLiveSkillRuntimeAdapters(unittest.TestCase):
             required_capabilities=["ledger.verify"],
         )
 
-        # 1. Default LinuxBubblewrapBackend without experimental opt-in must fail closed
+        # 1. Default ports without human approval must fail closed (PENDING_APPROVAL)
         default_ports = build_live_skill_lifecycle_ports(
             self.root,
             memory_db_path=self.root / "mem_default.db",
@@ -109,9 +109,92 @@ class TestLiveSkillRuntimeAdapters(unittest.TestCase):
             **default_ports,
         )
         self.assertFalse(fail_closed_trace.verified_success)
-        self.assertEqual(fail_closed_trace.execution_status, "FAILED")
+        self.assertIn("PENDING_APPROVAL", fail_closed_trace.error or "")
 
-        # 2. With verified UniExec ExecutionBackend, full 4-pillar lifecycle succeeds
+        # 1b. Machine-authorized policy (require_human_approval=False) with default bwrap still fails closed
+        machine_ports = build_live_skill_lifecycle_ports(
+            self.root,
+            memory_db_path=self.root / "mem_machine.db",
+            require_human_approval=False,
+        )
+        bwrap_fail_trace = execute_governed_skill_lifecycle(
+            correlation_id="live-corr-bwrap-fail",
+            task_spec=spec,
+            candidates=[cand],
+            skill_dirs={"billing-skill": self.skill_dir},
+            expected_digests={"billing-skill": self.art.root_digest},
+            evidence_by_skill={"billing-skill": self.evidence},
+            trust_policy=policy,
+            script_by_skill={"billing-skill": str(self.skill_dir / "scripts" / "run.py")},
+            **machine_ports,
+        )
+        self.assertFalse(bwrap_fail_trace.verified_success)
+        self.assertEqual(bwrap_fail_trace.execution_status, "FAILED")
+
+        # 2. Record genuine cryptographic human approval in .unigov/state.db, then full 4-pillar lifecycle succeeds
+        from unigov.auth_provider import (
+            TrustedKeyRegistry,
+            authenticate_human_principal,
+            create_key_record,
+            generate_ed25519_keypair,
+        )
+        from unigov.credential_issuer import TrustedCredentialIssuer
+        from unigov.governance_approvals import (
+            create_approval_challenge,
+            create_approval_request,
+            record_human_decision,
+        )
+        from uniforge.skill_runtime import LiveUniGovPort
+
+        ev_ids = [ev.evidence_id for ev in self.evidence]
+        op_id = LiveUniGovPort.build_operation_id("billing-skill", "1.0.0", SkillLifecycleState.AVAILABLE)
+        scope = LiveUniGovPort.build_scope("billing-skill", "1.0.0", SkillLifecycleState.AVAILABLE, ev_ids)
+        state_db = self.root / ".unigov" / "state.db"
+        req = create_approval_request(
+            state_db,
+            operation_id=op_id,
+            operation_type="skill.lifecycle.transition",
+            scope=scope,
+            evidence_refs=ev_ids,
+        )
+        auth_dir = self.root / "ephemeral_auth"
+        reg_path = auth_dir / "trusted_principals.json"
+        pw = "runtime-test-pass-2026"
+        p_priv, p_pub = generate_ed25519_keypair(key_dir=auth_dir / "keys", key_id="rt-p1", passphrase=pw)
+        i_priv, i_pub = generate_ed25519_keypair(key_dir=auth_dir / "keys", key_id="rt-i1", passphrase=pw)
+        TrustedKeyRegistry(reg_path).save_records([
+            create_key_record(key_id="rt-p1", principal_id="shoeb-ahmad", principal_role="founder", issuer_id="unigov-rt-issuer", key_type="principal", public_key_bytes=p_pub),
+            create_key_record(key_id="rt-i1", principal_id="unigov-rt-issuer", principal_role="founder", issuer_id="unigov-rt-issuer", key_type="issuer", public_key_bytes=i_pub),
+        ])
+        ch = create_approval_challenge(state_db, approval_request_id=req["approval_request_id"])
+        assertion = authenticate_human_principal(
+            challenge=ch,
+            principal_id="shoeb-ahmad",
+            principal_role="founder",
+            key_id="rt-p1",
+            private_key_path=p_priv,
+            passphrase_reader=lambda _p: pw,
+            enforce_tty=False,
+        )
+        cred = TrustedCredentialIssuer(
+            issuer_id="unigov-rt-issuer",
+            issuer_key_id="rt-i1",
+            issuer_private_key_path=i_priv,
+            registry_path=reg_path,
+        ).issue_credential(challenge=ch, assertion=assertion, issuer_passphrase=pw, enforce_tty=False)
+        record_human_decision(
+            state_db,
+            approval_request_id=req["approval_request_id"],
+            operation_id=op_id,
+            approver_id="shoeb-ahmad",
+            approver_role="founder",
+            approved=True,
+            reason="Verified billing skill for live test",
+            expected_scope=scope,
+            credential=cred,
+            registry_path=reg_path,
+        )
+
         class _VerifiedTestBackend:
             @property
             def security_profile(self) -> str:
@@ -120,10 +203,60 @@ class TestLiveSkillRuntimeAdapters(unittest.TestCase):
             def execute(self, request):
                 return BackendResult(stdout="bwrap-ok\n")
 
+        from univerify.artifact_verifier import (
+            ArtifactExpectation,
+            ArtifactOperation,
+            TestExemptionPolicy,
+            TrustedTaskExpectationSpec,
+        )
+
+        # 2a. Without trusted artifact spec, LiveUniVerifyPort must fail closed as INCONCLUSIVE (never VERIFIED_PASS)
+        no_spec_ports = build_live_skill_lifecycle_ports(
+            self.root,
+            memory_db_path=self.root / "mem_no_spec.db",
+            exec_backend=_VerifiedTestBackend(),
+        )
+        no_spec_trace = execute_governed_skill_lifecycle(
+            correlation_id="live-corr-no-spec",
+            task_spec=spec,
+            candidates=[cand],
+            skill_dirs={"billing-skill": self.skill_dir},
+            expected_digests={"billing-skill": self.art.root_digest},
+            evidence_by_skill={"billing-skill": self.evidence},
+            trust_policy=policy,
+            script_by_skill={"billing-skill": str(self.skill_dir / "scripts" / "run.py")},
+            **no_spec_ports,
+        )
+        self.assertFalse(no_spec_trace.verified_success)
+        self.assertEqual(no_spec_trace.verification_status, VerificationStatus.INCONCLUSIVE)
+
+        # 2b. With trusted artifact spec + authorized exemption, full 4-pillar lifecycle succeeds
+        trusted_spec = TrustedTaskExpectationSpec(
+            task_id="T-LIVE-1",
+            authorized_by="shoeb-ahmad",
+            trust_source="uniforge-workflow",
+            expected_artifacts=[
+                ArtifactExpectation(
+                    relative_path="scripts/run.py",
+                    expected_operation=ArtifactOperation.UNCHANGED,
+                )
+            ],
+        )
+        exemption = TestExemptionPolicy(
+            exempt=True,
+            reason="Runtime smoke skill validated via sandboxed execution.",
+            governance_decision_id=req["approval_request_id"],
+            policy_authorized=True,
+            scope="T-LIVE-1",
+        )
         ports = build_live_skill_lifecycle_ports(
             self.root,
             memory_db_path=self.root / "mem.db",
             exec_backend=_VerifiedTestBackend(),
+            verify_task_spec=trusted_spec,
+            verify_test_exemption=exemption,
+            trusted_workspace_root=self.skill_dir,
+            trusted_workspace_id="ws-billing-skill",
         )
         trace = execute_governed_skill_lifecycle(
             correlation_id="live-corr-1",

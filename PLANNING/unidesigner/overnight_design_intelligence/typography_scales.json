@@ -1,0 +1,78 @@
+[
+  {
+    "scale_id": "type_clinical_tabular",
+    "name": "Clinical & Enterprise Tabular Scale",
+    "font_family_primary": "Inter / Roboto",
+    "font_family_mono": "JetBrains Mono",
+    "display_sp": 32,
+    "headline_sp": 24,
+    "title_sp": 18,
+    "body_sp": 15,
+    "label_sp": 12,
+    "line_height_multiplier": 1.4,
+    "tabular_numerals": true,
+    "supports_devanagari_fallback": true,
+    "suitable_directions": [
+      "ENTERPRISE_PRO",
+      "DATA_DENSE",
+      "DARK_PROFESSIONAL"
+    ]
+  },
+  {
+    "scale_id": "type_expressive_editorial",
+    "name": "M3 Expressive & Editorial Scale",
+    "font_family_primary": "Plus Jakarta Sans / Noto Sans",
+    "font_family_mono": "Fira Code",
+    "display_sp": 40,
+    "headline_sp": 28,
+    "title_sp": 20,
+    "body_sp": 16,
+    "label_sp": 12,
+    "line_height_multiplier": 1.5,
+    "tabular_numerals": true,
+    "supports_devanagari_fallback": true,
+    "suitable_directions": [
+      "EXPRESSIVE_MODERN",
+      "EDITORIAL",
+      "COMMERCE_PREMIUM"
+    ]
+  },
+  {
+    "scale_id": "type_a11y_large",
+    "name": "Accessibility-First High-Legibility Scale",
+    "font_family_primary": "Atkinson Hyperlegible / Noto Sans",
+    "font_family_mono": "Roboto Mono",
+    "display_sp": 36,
+    "headline_sp": 26,
+    "title_sp": 20,
+    "body_sp": 17,
+    "label_sp": 14,
+    "line_height_multiplier": 1.55,
+    "tabular_numerals": true,
+    "supports_devanagari_fallback": true,
+    "suitable_directions": [
+      "ACCESSIBILITY_FIRST",
+      "SOFT_DEPTH",
+      "ORGANIC_MODERN"
+    ]
+  },
+  {
+    "scale_id": "type_minimal_swiss",
+    "name": "Minimal Swiss & Brutalist Scale",
+    "font_family_primary": "Space Grotesk / Inter",
+    "font_family_mono": "IBM Plex Mono",
+    "display_sp": 38,
+    "headline_sp": 26,
+    "title_sp": 18,
+    "body_sp": 15,
+    "label_sp": 12,
+    "line_height_multiplier": 1.45,
+    "tabular_numerals": true,
+    "supports_devanagari_fallback": true,
+    "suitable_directions": [
+      "PREMIUM_MINIMAL",
+      "NEO_BRUTALIST",
+      "GLASS_MODERN"
+    ]
+  }
+]

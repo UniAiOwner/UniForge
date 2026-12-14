@@ -13,6 +13,7 @@ import ast
 from collections import defaultdict
 import io
 from pathlib import Path
+import re
 import tokenize
 from typing import Dict, List, Optional, Tuple
 
@@ -267,6 +268,156 @@ def _inspect_python_ast(
     return dict(deductions), findings, hints, True
 
 
+_KOTLIN_FLOAT_MONEY_RE = re.compile(
+    r"\b(?:val|var)\s+\w*(?:paise|price|amount|total|gst|tax|balance|revenue|discount|mrp|cost|paid|due)\w*\s*:\s*(?:Double|Float)\b"
+)
+_KOTLIN_HARDCODED_COLOR_RE = re.compile(r"\bColor\s*\(\s*0x[0-9A-Fa-f]{6,8}\s*\)")
+_KOTLIN_LAUNCHED_SESSION_RE = re.compile(r"\bLaunchedEffect\s*\(\s*activeSession\s*\)")
+
+
+def _inspect_kotlin_source(
+    code_text: str, rel_path: str
+) -> Tuple[Dict[str, float], List[UniReviewFinding], List[str]]:
+    """Deterministic static audit for Kotlin / Jetpack Compose / Android files."""
+    deductions: Dict[str, float] = defaultdict(float)
+    findings: List[UniReviewFinding] = []
+    stripped = strip_code_comments(code_text, ext=".kt")
+    lines = stripped.splitlines()
+    rel_lower = rel_path.lower()
+    is_theme_or_invoice = any(tok in rel_lower for tok in ("theme", "color", "invoice", "receipt", "test"))
+
+    bang_bang_lines: List[int] = []
+    for idx, line in enumerate(lines, start=1):
+        if _KOTLIN_FLOAT_MONEY_RE.search(line):
+            deductions["correctness_logic"] += 3.0
+            deductions["type_safety_standards"] += 2.5
+            findings.append(
+                UniReviewFinding(
+                    rule_id="LAW-ACC-001",
+                    dimension="correctness_logic",
+                    severity="HIGH",
+                    file_path=rel_path,
+                    line=idx,
+                    message="Floating-point type (Float/Double) used for monetary/financial field.",
+                    remediation_hint="Use integer paise (Long) or Money value class per Law ACC-001.",
+                    source="unireview-ast",
+                )
+            )
+        if not is_theme_or_invoice and _KOTLIN_HARDCODED_COLOR_RE.search(line):
+            deductions["maintainability_readability"] += 0.6
+            findings.append(
+                UniReviewFinding(
+                    rule_id="UR-COMPOSE-001",
+                    dimension="maintainability_readability",
+                    severity="MEDIUM",
+                    file_path=rel_path,
+                    line=idx,
+                    message="Hardcoded Color(0x...) literal outside theme/invoice modules.",
+                    remediation_hint="Consume MaterialTheme.colorScheme or UniRetailThemeTokens semantic colors.",
+                    source="unireview-ast",
+                )
+            )
+        if _KOTLIN_LAUNCHED_SESSION_RE.search(line) and "activeStoreId" in stripped and "startLive" in stripped:
+            deductions["correctness_logic"] += 1.5
+            findings.append(
+                UniReviewFinding(
+                    rule_id="UR-SYNC-001",
+                    dimension="correctness_logic",
+                    severity="MEDIUM",
+                    file_path=rel_path,
+                    line=idx,
+                    message="LaunchedEffect(activeSession) starts live listeners without keying on activeStoreId.",
+                    remediation_hint="Key LaunchedEffect on both (activeSession, activeStoreId) so shop switches restart listeners.",
+                    source="unireview-ast",
+                )
+            )
+        if "!!" in line and not line.strip().startswith("//"):
+            bang_bang_lines.append(idx)
+
+    if len(bang_bang_lines) > 3:
+        deductions["reliability_error_handling"] += min(2.0, (len(bang_bang_lines) - 3) * 0.5)
+        findings.append(
+            UniReviewFinding(
+                rule_id="UR-KT-001",
+                dimension="reliability_error_handling",
+                severity="LOW",
+                file_path=rel_path,
+                line=bang_bang_lines[0],
+                message=f"{len(bang_bang_lines)} non-null assertion(s) (!!) detected in Kotlin source.",
+                remediation_hint="Prefer safe-call (?.), ?: fallback, or requireNotNull(...) with context.",
+                source="unireview-ast",
+            )
+        )
+
+    is_compose_ui = "@Composable" in stripped and "test" not in rel_lower
+    is_screen_or_modal = any(rel_lower.endswith(sfx) for sfx in ("screen.kt", "modal.kt", "sheet.kt"))
+    if is_compose_ui and is_screen_or_modal:
+        has_insets = any(
+            tok in stripped
+            for tok in (
+                "WindowInsets",
+                "statusBarsPadding",
+                "navigationBarsPadding",
+                "imePadding",
+                "safeDrawingPadding",
+                "systemBarsPadding",
+                "Scaffold(",
+            )
+        )
+        if not has_insets:
+            deductions["architecture_design"] += 0.6
+            findings.append(
+                UniReviewFinding(
+                    rule_id="UR-KT-002",
+                    dimension="architecture_design",
+                    severity="MEDIUM",
+                    file_path=rel_path,
+                    line=1,
+                    message="Compose Screen/Modal/Sheet lacks WindowInsets or Scaffold inset padding.",
+                    remediation_hint="Apply statusBarsPadding()/navigationBarsPadding()/imePadding() or WindowInsets.",
+                    source="unireview-ast",
+                )
+            )
+    if is_compose_ui and rel_lower.endswith("screen.kt"):
+        has_adaptive = any(
+            tok in stripped
+            for tok in ("WindowSizeClass", "BoxWithConstraints", "LocalConfiguration", "Adaptive", "adaptive")
+        )
+        if not has_adaptive:
+            deductions["architecture_design"] += 0.3
+            findings.append(
+                UniReviewFinding(
+                    rule_id="UR-KT-004",
+                    dimension="architecture_design",
+                    severity="LOW",
+                    file_path=rel_path,
+                    line=1,
+                    message="Compose Screen lacks WindowSizeClass/BoxWithConstraints/adaptive layout handling.",
+                    remediation_hint="Use WindowSizeClass, BoxWithConstraints, or ui/adaptive helpers for multi-screen widths.",
+                    source="unireview-ast",
+                )
+            )
+    if is_compose_ui and re.search(r"\bRow\s*[({]", stripped) and re.search(r"\bText\s*\(", stripped):
+        has_row_safety = any(tok in stripped for tok in (".weight(", "maxLines", "TextOverflow.Ellipsis"))
+        if not has_row_safety:
+            deductions["maintainability_readability"] += 0.3
+            findings.append(
+                UniReviewFinding(
+                    rule_id="UR-KT-003",
+                    dimension="maintainability_readability",
+                    severity="LOW",
+                    file_path=rel_path,
+                    line=1,
+                    message="Compose Row with Text lacks Modifier.weight(1f), maxLines, or TextOverflow.Ellipsis.",
+                    remediation_hint="Use Modifier.weight(1f), maxLines, and TextOverflow.Ellipsis to prevent 360dp wrapping/clipping.",
+                    source="unireview-ast",
+                )
+            )
+
+    hints = list(dict.fromkeys(f.remediation_hint for f in findings if f.remediation_hint))
+    return dict(deductions), findings, hints
+
+
 _SUPPRESSION_MARKERS = (
     ("@" + "Suppress(", False),
     ("@" + "SuppressLint(", False),
@@ -477,6 +628,12 @@ class UniReviewEngine:
                 dims[d_key] = _clamp(dims[d_key] - pen)
             findings.extend(ast_findings)
             plan.extend(ast_hints)
+        elif ext in {".kt", ".kts"}:
+            kt_deductions, kt_findings, kt_hints = _inspect_kotlin_source(code_text, rel_path)
+            for d_key, pen in kt_deductions.items():
+                dims[d_key] = _clamp(dims[d_key] - pen)
+            findings.extend(kt_findings)
+            plan.extend(kt_hints)
         elif getattr(uv_report, "degraded", False):
             evidence_cov = 0.5
             limitations.append(f"Parser '{uv_report.parser_used}' ran in degraded/lexical mode.")

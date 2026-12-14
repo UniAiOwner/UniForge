@@ -163,6 +163,14 @@ class WatcherLoop:
                     self.total_scans += 1
                     events_processed += 1
 
+                    # Record working-tree diff telemetry when change_tracker is available
+                    try:
+                        from uniforge.change_tracker import record_file_change
+                        rel = str(p.resolve().relative_to(self.root_dir))
+                        record_file_change(self.root_dir, rel, event_type="MODIFIED", refresh_memory=False)
+                    except Exception:
+                        pass
+
                     if self.on_file_audited is not None:
                         self.on_file_audited(res)
 

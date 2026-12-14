@@ -6,7 +6,12 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict
 
-from uniskill.contracts.lifecycle import GovernanceApprovalDecision, SkillLifecycleState
+from uniskill.contracts.lifecycle import (
+    GovernanceApprovalDecision,
+    HumanApprovalStatus,
+    PolicyAuthorizationStatus,
+    SkillLifecycleState,
+)
 from uniskill.ecosystem import (
     ExecutionRequestContract,
     ExecutionResponseContract,
@@ -16,11 +21,36 @@ from uniskill.ecosystem import (
 
 
 class LiveUniGovPort:
-    """Authoritative UniGov policy & approval adapter backed by .unigov/state.db."""
+    """Authoritative UniGov policy & human-approval adapter backed by .unigov/state.db."""
 
-    def __init__(self, project_root: Path, *, approver_id: str = "unigov-policy-engine") -> None:
+    def __init__(
+        self,
+        project_root: Path,
+        *,
+        require_human_approval: bool = True,
+        policy_context: Dict[str, Any] | None = None,
+    ) -> None:
         self.project_root = Path(project_root).resolve()
-        self.approver_id = approver_id
+        self.require_human_approval = require_human_approval
+        self.policy_context = dict(policy_context or {})
+
+    @staticmethod
+    def build_operation_id(skill_id: str, version: str, target_state: SkillLifecycleState) -> str:
+        return f"skill.transition:{skill_id}@{version}:{target_state.value}"
+
+    @staticmethod
+    def build_scope(
+        skill_id: str,
+        version: str,
+        target_state: SkillLifecycleState,
+        evidence_ids: list[str],
+    ) -> Dict[str, Any]:
+        return {
+            "skill_id": skill_id,
+            "version": version,
+            "target_state": target_state.value,
+            "evidence_ids": sorted(evidence_ids),
+        }
 
     def request_skill_approval(
         self,
@@ -31,29 +61,38 @@ class LiveUniGovPort:
         evidence_ids: list[str],
     ) -> GovernanceApprovalDecision:
         from unigov.db import resolve_gov_dir
+        from unigov.governance_approvals import evaluate_governance_approval
 
         gov_dir = resolve_gov_dir(self.project_root)
         db_path = gov_dir / "state.db"
-        if not db_path.exists():
-            return GovernanceApprovalDecision(
-                approved=False,
-                decision_id=f"gov-deny-{uuid.uuid4().hex[:8]}",
-                approver_id=self.approver_id,
-                reason=f"UniGov state.db not initialized at {gov_dir}",
-            )
-        if not evidence_ids:
-            return GovernanceApprovalDecision(
-                approved=False,
-                decision_id=f"gov-deny-{uuid.uuid4().hex[:8]}",
-                approver_id=self.approver_id,
-                reason="Missing required evidence_ids for governance approval.",
-            )
+        operation_id = self.build_operation_id(skill_id, version, target_state)
+        scope = self.build_scope(skill_id, version, target_state, evidence_ids)
+        result = evaluate_governance_approval(
+            db_path,
+            operation_id=operation_id,
+            operation_type="skill.lifecycle.transition",
+            scope=scope,
+            evidence_ids=list(evidence_ids),
+            require_human_approval=self.require_human_approval,
+            policy_context=self.policy_context,
+        )
         return GovernanceApprovalDecision(
-            approved=True,
-            decision_id=f"gov-allow-{uuid.uuid4().hex[:10]}",
-            approver_id=self.approver_id,
-            human_approved=True,
-            reason=f"Authorized {skill_id}@{version} -> {target_state.value}",
+            approved=bool(result["approved"]),
+            decision_id=str(result["decision_id"]),
+            approver_id=str(result["approver_id"]),
+            human_approved=bool(result["human_approved"]),
+            reason=str(result["reason"]),
+            expires_at=result.get("expires_at"),
+            policy_status=PolicyAuthorizationStatus(result["policy_status"]),
+            human_approval_status=HumanApprovalStatus(result["human_approval_status"]),
+            approval_request_id=result.get("approval_request_id"),
+            operation_id=result.get("operation_id"),
+            approver_role=result.get("approver_role"),
+            decision_timestamp=result.get("decision_timestamp"),
+            approval_scope=dict(result.get("approval_scope") or {}),
+            evidence_refs=list(result.get("evidence_refs") or []),
+            correlation_id=result.get("correlation_id"),
+            policy_context=dict(result.get("policy_context") or {}),
         )
 
 
@@ -92,12 +131,15 @@ class LiveUniExecPort:
             )
 
         engine = UniExecEngine(backend=backend)
+        exec_id = f"exec-{uuid.uuid4().hex[:12]}"
+        ws_root = request.workspace_root or str(script_file.resolve().parent.parent)
+        ws_id = request.workspace_id or f"ws-{request.skill_id}"
         exec_req = ExecutionRequest(
             source=script_file.read_text(encoding="utf-8"),
             actor_id=self.actor_id,
             task_id=request.task_id,
             timeout_seconds=float(request.timeout_seconds),
-            metadata={"correlation_id": request.correlation_id, "skill_id": request.skill_id},
+            metadata={"correlation_id": request.correlation_id, "skill_id": request.skill_id, "execution_id": exec_id},
         )
         ctx = PolicyContext(actor_id=self.actor_id, task_id=request.task_id, execution_approved=True)
         res = engine.execute(exec_req, ctx)
@@ -109,11 +151,31 @@ class LiveUniExecPort:
             stderr=res.stderr,
             error_code=res.error_code,
             error_message=res.error_message,
+            execution_id=exec_id,
+            workspace_id=ws_id,
+            workspace_root=ws_root,
         )
 
 
 class LiveUniVerifyPort:
-    """Independent outcome verifier backed by UniVerify invariants."""
+    """Artifact-bound independent outcome verifier backed by UniVerify."""
+
+    def __init__(
+        self,
+        *,
+        trusted_task_spec: Any = None,
+        test_evidence: Any = None,
+        test_exemption: Any = None,
+        trusted_workspace_root: Path | None = None,
+        trusted_workspace_id: str | None = None,
+        backend_available: bool = True,
+    ) -> None:
+        self.trusted_task_spec = trusted_task_spec
+        self.test_evidence = test_evidence
+        self.test_exemption = test_exemption
+        self.trusted_workspace_root = str(trusted_workspace_root) if trusted_workspace_root else None
+        self.trusted_workspace_id = trusted_workspace_id
+        self.backend_available = backend_available
 
     def verify_outcome(
         self,
@@ -122,42 +184,124 @@ class LiveUniVerifyPort:
         skill_id: str,
         skill_version: str,
         execution_response: ExecutionResponseContract,
+        trusted_task_spec: Any = None,
+        test_evidence: Any = None,
+        test_exemption: Any = None,
     ) -> VerificationResultContract:
+        from univerify.artifact_verifier import (
+            ArtifactVerificationVerdict,
+            TrustedExecutionContext,
+            verify_execution_artifacts,
+        )
         from univerify.invariants import InvariantGuard
+
+        ver_id = f"ev-ver-{correlation_id}"
+        exec_id = execution_response.execution_id
 
         if not execution_response.executed or execution_response.exit_code != 0:
             return VerificationResultContract(
                 status=VerificationStatus.VERIFIED_FAIL,
                 verifier_id="univerify-gatekeeper",
-                evidence_id=f"ev-ver-{correlation_id}",
+                evidence_id=ver_id,
+                verification_id=ver_id,
+                execution_id=exec_id,
+                verdict=ArtifactVerificationVerdict.FAILED.value,
+                failure_reasons=[f"Execution failed (exit_code={execution_response.exit_code})."],
                 summary=f"Execution failed (exit_code={execution_response.exit_code}).",
                 independent=True,
             )
 
         check = InvariantGuard.check_code(execution_response.stdout, filename=f"{skill_id}_stdout.txt")
         if not check.passed:
+            rules = [v.rule_id for v in check.violations]
             return VerificationResultContract(
                 status=VerificationStatus.VERIFIED_FAIL,
                 verifier_id="univerify-gatekeeper",
-                evidence_id=f"ev-ver-{correlation_id}",
-                summary=f"InvariantGuard violations detected in output: {[v.rule_id for v in check.violations]}",
+                evidence_id=ver_id,
+                verification_id=ver_id,
+                execution_id=exec_id,
+                verdict=ArtifactVerificationVerdict.FAILED.value,
+                failure_reasons=[f"InvariantGuard violations in output: {rules}"],
+                summary=f"InvariantGuard violations detected in output: {rules}",
                 independent=True,
             )
 
+        spec = trusted_task_spec or self.trusted_task_spec
+        ws_root = self.trusted_workspace_root or execution_response.workspace_root
+        ws_id = self.trusted_workspace_id or execution_response.workspace_id or f"ws-{skill_id}"
+        if spec is None or not ws_root or not exec_id:
+            return VerificationResultContract(
+                status=VerificationStatus.INCONCLUSIVE,
+                verifier_id="univerify-gatekeeper",
+                evidence_id=ver_id,
+                verification_id=ver_id,
+                execution_id=exec_id,
+                verdict=ArtifactVerificationVerdict.INCOMPLETE.value,
+                failure_reasons=[
+                    "INCOMPLETE: Missing trusted execution_id, workspace_root, or task artifact specification; "
+                    "stdout-only verification cannot yield VERIFIED_PASS."
+                ],
+                summary="INCOMPLETE: Artifact-bound verification context missing (stdout-only pass prohibited).",
+                independent=True,
+            )
+
+        exec_ctx = TrustedExecutionContext(
+            execution_id=exec_id,
+            workspace_id=ws_id,
+            workspace_root=ws_root,
+            producer_id="uniforge-live-exec",
+            correlation_id=correlation_id,
+        )
+        bundle = verify_execution_artifacts(
+            verification_id=ver_id,
+            exec_context=exec_ctx,
+            task_spec=spec,
+            test_evidence=test_evidence or self.test_evidence,
+            test_exemption=test_exemption or self.test_exemption,
+            backend_available=self.backend_available,
+        )
+
+        if bundle.verdict == ArtifactVerificationVerdict.VERIFIED:
+            mapped_status = VerificationStatus.VERIFIED_PASS
+        elif bundle.verdict == ArtifactVerificationVerdict.FAILED:
+            mapped_status = VerificationStatus.VERIFIED_FAIL
+        else:
+            mapped_status = VerificationStatus.INCONCLUSIVE
+
         return VerificationResultContract(
-            status=VerificationStatus.VERIFIED_PASS,
+            status=mapped_status,
             verifier_id="univerify-gatekeeper",
-            evidence_id=f"ev-ver-{correlation_id}",
-            summary=f"Independently verified {skill_id}@{skill_version} output.",
+            evidence_id=ver_id,
+            verification_id=bundle.verification_id,
+            execution_id=bundle.execution_id,
+            verified_digest=bundle.bundle_digest,
+            artifact_evidence=[r.model_dump() for r in bundle.artifact_records],
+            test_evidence_refs=list(bundle.test_evidence_refs),
+            failure_reasons=list(bundle.failure_reasons),
+            verdict=bundle.verdict.value,
+            summary=(
+                f"Artifact-bound verification {bundle.verdict.value} for {skill_id}@{skill_version} "
+                f"(digest={bundle.bundle_digest[:12]})."
+                if bundle.verdict == ArtifactVerificationVerdict.VERIFIED
+                else f"{bundle.verdict.value}: {'; '.join(bundle.failure_reasons)}"
+            ),
             independent=True,
         )
 
 
 class LiveUniMemoryPort:
-    """Records verified skill decision traces into UniMemory."""
+    """Records verified skill decision traces into UniMemory and optional AgentTurnLedger."""
 
-    def __init__(self, db_path: Path | None = None) -> None:
+    def __init__(
+        self,
+        db_path: Path | None = None,
+        *,
+        turn_ledger_db_path: Path | None = None,
+        workspace_root: Path | None = None,
+    ) -> None:
         self.db_path = db_path
+        self.turn_ledger_db_path = turn_ledger_db_path
+        self.workspace_root = workspace_root
 
     def record_experience(self, *, correlation_id: str, trace: Dict[str, Any]) -> None:
         from unimemory.engine import UniMemoryEngine
@@ -181,17 +325,70 @@ class LiveUniMemoryPort:
         finally:
             mem.close()
 
+        if self.turn_ledger_db_path is not None:
+            from unigov.turn_ledger import AgentTurnLedger, TurnStatus
+
+            ledger = AgentTurnLedger(
+                self.turn_ledger_db_path, workspace_root=self.workspace_root
+            )
+            turn = ledger.start_turn(
+                task_id=str(trace.get("task_id", correlation_id)),
+                execution_id=str(trace.get("execution_id", correlation_id)),
+                agent_id="uniforge-skill-runtime",
+                summary={"objective": str(trace.get("objective", correlation_id))},
+            )
+            ledger.record_decision(
+                turn_id=turn["turn_id"],
+                decision_id=str(trace.get("governance_decision_id") or correlation_id),
+                decision_type="SKILL_LIFECYCLE",
+                summary=str(trace.get("objective", correlation_id)),
+                evidence_refs=[str(x) for x in trace.get("evidence_refs", [])],
+                outcome="SUCCESS" if trace.get("verified_success") else "FAILED",
+            )
+            ledger.record_governance_ref(
+                turn_id=turn["turn_id"],
+                approval_request_id=trace.get("approval_request_id"),
+                credential_id=trace.get("credential_id"),
+                verification_outcome=str(trace.get("verification_status", "UNKNOWN")),
+            )
+            target = TurnStatus.COMPLETED if trace.get("verified_success") else TurnStatus.FAILED
+            ledger.transition_turn(turn_id=turn["turn_id"], target_status=target)
+
 
 def build_live_skill_lifecycle_ports(
     project_root: Path,
     *,
     memory_db_path: Path | None = None,
+    turn_ledger_db_path: Path | None = None,
     exec_backend: Any = None,
+    require_human_approval: bool = True,
+    policy_context: Dict[str, Any] | None = None,
+    verify_task_spec: Any = None,
+    verify_test_evidence: Any = None,
+    verify_test_exemption: Any = None,
+    trusted_workspace_root: Path | None = None,
+    trusted_workspace_id: str | None = None,
+    verify_backend_available: bool = True,
 ) -> Dict[str, Any]:
     """Constructs all 4 live ecosystem ports for execute_governed_skill_lifecycle()."""
     return {
-        "governance_port": LiveUniGovPort(project_root),
+        "governance_port": LiveUniGovPort(
+            project_root,
+            require_human_approval=require_human_approval,
+            policy_context=policy_context,
+        ),
         "uniexec_port": LiveUniExecPort(backend=exec_backend),
-        "univerify_port": LiveUniVerifyPort(),
-        "unimemory_port": LiveUniMemoryPort(db_path=memory_db_path),
+        "univerify_port": LiveUniVerifyPort(
+            trusted_task_spec=verify_task_spec,
+            test_evidence=verify_test_evidence,
+            test_exemption=verify_test_exemption,
+            trusted_workspace_root=trusted_workspace_root,
+            trusted_workspace_id=trusted_workspace_id,
+            backend_available=verify_backend_available,
+        ),
+        "unimemory_port": LiveUniMemoryPort(
+            db_path=memory_db_path,
+            turn_ledger_db_path=turn_ledger_db_path,
+            workspace_root=project_root,
+        ),
     }

@@ -1,0 +1,210 @@
+{
+  "industries_tested": 15,
+  "distinct_top1_profiles_across_industries": 6,
+  "top1_profiles": [
+    "ACCESSIBILITY_FIRST",
+    "COMMERCE_PREMIUM",
+    "DARK_PROFESSIONAL",
+    "DATA_DENSE",
+    "EDITORIAL",
+    "PREMIUM_MINIMAL"
+  ],
+  "all_top5_unique_per_industry": true,
+  "details": [
+    {
+      "industry": "pharmacy",
+      "recommended_top5": [
+        "ACCESSIBILITY_FIRST",
+        "ENTERPRISE_PRO",
+        "SOFT_DEPTH",
+        "COMMERCE_PREMIUM",
+        "DARK_PROFESSIONAL"
+      ],
+      "top1_fit": 0.75,
+      "top1_composition": "single_column",
+      "distinct_count": 5
+    },
+    {
+      "industry": "retail_erp",
+      "recommended_top5": [
+        "COMMERCE_PREMIUM",
+        "ENTERPRISE_PRO",
+        "EXPRESSIVE_MODERN",
+        "ACCESSIBILITY_FIRST",
+        "DARK_PROFESSIONAL"
+      ],
+      "top1_fit": 0.75,
+      "top1_composition": "pos_split",
+      "distinct_count": 5
+    },
+    {
+      "industry": "pos",
+      "recommended_top5": [
+        "COMMERCE_PREMIUM",
+        "ACCESSIBILITY_FIRST",
+        "DARK_PROFESSIONAL",
+        "DATA_DENSE",
+        "EDITORIAL"
+      ],
+      "top1_fit": 0.75,
+      "top1_composition": "pos_split",
+      "distinct_count": 5
+    },
+    {
+      "industry": "fintech",
+      "recommended_top5": [
+        "PREMIUM_MINIMAL",
+        "ACCESSIBILITY_FIRST",
+        "COMMERCE_PREMIUM",
+        "DARK_PROFESSIONAL",
+        "DATA_DENSE"
+      ],
+      "top1_fit": 0.75,
+      "top1_composition": "single_column",
+      "distinct_count": 5
+    },
+    {
+      "industry": "banking",
+      "recommended_top5": [
+        "ACCESSIBILITY_FIRST",
+        "EDITORIAL",
+        "ORGANIC_MODERN",
+        "PREMIUM_MINIMAL",
+        "COMMERCE_PREMIUM"
+      ],
+      "top1_fit": 0.95,
+      "top1_composition": "single_column",
+      "distinct_count": 5
+    },
+    {
+      "industry": "healthcare",
+      "recommended_top5": [
+        "ACCESSIBILITY_FIRST",
+        "ORGANIC_MODERN",
+        "PREMIUM_MINIMAL",
+        "COMMERCE_PREMIUM",
+        "DARK_PROFESSIONAL"
+      ],
+      "top1_fit": 0.95,
+      "top1_composition": "single_column",
+      "distinct_count": 5
+    },
+    {
+      "industry": "analytics",
+      "recommended_top5": [
+        "DARK_PROFESSIONAL",
+        "DATA_DENSE",
+        "ENTERPRISE_PRO",
+        "ACCESSIBILITY_FIRST",
+        "COMMERCE_PREMIUM"
+      ],
+      "top1_fit": 0.9,
+      "top1_composition": "dense_table",
+      "distinct_count": 5
+    },
+    {
+      "industry": "devtools",
+      "recommended_top5": [
+        "DARK_PROFESSIONAL",
+        "DATA_DENSE",
+        "ENTERPRISE_PRO",
+        "ACCESSIBILITY_FIRST",
+        "COMMERCE_PREMIUM"
+      ],
+      "top1_fit": 0.9,
+      "top1_composition": "dense_table",
+      "distinct_count": 5
+    },
+    {
+      "industry": "project_management",
+      "recommended_top5": [
+        "ACCESSIBILITY_FIRST",
+        "COMMERCE_PREMIUM",
+        "DARK_PROFESSIONAL",
+        "DATA_DENSE",
+        "EDITORIAL"
+      ],
+      "top1_fit": 0.55,
+      "top1_composition": "single_column",
+      "distinct_count": 5
+    },
+    {
+      "industry": "field_operations",
+      "recommended_top5": [
+        "DARK_PROFESSIONAL",
+        "DATA_DENSE",
+        "ENTERPRISE_PRO",
+        "ACCESSIBILITY_FIRST",
+        "COMMERCE_PREMIUM"
+      ],
+      "top1_fit": 0.75,
+      "top1_composition": "dense_table",
+      "distinct_count": 5
+    },
+    {
+      "industry": "ecommerce",
+      "recommended_top5": [
+        "EDITORIAL",
+        "COMMERCE_PREMIUM",
+        "ORGANIC_MODERN",
+        "PREMIUM_MINIMAL",
+        "ACCESSIBILITY_FIRST"
+      ],
+      "top1_fit": 0.9,
+      "top1_composition": "editorial_split",
+      "distinct_count": 5
+    },
+    {
+      "industry": "media",
+      "recommended_top5": [
+        "EDITORIAL",
+        "EXPRESSIVE_MODERN",
+        "GLASS_MODERN",
+        "ORGANIC_MODERN",
+        "PREMIUM_MINIMAL"
+      ],
+      "top1_fit": 0.9,
+      "top1_composition": "editorial_split",
+      "distinct_count": 5
+    },
+    {
+      "industry": "publishing",
+      "recommended_top5": [
+        "EDITORIAL",
+        "ORGANIC_MODERN",
+        "PREMIUM_MINIMAL",
+        "ACCESSIBILITY_FIRST",
+        "COMMERCE_PREMIUM"
+      ],
+      "top1_fit": 0.9,
+      "top1_composition": "editorial_split",
+      "distinct_count": 5
+    },
+    {
+      "industry": "public_services",
+      "recommended_top5": [
+        "ACCESSIBILITY_FIRST",
+        "EDITORIAL",
+        "ORGANIC_MODERN",
+        "PREMIUM_MINIMAL",
+        "COMMERCE_PREMIUM"
+      ],
+      "top1_fit": 0.95,
+      "top1_composition": "single_column",
+      "distinct_count": 5
+    },
+    {
+      "industry": "industrial",
+      "recommended_top5": [
+        "DATA_DENSE",
+        "DARK_PROFESSIONAL",
+        "ENTERPRISE_PRO",
+        "ACCESSIBILITY_FIRST",
+        "COMMERCE_PREMIUM"
+      ],
+      "top1_fit": 0.9,
+      "top1_composition": "dense_table",
+      "distinct_count": 5
+    }
+  ]
+}

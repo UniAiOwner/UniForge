@@ -134,3 +134,34 @@ def test_ur01_non_monetary_score_and_regex_exec_not_flagged(tmp_path: Path) -> N
     assert not any(f.rule_id == "UNSAFE-DYNAMIC-EXEC" for f in ts_rep.findings)
 
 
+def test_unireview_compose_responsive_rules(tmp_path: Path) -> None:
+    from uniforge.unireview import UniReviewEngine
+
+    (tmp_path / "tests").mkdir()
+    bad = tmp_path / "BadScreen.kt"
+    bad.write_text(
+        "@Composable\nfun BadScreen() {\n    Row { Text(\"Title\") }\n}\n",
+        encoding="utf-8",
+    )
+    rep_bad = UniReviewEngine().review_file(bad, repo_root=tmp_path, has_tests=True)
+    bad_ids = {f.rule_id for f in rep_bad.findings}
+    assert "UR-KT-002" in bad_ids
+    assert "UR-KT-003" in bad_ids
+    assert "UR-KT-004" in bad_ids
+
+    good = tmp_path / "GoodScreen.kt"
+    good.write_text(
+        "@Composable\nfun GoodScreen() {\n"
+        "    BoxWithConstraints(Modifier.statusBarsPadding()) {\n"
+        "        Row { Text(\"Title\", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)) }\n"
+        "    }\n}\n",
+        encoding="utf-8",
+    )
+    rep_good = UniReviewEngine().review_file(good, repo_root=tmp_path, has_tests=True)
+    good_ids = {f.rule_id for f in rep_good.findings}
+    assert "UR-KT-002" not in good_ids
+    assert "UR-KT-003" not in good_ids
+    assert "UR-KT-004" not in good_ids
+
+
+

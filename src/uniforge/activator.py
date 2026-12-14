@@ -12,14 +12,14 @@ import logging
 import sqlite3
 import subprocess
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from rich.console import Console
 from rich.panel import Panel
 
 console = Console()
 logger = logging.getLogger(__name__)
 
-from uniforge.workspace import init_workspace, get_workspace_status
+from uniforge.workspace import init_workspace, get_workspace_status, install_git_hooks
 
 
 def _detect_project_name(abs_root: Path) -> str:
@@ -112,15 +112,76 @@ def introspect_project_metadata(root_path: Path) -> Dict[str, Any]:
     }
 
 
-def _sync_unigov_tasks(abs_root: Path) -> int:
-    """Ingest AGENTS.md if DAG is empty and sync unmapped workspace files into BASELINE-AUTO-SYNC."""
-    try:
-        from unigov.baseline import load_unigovernor_ignores, should_ignore_path
-        from unigov.constants import is_code_file, normalize_posix_path
+def _run_with_timeout(fn: Any, timeout_seconds: float, label: str) -> Tuple[bool, Any, Optional[str]]:
+    """Execute a potentially blocking pillar scan in a daemon thread with bounded timeout.
+
+    Using a daemon thread instead of ThreadPoolExecutor ensures Python's atexit
+    handler never hangs waiting on timed-out background scans.
+    """
+    import threading
+
+    state: Dict[str, Any] = {"done": False, "result": None, "error": None}
+
+    def _runner() -> None:
+        try:
+            state["result"] = fn()
+        except Exception as exc:
+            state["error"] = f"{label} failed: {exc}"
+        finally:
+            state["done"] = True
+
+    t = threading.Thread(target=_runner, name=f"uniforge-{label}", daemon=True)
+    t.start()
+    t.join(timeout=timeout_seconds)
+    if not state["done"]:
+        return False, None, f"{label} timed out after {timeout_seconds:.1f}s"
+    if state["error"] is not None:
+        return False, None, str(state["error"])
+    return True, state["result"], None
+
+
+def _iter_code_files_pruned(abs_root: Path, ignores: set) -> List[str]:
+    """Walk workspace while pruning ignored and heavy build directories early."""
+    from unigov.baseline import should_ignore_path
+    from unigov.constants import is_code_file, normalize_posix_path
+
+    prune_dirs = {
+        ".git",
+        ".gradle",
+        "build",
+        "node_modules",
+        "__pycache__",
+        ".venv",
+        "venv",
+        "dist",
+        "target",
+        ".idea",
+        ".cxx",
+    } | set(ignores)
+    unmapped: List[str] = []
+    for dirpath, dirnames, filenames in os.walk(abs_root):
+        rel_dir = Path(dirpath).relative_to(abs_root)
+        dirnames[:] = [
+            d for d in dirnames
+            if d not in prune_dirs and not should_ignore_path(rel_dir / d, ignores)
+        ]
+        for fname in filenames:
+            p = Path(dirpath) / fname
+            rel_p = p.relative_to(abs_root)
+            if is_code_file(p) and not should_ignore_path(rel_p, ignores):
+                unmapped.append(normalize_posix_path(rel_p))
+    return unmapped
+
+
+def _sync_unigov_tasks(abs_root: Path, *, timeout_seconds: float = 10.0) -> Dict[str, Any]:
+    """Ingest AGENTS.md if DAG is empty and safely sync unmapped workspace files into BASELINE-AUTO-SYNC."""
+    def _do_sync() -> int:
+        from unigov.baseline import load_unigovernor_ignores
+        from unigov.constants import normalize_posix_path
         from unigov.db import resolve_gov_dir
 
         gov_dir = resolve_gov_dir(abs_root)
-        c = sqlite3.connect(gov_dir / "state.db")
+        c = sqlite3.connect(gov_dir / "state.db", timeout=min(timeout_seconds, 5.0))
         try:
             task_count = c.execute("SELECT count(*) FROM tasks").fetchone()[0]
             if task_count == 0 and (abs_root / "AGENTS.md").exists():
@@ -131,21 +192,30 @@ def _sync_unigov_tasks(abs_root: Path) -> int:
                 task_count = c.execute("SELECT count(*) FROM tasks").fetchone()[0]
 
             ignores = load_unigovernor_ignores(abs_root)
-            tracked = {
-                normalize_posix_path(tf)
-                for row in c.execute("SELECT target_files_json FROM tasks").fetchall()
-                for tf in json.loads(row[0] or "[]")
-            }
-            unmapped = [
-                norm
-                for p in abs_root.rglob("*")
-                if p.is_file() and is_code_file(p) and not should_ignore_path(p.relative_to(abs_root), ignores)
-                and (norm := normalize_posix_path(p.relative_to(abs_root))) and norm not in tracked
-            ]
+            tracked = set()
+            for row in c.execute("SELECT target_files_json FROM tasks").fetchall():
+                raw_json = (row[0] or "").strip()
+                if not raw_json:
+                    continue
+                try:
+                    parsed = json.loads(raw_json)
+                    if isinstance(parsed, list):
+                        for tf in parsed:
+                            if tf:
+                                tracked.add(normalize_posix_path(tf))
+                except json.JSONDecodeError as row_exc:
+                    logger.warning("Ignoring malformed target_files_json row in state.db: %s", row_exc)
+
+            unmapped = [norm for norm in _iter_code_files_pruned(abs_root, ignores) if norm not in tracked]
             if unmapped:
                 existing_base = c.execute("SELECT target_files_json FROM tasks WHERE task_id = 'BASELINE-AUTO-SYNC'").fetchone()
                 if existing_base:
-                    merged = sorted(set(json.loads(existing_base[0] or "[]")) | set(unmapped))
+                    base_raw = (existing_base[0] or "").strip() or "[]"
+                    try:
+                        base_list = json.loads(base_raw)
+                    except json.JSONDecodeError:
+                        base_list = []
+                    merged = sorted(set(base_list) | set(unmapped))
                     c.execute("UPDATE tasks SET target_files_json = ? WHERE task_id = 'BASELINE-AUTO-SYNC'", (json.dumps(merged),))
                 else:
                     c.execute(
@@ -158,34 +228,38 @@ def _sync_unigov_tasks(abs_root: Path) -> int:
             return int(task_count)
         finally:
             c.close()
-    except (ImportError, sqlite3.Error, OSError, json.JSONDecodeError) as exc:
-        logger.warning("UniGov baseline auto-sync skipped for %s: %s", abs_root, exc)
-        return 0
+
+    ok, result, err = _run_with_timeout(_do_sync, timeout_seconds, "unigov-baseline-sync")
+    if not ok:
+        logger.error("UniGov baseline sync failed for %s: %s", abs_root, err)
+        return {"ok": False, "task_count": 0, "error": err}
+    return {"ok": True, "task_count": int(result), "error": None}
 
 
-def _scan_runtime_pillars(abs_root: Path) -> Dict[str, Any]:
-    """Run UniMemory, UniVerify git diff, and UniWatch health checks."""
+def _scan_runtime_pillars(abs_root: Path, *, timeout_seconds: float = 5.0) -> Dict[str, Any]:
+    """Run UniMemory, UniVerify git diff, and UniWatch health checks with bounded timeouts."""
     memory_facts, symbols_indexed = 0, 0
-    try:
+    degraded_pillars: List[str] = []
+
+    def _mem_scan() -> Tuple[int, int]:
         from unimemory.engine import get_engine
 
-        source_exts = {".py", ".kt", ".java", ".ts", ".tsx", ".js", ".rs"}
-        scanned = 0
-        for p in abs_root.rglob("*"):
-            if p.suffix in source_exts and not any(part.startswith(".") for part in p.parts):
-                scanned += 1
-                if scanned > 300:
-                    break
-        doc = get_engine().doctor()
-        memory_facts = doc.get("active_semantic_facts_count", 0)
-        symbols_indexed = scanned
-    except (ImportError, OSError, sqlite3.Error, RuntimeError) as exc:
-        logger.warning("UniMemory scan skipped for %s: %s", abs_root, exc)
+        eng = get_engine()
+        sync_res = eng.sync_project_knowledge(abs_root, project_scope=abs_root.name)
+        doc = eng.doctor()
+        return int(doc.get("active_semantic_facts_count", 0)), int(sync_res.get("discovered", 0))
+
+    mem_ok, mem_res, mem_err = _run_with_timeout(_mem_scan, timeout_seconds, "unimemory-sync")
+    if mem_ok and mem_res is not None:
+        memory_facts, symbols_indexed = mem_res
+    elif mem_err:
+        logger.warning("UniMemory scan degraded for %s: %s", abs_root, mem_err)
+        degraded_pillars.append(f"UniMemory: {mem_err}")
 
     verify_clean, violations = True, []
     try:
         if (abs_root / ".git").exists():
-            proc = subprocess.run(["git", "-C", str(abs_root), "diff", "--cached"], capture_output=True, text=True, timeout=5)
+            proc = subprocess.run(["git", "-C", str(abs_root), "diff", "--cached"], capture_output=True, text=True, timeout=min(timeout_seconds, 5.0))
             for sc in ["@Suppress", "@ts-ignore", "eslint-disable"]:
                 if sc in proc.stdout:
                     violations.append(f"Shortcut detected: {sc}")
@@ -202,20 +276,55 @@ def _scan_runtime_pillars(abs_root: Path) -> Dict[str, Any]:
         logger.warning("UniWatch doctor check failed: %s", exc)
         watch_active = False
 
+    uncommitted_count = 0
+    def _chg_scan() -> int:
+        from uniforge.change_tracker import scan_uncommitted_changes
+
+        chg_res = scan_uncommitted_changes(abs_root, reason="uniforge activate scan")
+        return len(chg_res.get("changed_files", []))
+
+    chg_ok, chg_res, chg_err = _run_with_timeout(_chg_scan, timeout_seconds, "change-tracker")
+    if chg_ok and chg_res is not None:
+        uncommitted_count = int(chg_res)
+    elif chg_err:
+        logger.debug("Uncommitted change scan degraded: %s", chg_err)
+
+    wiring_counts: Dict[str, Any] = {}
+    if "Kotlin" in _detect_stack_desc(abs_root):
+        def _kotlin_scan() -> Dict[str, Any]:
+            from uniforge.kotlin_wiring import build_kotlin_wiring_graph
+
+            return build_kotlin_wiring_graph(abs_root).get("counts", {})
+
+        kt_ok, kt_res, kt_err = _run_with_timeout(_kotlin_scan, timeout_seconds, "kotlin-wiring")
+        if kt_ok and kt_res is not None:
+            wiring_counts = kt_res
+        elif kt_err:
+            logger.debug("Kotlin wiring graph degraded: %s", kt_err)
+
     return {
         "memory_symbols": symbols_indexed,
         "memory_facts": memory_facts,
         "verify_clean": verify_clean,
         "violations": violations,
         "watch_active": watch_active,
+        "uncommitted_changes_logged": uncommitted_count,
+        "wiring_counts": wiring_counts,
+        "degraded_pillars": degraded_pillars,
     }
 
 
-def activate_project(root_path: Path = Path(".")) -> Dict[str, Any]:
-    """Orchestrates the 5-Stage Autonomous Activation Pipeline."""
+def activate_project(
+    root_path: Path = Path("."),
+    *,
+    scan_timeout_seconds: float = 5.0,
+    sync_timeout_seconds: float = 10.0,
+) -> Dict[str, Any]:
+    """Orchestrates the 5-Stage Autonomous Activation Pipeline with fail-closed governance."""
     abs_root = root_path.resolve()
     meta = introspect_project_metadata(abs_root)
     status = get_workspace_status(abs_root)
+    errors: List[str] = []
 
     if status["status"] == "UNINITIALIZED":
         init_res = init_workspace(
@@ -229,22 +338,29 @@ def activate_project(root_path: Path = Path(".")) -> Dict[str, Any]:
         constraints = init_res["hard_constraints"]
     else:
         gov_status = "ACTIVE"
-        hook_status = (abs_root / ".git" / "hooks" / "pre-commit").exists()
+        hook_status = install_git_hooks(abs_root)
         constraints = status["hard_constraints"]
         meta["project_name"] = status["project_name"]
         meta["objective"] = status["core_objective"]
 
-    task_count = _sync_unigov_tasks(abs_root)
-    pillars = _scan_runtime_pillars(abs_root)
+    sync_res = _sync_unigov_tasks(abs_root, timeout_seconds=sync_timeout_seconds)
+    if not sync_res["ok"]:
+        gov_status = "FAILED"
+        errors.append(str(sync_res["error"]))
+
+    pillars = _scan_runtime_pillars(abs_root, timeout_seconds=scan_timeout_seconds)
+    ready = bool(sync_res["ok"] and gov_status in ("INITIALIZED", "ACTIVE"))
 
     return {
+        "ready": ready,
         "project_name": meta["project_name"],
         "project_path": str(abs_root),
         "objective": meta["objective"],
         "stack": meta["stack"],
         "gov_status": gov_status,
         "git_hook": hook_status,
-        "task_count": task_count,
+        "task_count": sync_res["task_count"],
         "constraints": constraints,
+        "errors": errors,
         **pillars,
     }

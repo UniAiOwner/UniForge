@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -22,11 +23,65 @@ from uniforge.ui_designer.verification.layer_audit import LayerAuditEngine
 
 
 class IntegrationOrchestrator:
-    """Coordinates cross-pillar requests with idempotency, policy checks, and error normalization."""
+    """Coordinates cross-pillar requests with durable idempotency, policy checks, and error normalization."""
 
-    def __init__(self, registry: IntegrationRegistry) -> None:
+    def __init__(
+        self,
+        registry: IntegrationRegistry,
+        *,
+        idempotency_db_path: Optional[Path] = None,
+    ) -> None:
         self.registry = registry
         self._idempotency_cache: Dict[str, tuple[str, IntegrationResponse]] = {}
+        self._idempotency_db_path: Optional[Path] = Path(idempotency_db_path) if idempotency_db_path else None
+        if self._idempotency_db_path is not None:
+            self._init_idempotency_db()
+
+    def _init_idempotency_db(self) -> None:
+        assert self._idempotency_db_path is not None
+        self._idempotency_db_path.parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self._idempotency_db_path) as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS integration_idempotency (
+                    cache_key TEXT PRIMARY KEY,
+                    payload_digest TEXT NOT NULL,
+                    response_json TEXT NOT NULL,
+                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            conn.commit()
+
+    def _get_cached_idempotency(self, cache_key: str) -> Optional[tuple[str, IntegrationResponse]]:
+        if cache_key in self._idempotency_cache:
+            return self._idempotency_cache[cache_key]
+        if self._idempotency_db_path is None:
+            return None
+        with sqlite3.connect(self._idempotency_db_path) as conn:
+            row = conn.execute(
+                "SELECT payload_digest, response_json FROM integration_idempotency WHERE cache_key = ?",
+                (cache_key,),
+            ).fetchone()
+        if not row:
+            return None
+        resp = IntegrationResponse.model_validate_json(row[1])
+        self._idempotency_cache[cache_key] = (row[0], resp)
+        return (row[0], resp)
+
+    def _put_cached_idempotency(self, cache_key: str, digest: str, resp: IntegrationResponse) -> None:
+        self._idempotency_cache[cache_key] = (digest, resp)
+        if self._idempotency_db_path is None:
+            return
+        with sqlite3.connect(self._idempotency_db_path) as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO integration_idempotency (cache_key, payload_digest, response_json)
+                VALUES (?, ?, ?)
+                """,
+                (cache_key, digest, resp.model_dump_json()),
+            )
+            conn.commit()
 
     @staticmethod
     def _payload_digest(request: IntegrationRequest) -> str:
@@ -37,8 +92,9 @@ class IntegrationOrchestrator:
         digest = self._payload_digest(request)
         if request.idempotency_key:
             cache_key = f"{request.target_pillar}:{request.operation}:{request.idempotency_key}"
-            if cache_key in self._idempotency_cache:
-                prev_digest, prev_resp = self._idempotency_cache[cache_key]
+            cached = self._get_cached_idempotency(cache_key)
+            if cached is not None:
+                prev_digest, prev_resp = cached
                 if prev_digest != digest:
                     return IntegrationResponse(
                         success=False,
@@ -70,7 +126,7 @@ class IntegrationOrchestrator:
         resp = adapter.invoke(request)
         if request.idempotency_key and resp.success:
             cache_key = f"{request.target_pillar}:{request.operation}:{request.idempotency_key}"
-            self._idempotency_cache[cache_key] = (digest, resp)
+            self._put_cached_idempotency(cache_key, digest, resp)
         return resp
 
 
@@ -84,8 +140,11 @@ class EcosystemWorkflowOrchestrator:
         state_dir: Optional[Path] = None,
     ) -> None:
         self.registry = registry
-        self.dispatcher = IntegrationOrchestrator(registry)
         self.state_dir = Path(state_dir).resolve() if state_dir else Path(".unigov/ui_workflows").resolve()
+        self.dispatcher = IntegrationOrchestrator(
+            registry,
+            idempotency_db_path=self.state_dir / "integration_idempotency.db",
+        )
 
     def plan_workflow(self, contract: UniDesignContract, *, governed: bool = False) -> Dict[str, Any]:
         stages = [

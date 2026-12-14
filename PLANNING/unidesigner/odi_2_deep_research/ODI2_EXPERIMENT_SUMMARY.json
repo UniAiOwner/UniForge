@@ -1,0 +1,272 @@
+{
+  "total_directions_defined": 40,
+  "rendered_experiments": 24,
+  "avg_score": 87.6,
+  "total_refinements_applied": 29,
+  "experiments": [
+    {
+      "experiment_id": "DIR-01",
+      "name": "Premium Minimal \u00b7 Pharmacy (single_column)",
+      "composition": "single_column",
+      "navigation": "bottom_bar",
+      "density": "spacious",
+      "surface": "flat_hairline",
+      "score": 97.0,
+      "findings": 1,
+      "refinements_applied": 1
+    },
+    {
+      "experiment_id": "DIR-02",
+      "name": "Expressive Modern \u00b7 Retail Erp (bento_grid)",
+      "composition": "bento_grid",
+      "navigation": "bottom_bar",
+      "density": "spacious",
+      "surface": "flat_hairline",
+      "score": 97.0,
+      "findings": 1,
+      "refinements_applied": 1
+    },
+    {
+      "experiment_id": "DIR-03",
+      "name": "Enterprise Pro \u00b7 Pos (master_detail)",
+      "composition": "master_detail",
+      "navigation": "navigation_rail",
+      "density": "spacious",
+      "surface": "flat_hairline",
+      "score": 69.75,
+      "findings": 11,
+      "refinements_applied": 2
+    },
+    {
+      "experiment_id": "DIR-04",
+      "name": "Soft Depth \u00b7 Fintech (dense_table)",
+      "composition": "dense_table",
+      "navigation": "navigation_rail",
+      "density": "balanced",
+      "surface": "flat_hairline",
+      "score": 50.25,
+      "findings": 21,
+      "refinements_applied": 2
+    },
+    {
+      "experiment_id": "DIR-05",
+      "name": "Glass Modern \u00b7 Banking (pos_split)",
+      "composition": "pos_split",
+      "navigation": "persistent_sidebar",
+      "density": "balanced",
+      "surface": "tonal_elevated",
+      "score": 89.25,
+      "findings": 4,
+      "refinements_applied": 2
+    },
+    {
+      "experiment_id": "DIR-06",
+      "name": "Editorial \u00b7 Healthcare (editorial_split)",
+      "composition": "editorial_split",
+      "navigation": "persistent_sidebar",
+      "density": "balanced",
+      "surface": "tonal_elevated",
+      "score": 69.75,
+      "findings": 11,
+      "refinements_applied": 2
+    },
+    {
+      "experiment_id": "DIR-07",
+      "name": "Data Dense \u00b7 Analytics (single_column)",
+      "composition": "single_column",
+      "navigation": "top_tabs",
+      "density": "compact",
+      "surface": "tonal_elevated",
+      "score": 100.0,
+      "findings": 0,
+      "refinements_applied": 0
+    },
+    {
+      "experiment_id": "DIR-08",
+      "name": "Organic Modern \u00b7 Devtools (bento_grid)",
+      "composition": "bento_grid",
+      "navigation": "top_tabs",
+      "density": "compact",
+      "surface": "tonal_elevated",
+      "score": 100.0,
+      "findings": 0,
+      "refinements_applied": 0
+    },
+    {
+      "experiment_id": "DIR-09",
+      "name": "Commerce Premium \u00b7 Project Management (master_detail)",
+      "composition": "master_detail",
+      "navigation": "command_palette",
+      "density": "compact",
+      "surface": "soft_depth_bevel",
+      "score": 100.0,
+      "findings": 0,
+      "refinements_applied": 0
+    },
+    {
+      "experiment_id": "DIR-10",
+      "name": "Accessibility First \u00b7 Field Operations (dense_table)",
+      "composition": "dense_table",
+      "navigation": "command_palette",
+      "density": "high_density",
+      "surface": "soft_depth_bevel",
+      "score": 100.0,
+      "findings": 0,
+      "refinements_applied": 0
+    },
+    {
+      "experiment_id": "DIR-11",
+      "name": "Neo Brutalist \u00b7 Ecommerce (pos_split)",
+      "composition": "pos_split",
+      "navigation": "bottom_bar",
+      "density": "high_density",
+      "surface": "soft_depth_bevel",
+      "score": 97.0,
+      "findings": 1,
+      "refinements_applied": 1
+    },
+    {
+      "experiment_id": "DIR-12",
+      "name": "Dark Professional \u00b7 Media (editorial_split)",
+      "composition": "editorial_split",
+      "navigation": "bottom_bar",
+      "density": "high_density",
+      "surface": "soft_depth_bevel",
+      "score": 97.0,
+      "findings": 1,
+      "refinements_applied": 1
+    },
+    {
+      "experiment_id": "DIR-13",
+      "name": "Premium Minimal \u00b7 Publishing (single_column)",
+      "composition": "single_column",
+      "navigation": "navigation_rail",
+      "density": "spacious",
+      "surface": "frosted_glass",
+      "score": 69.75,
+      "findings": 11,
+      "refinements_applied": 2
+    },
+    {
+      "experiment_id": "DIR-14",
+      "name": "Expressive Modern \u00b7 Public Services (bento_grid)",
+      "composition": "bento_grid",
+      "navigation": "navigation_rail",
+      "density": "spacious",
+      "surface": "frosted_glass",
+      "score": 89.25,
+      "findings": 4,
+      "refinements_applied": 2
+    },
+    {
+      "experiment_id": "DIR-15",
+      "name": "Enterprise Pro \u00b7 Industrial (master_detail)",
+      "composition": "master_detail",
+      "navigation": "persistent_sidebar",
+      "density": "spacious",
+      "surface": "frosted_glass",
+      "score": 69.75,
+      "findings": 11,
+      "refinements_applied": 2
+    },
+    {
+      "experiment_id": "DIR-16",
+      "name": "Soft Depth \u00b7 Pharmacy (dense_table)",
+      "composition": "dense_table",
+      "navigation": "persistent_sidebar",
+      "density": "balanced",
+      "surface": "frosted_glass",
+      "score": 61.75,
+      "findings": 14,
+      "refinements_applied": 2
+    },
+    {
+      "experiment_id": "DIR-17",
+      "name": "Glass Modern \u00b7 Retail Erp (pos_split)",
+      "composition": "pos_split",
+      "navigation": "top_tabs",
+      "density": "balanced",
+      "surface": "hard_brutalist_border",
+      "score": 100.0,
+      "findings": 0,
+      "refinements_applied": 0
+    },
+    {
+      "experiment_id": "DIR-18",
+      "name": "Editorial \u00b7 Pos (editorial_split)",
+      "composition": "editorial_split",
+      "navigation": "top_tabs",
+      "density": "balanced",
+      "surface": "hard_brutalist_border",
+      "score": 95.0,
+      "findings": 2,
+      "refinements_applied": 2
+    },
+    {
+      "experiment_id": "DIR-19",
+      "name": "Data Dense \u00b7 Fintech (single_column)",
+      "composition": "single_column",
+      "navigation": "command_palette",
+      "density": "compact",
+      "surface": "hard_brutalist_border",
+      "score": 100.0,
+      "findings": 0,
+      "refinements_applied": 0
+    },
+    {
+      "experiment_id": "DIR-20",
+      "name": "Organic Modern \u00b7 Banking (bento_grid)",
+      "composition": "bento_grid",
+      "navigation": "command_palette",
+      "density": "compact",
+      "surface": "hard_brutalist_border",
+      "score": 97.0,
+      "findings": 1,
+      "refinements_applied": 1
+    },
+    {
+      "experiment_id": "DIR-21",
+      "name": "Commerce Premium \u00b7 Healthcare (master_detail)",
+      "composition": "master_detail",
+      "navigation": "bottom_bar",
+      "density": "compact",
+      "surface": "flat_hairline",
+      "score": 97.0,
+      "findings": 1,
+      "refinements_applied": 1
+    },
+    {
+      "experiment_id": "DIR-22",
+      "name": "Accessibility First \u00b7 Analytics (dense_table)",
+      "composition": "dense_table",
+      "navigation": "bottom_bar",
+      "density": "high_density",
+      "surface": "flat_hairline",
+      "score": 97.0,
+      "findings": 1,
+      "refinements_applied": 1
+    },
+    {
+      "experiment_id": "DIR-23",
+      "name": "Neo Brutalist \u00b7 Devtools (pos_split)",
+      "composition": "pos_split",
+      "navigation": "navigation_rail",
+      "density": "high_density",
+      "surface": "flat_hairline",
+      "score": 89.25,
+      "findings": 4,
+      "refinements_applied": 2
+    },
+    {
+      "experiment_id": "DIR-24",
+      "name": "Dark Professional \u00b7 Project Management (editorial_split)",
+      "composition": "editorial_split",
+      "navigation": "navigation_rail",
+      "density": "high_density",
+      "surface": "flat_hairline",
+      "score": 69.75,
+      "findings": 11,
+      "refinements_applied": 2
+    }
+  ]
+}

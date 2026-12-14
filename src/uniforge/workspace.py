@@ -48,14 +48,31 @@ def init_workspace(
     conn.commit()
     conn.close()
     
-    # 3. Install git pre-commit drift hook if git repo exists
+    # 3. Install git pre-commit and post-commit hooks if git repo exists
+    hook_installed = install_git_hooks(abs_path)
+
+    return {
+        "status": "INITIALIZED",
+        "project_name": project_name,
+        "project_path": str(abs_path),
+        "gov_dir": str(gov_dir),
+        "hard_constraints": hard_constraints,
+        "git_hook_installed": hook_installed,
+    }
+
+
+def install_git_hooks(project_path: Path) -> bool:
+    """Install sovereign UniGov pre-commit and post-commit change-tracking hooks."""
+    abs_path = Path(project_path).resolve()
     git_dir = abs_path / ".git"
-    hook_installed = False
-    if git_dir.exists():
-        try:
-            hook_path = git_dir / "hooks" / "pre-commit"
-            hook_path.parent.mkdir(parents=True, exist_ok=True)
-            script = """#!/bin/sh
+    if not git_dir.exists():
+        return False
+    try:
+        hooks_dir = git_dir / "hooks"
+        hooks_dir.mkdir(parents=True, exist_ok=True)
+
+        pre_hook = hooks_dir / "pre-commit"
+        pre_script = """#!/bin/sh
 # ⬢ UniGov & UniSkill Sovereign Dual Invariant Pre-Commit Gate
 set -e
 
@@ -71,20 +88,22 @@ fi
 
 echo "✔ Pre-commit Gate Passed: Clean Architecture & 0-Suppress Invariants."
 """
-            hook_path.write_text(script, encoding="utf-8")
-            hook_path.chmod(0o755)
-            hook_installed = True
-        except OSError as exc:
-            logger.warning("Failed to install pre-commit hook at %s: %s", hook_path, exc)
+        pre_hook.write_text(pre_script, encoding="utf-8")
+        pre_hook.chmod(0o755)
 
-    return {
-        "status": "INITIALIZED",
-        "project_name": project_name,
-        "project_path": str(abs_path),
-        "gov_dir": str(gov_dir),
-        "hard_constraints": hard_constraints,
-        "git_hook_installed": hook_installed,
-    }
+        post_hook = hooks_dir / "post-commit"
+        post_script = """#!/bin/sh
+# ⬢ UniForge Sovereign Post-Commit Change-Reason & Memory Sync Hook
+if command -v uniforge >/dev/null 2>&1; then
+    uniforge record-commit --root . >/dev/null 2>&1 || true
+fi
+"""
+        post_hook.write_text(post_script, encoding="utf-8")
+        post_hook.chmod(0o755)
+        return True
+    except OSError as exc:
+        logger.warning("Failed to install git hooks at %s: %s", git_dir, exc)
+        return False
 
 
 def get_workspace_status(project_path: Path) -> Dict[str, Any]:

@@ -1,0 +1,49 @@
+[
+  {
+    "rule_id": "DQR-CONTRAST-AA",
+    "category": "contrast",
+    "description": "Normal text and semantic fg/bg pairs must achieve >= 4.5:1 WCAG AA contrast.",
+    "threshold": ">= 4.5:1",
+    "source_ids": [
+      "src_wcag22"
+    ]
+  },
+  {
+    "rule_id": "DQR-TOUCH-48DP",
+    "category": "touch_target",
+    "description": "Interactive mobile controls must provide >= 48x48dp hit bounds.",
+    "threshold": ">= 48dp",
+    "source_ids": [
+      "src_wcag22"
+    ]
+  },
+  {
+    "rule_id": "DQR-GRID-4PT",
+    "category": "spacing",
+    "description": "All spacing and padding tokens must align to a 4dp/8dp mathematical grid.",
+    "threshold": "mod 4 == 0",
+    "source_ids": [
+      "src_ibm_carbon"
+    ]
+  },
+  {
+    "rule_id": "DQR-HIERARCHY-SCALE",
+    "category": "typography",
+    "description": "Display/headline size must be >= 1.5x body size for clear hierarchy.",
+    "threshold": ">= 1.5x",
+    "source_ids": [
+      "src_m3_expressive",
+      "src_nng"
+    ]
+  },
+  {
+    "rule_id": "DQR-REDUCED-MOTION",
+    "category": "motion",
+    "description": "Every non-trivial motion token must declare a reduced-motion fallback.",
+    "threshold": "required",
+    "source_ids": [
+      "src_apple_hig",
+      "src_m3_expressive"
+    ]
+  }
+]

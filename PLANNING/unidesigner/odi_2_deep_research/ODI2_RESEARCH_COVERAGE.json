@@ -1,0 +1,16 @@
+{
+  "cycle": 11,
+  "discovered": 140,
+  "inspected": 129,
+  "blocked_or_failed": 11,
+  "inspected_by_category": {
+    "official_design_system": 33,
+    "platform_guideline": 12,
+    "accessibility_standard": 11,
+    "ux_research": 17,
+    "color_science": 5,
+    "product_pattern": 31,
+    "typography_standard": 5,
+    "frontend_engineering": 15
+  }
+}

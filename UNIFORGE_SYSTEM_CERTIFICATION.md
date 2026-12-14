@@ -1,9 +1,9 @@
 # UniForge 2.0 — System Certification Report
 
-**Campaign ID:** `UF-UNIFIED-RELEASE-01`  
-**Certification Date:** `2026-12-10`  
+**Campaign ID:** `UF-REM-2026-01` (`UF2-MRAC-2026-01`)  
+**Certification Date:** `2026-12-11`  
 **Repository:** `/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge`  
-**Branch / Baseline HEAD:** `master` @ `c80a58ea10146a25fb7158a682b84c95113f7633`  
+**Branch / Baseline HEAD:** `master` @ `e28efcb` (+ `UF-REM-2026-01` remediation delta)  
 **Overall Verdict:** **`UNIFORGE_CONDITIONALLY_READY`**  
 
 ---

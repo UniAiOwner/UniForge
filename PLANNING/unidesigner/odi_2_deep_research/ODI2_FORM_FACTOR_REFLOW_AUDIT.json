@@ -1,0 +1,108 @@
+{
+  "form_factors_verified": 7,
+  "form_factor_ids": [
+    "ff_mobile_compact",
+    "ff_foldable",
+    "ff_tablet",
+    "ff_desktop_web",
+    "ff_pos_kiosk",
+    "ff_wearable",
+    "ff_automotive"
+  ],
+  "industries_verified": 15,
+  "form_factor_details": [
+    {
+      "form_factor_id": "ff_mobile_compact",
+      "device_class": "mobile_compact",
+      "min_width_dp": 320,
+      "max_width_dp": 599,
+      "navigation_pattern": "Bottom NavigationBar (3-5 items)",
+      "min_touch_target_dp": 48,
+      "density_cap": "balanced",
+      "input_methods": [
+        "touch",
+        "voice"
+      ]
+    },
+    {
+      "form_factor_id": "ff_foldable",
+      "device_class": "mobile_foldable",
+      "min_width_dp": 600,
+      "max_width_dp": 839,
+      "navigation_pattern": "NavigationRail + hinge-aware 2-pane",
+      "min_touch_target_dp": 48,
+      "density_cap": "balanced",
+      "input_methods": [
+        "touch",
+        "fold_hinge"
+      ]
+    },
+    {
+      "form_factor_id": "ff_tablet",
+      "device_class": "tablet",
+      "min_width_dp": 840,
+      "max_width_dp": 1199,
+      "navigation_pattern": "NavigationRail / Master-Detail 2-pane",
+      "min_touch_target_dp": 48,
+      "density_cap": "compact",
+      "input_methods": [
+        "touch",
+        "stylus",
+        "keyboard"
+      ]
+    },
+    {
+      "form_factor_id": "ff_desktop_web",
+      "device_class": "desktop_web",
+      "min_width_dp": 1200,
+      "max_width_dp": 3840,
+      "navigation_pattern": "Persistent Sidebar + Command Palette",
+      "min_touch_target_dp": 36,
+      "density_cap": "high_density",
+      "input_methods": [
+        "mouse",
+        "keyboard"
+      ]
+    },
+    {
+      "form_factor_id": "ff_pos_kiosk",
+      "device_class": "pos_kiosk",
+      "min_width_dp": 720,
+      "max_width_dp": 1920,
+      "navigation_pattern": "Split Catalog + Sticky Cart Dock",
+      "min_touch_target_dp": 56,
+      "density_cap": "balanced",
+      "input_methods": [
+        "touch",
+        "barcode_scanner"
+      ]
+    },
+    {
+      "form_factor_id": "ff_wearable",
+      "device_class": "wearable",
+      "min_width_dp": 180,
+      "max_width_dp": 260,
+      "navigation_pattern": "Vertical swipe + single primary action",
+      "min_touch_target_dp": 48,
+      "density_cap": "spacious",
+      "input_methods": [
+        "touch",
+        "rotary"
+      ]
+    },
+    {
+      "form_factor_id": "ff_automotive",
+      "device_class": "automotive",
+      "min_width_dp": 800,
+      "max_width_dp": 1920,
+      "navigation_pattern": "Pinned dock + high-contrast glanceable cards",
+      "min_touch_target_dp": 64,
+      "density_cap": "spacious",
+      "input_methods": [
+        "touch",
+        "voice",
+        "rotary"
+      ]
+    }
+  ]
+}

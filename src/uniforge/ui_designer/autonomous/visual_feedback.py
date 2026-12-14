@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from PIL import Image, ImageDraw
 
@@ -47,6 +48,7 @@ class VisualFeedbackController:
         surface_hex: str = "#FFFFFF",
         on_surface_hex: str = "#0F172A",
     ) -> None:
+        """Render a synthetic Pillow preview ONLY for explicit non-device unit-test mode."""
         width, height = 1080, 2400
         img = Image.new("RGB", (width, height), bg_hex)
         draw = ImageDraw.Draw(img)
@@ -60,12 +62,65 @@ class VisualFeedbackController:
         draw.rectangle((0, height - 180, width, height), fill=surface_hex, outline=primary_hex, width=2)
         img.save(path, format="PNG")
 
+    @staticmethod
+    def list_connected_adb_devices() -> List[str]:
+        """Return connected online ADB device serials, or empty list if none/unavailable."""
+        try:
+            proc = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=5, check=False)
+            if proc.returncode != 0:
+                return []
+            serials: List[str] = []
+            for line in proc.stdout.splitlines()[1:]:
+                parts = line.strip().split()
+                if len(parts) >= 2 and parts[1] == "device":
+                    serials.append(parts[0])
+            return serials
+        except (OSError, subprocess.SubprocessError):
+            return []
+
+    @classmethod
+    def capture_real_apk_screenshot(
+        cls,
+        out_path: Path,
+        *,
+        adb_serial: Optional[str] = None,
+        component: Optional[str] = None,
+    ) -> Path:
+        """Launch optional component and capture an actual PNG screenshot via adb screencap."""
+        devices = cls.list_connected_adb_devices()
+        target = adb_serial or (devices[0] if devices else None)
+        if not target or target not in devices:
+            raise RuntimeError("REAL_DEVICE_UNAVAILABLE: No online Android device or emulator detected via adb.")
+
+        if component:
+            subprocess.run(
+                ["adb", "-s", target, "shell", "am", "start", "-n", component],
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=True,
+            )
+
+        cap = subprocess.run(
+            ["adb", "-s", target, "exec-out", "screencap", "-p"],
+            capture_output=True,
+            timeout=15,
+            check=True,
+        )
+        if not cap.stdout or not cap.stdout.startswith(b"\x89PNG"):
+            raise RuntimeError("REAL_DEVICE_CAPTURE_FAILED: adb screencap did not return a valid PNG payload.")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(cap.stdout)
+        return out_path
+
     def run_feedback_loop(
         self,
         workspace_dir: Path,
         plan: ApplicationEngineeringPlan,
         *,
         autonomy_level: AutonomyLevel,
+        use_real_device: bool = False,
+        adb_serial: Optional[str] = None,
     ) -> VisualFeedbackResult:
         ws = Path(workspace_dir).resolve()
         preview_dir = ws / ".uniforge_previews"
@@ -90,7 +145,10 @@ class VisualFeedbackController:
         requests: List[VisualAnalysisRequest] = []
         for scr in plan.application_contract.screens:
             p = preview_dir / f"{scr.screen_id}_baseline.png"
-            self._render_screen_preview(p)
+            if use_real_device:
+                self.capture_real_apk_screenshot(p, adb_serial=adb_serial)
+            else:
+                self._render_screen_preview(p)
             baseline_paths[scr.screen_id] = p
             requests.append(
                 VisualAnalysisRequest(

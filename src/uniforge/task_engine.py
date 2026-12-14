@@ -455,7 +455,7 @@ class TaskEngine:
         memory_hits = []
         try:
             from unimemory.engine import get_engine
-            mem = get_engine(str(self.repo_root))
+            mem = get_engine()
             if hasattr(mem, "recall"):
                 memory_hits = mem.recall(task_info["title"], top_k=3)
         except (ImportError, OSError, sqlite3.Error, RuntimeError) as exc:

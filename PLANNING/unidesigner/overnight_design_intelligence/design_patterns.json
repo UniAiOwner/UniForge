@@ -1,0 +1,76 @@
+[
+  {
+    "pattern_id": "pat_progressive_disclosure",
+    "domain": "ux_architecture",
+    "name": "Progressive Disclosure",
+    "why_it_works": "Defers secondary/advanced controls so primary workflows stay low-friction.",
+    "when_to_use": [
+      "Complex forms",
+      "Settings",
+      "Batch details"
+    ],
+    "when_to_avoid": [
+      "Critical emergency/medical alerts"
+    ],
+    "source_ids": [
+      "src_nng"
+    ],
+    "confidence": 0.97
+  },
+  {
+    "pattern_id": "pat_squint_hierarchy",
+    "domain": "visual_hierarchy",
+    "name": "Scale + Contrast + Grouping Hierarchy",
+    "why_it_works": "Guides eye scan order within 500ms without reading every label.",
+    "when_to_use": [
+      "Dashboards",
+      "Checkout/Billing",
+      "Onboarding"
+    ],
+    "when_to_avoid": [
+      "Uniform raw log streams"
+    ],
+    "source_ids": [
+      "src_nng",
+      "src_m3_expressive"
+    ],
+    "confidence": 0.95
+  },
+  {
+    "pattern_id": "pat_5_state_resilience",
+    "domain": "state_architecture",
+    "name": "Explicit 5-State Resilience",
+    "why_it_works": "Eliminates blank screens and provides recovery CTAs during offline/empty/error conditions.",
+    "when_to_use": [
+      "All offline-first retail, pharmacy, and field apps"
+    ],
+    "when_to_avoid": [
+      "Static splash-only views"
+    ],
+    "source_ids": [
+      "src_govuk",
+      "src_polaris"
+    ],
+    "confidence": 0.98
+  },
+  {
+    "pattern_id": "pat_tabular_finance",
+    "domain": "typography",
+    "name": "Tabular Monospace Financial Alignment",
+    "why_it_works": "Aligns currency columns and batch/GTIN codes vertically for zero misreads.",
+    "when_to_use": [
+      "Invoices",
+      "Inventory",
+      "POS Billing",
+      "Fintech"
+    ],
+    "when_to_avoid": [
+      "Decorative marketing headlines"
+    ],
+    "source_ids": [
+      "src_ibm_carbon",
+      "src_polaris"
+    ],
+    "confidence": 0.96
+  }
+]

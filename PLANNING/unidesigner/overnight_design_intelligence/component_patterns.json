@@ -1,0 +1,121 @@
+[
+  {
+    "component_id": "cmp_nav_adaptive",
+    "category": "navigation",
+    "name": "Adaptive Navigation Chrome",
+    "purpose": "Switch cleanly between bottom bar (compact) and navigation rail/drawer (medium/expanded)",
+    "anatomy": [
+      "container",
+      "icon",
+      "label",
+      "active_indicator"
+    ],
+    "variants": [
+      "bottom_bar",
+      "navigation_rail",
+      "persistent_drawer"
+    ],
+    "states": [
+      "selected",
+      "unselected",
+      "focused",
+      "disabled"
+    ],
+    "accessibility_requirements": [
+      "48dp touch target",
+      "explicit contentDescription"
+    ],
+    "anti_patterns": [
+      "More than 5 destinations in bottom bar"
+    ]
+  },
+  {
+    "component_id": "cmp_kpi_card",
+    "category": "content",
+    "name": "Tabular KPI & Summary Card",
+    "purpose": "Display primary business metrics at a glance",
+    "anatomy": [
+      "title",
+      "tabular_value",
+      "delta_badge",
+      "action_affordance"
+    ],
+    "variants": [
+      "flat_outline",
+      "tonal",
+      "bento_hero"
+    ],
+    "states": [
+      "loading",
+      "content",
+      "error"
+    ],
+    "accessibility_requirements": [
+      "Text contrast >= 4.5:1",
+      "No color-only trend encoding"
+    ],
+    "anti_patterns": [
+      "Truncating monetary values"
+    ]
+  },
+  {
+    "component_id": "cmp_search_filter",
+    "category": "input",
+    "name": "Search + Filter Chip Bar",
+    "purpose": "Rapid catalog/inventory lookup with instant feedback",
+    "anatomy": [
+      "search_field",
+      "clear_button",
+      "filter_chips"
+    ],
+    "variants": [
+      "docked_bar",
+      "inline_header"
+    ],
+    "states": [
+      "empty",
+      "focused",
+      "filtering",
+      "no_results"
+    ],
+    "accessibility_requirements": [
+      "Clear button >= 48dp",
+      "Keyboard submit action"
+    ],
+    "anti_patterns": [
+      "Resetting scroll position unexpectedly"
+    ]
+  },
+  {
+    "component_id": "cmp_state_feedback",
+    "category": "feedback",
+    "name": "5-State Resilience Container",
+    "purpose": "Explicit Loading, Content, Empty, Error, Offline recovery UI",
+    "anatomy": [
+      "status_icon",
+      "headline",
+      "explanation",
+      "recovery_cta"
+    ],
+    "variants": [
+      "skeleton",
+      "empty_cta",
+      "offline_banner",
+      "error_retry"
+    ],
+    "states": [
+      "loading",
+      "content",
+      "empty",
+      "error",
+      "offline"
+    ],
+    "accessibility_requirements": [
+      "Announce state change politely",
+      "Actionable retry button >= 48dp"
+    ],
+    "anti_patterns": [
+      "Blank white screen on empty/error state"
+    ]
+  }
+]

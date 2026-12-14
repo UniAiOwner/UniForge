@@ -470,6 +470,32 @@ class UniUiDesigner:
             run_real_gradle=run_real_gradle,
         )
 
+    def recommend_design_directions(
+        self,
+        *,
+        domain: str,
+        purpose: str = "",
+        density_preference: str = "balanced",
+        accessibility_priority: bool = False,
+        top_k: int = 5,
+    ) -> List[Any]:
+        """Recommend multiple distinct, provenance-backed design directions for a product."""
+        from uniforge.ui_designer.design_intelligence import DesignDecisionEngine
+
+        return DesignDecisionEngine().recommend_directions(
+            domain=domain,
+            purpose=purpose,
+            density_preference=density_preference,
+            accessibility_priority=accessibility_priority,
+            top_k=top_k,
+        )
+
+    def get_design_direction_profile(self, profile: Any) -> Any:
+        """Build a complete DesignSystemProfile for a named DesignDirectionProfile."""
+        from uniforge.ui_designer.design_intelligence import DesignDecisionEngine
+
+        return DesignDecisionEngine().build_profile(profile)
+
     def validate_contract(
         self,
         source: UniDesignContract | Mapping[str, Any] | Path | str,

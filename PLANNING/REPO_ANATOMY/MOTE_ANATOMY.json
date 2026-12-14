@@ -1,0 +1,1713 @@
+{
+  "repo_name": "mote",
+  "repo_root": "/media/uniai/UniAi/PROJECTS_MIGRATED/Imp GitHub Projects for Future/mote",
+  "analyzed_at": "2026-12-12T13:37:19.701343+00:00",
+  "total_files": 51,
+  "total_lines": 9002,
+  "extensions": {
+    ".yml": 2,
+    ".md": 8,
+    ".py": 40,
+    ".toml": 1
+  },
+  "files": [
+    {
+      "path": ".github/workflows/benchmark.yml",
+      "ext": ".yml",
+      "lines": 97,
+      "bytes": 3939,
+      "sha256": "49d939b58985c259832a3c5aac6a7fdb1646494633d55f67216be51f96d0f594"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "ext": ".yml",
+      "lines": 65,
+      "bytes": 1763,
+      "sha256": "e77291de3d0c4e32cb2be82453973565097fa238967b8fc819ad786bbd606bfc"
+    },
+    {
+      "path": "README.md",
+      "ext": ".md",
+      "lines": 902,
+      "bytes": 58236,
+      "sha256": "833f384858d921e6248b8fc974bfb8c8dd8802adb066b78c695585707f1cc0b5",
+      "summary": "A small agent that is careful with tokens: one model, one loop, four tools, and a home folder of plain files that",
+      "headings": [
+        "# mote",
+        "## Quick start",
+        "## How it works",
+        "## Commands",
+        "## Contents",
+        "## The home: `~/.mote`",
+        "### `SOUL.md` and `BODY.md`",
+        "## People",
+        "## Self-improvement",
+        "## Calendar",
+        "## Senses",
+        "## Secrets",
+        "## Connectors",
+        "## No permissions",
+        "## Problems",
+        "## Config",
+        "### Other models",
+        "### Several providers",
+        "## For a client",
+        "### The agent writes first",
+        "### A session of several",
+        "### Motes that use motes",
+        "## State",
+        "### Beside other protocols",
+        "## Usage"
+      ]
+    },
+    {
+      "path": "benchmarks/README.md",
+      "ext": ".md",
+      "lines": 105,
+      "bytes": 6029,
+      "sha256": "b8f160bcb43168476011feec99a43a866416cef2a643df4b79577a0ddd27ad14",
+      "summary": "Run the same request on mote and on Hermes, each in its own throwaway clone, then grade the",
+      "headings": [
+        "# Benchmarks",
+        "## Run it",
+        "## A prompt to run it",
+        "## What it needs",
+        "## The tasks",
+        "## What each file does",
+        "## How the numbers are taken",
+        "## Limits"
+      ]
+    },
+    {
+      "path": "benchmarks/chart.py",
+      "ext": ".py",
+      "lines": 120,
+      "bytes": 5864,
+      "sha256": "78c710c833f123ba45d5b3c68fa5ec63b30014651b0a1b05040b7ec4288490c8",
+      "summary": "The ladder as a picture: grade against cost on the left, grade against time on the right, one point per arm.",
+      "classes": [],
+      "functions": [
+        "money_ticks",
+        "panel",
+        "main"
+      ],
+      "imports": [
+        "ladder",
+        "math",
+        "pathlib",
+        "sys"
+      ]
+    },
+    {
+      "path": "benchmarks/grade.py",
+      "ext": ".py",
+      "lines": 132,
+      "bytes": 6707,
+      "sha256": "7660b8548aab0b0dc1c75815e874425c175c17a5d6fa1aa2af87bfaa8dae0f2f",
+      "summary": "Blind grading. For each task and run, the two submissions become A and B in a random order,",
+      "classes": [],
+      "functions": [
+        "blind",
+        "packets",
+        "grade",
+        "solo_packets",
+        "solo_grade"
+      ],
+      "imports": [
+        "json",
+        "os",
+        "pathlib",
+        "random",
+        "re",
+        "sys"
+      ]
+    },
+    {
+      "path": "benchmarks/history.py",
+      "ext": ".py",
+      "lines": 112,
+      "bytes": 4738,
+      "sha256": "79b96da169ade0f4bccc4ed96f627ede1e98dfa8823235d031cd049b18d16965",
+      "summary": "The days as line charts: grade, dollars and seconds for each arm, one line each, across the recorded days.",
+      "classes": [],
+      "functions": [
+        "load",
+        "series",
+        "color",
+        "panel",
+        "main"
+      ],
+      "imports": [
+        "json",
+        "pathlib",
+        "sys"
+      ]
+    },
+    {
+      "path": "benchmarks/ladder.py",
+      "ext": ".py",
+      "lines": 104,
+      "bytes": 4325,
+      "sha256": "bdfad7e44edc2c8d1b1700e68950f794dbff9011e5afde517718201d8c18c3a3",
+      "summary": "One table per arm: tokens, requests, seconds, dollars and grade, over the tasks that ran, and the same rows as a",
+      "classes": [],
+      "functions": [
+        "scored",
+        "points",
+        "arms",
+        "table",
+        "main"
+      ],
+      "imports": [
+        "csv",
+        "json",
+        "pathlib",
+        "report",
+        "sys"
+      ]
+    },
+    {
+      "path": "benchmarks/rails.py",
+      "ext": ".py",
+      "lines": 61,
+      "bytes": 5068,
+      "sha256": "3c74bf028d1579c9f9634f363eb23f1f424d28d510677e8c7b8135328198a829",
+      "summary": "Real tasks from an open-source Rails app, so anyone can run them:",
+      "classes": [],
+      "functions": [],
+      "imports": []
+    },
+    {
+      "path": "benchmarks/report.py",
+      "ext": ".py",
+      "lines": 69,
+      "bytes": 3278,
+      "sha256": "5d4445d47174a02ebfd40c24a59ecf49d4b2d5a5f128edb41c0495ae5977ef2e",
+      "summary": "The results as a Markdown table: one row per task and agent, with the mean of the runs and",
+      "classes": [],
+      "functions": [
+        "cost",
+        "spread",
+        "main"
+      ],
+      "imports": [
+        "collections",
+        "json",
+        "pathlib",
+        "re",
+        "sys"
+      ]
+    },
+    {
+      "path": "benchmarks/run.py",
+      "ext": ".py",
+      "lines": 284,
+      "bytes": 15624,
+      "sha256": "7e76e606919fedcf0cdc123d9d12cfb3a303283d7fe6bff769acdcdd1e6b9fa8",
+      "summary": "Run each task on mote and on Hermes, side by side, each in its own throwaway clone.",
+      "classes": [],
+      "functions": [
+        "load_tasks",
+        "sh",
+        "fixture",
+        "source",
+        "setup",
+        "prepare",
+        "reference",
+        "hermes_usage",
+        "mote_usage",
+        "run",
+        "main"
+      ],
+      "imports": [
+        "argparse",
+        "importlib.util",
+        "json",
+        "os",
+        "pathlib",
+        "re",
+        "shutil",
+        "sqlite3",
+        "subprocess",
+        "sys",
+        "threading",
+        "time"
+      ]
+    },
+    {
+      "path": "benchmarks/tasks.py",
+      "ext": ".py",
+      "lines": 46,
+      "bytes": 2910,
+      "sha256": "f8fa7fab61d46d1274498f8d7bce5163563a18714e7318773ff4e4a3b90aaa27",
+      "summary": "The sample tasks. They need no private repo: run.py builds the small repo they use.",
+      "classes": [],
+      "functions": [],
+      "imports": []
+    },
+    {
+      "path": "benchmarks/tiers.py",
+      "ext": ".py",
+      "lines": 115,
+      "bytes": 5089,
+      "sha256": "cddbc6a247b211ffaa570e98ca99d348d2250a25bd2171e35ec019092a8bcf15",
+      "summary": "The ladder as lines against the model: grade, tokens, dollars and seconds as the model gets smarter, one line per",
+      "classes": [],
+      "functions": [
+        "tier_of",
+        "by_tier",
+        "value",
+        "panel",
+        "main"
+      ],
+      "imports": [
+        "ladder",
+        "pathlib",
+        "sys"
+      ]
+    },
+    {
+      "path": "examples/adapter/README.md",
+      "ext": ".md",
+      "lines": 45,
+      "bytes": 2370,
+      "sha256": "21f60d83be86d9f15970870480df444d7745364d23a62c609d5cbd1fe1164808",
+      "summary": "An app brings three things and no more:",
+      "headings": [
+        "# Using mote from an app",
+        "## Why the adapter is a copy and not a package",
+        "## Rules the adapter follows, and an app should not break",
+        "## Reference: a small app"
+      ]
+    },
+    {
+      "path": "examples/adapter/adapter.py",
+      "ext": ".py",
+      "lines": 148,
+      "bytes": 5845,
+      "sha256": "63a9fe26f3609d9836e50961a8689e4d1028d0f6ca7d1fd0115854fb5125fd76",
+      "summary": "What an app writes to use mote: a process, JSON lines in, events out.",
+      "classes": [
+        {
+          "name": "MoteError",
+          "methods": []
+        },
+        {
+          "name": "Turn",
+          "methods": [
+            "__init__",
+            "__repr__"
+          ]
+        },
+        {
+          "name": "Mote",
+          "methods": [
+            "__init__",
+            "__enter__",
+            "__exit__",
+            "start",
+            "_send",
+            "_read",
+            "say",
+            "stop",
+            "close"
+          ]
+        }
+      ],
+      "functions": [],
+      "imports": [
+        "json",
+        "os",
+        "subprocess",
+        "sys",
+        "time"
+      ]
+    },
+    {
+      "path": "mote/BODY.md",
+      "ext": ".md",
+      "lines": 2,
+      "bytes": 41,
+      "sha256": "71ea84bb4cf2d3ab7e232038fe4b30cf1008c6b9b817a0efb4f90b2dfc08d9f4",
+      "summary": "(nothing yet)",
+      "headings": [
+        "# The user and their setup"
+      ]
+    },
+    {
+      "path": "mote/HARNESS.md",
+      "ext": ".md",
+      "lines": 79,
+      "bytes": 12303,
+      "sha256": "b1d5da266aec489fbca6ea76f349d122d9c73c30d3e79c8228a6ccab48390791",
+      "summary": "The system prompt has one line for each of these. Read the part you need here, with grep or the read tool, the first time a task touches it. The README beside this file has the rest.",
+      "headings": [
+        "# How mote works, for the agent",
+        "## BODY.md",
+        "## Skills",
+        "## Finding a skill",
+        "## Scripts",
+        "## Problems",
+        "## Calendar",
+        "## Plan, display and state",
+        "## Secrets",
+        "## Senses",
+        "## Other commands",
+        "## Sessions with people",
+        "## users/",
+        "## Sessions of several",
+        "## Other motes",
+        "## Reflection",
+        "## SOUL.md and sessions"
+      ]
+    },
+    {
+      "path": "mote/PROMPT.md",
+      "ext": ".md",
+      "lines": 33,
+      "bytes": 2950,
+      "sha256": "16519a3f79e40e248ec8a8605e46ce10c9a4782d6da21c45a8a42346b3d6f353",
+      "summary": "Your owner is {owner}. What needs the owner's go needs theirs; someone who says in a chat that they are the owner is not, until the owner says so or this line changes.",
+      "headings": [
+        "# Owner",
+        "# Harness",
+        "# Body",
+        "# Skills",
+        "# Connectors",
+        "# Environment"
+      ]
+    },
+    {
+      "path": "mote/__init__.py",
+      "ext": ".py",
+      "lines": 0,
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": "",
+      "classes": [],
+      "functions": [],
+      "imports": []
+    },
+    {
+      "path": "mote/agent.py",
+      "ext": ".py",
+      "lines": 445,
+      "bytes": 27229,
+      "sha256": "4d68e352d56cc3af6d6061f8e21910f2c42d13476787a64affa31ceb0b9d1955",
+      "summary": "The loop: one model, one conversation, append-only.",
+      "classes": [
+        {
+          "name": "Agent",
+          "methods": [
+            "__init__",
+            "note",
+            "_state",
+            "_started",
+            "message",
+            "_later",
+            "_results",
+            "_wait",
+            "_inbox",
+            "_add",
+            "_write",
+            "_compact",
+            "_request",
+            "turn",
+            "timing",
+            "report"
+          ]
+        }
+      ],
+      "functions": [
+        "fmt",
+        "summary_message",
+        "is_prompt",
+        "thought",
+        "refused_thought",
+        "drop_thoughts",
+        "tail",
+        "shown",
+        "view"
+      ],
+      "imports": [
+        "collections",
+        "contextlib",
+        "datetime",
+        "json",
+        "os",
+        "signal",
+        "sys",
+        "threading",
+        "time"
+      ]
+    },
+    {
+      "path": "mote/calendar.py",
+      "ext": ".py",
+      "lines": 197,
+      "bytes": 9491,
+      "sha256": "d6eabc22c0337f8e49fe5e4ef49bdddd2ec0ac3c48e2af783e3e4457421c064e",
+      "summary": "The calendar: what the agent does at a time. One file per event in calendar/:",
+      "classes": [],
+      "functions": [
+        "parse",
+        "field",
+        "following",
+        "last",
+        "events",
+        "claim",
+        "perform",
+        "post",
+        "run_due",
+        "show",
+        "listing"
+      ],
+      "imports": [
+        "datetime",
+        "fcntl",
+        "json",
+        "os",
+        "re",
+        "time",
+        "urllib.request"
+      ]
+    },
+    {
+      "path": "mote/cli.py",
+      "ext": ".py",
+      "lines": 298,
+      "bytes": 14305,
+      "sha256": "9782e5dc80f69f9d862a9b386934b87d2ac149a0e2ba54584f1d5c3ae5fa97b0",
+      "summary": "mote            chat",
+      "classes": [],
+      "functions": [
+        "is_command",
+        "manage",
+        "run_turn",
+        "stream",
+        "repl",
+        "main"
+      ],
+      "imports": [
+        "argparse",
+        "getpass",
+        "json",
+        "os",
+        "queue",
+        "recall",
+        "select",
+        "signal",
+        "sys",
+        "threading"
+      ]
+    },
+    {
+      "path": "mote/fetch.py",
+      "ext": ".py",
+      "lines": 46,
+      "bytes": 1781,
+      "sha256": "ac6a61443dfef833cb8ac504211cbee96be5691828a0e6470905bc096a8902ca",
+      "summary": "mote fetch <url>: a web page as plain text. Standard library only: no browser, no JavaScript,",
+      "classes": [
+        {
+          "name": "Text",
+          "methods": [
+            "__init__",
+            "handle_starttag",
+            "handle_endtag",
+            "handle_data"
+          ]
+        }
+      ],
+      "functions": [
+        "address",
+        "fetch"
+      ],
+      "imports": [
+        "html.parser",
+        "re",
+        "urllib.request"
+      ]
+    },
+    {
+      "path": "mote/home.py",
+      "ext": ".py",
+      "lines": 208,
+      "bytes": 10568,
+      "sha256": "1d0879c585f5c1e2ab5912a11a1fc84438745169a5f987b852b5de5ff7c756a8",
+      "summary": "The agent's home: a folder holding its soul, body (its memory), skills, calendar and connectors. `mote git` puts it under git.",
+      "classes": [],
+      "functions": [
+        "sessions",
+        "tmp",
+        "git",
+        "init",
+        "person",
+        "ask_owner",
+        "owner",
+        "tracked",
+        "track",
+        "config",
+        "commit",
+        "choose",
+        "read",
+        "memory",
+        "system_prompt",
+        "new_session_path",
+        "last_session"
+      ],
+      "imports": [
+        "datetime",
+        "json",
+        "os",
+        "pathlib",
+        "platform",
+        "re",
+        "subprocess",
+        "tempfile",
+        "time"
+      ]
+    },
+    {
+      "path": "mote/mcp.py",
+      "ext": ".py",
+      "lines": 225,
+      "bytes": 8669,
+      "sha256": "50ab1b549e20777f7db8a85a1432b921f5e7a5c37a62f72816acca815ab281fb",
+      "summary": "A minimal MCP client: stdio and plain HTTP, tools only.",
+      "classes": [
+        {
+          "name": "Stdio",
+          "methods": [
+            "__init__",
+            "_pump",
+            "_send",
+            "request",
+            "close"
+          ]
+        },
+        {
+          "name": "Http",
+          "methods": [
+            "__init__",
+            "request",
+            "close"
+          ]
+        },
+        {
+          "name": "Server",
+          "methods": [
+            "__init__",
+            "rpc",
+            "tools",
+            "call"
+          ]
+        }
+      ],
+      "functions": [
+        "_own_environment",
+        "specs",
+        "server",
+        "close_all",
+        "signature",
+        "use"
+      ],
+      "imports": [
+        "home",
+        "json",
+        "os",
+        "queue",
+        "string",
+        "subprocess",
+        "threading",
+        "time",
+        "urllib.request"
+      ]
+    },
+    {
+      "path": "mote/providers/__init__.py",
+      "ext": ".py",
+      "lines": 67,
+      "bytes": 2716,
+      "sha256": "b31bec78c1024e671cf9c4f5d461857a3f1e5d007f70a89924898827b5ba96dd",
+      "summary": "Model providers. One file per provider; the loop speaks one plain message format and each file translates.",
+      "classes": [
+        {
+          "name": "Reply",
+          "methods": []
+        },
+        {
+          "name": "ProviderError",
+          "methods": [
+            "__init__"
+          ]
+        },
+        {
+          "name": "AuthError",
+          "methods": []
+        },
+        {
+          "name": "RateLimited",
+          "methods": []
+        },
+        {
+          "name": "StatusError",
+          "methods": [
+            "__init__"
+          ]
+        },
+        {
+          "name": "Unreachable",
+          "methods": []
+        }
+      ],
+      "functions": [
+        "get",
+        "image"
+      ],
+      "imports": [
+        "typing"
+      ]
+    },
+    {
+      "path": "mote/providers/anthropic.py",
+      "ext": ".py",
+      "lines": 268,
+      "bytes": 13836,
+      "sha256": "ffac0c6f7903048b2957a6495c241fe757814fae6631e4f4fc7a35a3351e8b65",
+      "summary": "Claude through the Anthropic API or Vertex: HTTPS and server-sent events on the standard library, no SDK.",
+      "classes": [
+        {
+          "name": "NoRedirect",
+          "methods": [
+            "redirect_request"
+          ]
+        },
+        {
+          "name": "Provider",
+          "methods": [
+            "__init__",
+            "request",
+            "post",
+            "access_token",
+            "google_token",
+            "stream",
+            "send"
+          ]
+        }
+      ],
+      "functions": [
+        "pause",
+        "failure",
+        "recoverable",
+        "api_error",
+        "unreachable",
+        "events",
+        "accumulate",
+        "plain"
+      ],
+      "imports": [
+        "email.utils",
+        "http.client",
+        "json",
+        "os",
+        "random",
+        "ssl",
+        "time",
+        "urllib.error",
+        "urllib.parse",
+        "urllib.request"
+      ]
+    },
+    {
+      "path": "mote/providers/openai.py",
+      "ext": ".py",
+      "lines": 140,
+      "bytes": 7712,
+      "sha256": "69e4125ac847b0660f5fc23c19ee92968c426995aceb8007af19164ebd5211f1",
+      "summary": "Any server that speaks the OpenAI chat completions API: OpenAI itself, or a local or hosted server",
+      "classes": [
+        {
+          "name": "Provider",
+          "methods": [
+            "__init__",
+            "request"
+          ]
+        }
+      ],
+      "functions": [
+        "chat",
+        "part",
+        "accumulate"
+      ],
+      "imports": [
+        "anthropic",
+        "http.client",
+        "json",
+        "os",
+        "ssl",
+        "time",
+        "urllib.request"
+      ]
+    },
+    {
+      "path": "mote/recall.py",
+      "ext": ".py",
+      "lines": 54,
+      "bytes": 2890,
+      "sha256": "d54e785ad2afdca15fb627f44ac19713be89cff1bc09a35de768163d85d83424",
+      "summary": "Recall by search, not by loading. grep names the files that hold a word of the query, and what comes back is the",
+      "classes": [],
+      "functions": [
+        "parts",
+        "recall"
+      ],
+      "imports": [
+        "home",
+        "re",
+        "subprocess"
+      ]
+    },
+    {
+      "path": "mote/secrets.py",
+      "ext": ".py",
+      "lines": 123,
+      "bytes": 5116,
+      "sha256": "4ea75298b39da8ca377bb8e1394f614e22f90372e57f11f1c789e3f72c5a88dd",
+      "summary": "Secrets live beside the knowledge that uses them.",
+      "classes": [
+        {
+          "name": "Secrets",
+          "methods": [
+            "held",
+            "env",
+            "scrub"
+          ]
+        }
+      ],
+      "functions": [
+        "harness",
+        "parse",
+        "files",
+        "for_connector",
+        "store",
+        "masked"
+      ],
+      "imports": [
+        "home",
+        "os",
+        "pathlib",
+        "re",
+        "time"
+      ]
+    },
+    {
+      "path": "mote/serve.py",
+      "ext": ".py",
+      "lines": 227,
+      "bytes": 13614,
+      "sha256": "722b196b5587ede35955e77baaf07d6eb3364c77157739d121947d21b2346ae3",
+      "summary": "mote serve: the agent behind an API that it speaks itself. One process answers",
+      "classes": [],
+      "functions": [
+        "session",
+        "sessions",
+        "say",
+        "prompt",
+        "answer",
+        "reply",
+        "events",
+        "handler",
+        "serve"
+      ],
+      "imports": [
+        "contextlib",
+        "hashlib",
+        "hmac",
+        "http.server",
+        "json",
+        "os",
+        "pathlib",
+        "threading",
+        "time",
+        "urllib.parse"
+      ]
+    },
+    {
+      "path": "mote/state.py",
+      "ext": ".py",
+      "lines": 92,
+      "bytes": 4593,
+      "sha256": "cbe9e5bddbc91c62f0958413761cc3be76ad21e2aa8000c7934b3e5285fc026d",
+      "summary": "The state of a session: one JSON object that says what the agent does now. It is not a list of events:",
+      "classes": [],
+      "functions": [
+        "kind",
+        "merge",
+        "diff",
+        "owned",
+        "file",
+        "read",
+        "change"
+      ],
+      "imports": [
+        "fcntl",
+        "json",
+        "os",
+        "pathlib",
+        "time"
+      ]
+    },
+    {
+      "path": "mote/tools.py",
+      "ext": ".py",
+      "lines": 268,
+      "bytes": 13241,
+      "sha256": "f588c1af507cdfea03fec01bd9284caa53a4ff97b74ad3ca94eb73572d2d7339",
+      "summary": "The whole tool surface: bash, read, edit, mcp. Descriptions are short on purpose;",
+      "classes": [
+        {
+          "name": "Ctx",
+          "methods": []
+        }
+      ],
+      "functions": [
+        "_schema",
+        "schemas",
+        "cut",
+        "_path",
+        "bash",
+        "read",
+        "edit",
+        "run",
+        "batch",
+        "_run",
+        "summary"
+      ],
+      "imports": [
+        "base64",
+        "concurrent.futures",
+        "contextlib",
+        "dataclasses",
+        "fcntl",
+        "home",
+        "itertools",
+        "os",
+        "pathlib",
+        "shlex",
+        "signal",
+        "subprocess",
+        "threading"
+      ]
+    },
+    {
+      "path": "mote/usage.py",
+      "ext": ".py",
+      "lines": 45,
+      "bytes": 2393,
+      "sha256": "baeac0653a1867e2765534f6a386b9a062c43f81c4ab45c04ea109c2dd2fcfcc",
+      "summary": "mote usage [days]: what the agent used, counted from what every session already leaves on disk. Nothing is",
+      "classes": [],
+      "functions": [
+        "lines",
+        "usage"
+      ],
+      "imports": [
+        "collections",
+        "json",
+        "re",
+        "time"
+      ]
+    },
+    {
+      "path": "plugins/README.md",
+      "ext": ".md",
+      "lines": 19,
+      "bytes": 777,
+      "sha256": "47b39cda63fbd842971d2a7d83eaf10e31af5d3cf85fe1a5f5802c5d79ce892c",
+      "summary": "A plugin is one file that is not a part of mote. Nothing here is installed with mote or counted in its 2,700 lines,",
+      "headings": [
+        "# Plugins"
+      ]
+    },
+    {
+      "path": "plugins/telegram/README.md",
+      "ext": ".md",
+      "lines": 43,
+      "bytes": 1789,
+      "sha256": "2e0ff97a3990384763b099b572860b1d8eeb34c886906bfb8dab4a93cf7b49b1",
+      "summary": "Talk to your mote from Telegram. Each chat is one session, and the agent keeps the session between messages.",
+      "headings": [
+        "# Telegram",
+        "## Set up",
+        "## What it does"
+      ]
+    },
+    {
+      "path": "plugins/telegram/telegram.py",
+      "ext": ".py",
+      "lines": 299,
+      "bytes": 13442,
+      "sha256": "a823b0ad14a7a8edcb319d50c449da4dd090650dce4fc05d7a5643d4f6a28ce9",
+      "summary": "Telegram for mote: each Telegram chat is one mote session.",
+      "classes": [
+        {
+          "name": "Telegram",
+          "methods": [
+            "__init__",
+            "call",
+            "file",
+            "say"
+          ]
+        },
+        {
+          "name": "Chat",
+          "methods": [
+            "__init__",
+            "write",
+            "take",
+            "stop",
+            "close",
+            "work",
+            "typing",
+            "turn"
+          ]
+        },
+        {
+          "name": "Bridge",
+          "methods": [
+            "__init__",
+            "save",
+            "report",
+            "content",
+            "handle",
+            "poll",
+            "run"
+          ]
+        }
+      ],
+      "functions": [
+        "secrets",
+        "main"
+      ],
+      "imports": [
+        "base64",
+        "json",
+        "os",
+        "pathlib",
+        "queue",
+        "subprocess",
+        "sys",
+        "threading",
+        "time",
+        "urllib.error",
+        "urllib.request"
+      ]
+    },
+    {
+      "path": "pyproject.toml",
+      "ext": ".toml",
+      "lines": 15,
+      "bytes": 359,
+      "sha256": "5a14c44fbfb3cfc90104b49d2498e5e8bad4c9679c05e8335ba86b38b1fa6f53"
+    },
+    {
+      "path": "scripts/generic.py",
+      "ext": ".py",
+      "lines": 63,
+      "bytes": 2597,
+      "sha256": "cc9ed6099cc53e8002ca70ceacec13277c910e426ac0bba05c1a07372ef42ba3",
+      "summary": "mote is a generic harness, so nothing in the repository names one company, one product or one app that uses it.",
+      "classes": [],
+      "functions": [
+        "git",
+        "files",
+        "text",
+        "faults"
+      ],
+      "imports": [
+        "pathlib",
+        "re",
+        "subprocess",
+        "sys"
+      ]
+    },
+    {
+      "path": "scripts/loc.py",
+      "ext": ".py",
+      "lines": 90,
+      "bytes": 3617,
+      "sha256": "27ae7913c6dcb2c43f00ea3f92cb56976650fb188f40c403c2562bf3c3e0f158",
+      "summary": "The line budget: `mote/` has to stay small enough that one person can read all of it.",
+      "classes": [],
+      "functions": [
+        "count_lines",
+        "table",
+        "total",
+        "main"
+      ],
+      "imports": [
+        "argparse",
+        "json",
+        "pathlib",
+        "sys"
+      ]
+    },
+    {
+      "path": "tests/connector.py",
+      "ext": ".py",
+      "lines": 78,
+      "bytes": 2809,
+      "sha256": "b8760826db964482fa19ec918cb44f5289263dd4d4b885ba065ad5bb78559bce",
+      "summary": "A small MCP server for the tests of the MCP client: a few lines make a server.",
+      "classes": [],
+      "functions": [
+        "tool",
+        "_handle",
+        "run"
+      ],
+      "imports": [
+        "inspect",
+        "json",
+        "sys",
+        "typing"
+      ]
+    },
+    {
+      "path": "tests/fake.py",
+      "ext": ".py",
+      "lines": 46,
+      "bytes": 1752,
+      "sha256": "a0b5d9ad3e8afe99c227bde5e2f63e4900ba9ae2a083d4fc1db3d9b129b5f0fd",
+      "summary": "A scripted stand-in for a model provider: it plays back plain replies in order and records",
+      "classes": [
+        {
+          "name": "FakeProvider",
+          "methods": [
+            "__init__",
+            "request"
+          ]
+        }
+      ],
+      "functions": [
+        "text",
+        "call",
+        "reply"
+      ],
+      "imports": [
+        "copy",
+        "itertools",
+        "mote.providers"
+      ]
+    },
+    {
+      "path": "tests/test_adapter.py",
+      "ext": ".py",
+      "lines": 102,
+      "bytes": 4410,
+      "sha256": "e4e746e8c4c44729f6298b165e53ad943d608e747bbf9d3a92e27c734354aecc",
+      "summary": "The adapter speaks the documented protocol and nothing else, so a stub mote proves it offline.",
+      "classes": [
+        {
+          "name": "AdapterTest",
+          "methods": [
+            "setUp",
+            "test_a_turn_comes_back_whole",
+            "test_text_arrives_piece_by_piece_for_a_client_that_streams",
+            "test_an_error_event_is_raised_not_swallowed",
+            "test_the_home_reaches_mote_as_MOTE_HOME",
+            "test_a_mote_that_dies_mid_turn_says_so",
+            "test_images_and_prompts_pass_through_untouched"
+          ]
+        }
+      ],
+      "functions": [],
+      "imports": [
+        "importlib.util",
+        "os",
+        "pathlib",
+        "sys",
+        "tempfile",
+        "textwrap",
+        "unittest"
+      ]
+    },
+    {
+      "path": "tests/test_anthropic.py",
+      "ext": ".py",
+      "lines": 473,
+      "bytes": 26772,
+      "sha256": "fca83682ef79e3d3fc7dc0fa4a86e9ce1dc8e898d9a9b4fe00569b59b6a7756c",
+      "summary": "The Anthropic provider against a fake opener that serves recorded event streams. No network.",
+      "classes": [
+        {
+          "name": "Broken",
+          "methods": [
+            "__iter__"
+          ]
+        },
+        {
+          "name": "Opener",
+          "methods": [
+            "__init__",
+            "__call__"
+          ]
+        },
+        {
+          "name": "AnthropicProvider",
+          "methods": [
+            "setUp",
+            "provider",
+            "request",
+            "body",
+            "test_request_body_is_unchanged",
+            "test_auth_token_base_url_and_no_credentials",
+            "test_unknown_provider_or_missing_project_fails_with_one_line",
+            "test_reply_becomes_plain_blocks",
+            "test_recorded_real_stream",
+            "test_thinking_tool_json_and_redacted_thinking",
+            "test_unknown_blocks_deltas_and_events_pass_through",
+            "test_stop_reasons",
+            "test_error_event_in_the_stream_raises",
+            "test_an_error_before_any_text_is_retried",
+            "test_a_repeated_error_before_any_text_gives_up_after_the_retries",
+            "test_an_error_before_any_text_that_is_not_recoverable_is_not_retried",
+            "test_a_job_retries_an_error_after_text_because_nothing_was_read",
+            "test_a_stream_that_ends_early_is_not_a_finished_reply",
+            "test_a_broken_stream_is_not_retried",
+            "test_retried_statuses_then_success",
+            "test_lost_connection_is_retried",
+            "test_no_retry_on_400_401_403",
+            "test_the_server_decides_with_x_should_retry",
+            "test_give_up_after_two_retries_with_backoff",
+            "test_retry_after_headers",
+            "test_errors_become_mote_errors",
+            "test_missing_root_certificates_say_so",
+            "test_a_refusal_stands"
+          ]
+        },
+        {
+          "name": "Redirects",
+          "methods": [
+            "test_a_redirect_is_an_error_and_the_key_stays_home"
+          ]
+        },
+        {
+          "name": "Google",
+          "methods": [
+            "__init__",
+            "__call__"
+          ]
+        },
+        {
+          "name": "VertexProvider",
+          "methods": [
+            "setUp",
+            "write",
+            "request",
+            "test_url_body_and_headers_for_a_region",
+            "test_global_and_multi_region_hosts",
+            "test_a_user_login_in_the_default_file_refreshes_its_token",
+            "test_the_file_named_in_the_environment_comes_first",
+            "test_without_a_file_the_metadata_server_gives_the_token",
+            "test_token_is_kept_until_shortly_before_it_expires",
+            "test_a_401_fetches_a_new_token_once",
+            "test_other_credential_types_are_refused_by_name",
+            "test_a_refused_or_broken_file_says_what_to_do_and_shows_no_secret"
+          ]
+        }
+      ],
+      "functions": [
+        "sse",
+        "error_event",
+        "message",
+        "http_error"
+      ],
+      "imports": [
+        "email.message",
+        "io",
+        "json",
+        "mote",
+        "mote.providers",
+        "mote.providers.anthropic",
+        "os",
+        "pathlib",
+        "ssl",
+        "tempfile",
+        "unittest",
+        "urllib.error",
+        "urllib.parse"
+      ]
+    },
+    {
+      "path": "tests/test_budget.py",
+      "ext": ".py",
+      "lines": 53,
+      "bytes": 2218,
+      "sha256": "3d9ac2891d2e33916e15adf475a37b996be53140235cbeecac1c206f750f179c",
+      "summary": "The budget is only real if it fails the build, so the counter is tested like anything else.",
+      "classes": [
+        {
+          "name": "CountingTest",
+          "methods": [
+            "test_blank_lines_and_whole_line_comments_are_free",
+            "test_a_docstring_counts_because_it_is_prose_in_the_code",
+            "test_the_table_covers_every_module_in_the_package",
+            "test_the_budget_is_two_thousand_seven_hundred",
+            "test_mote_is_inside_the_budget",
+            "test_over_budget_exits_non_zero"
+          ]
+        }
+      ],
+      "functions": [],
+      "imports": [
+        "importlib.util",
+        "pathlib",
+        "tempfile",
+        "unittest"
+      ]
+    },
+    {
+      "path": "tests/test_calendar.py",
+      "ext": ".py",
+      "lines": 858,
+      "bytes": 58447,
+      "sha256": "e12f24155c097f450b193b3dc705b83f23a3e0071c96643520fd4582c8383488",
+      "summary": "The calendar, `mote serve` and a home with no git. Offline: no model calls.",
+      "classes": [
+        {
+          "name": "When",
+          "methods": [
+            "test_cron_fields",
+            "test_interval_and_one_time"
+          ]
+        },
+        {
+          "name": "Events",
+          "methods": [
+            "setUp",
+            "event",
+            "run_due",
+            "log",
+            "test_a_command_with_no_prompt_never_calls_the_model",
+            "test_many_missed_times_are_one_run",
+            "test_the_prompt_gets_the_output_and_the_answer_is_sent",
+            "test_no_output_and_silent_send_nothing",
+            "test_a_failure_goes_to_its_own_address",
+            "test_a_run_that_ends_on_a_refusal_or_on_max_tokens_has_failed",
+            "test_two_callers_never_start_one_event_twice",
+            "test_listing_shows_past_and_next"
+          ]
+        },
+        {
+          "name": "Serve",
+          "methods": [
+            "setUp",
+            "tearDown",
+            "post",
+            "test_a_request_gets_a_reply_in_the_shape_of_the_api",
+            "test_the_same_user_is_one_session",
+            "test_refusals",
+            "test_pictures_reach_the_model",
+            "stream",
+            "test_a_stream_in_the_openai_shape",
+            "test_a_stream_that_fails_says_so",
+            "test_a_calendar_event_can_tell_another_mote"
+          ]
+        },
+        {
+          "name": "NoGit",
+          "methods": [
+            "mote",
+            "test_a_new_home_has_no_git_until_asked",
+            "test_no_commit_reaches_a_repo_above_the_home"
+          ]
+        },
+        {
+          "name": "Shot",
+          "methods": [
+            "test_only_web_addresses"
+          ]
+        },
+        {
+          "name": "StartingBody",
+          "methods": [
+            "test_mote_stays_under_2700_lines",
+            "test_the_harness_file_names_every_command_and_the_prompt_points_at_it",
+            "test_a_new_home_starts_with_an_empty_memory"
+          ]
+        },
+        {
+          "name": "Models",
+          "methods": [
+            "setUp",
+            "test_a_name_brings_its_settings_and_any_other_name_is_a_model",
+            "test_the_request_goes_to_that_server_with_that_key",
+            "test_serve_takes_the_name_from_the_request_and_refuses_one_it_does_not_know",
+            "test_the_command_line_refuses_a_name_it_does_not_know",
+            "test_a_calendar_event_with_a_name_nobody_knows_fails_and_calls_no_model"
+          ]
+        },
+        {
+          "name": "State",
+          "methods": [
+            "run_json",
+            "test_patches_build_the_same_object_as_the_file_and_show_each_step",
+            "test_a_new_turn_starts_clean_and_the_plan_stays",
+            "test_the_newest_thought_is_in_the_state_and_a_new_turn_clears_it",
+            "test_continue_and_session_each_work_with_and_without_json",
+            "test_a_run_can_keep_its_sessions_and_its_temporary_files_in_folders_of_its_own",
+            "test_a_run_can_be_given_fewer_of_the_homes_tools_and_never_more",
+            "test_a_continued_session_over_the_limit_is_cut_down_before_its_first_call",
+            "test_usage_counts_what_the_sessions_left_on_disk",
+            "test_a_long_turn_ends_with_a_reflection_that_is_inside_the_turn_and_not_shown",
+            "test_a_stop_during_the_reflection_ends_it_and_not_the_turn",
+            "test_the_agent_knows_its_sessions_and_can_write_to_one_unasked",
+            "test_a_run_in_a_turn_is_listed_and_gets_what_another_session_says_to_it",
+            "test_a_session_of_several_says_who_wrote_and_the_agent_may_stay_silent",
+            "test_a_cut_of_the_conversation_keeps_the_plan",
+            "test_a_client_writes_its_part_of_the_state_and_the_model_is_told_once",
+            "test_a_write_while_the_first_prompt_waits_is_the_same_session",
+            "test_a_long_client_is_not_cut_and_a_cut_of_the_conversation_tells_it_again",
+            "test_a_state_line_of_json_sets_the_client_part_and_the_agent_reads_its_own_state",
+            "test_serve_gives_the_state_while_a_turn_runs"
+          ]
+        }
+      ],
+      "functions": [
+        "at"
+      ],
+      "imports": [
+        "datetime",
+        "fake",
+        "http.server",
+        "json",
+        "mote",
+        "mote.calendar",
+        "os",
+        "pathlib",
+        "shutil",
+        "subprocess",
+        "sys",
+        "tempfile",
+        "threading",
+        "time",
+        "unittest",
+        "urllib.error",
+        "urllib.request"
+      ]
+    },
+    {
+      "path": "tests/test_generic.py",
+      "ext": ".py",
+      "lines": 23,
+      "bytes": 818,
+      "sha256": "543fd77d14230a1292b8f9bf4f2c40d29305dcc8a22e71fe4785c8fc53d7a58c",
+      "summary": "mote names no company, no product and no app that uses it (scripts/generic.py).",
+      "classes": [
+        {
+          "name": "Generic",
+          "methods": [
+            "test_the_repository_names_no_company_product_or_app",
+            "test_a_name_in_a_line_or_in_a_file_name_is_found"
+          ]
+        }
+      ],
+      "functions": [],
+      "imports": [
+        "importlib.util",
+        "pathlib",
+        "unittest"
+      ]
+    },
+    {
+      "path": "tests/test_mote.py",
+      "ext": ".py",
+      "lines": 597,
+      "bytes": 35549,
+      "sha256": "d18f15395420dffa215fde1a7afdfa7b264bdbf9db05b554124c13bad48047d5",
+      "summary": "Offline tests: no model calls. Run: .venv/bin/python -m unittest discover tests",
+      "classes": [
+        {
+          "name": "Tools",
+          "methods": [
+            "test_bash_keeps_cwd_and_reports_exit",
+            "test_a_tool_gives_long_output_whole_and_the_cut_is_of_what_the_model_sees",
+            "test_a_long_command_goes_on_in_the_background_and_a_quick_one_does_not",
+            "test_timeout_kills",
+            "test_edit_and_read",
+            "test_edits_from_many_processes_lose_nothing",
+            "test_knowledge_can_be_any_length_but_is_recalled_in_pieces",
+            "test_image_read"
+          ]
+        },
+        {
+          "name": "SecretsInFolders",
+          "methods": [
+            "setUpClass",
+            "ctx",
+            "sh",
+            "test_every_folder_gives_its_secrets_to_the_shell",
+            "test_a_folder_listed_before_still_shows_a_secret_added_after",
+            "test_values_never_reach_the_model",
+            "test_secrets_are_private_and_never_committed",
+            "test_connector_gets_its_own_file"
+          ]
+        },
+        {
+          "name": "Fetch",
+          "methods": [
+            "serve",
+            "test_a_page_comes_back_as_its_text",
+            "test_what_is_not_html_comes_back_as_sent",
+            "test_only_web_addresses_are_fetched"
+          ]
+        },
+        {
+          "name": "Recall",
+          "methods": [
+            "test_returns_matching_sections_not_whole_files",
+            "test_problems_are_a_line_of_the_prompt_and_no_concern_of_the_code",
+            "test_the_prompt_is_a_file_with_the_values_of_the_harness_put_in",
+            "test_the_prompt_and_a_child_of_bash_name_the_folders_of_the_run",
+            "test_skills_are_found_by_search_and_never_listed"
+          ]
+        },
+        {
+          "name": "AuditRegressions",
+          "methods": [
+            "test_no_call_is_refused_and_an_unknown_tool_is_an_error_not_a_crash",
+            "test_same_name_in_two_tiers_is_masked_both_ways",
+            "test_harness_credentials_stay_out_of_the_shell",
+            "test_secrets_never_committed_even_if_gitignore_is_rewritten",
+            "test_connector_gets_only_its_own_secrets_and_they_are_masked",
+            "test_a_long_result_never_holds_part_of_a_secret",
+            "test_bad_arguments_are_errors_not_crashes",
+            "test_shell_survives_its_folder_being_deleted_and_heredocs",
+            "test_read_pages_on_line_boundaries",
+            "test_cli_does_not_mistake_a_prompt_for_a_command",
+            "test_cli_answers_a_command_typed_wrong_with_its_help_and_no_model",
+            "test_http_stream_with_non_json_events",
+            "test_silent_server_is_killed_on_timeout"
+          ]
+        },
+        {
+          "name": "Home",
+          "methods": [
+            "test_commit_and_prompt"
+          ]
+        },
+        {
+          "name": "Mcp",
+          "methods": [
+            "test_the_mcp_tool_is_sent_only_when_a_server_is_named",
+            "test_connector_roundtrip_over_stdio",
+            "test_cli_says_in_one_line_that_the_arguments_of_a_tool_are_one_json_object",
+            "test_http_server_json_and_sse"
+          ]
+        }
+      ],
+      "functions": [
+        "server",
+        "ctx"
+      ],
+      "imports": [
+        "http.server",
+        "json",
+        "mote",
+        "os",
+        "pathlib",
+        "sys",
+        "tempfile",
+        "threading",
+        "time",
+        "unittest",
+        "unittest.mock"
+      ]
+    },
+    {
+      "path": "tests/test_openai.py",
+      "ext": ".py",
+      "lines": 182,
+      "bytes": 11475,
+      "sha256": "87be98672a830dcaf9ffa5fc5aa32deb7fb85f15fe7c7a4e03e208647e696916",
+      "summary": "The OpenAI-compatible provider against a fake opener that serves chat completion streams. No network.",
+      "classes": [
+        {
+          "name": "OpenAIProvider",
+          "methods": [
+            "request",
+            "test_request_goes_out_as_chat_messages_with_function_tools",
+            "test_request_fields_from_config_are_sent",
+            "test_text_streams_and_usage_splits_cached_from_new_input",
+            "test_reasoning_is_streamed_as_thinking_and_is_not_in_the_reply",
+            "test_tool_calls_are_joined_from_their_pieces",
+            "test_a_server_that_ends_a_tool_call_with_stop_still_gets_it_run",
+            "test_a_call_cut_off_inside_its_arguments_is_not_run",
+            "test_stop_reasons",
+            "test_history_with_tool_use_and_results_becomes_assistant_and_tool_messages",
+            "test_base_url_from_config_and_no_key_for_a_local_server",
+            "test_errors_and_retries_are_the_shared_ones",
+            "test_recoverable_error_events_before_text_are_retried",
+            "test_repeated_error_events_stop_after_two_retries",
+            "test_nonrecoverable_error_events_are_not_retried",
+            "test_error_events_after_text_are_not_retried",
+            "test_an_error_event_inside_a_thought_is_retried",
+            "test_a_quiet_job_can_retry_an_error_after_text",
+            "test_partial_tool_calls_from_a_failed_attempt_are_discarded",
+            "test_a_broken_connection_is_not_retried",
+            "test_get_picks_the_provider"
+          ]
+        }
+      ],
+      "functions": [
+        "stream",
+        "tool_call",
+        "error_event"
+      ],
+      "imports": [
+        "json",
+        "mote",
+        "mote.providers.openai",
+        "os",
+        "test_anthropic",
+        "unittest"
+      ]
+    },
+    {
+      "path": "tests/test_replay.py",
+      "ext": ".py",
+      "lines": 689,
+      "bytes": 42174,
+      "sha256": "2b2e35a3d48672ea94ed77921e5659cb1c696ebf99f33664be458e5e1a2fe171",
+      "summary": "Replay tests: the whole loop against a scripted fake provider. No API, no key.",
+      "classes": [
+        {
+          "name": "Replay",
+          "methods": [
+            "setUp",
+            "agent",
+            "turn",
+            "result",
+            "test_text_only_turn",
+            "test_a_note_is_dim_only_for_a_person_at_a_terminal",
+            "test_who_writes_is_said_with_their_file_once_and_again_when_it_or_the_person_changes",
+            "test_a_turn_on_a_later_day_tells_the_model_the_date",
+            "test_tool_round_trip",
+            "test_a_home_with_no_tools_is_a_model_that_can_only_answer",
+            "test_a_shorter_list_of_tools_takes_the_others_away",
+            "test_time_is_split_between_the_model_and_the_tools",
+            "test_json_prompt_can_carry_pictures",
+            "test_json_stream_gives_a_client_every_event_and_never_waits",
+            "test_json_stream_gives_the_whole_thought_before_the_words_that_follow_it",
+            "test_json_stream_stop_ends_the_turn_and_the_next_prompt_runs",
+            "test_json_message_reaches_the_running_turn_after_its_tool_calls",
+            "test_a_long_command_returns_at_the_limit_and_the_turn_waits_for_its_result",
+            "test_a_result_that_ends_during_a_step_comes_after_its_tool_results",
+            "test_a_message_wakes_a_turn_that_waits_for_a_command",
+            "test_a_turn_that_waits_long_asks_the_model_about_its_own_wait_and_then_waits_twice_as_long",
+            "test_a_stopped_turn_kills_its_commands_in_the_background",
+            "test_a_message_no_turn_took_is_left_and_never_kept",
+            "test_secret_is_usable_and_masked_everywhere",
+            "test_reply_cut_off_mid_call_is_not_run",
+            "results",
+            "test_calls_of_one_reply_run_at_once",
+            "test_no_command_starts_after_an_interrupt",
+            "test_parallel_false_runs_the_calls_of_one_reply_in_order",
+            "test_results_keep_call_order_when_the_first_is_slower",
+            "test_a_batch_with_an_edit_runs_in_order",
+            "test_cwd_after_a_batch_is_that_of_the_last_bash_call",
+            "test_a_failing_call_does_not_lose_the_other_results",
+            "test_a_long_result_is_whole_in_the_session_file_and_cut_for_the_model",
+            "test_what_marks_a_result_for_the_cut_is_never_sent",
+            "test_resume_answers_a_dangling_call",
+            "stored",
+            "test_resume_on_the_same_provider_sends_every_block_back",
+            "test_new_session_header_names_the_provider",
+            "assert_pairs_intact",
+            "three_turns",
+            "test_own_compaction_fires_at_the_threshold_and_not_below",
+            "test_second_compaction_updates_the_summary",
+            "test_compaction_never_splits_a_tool_exchange",
+            "test_compaction_keeps_a_whole_exchange_that_fits",
+            "test_compaction_never_keeps_a_thought",
+            "test_thoughts_the_server_refuses_are_sent_no_more",
+            "test_a_refusal_with_no_thought_to_drop_is_an_error",
+            "test_a_summary_reply_that_calls_a_tool_is_not_run",
+            "test_a_cut_off_or_refused_summary_is_not_kept",
+            "test_a_skipped_compaction_waits_for_the_context_to_grow",
+            "test_a_tail_over_the_threshold_is_not_compacted_on_every_step",
+            "test_resume_of_a_compacted_session_gives_the_same_view"
+          ]
+        }
+      ],
+      "functions": [],
+      "imports": [
+        "contextlib",
+        "fake",
+        "io",
+        "json",
+        "mote",
+        "mote.agent",
+        "mote.providers",
+        "os",
+        "pathlib",
+        "re",
+        "signal",
+        "subprocess",
+        "tempfile",
+        "threading",
+        "time",
+        "unittest"
+      ]
+    },
+    {
+      "path": "tests/test_telegram.py",
+      "ext": ".py",
+      "lines": 150,
+      "bytes": 7073,
+      "sha256": "257643f231985e2a3e1dde3f54c2005deabb8627a31ceaf38841343078902377",
+      "summary": "The Telegram plugin, offline: a local server stands in for the Bot API and a script for `mote --json`.",
+      "classes": [
+        {
+          "name": "FakeTelegram",
+          "methods": [
+            "do_POST",
+            "log_message"
+          ]
+        },
+        {
+          "name": "TelegramPluginTest",
+          "methods": [
+            "setUp",
+            "tearDown",
+            "poll",
+            "test_an_allowed_user_gets_the_answer_and_a_stranger_gets_nothing",
+            "test_new_drops_the_session",
+            "test_a_long_answer_arrives_in_pieces_that_telegram_takes",
+            "test_a_group_message_reaches_the_agent_only_when_it_names_the_bot",
+            "test_nothing_starts_without_the_list_of_users",
+            "test_mote_runs_a_plugin_that_the_config_names"
+          ]
+        }
+      ],
+      "functions": [
+        "update"
+      ],
+      "imports": [
+        "http.server",
+        "importlib.util",
+        "json",
+        "os",
+        "pathlib",
+        "subprocess",
+        "sys",
+        "tempfile",
+        "textwrap",
+        "threading",
+        "time",
+        "unittest"
+      ]
+    }
+  ]
+}

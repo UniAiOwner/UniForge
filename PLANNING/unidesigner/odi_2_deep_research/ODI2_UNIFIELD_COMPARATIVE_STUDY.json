@@ -1,0 +1,30 @@
+[
+  {
+    "direction": "ENTERPRISE_PRO",
+    "theme_mode": "light",
+    "primary_hex": "#006C5B",
+    "visual_score": 97.0,
+    "findings": 1
+  },
+  {
+    "direction": "DARK_PROFESSIONAL",
+    "theme_mode": "dark",
+    "primary_hex": "#7BC686",
+    "visual_score": 97.0,
+    "findings": 1
+  },
+  {
+    "direction": "PREMIUM_MINIMAL",
+    "theme_mode": "light",
+    "primary_hex": "#625646",
+    "visual_score": 97.0,
+    "findings": 1
+  },
+  {
+    "direction": "ACCESSIBILITY_FIRST",
+    "theme_mode": "light",
+    "primary_hex": "#53595D",
+    "visual_score": 97.0,
+    "findings": 1
+  }
+]

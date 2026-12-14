@@ -1,0 +1,121 @@
+[
+  {
+    "source_id": "src_m3_expressive",
+    "name": "Google Material 3 Expressive",
+    "category": "official_design_system",
+    "url": "https://m3.material.io",
+    "date_accessed": "2026-12-10",
+    "credibility_score": 0.98,
+    "key_takeaways": [
+      "30 type styles (15 baseline + 15 emphasized) with variable font expression and script-height scaling.",
+      "Reference -> System -> Component token hierarchy with dynamic color palettes.",
+      "Spring-based physics motion and 35-shape scale for expressive visual hierarchy."
+    ]
+  },
+  {
+    "source_id": "src_apple_hig",
+    "name": "Apple Human Interface Guidelines (Liquid Glass)",
+    "category": "platform_guideline",
+    "url": "https://developer.apple.com/design/human-interface-guidelines/",
+    "date_accessed": "2026-12-10",
+    "credibility_score": 0.98,
+    "key_takeaways": [
+      "Separate functional navigation/control layer from content layer; avoid glass-on-glass stacking.",
+      "Always provide Reduce Transparency & Increase Contrast solid fallbacks.",
+      "Explicit VoiceOver labels for icon-only toolbar controls."
+    ]
+  },
+  {
+    "source_id": "src_fluent2",
+    "name": "Microsoft Fluent 2 Design System",
+    "category": "official_design_system",
+    "url": "https://fluent2.microsoft.design/",
+    "date_accessed": "2026-12-10",
+    "credibility_score": 0.95,
+    "key_takeaways": [
+      "Multi-tier primitive -> alias -> component token scaling across mobile and desktop.",
+      "Explicit density modes for productivity vs touch workflows."
+    ]
+  },
+  {
+    "source_id": "src_ibm_carbon",
+    "name": "IBM Carbon Design System",
+    "category": "official_design_system",
+    "url": "https://carbondesignsystem.com/",
+    "date_accessed": "2026-12-10",
+    "credibility_score": 0.96,
+    "key_takeaways": [
+      "Strict 2x responsive grid and mathematical 2/4/8px spacing scale.",
+      "Global primitive vs semantic alias token separation for enterprise themes."
+    ]
+  },
+  {
+    "source_id": "src_polaris",
+    "name": "Shopify Polaris",
+    "category": "official_design_system",
+    "url": "https://polaris.shopify.com/",
+    "date_accessed": "2026-12-10",
+    "credibility_score": 0.94,
+    "key_takeaways": [
+      "Commerce & merchant dashboard clarity with structured form flows and high-readability cards."
+    ]
+  },
+  {
+    "source_id": "src_primer",
+    "name": "GitHub Primer",
+    "category": "official_design_system",
+    "url": "https://primer.style/",
+    "date_accessed": "2026-12-10",
+    "credibility_score": 0.94,
+    "key_takeaways": [
+      "Developer-focused dense tables, command palettes, and semantic CSS token bindings."
+    ]
+  },
+  {
+    "source_id": "src_govuk",
+    "name": "GOV.UK Design System",
+    "category": "official_design_system",
+    "url": "https://design-system.service.gov.uk/",
+    "date_accessed": "2026-12-10",
+    "credibility_score": 0.97,
+    "key_takeaways": [
+      "Inclusive high-contrast typography, one-thing-per-page critical forms, and keyboard-first accessibility."
+    ]
+  },
+  {
+    "source_id": "src_wcag22",
+    "name": "W3C WCAG 2.2",
+    "category": "accessibility_standard",
+    "url": "https://www.w3.org/TR/WCAG22/",
+    "date_accessed": "2026-12-10",
+    "credibility_score": 1.0,
+    "key_takeaways": [
+      "SC 2.5.8 Target Size Minimum (24x24 CSS px; 48dp mobile touch physics).",
+      "Minimum 4.5:1 normal text contrast (7.0:1 AAA) and 3.0:1 large text/UI components."
+    ]
+  },
+  {
+    "source_id": "src_nng",
+    "name": "Nielsen Norman Group (Visual Hierarchy & Progressive Disclosure)",
+    "category": "ux_research",
+    "url": "https://www.nngroup.com/",
+    "date_accessed": "2026-12-10",
+    "credibility_score": 0.97,
+    "key_takeaways": [
+      "Squint Test for visual hierarchy: scale, contrast, and grouping guide eye flow.",
+      "Progressive disclosure reduces cognitive load and error rates by deferring secondary options."
+    ]
+  },
+  {
+    "source_id": "src_oklch",
+    "name": "OKLCH Perceptual Color Space",
+    "category": "color_science",
+    "url": "https://bottosson.github.io/posts/oklab/",
+    "date_accessed": "2026-12-10",
+    "credibility_score": 0.96,
+    "key_takeaways": [
+      "Perceptual lightness uniformity across hues (unlike HSL).",
+      "Gamut-safe chroma clamping (<=0.15) and dark-mode lightness/hue remapping."
+    ]
+  }
+]
