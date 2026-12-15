@@ -37,7 +37,7 @@ class PrivacyAndPermissionVerifier:
                 }
             )
 
-        # 2. Manifest CAMERA least-privilege check (specifically addresses UniMed scrutiny)
+        # 2. Manifest CAMERA least-privilege check
         declared_perms: List[str] = []
         for m in manifests:
             try:

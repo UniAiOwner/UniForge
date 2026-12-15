@@ -313,7 +313,7 @@ def _inspect_kotlin_source(
                     file_path=rel_path,
                     line=idx,
                     message="Hardcoded Color(0x...) literal outside theme/invoice modules.",
-                    remediation_hint="Consume MaterialTheme.colorScheme or UniRetailThemeTokens semantic colors.",
+                    remediation_hint="Consume MaterialTheme.colorScheme or project semantic theme tokens.",
                     source="unireview-ast",
                 )
             )

@@ -14,6 +14,10 @@ FORBIDDEN_PATTERNS = (
     (re.compile(r"/media/uniai\b"), "Hardcoded mount path '/media/uniai' (use UNIFORGE_HOME / Path(__file__))"),
     (re.compile(r"\bUniRetail\b|\bUniRetailApp\b"), "Hardcoded project name 'UniRetail'"),
     (re.compile(r"\bUniGuard\b"), "Hardcoded project name 'UniGuard'"),
+    (re.compile(r"\bUniMed\b"), "Hardcoded project name 'UniMed'"),
+    (re.compile(r"\bRMX3998\b"), "Hardcoded device model 'RMX3998'"),
+    (re.compile(r"\bKashmiri\b"), "Hardcoded personal/location reference 'Kashmiri'"),
+    (re.compile(r"\bBidhuna\b"), "Hardcoded personal/location reference 'Bidhuna'"),
 )
 
 

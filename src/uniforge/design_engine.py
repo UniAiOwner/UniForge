@@ -1,4 +1,8 @@
-"""UniForge Design & Learning Engine: Context-driven UI/UX compiler, WCAG contrast math, and online pattern learner."""
+"""UniForge Design & Learning Engine: Context-driven UI/UX compiler, WCAG contrast math, and online pattern learner.
+
+Note: ``UniUiDesigner`` (``uniforge.ui_designer``) is the canonical UI engine.
+``DesignEngine`` is retained as a compatibility facade for existing callers and CLI workflows.
+"""
 
 from __future__ import annotations
 
@@ -289,7 +293,8 @@ class DesignLearningEngine:
                 for item in raw:
                     card = DesignPatternCard.model_validate(item)
                     merged[card.pattern_id] = card
-            except Exception:
+            except Exception as exc:
+                logger.warning("Failed to load design patterns from %s: %s", p, exc)
                 continue
         return list(merged.values())
 
@@ -406,7 +411,10 @@ class DesignLearningEngine:
 
 
 class DesignEngine:
-    """Context-driven UI/UX Design Engine with WCAG contrast verification and multi-stack emission."""
+    """Compatibility UI/UX Design Engine facade with WCAG contrast verification and multi-stack emission.
+
+    Deprecated in favor of ``UniUiDesigner`` (``uniforge.ui_designer``), which is the canonical UI engine.
+    """
 
     def __init__(self, repo_root: Optional[Path] = None):
         self.root = Path(repo_root).resolve() if repo_root else Path.cwd().resolve()
@@ -597,7 +605,7 @@ class DesignEngine:
             "    data object Loading : UiScreenState\n"
             "    data object Empty : UiScreenState\n"
             "    data class Error(val message: String) : UiScreenState\n"
-            "    data class Content(val totalPaise: Long, val offlinePending: Boolean = false) : UiScreenState\n"
+            "    data class Content(val primaryMetric: Long = 0L, val offlinePending: Boolean = false) : UiScreenState\n"
             "}\n\n"
             "@OptIn(ExperimentalMaterial3Api::class)\n"
             "@Composable\n"

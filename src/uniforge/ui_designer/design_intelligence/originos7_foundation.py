@@ -351,7 +351,7 @@ def _engineering_validation_modules(light: ColorPalette, dark: ColorPalette) -> 
             module_id="VISUAL_VALIDATION",
             provenance="ENGINEERED_ADAPTATION",
             principles=[
-                "WCAG AA+ contrast >= 4.5:1 (7.0:1 primary text), 2.0x font scaling safety, and RMX3998 device checks.",
+                "WCAG AA+ contrast >= 4.5:1 (7.0:1 primary text), 2.0x font scaling safety, and target device checks.",
             ],
             tokens={"min_primary_contrast": 4.5, "min_text_contrast": 7.0, "font_scale_target": 2.0},
             implementation_strategy="Verify via 14-Layer UI Audit + headless Robolectric + physical device inspection.",

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from uniforge.ui_designer.core.application_contract import build_unimed_application_contract
+from tests.ui_designer.fixtures import build_unimed_application_contract
 from uniforge.ui_designer.core.designer import UniUiDesigner
 from uniforge.ui_designer.verification.models import VisualComparisonStatus
 from uniforge.ui_designer.visual_intelligence import (

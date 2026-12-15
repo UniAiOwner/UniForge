@@ -17,7 +17,7 @@ from uniforge.ui_designer.architecture.device_profile import (
     classify_device_profile,
 )
 from uniforge.ui_designer.architecture.layout_decision import AdaptiveLayoutDecisionEngine
-from uniforge.ui_designer.core.application_contract import build_unimed_application_contract
+from tests.ui_designer.fixtures import build_unimed_application_contract
 from uniforge.ui_designer.core.models import TargetPlatform
 
 

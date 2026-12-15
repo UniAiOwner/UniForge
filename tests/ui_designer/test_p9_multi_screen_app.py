@@ -8,13 +8,13 @@ import pytest
 from uniforge.ui_designer import UniUiDesigner
 from uniforge.ui_designer.android.ir import CompilationStatus
 from uniforge.ui_designer.architecture.screen_graph import ScreenGraphEngine
+from tests.ui_designer.fixtures import build_unimed_application_contract
 from uniforge.ui_designer.core.application_contract import (
     ApplicationContract,
     ApplicationScreenSpec,
     ComponentRefSpec,
     NavigationArgumentSpec,
     NavigationEdgeSpec,
-    build_unimed_application_contract,
 )
 from uniforge.ui_designer.core.models import TargetPlatform
 
