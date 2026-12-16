@@ -1715,6 +1715,114 @@ def learn_capture(
     )
 
 
+@app.command(name="bridge-call")
+def bridge_call(
+    tool_name: str = typer.Argument(..., help="AiForge MCP tool name (e.g. aiforge_paradigm_recommend)"),
+    args_json: str = typer.Option("{}", "--args", help="JSON object of tool arguments"),
+    aiforge_root: Optional[Path] = typer.Option(
+        None,
+        "--aiforge-root",
+        help="Path to AiForge repository (defaults to AIFORGE_REPO_ROOT or sibling AiForge)",
+    ),
+) -> None:
+    """Invoke any AiForge MCP tool directly from UniForge."""
+    import json
+    from uniforge.mcp_bridge import DEFAULT_AIFORGE_ROOT, UniForgeMcpBridge
+
+    bridge = UniForgeMcpBridge(aiforge_root=aiforge_root or DEFAULT_AIFORGE_ROOT)
+    res = bridge.call_tool(tool_name, json.loads(args_json))
+    console.print_json(data=res.to_dict())
+    if not res.ok:
+        raise typer.Exit(code=1)
+
+
+@app.command(name="schedule-add")
+def schedule_add(
+    name: str = typer.Argument(..., help="Unique schedule name"),
+    command: str = typer.Argument(..., help="Shell command to execute periodically"),
+    interval_minutes: int = typer.Option(120, "--interval", help="Interval in minutes"),
+    project: Path = typer.Option(Path("."), "--project", "-p", help="Project root directory"),
+) -> None:
+    """Register a persistent periodic job for UniForge."""
+    from uniforge.scheduler import AutonomousScheduleRunner
+
+    job = AutonomousScheduleRunner(project).add_job(name, command, interval_minutes=interval_minutes)
+    console.print(f"[green]Scheduled[/green] '{job.name}' every {job.interval_minutes}m -> {job.command}")
+
+
+@app.command(name="schedule-run")
+def schedule_run(
+    project: Path = typer.Option(Path("."), "--project", "-p", help="Project root directory"),
+    force: bool = typer.Option(False, "--force", help="Run all enabled jobs regardless of interval"),
+) -> None:
+    """Execute due UniForge scheduled jobs and record results."""
+    from uniforge.scheduler import AutonomousScheduleRunner
+
+    report = AutonomousScheduleRunner(project).run_due_jobs(force=force)
+    console.print_json(data={"checked": report.checked, "executed": report.executed, "results": report.results})
+
+
+@app.command(name="schedule-list")
+def schedule_list(
+    project: Path = typer.Option(Path("."), "--project", "-p", help="Project root directory"),
+) -> None:
+    """List persisted UniForge scheduled jobs."""
+    from dataclasses import asdict
+    from uniforge.scheduler import AutonomousScheduleRunner
+
+    jobs = [asdict(j) for j in AutonomousScheduleRunner(project).list_jobs()]
+    console.print_json(data=jobs)
+
+
+@app.command(name="dialogue")
+def dialogue_cmd(
+    title: str = typer.Option(..., "--title", "-t", help="Invention or engineering goal title"),
+    objective: str = typer.Option(..., "--objective", "-o", help="Goal objective"),
+    project: Path = typer.Option(Path("."), "--project", "-p", help="Project root directory"),
+    ram_mb: int = typer.Option(64, "--ram", help="RAM budget ceiling in MB"),
+    max_turns: int = typer.Option(4, "--max-turns", help="Max dialogue turns (1..5)"),
+) -> None:
+    """Run a bounded Two-Key scientific dialogue between UniForge and AiForge."""
+    from uniforge.dialogue_orchestrator import DialogueOrchestrator, VerificationCheck
+    from uniforge.unireview import scan_repository
+
+    def _verify(packet: dict, _turn: int) -> VerificationCheck:
+        review = scan_repository(project)
+        uqi = float(review.get("repo_uqi", 0.0))
+        ok = bool(packet.get("formal_proven", False)) and uqi >= 9.0
+        fk = "NONE" if ok else ("LOW_UQI" if uqi < 9.0 else "TEST_FAILURE")
+        return VerificationCheck(passed=ok, uqi_score=uqi, failure_kind=fk, summary=f"Repo UQI={uqi}")
+
+    summary = DialogueOrchestrator(project_root=project).run_dialogue(
+        title=title,
+        objective=objective,
+        verifier=_verify,
+        ram_budget_mb=ram_mb,
+        max_turns=max_turns,
+    )
+    console.print_json(
+        data={
+            "conversation_id": summary.conversation_id,
+            "final_act": summary.final_act,
+            "accepted": summary.accepted,
+            "turns_executed": summary.turns_executed,
+            "transcript_path": summary.transcript_path,
+            "uniacf_objective_id": summary.uniacf_objective_id,
+            "uniacf_db_path": summary.uniacf_db_path,
+        }
+    )
+
+
+@app.command(name="acf-status")
+def acf_status_cmd(
+    project: Path = typer.Option(Path("."), "--project", "-p", help="Project root directory"),
+) -> None:
+    """List UniACF v1.2 governed Objectives recorded for this project."""
+    from uniforge.uniacf_bridge import list_uniacf_objectives
+
+    console.print_json(data=list_uniacf_objectives(project))
+
+
 if __name__ == "__main__":
     try:
         from uniforge.composition import (

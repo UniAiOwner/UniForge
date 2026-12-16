@@ -99,6 +99,14 @@ def test_secret_leak_blocks_staged_diff(isolated_workspace):
     assert exc_info.value.exit_code == 1
 
 
+def test_doc_secret_examples_not_blocked(isolated_workspace):
+    ws, _ = isolated_workspace
+    doc_file = ws / "SECURITY.md"
+    doc_file.write_text('No hardcoded secret tokens (AIza, ghp_).\n"ghp_[0-9A-Za-z]{36}"\n', encoding="utf-8")
+    subprocess.run(["git", "add", "SECURITY.md"], cwd=ws, check=True)
+    drift.run_drift_check(staged=True, skip_llm=True)
+
+
 def test_cross_project_contract_lifecycle(isolated_workspace, monkeypatch):
     ws, _ = isolated_workspace
     contract_file = ws / "stock_contract.json"

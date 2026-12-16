@@ -32,7 +32,11 @@ def purge_ghost_files(conn: sqlite3.Connection, root_dir: Path = Path(".")) -> L
     with conn:
         for t in tasks:
             tid = t["task_id"]
-            raw_files = json.loads(t["target_files_json"] or "[]")
+            raw_text = (t["target_files_json"] or "").strip()
+            try:
+                raw_files = json.loads(raw_text) if raw_text else []
+            except json.JSONDecodeError:
+                raw_files = []
             if not raw_files:
                 continue
 

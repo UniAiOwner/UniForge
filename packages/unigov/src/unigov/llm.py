@@ -37,17 +37,7 @@ def generate_structured(
     active_provider = (provider or os.environ.get("ANTIGRAVITY_PROVIDER", "gemini")).lower().strip()
     if active_provider == "ollama":
         return _call_ollama(prompt, schema, complexity, model=model)
-    try:
-        return _call_gemini(conn, command_name, prompt, schema, complexity, model=model)
-    except Exception as e:
-        err_msg = str(e).lower()
-        if any(term in err_msg for term in ["429", "503", "resource_exhausted", "quota", "unavailable", "timeout"]):
-            console.print("[yellow]UniGov: Gemini API unavailable or quota exhausted. Falling back to local Ollama (qwen2.5-coder:7b)...[/yellow]")
-            try:
-                return _call_ollama(prompt, schema, complexity, model="qwen2.5-coder:7b")
-            except Exception:
-                raise e
-        raise e
+    return _call_gemini(conn, command_name, prompt, schema, complexity, model=model)
 
 
 def _get_gemini_api_key() -> str:
@@ -81,7 +71,7 @@ def _call_gemini(
     primary_model = model or os.environ.get("GEMINI_MODEL") or default_model
     client = genai.Client(api_key=api_key)
 
-    candidate_models = [primary_model, "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"]
+    candidate_models = [primary_model, "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-pro"]
     seen_m = set()
     models_to_try = []
     for m in candidate_models:

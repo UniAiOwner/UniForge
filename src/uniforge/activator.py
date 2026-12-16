@@ -6,7 +6,6 @@ binds UniWatch inotify sentinel, and presents a sovereign executive report.
 """
 
 import os
-import sys
 import json
 import logging
 import sqlite3
@@ -14,12 +13,11 @@ import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from rich.console import Console
-from rich.panel import Panel
+
+from uniforge.workspace import init_workspace, get_workspace_status, install_git_hooks
 
 console = Console()
 logger = logging.getLogger(__name__)
-
-from uniforge.workspace import init_workspace, get_workspace_status, install_git_hooks
 
 
 def _detect_project_name(abs_root: Path) -> str:
@@ -112,7 +110,9 @@ def introspect_project_metadata(root_path: Path) -> Dict[str, Any]:
     }
 
 
-def _run_with_timeout(fn: Any, timeout_seconds: float, label: str) -> Tuple[bool, Any, Optional[str]]:
+def _run_with_timeout(
+    fn: Any, timeout_seconds: float, label: str, *, on_timeout: Any = None
+) -> Tuple[bool, Any, Optional[str]]:
     """Execute a potentially blocking pillar scan in a daemon thread with bounded timeout.
 
     Using a daemon thread instead of ThreadPoolExecutor ensures Python's atexit
@@ -134,6 +134,9 @@ def _run_with_timeout(fn: Any, timeout_seconds: float, label: str) -> Tuple[bool
     t.start()
     t.join(timeout=timeout_seconds)
     if not state["done"]:
+        if on_timeout is not None:
+            on_timeout()
+            t.join(timeout=0.5)
         return False, None, f"{label} timed out after {timeout_seconds:.1f}s"
     if state["error"] is not None:
         return False, None, str(state["error"])
@@ -241,15 +244,37 @@ def _scan_runtime_pillars(abs_root: Path, *, timeout_seconds: float = 5.0) -> Di
     memory_facts, symbols_indexed = 0, 0
     degraded_pillars: List[str] = []
 
+    import threading
+
+    cancel_flag = threading.Event()
+    eng_ref: List[Any] = []
+
     def _mem_scan() -> Tuple[int, int]:
-        from unimemory.engine import get_engine
+        from unimemory.engine import UniMemoryEngine
 
-        eng = get_engine()
-        sync_res = eng.sync_project_knowledge(abs_root, project_scope=abs_root.name)
-        doc = eng.doctor()
-        return int(doc.get("active_semantic_facts_count", 0)), int(sync_res.get("discovered", 0))
+        if cancel_flag.is_set():
+            return 0, 0
+        eng = UniMemoryEngine()
+        eng_ref.append(eng)
+        eng.conn.set_progress_handler(lambda: 1 if cancel_flag.is_set() else 0, 500)
+        try:
+            sync_res = eng.sync_project_knowledge(abs_root, project_scope=abs_root.name)
+            doc = eng.doctor()
+            return int(doc.get("active_semantic_facts_count", 0)), int(sync_res.get("discovered", 0))
+        finally:
+            eng.close()
 
-    mem_ok, mem_res, mem_err = _run_with_timeout(_mem_scan, timeout_seconds, "unimemory-sync")
+    def _abort_mem_scan() -> None:
+        cancel_flag.set()
+        for eng in eng_ref:
+            try:
+                eng.conn.interrupt()
+            except sqlite3.Error as exc:
+                logger.debug("UniMemory interrupt skipped: %s", exc)
+
+    mem_ok, mem_res, mem_err = _run_with_timeout(
+        _mem_scan, timeout_seconds, "unimemory-sync", on_timeout=_abort_mem_scan
+    )
     if mem_ok and mem_res is not None:
         memory_facts, symbols_indexed = mem_res
     elif mem_err:
@@ -280,7 +305,7 @@ def _scan_runtime_pillars(abs_root: Path, *, timeout_seconds: float = 5.0) -> Di
     def _chg_scan() -> int:
         from uniforge.change_tracker import scan_uncommitted_changes
 
-        chg_res = scan_uncommitted_changes(abs_root, reason="uniforge activate scan")
+        chg_res = scan_uncommitted_changes(abs_root, reason="uniforge activate scan", refresh_memory=False)
         return len(chg_res.get("changed_files", []))
 
     chg_ok, chg_res, chg_err = _run_with_timeout(_chg_scan, timeout_seconds, "change-tracker")

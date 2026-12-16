@@ -356,8 +356,34 @@ def ingest_path(
             if r["task_id"] not in new_task_ids
         ]
         if stale_pending:
-            conn.executemany("DELETE FROM task_dependencies WHERE task_id = ? OR depends_on_task_id = ?", [(tid, tid) for tid in stale_pending])
-            conn.executemany("DELETE FROM tasks WHERE task_id = ? AND status = 'PENDING'", [(tid,) for tid in stale_pending])
+            protected_ids: set[str] = {
+                r[0]
+                for r in conn.execute(
+                    "SELECT DISTINCT parent_id FROM tasks WHERE parent_id IS NOT NULL"
+                ).fetchall()
+            }
+            for ref_table in ("audit_logs", "git_checkpoints", "task_leases"):
+                exists = conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                    (ref_table,),
+                ).fetchone()
+                if exists:
+                    protected_ids.update(
+                        r[0]
+                        for r in conn.execute(
+                            f"SELECT DISTINCT task_id FROM {ref_table} WHERE task_id IS NOT NULL"
+                        ).fetchall()
+                    )
+            deletable_pending = [tid for tid in stale_pending if tid not in protected_ids]
+            if deletable_pending:
+                conn.executemany(
+                    "DELETE FROM task_dependencies WHERE task_id = ? OR depends_on_task_id = ?",
+                    [(tid, tid) for tid in deletable_pending],
+                )
+                conn.executemany(
+                    "DELETE FROM tasks WHERE task_id = ? AND status = 'PENDING'",
+                    [(tid,) for tid in deletable_pending],
+                )
 
         for t in analysis.tasks:
             existing = conn.execute("SELECT status FROM tasks WHERE task_id = ?", (t.task_id,)).fetchone()

@@ -129,7 +129,7 @@ def record_file_change(
     return {**entry, "log_path": str(log_path), "symbols_refreshed": symbols}
 
 
-def scan_uncommitted_changes(repo_root: Path, reason: str = "") -> dict[str, Any]:
+def scan_uncommitted_changes(repo_root: Path, reason: str = "", *, refresh_memory: bool = True) -> dict[str, Any]:
     """Capture all current uncommitted git changes into `.unigov/change_log.jsonl`."""
     abs_root = repo_root.resolve()
     status_proc = _run_git(abs_root, ["status", "--porcelain"])
@@ -149,7 +149,7 @@ def scan_uncommitted_changes(repo_root: Path, reason: str = "") -> dict[str, Any
         changed.append(path_part)
         record_file_change(abs_root, path_part, event_type=code, reason=reason, refresh_memory=False)
 
-    symbols = _sync_memory_for_repo(abs_root, changed_files=changed) if changed else 0
+    symbols = _sync_memory_for_repo(abs_root, changed_files=changed) if (changed and refresh_memory) else 0
     return {"status": "RECORDED", "changed_files": changed, "symbols_refreshed": symbols}
 
 

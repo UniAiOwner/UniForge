@@ -71,7 +71,7 @@ def get_db_connection(
             has_live_wal = wal_path.exists() and wal_path.stat().st_size > 0
             q_params = "mode=ro" if has_live_wal else "mode=ro&immutable=1"
             uri_str = f"{target_path.resolve().as_uri()}?{q_params}"
-            conn = sqlite3.connect(uri_str, uri=True, timeout=10.0)
+            conn = sqlite3.connect(uri_str, uri=True, timeout=10.0, check_same_thread=False)
         except (sqlite3.Error, OSError) as exc:
             raise classify_sqlite_error(exc, f"Failed to open READ_ONLY connection to {target_path}") from exc
     else:
@@ -79,7 +79,7 @@ def get_db_connection(
             raise DatabasePermissionError(f"READ_WRITE target is not writable: {target_path}")
         try:
             target_path.parent.mkdir(parents=True, exist_ok=True)
-            conn = sqlite3.connect(str(target_path), timeout=10.0)
+            conn = sqlite3.connect(str(target_path), timeout=10.0, check_same_thread=False)
         except (sqlite3.Error, OSError) as exc:
             raise classify_sqlite_error(exc, f"Failed to open READ_WRITE connection to {target_path}") from exc
 
@@ -131,14 +131,14 @@ def db_transaction(conn: sqlite3.Connection, immediate: bool = True) -> Iterator
     try:
         if started_here:
             begin_sql = "BEGIN IMMEDIATE;" if immediate else "BEGIN;"
-            for attempt in range(5):
+            for attempt in range(15):
                 try:
                     conn.execute(begin_sql)
                     break
                 except sqlite3.OperationalError as exc:
                     msg = str(exc).lower()
-                    if attempt < 4 and ("locked" in msg or "busy" in msg):
-                        time.sleep(0.05 * (attempt + 1))
+                    if attempt < 14 and ("locked" in msg or "busy" in msg):
+                        time.sleep(min(0.5, 0.05 * (attempt + 1)) + random.uniform(0.0, 0.03))
                         continue
                     raise
         yield conn

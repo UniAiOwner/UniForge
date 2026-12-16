@@ -1753,3 +1753,74 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-16 — Bidirectional AiForge MCP Bridge & Autonomous Schedule Runner
+
+### 🚀 Major Achievements:
+- Added [mcp_bridge.py](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniForge/src/uniforge/mcp_bridge.py) (`UniForgeMcpBridge`) enabling UniForge to discover and invoke tools on `AiForge` (`aiforge-core`) and any external stdio MCP server over JSON-RPC 2.0.
+- Added [scheduler.py](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniForge/src/uniforge/scheduler.py) (`AutonomousScheduleRunner`) persisting periodic jobs under `.uniforge/schedules.json` with interval tracking and exit-code logging.
+- Exposed `uniforge bridge-call`, `uniforge schedule-add`, `uniforge schedule-run`, and `uniforge schedule-list` in [cli.py](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniForge/src/uniforge/cli.py).
+
+### 🧪 Verification:
+- `PYTHONPATH=src /home/uniai/.local/venv314/bin/python -m pytest tests/test_mcp_bridge_and_scheduler.py -v`: **2 passed in 2.96s** (live UniForge <-> AiForge stdio MCP roundtrip + persistent schedule execution).
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-16 — Two-Key Scientific Dialogue Orchestrator (`uniforge dialogue`)
+
+### 🚀 Major Achievements:
+- Added [dialogue_orchestrator.py](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniForge/src/uniforge/dialogue_orchestrator.py) (`DialogueOrchestrator`, `VerificationCheck`, `DialogueRunSummary`) running bounded multi-turn Two-Key dialogue with AiForge over live stdio MCP and saving transcripts under `.uniforge/dialogues/`.
+- Exposed `uniforge dialogue` CLI command in [cli.py](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniForge/src/uniforge/cli.py).
+- Added [test_dialogue_orchestrator.py](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniForge/tests/test_dialogue_orchestrator.py).
+
+### 🧪 Verification:
+- `PYTHONPATH=src /home/uniai/.local/venv314/bin/python -m pytest tests/test_mcp_bridge_and_scheduler.py tests/test_dialogue_orchestrator.py -v`: **3 passed in 7.11s** (live Turn 1 `PROPOSE` -> `CHALLENGE(BUDGET_EXCEEDED)` -> Turn 2 `REVISE` -> Turn 3 `ACCEPT`).
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-16 — UniACF v1.2 Live Daily Workflow Wiring in UniForge
+
+### 🚀 Major Achievements:
+- Created `src/uniforge/uniacf_bridge.py` (`UniACFWorkflowSession`, `list_uniacf_objectives`) to bind every `DialogueOrchestrator` (`UniForge <-> AiForge`) collaboration run to a durable `UniACF` `Objective`, immutable `TaskGraph`, signed `DelegationGrant`, `fencing_token` lease, turn budget accounting, and independent `VerificationEvidence` (`univerify.gatekeeper`).
+- Wired `UniACFWorkflowSession` into `src/uniforge/dialogue_orchestrator.py` and added `acf-status` command + `uniacf_objective_id` output in `src/uniforge/cli.py`.
+- Extended `tests/test_dialogue_orchestrator.py` to verify end-to-end `COMPLETED` `UniACF` Objective persistence alongside live `AiForge` MCP dialogue.
+
+### 🧪 Verification:
+- `pytest tests/test_mcp_bridge_and_scheduler.py tests/test_dialogue_orchestrator.py -v`: **3 passed in ~7s**.
+- `uniforge unireview src/uniforge/uniacf_bridge.py`: verified clean modular structure.
+
+### 📌 Current State:
+- Every `uniforge dialogue` run between `UniForge` and `AiForge` is now governed, leased, budgeted, and independently verified through `UniACF v1.2` in `<project>/.uniforge/uniacf.db`.
+
+### 📝 Next Steps:
+- Inspect recorded objectives anytime via `uniforge acf-status -p <project>`.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-16 — Full Audit, Portability & SQLite Lock Remediation (Swarm + AiForge)
+
+### 🚀 Major Achievements:
+- Executed complete empirical audit across UniForge (`uniforge doctor` 17/17, `unireview .` UQI `9.35/10` across 567 files, `9` packages + root `tests/`).
+- Resolved all 5 root test failures and a concurrency segfault via `/swarm` (`portability-fixer`) + targeted root-cause fixes:
+  - Removed hardcoded `/media/uniai` paths in `src/uniforge/mcp_bridge.py`, `src/uniforge/uniacf_bridge.py`, and `src/uniforge/cli.py` (`_UNIFORGE_HOME` + `Path(__file__).resolve().parents[2]` sibling discovery).
+  - Fixed SQLite `database is locked` contention and orphaned background-thread lock leaks in `src/uniforge/activator.py` (`_mem_scan` dedicated engine + `set_progress_handler` + `conn.interrupt()` on timeout, `UR-REL-001` logging, `ruff` cleanup), `src/uniforge/change_tracker.py` (`refresh_memory=False` during `activator`), and `packages/unimemory/src/unimemory/db.py` (`db_transaction` 15-attempt retry).
+- Recorded provenance, assurance, and claim evaluations in **AiForge** (`proj-1bd01a72-f967-4d18-8c77-88e930706b6d`).
+
+### 🧪 Verification:
+- `pytest tests -q`: **463 passed in 103.49s** (`0 failed, 0 skipped`).
+- `pytest` across all 9 packages (post-final edit): **793 passed, 18 env-gated skips** (`UNIEXEC_LIVE_CGROUP_PARENT`), `0 failed`.
+- `pytest tests/test_ode015_orchestration_integration.py -q` (post-`activator.py` cleanup): **11 passed in 10.03s**.
+- `ruff check --select E4,E7,E9,F` on edited files: **All checks passed**.
+- `uniforge doctor`: **17 / 17 diagnostic pillars passed**; `0` broken symlinks or doc links.
+
+### 📌 Current State:
+- Branch `feat/uf-mote-adapt-01-phase1` clean and verified (pending `C4-AC-03` prod key & 18 env-gated UniExec cgroup checks).
+
+### 📝 Next Steps:
+- Push `feat/uf-mote-adapt-01-phase1` when authorized, then apply UniForge + UniReview on `UniRetail` / `UniMed`.
+
+---
+*Signed by: Shoeb Ahmad*

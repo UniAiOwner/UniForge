@@ -13,15 +13,15 @@ from .models import DriftReport
 
 console = Console()
 
-SECRET_SIGNATURES = [
-    "AIza" + "Sy",
-    "BEGIN PRIVATE " + "KEY",
-    "BEGIN RSA PRIVATE " + "KEY",
-    "sk-proj" + "-",
-    "ghp" + "_",
-    "gho" + "_",
-    "xoxb" + "-",
+SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("AIza" + "Sy", re.compile(r"AIza" + r"Sy[0-9A-Za-z\-_]{10,}")),
+    ("BEGIN PRIVATE " + "KEY", re.compile(r"BEGIN (?:RSA )?PRIVATE " + r"KEY")),
+    ("sk-proj" + "-", re.compile(r"sk-proj" + r"-[0-9A-Za-z\-_]{16,}")),
+    ("ghp" + "_", re.compile(r"ghp" + r"_[0-9A-Za-z]{16,}")),
+    ("gho" + "_", re.compile(r"gho" + r"_[0-9A-Za-z]{16,}")),
+    ("xoxb" + "-", re.compile(r"xoxb" + r"-[0-9A-Za-z\-]{16,}")),
 ]
+SECRET_SIGNATURES: list[str] = [label for label, _ in SECRET_PATTERNS]
 
 _INVARIANT_KEYWORDS = (
     "luhn",
@@ -37,14 +37,14 @@ _INVARIANT_KEYWORDS = (
 
 
 def _find_added_secret_signatures(diff_text: str) -> list[str]:
-    """Scan only newly added diff lines so secret-removal commits are not falsely blocked."""
+    """Scan only newly added diff lines for actual credential tokens (ignoring doc regex/examples)."""
     found: list[str] = []
     for line in diff_text.splitlines():
         if not line.startswith("+") or line.startswith("+++"):
             continue
-        for sig in SECRET_SIGNATURES:
-            if sig in line and sig not in found:
-                found.append(sig)
+        for label, pattern in SECRET_PATTERNS:
+            if pattern.search(line) and label not in found:
+                found.append(label)
     return found
 
 
@@ -156,6 +156,8 @@ def _audit_diff_chunk(
     - NEVER flag drift based on missing, omitted, or truncated diff context ("not fully visible" is NOT a violation).
     - Check the POST-EDIT INVARIANT CONTEXT below before concluding a validation or button-enable check was removed.
     - Extending support to additional product categories or optional fields (e.g., Serial No / EID for non-mobile or eSIM devices) does NOT violate mobile-specific constraints if mobile categories still enforce those constraints.
+    - SCOPE AWARENESS: Native Android constraints (Room database, SQLite WAL, Android Keystore, Jetpack Compose, ESC/POS, 48dp touch targets) apply ONLY to Android code ('app/'). Web portal files ('web/') and Next.js server routes ('web/src/app/api/') legitimately use Cloud Firestore REST/SDK and web APIs.
+    - SECRET REMEDIATION: Deleting a service-account JSON file or removing hardcoded API keys ('-' lines with no new '+' secrets) is a security improvement, NEVER a violation.
 
     LOCKED CONSTRAINTS:
     {json.dumps(constraints, indent=2)}
