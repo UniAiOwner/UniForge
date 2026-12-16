@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from pathlib import Path
 from typing import List
 
@@ -16,6 +17,7 @@ from uniforge.ui_designer.autonomous.models import (
 from uniforge.ui_designer.core.designer import UniUiDesigner
 
 _MANIFEST_FILENAME = ".uniforge_generated_manifest.json"
+logger = logging.getLogger(__name__)
 
 
 class AutonomousGenerationEngine:
@@ -36,8 +38,8 @@ class AutonomousGenerationEngine:
                     and all((ws / art.relative_path).is_file() for art in existing.artifacts)
                 ):
                     return existing.model_copy(update={"reused_without_rewrite": True})
-            except (OSError, ValueError):
-                pass
+            except (OSError, ValueError) as exc:
+                logger.debug("Ignoring stale or invalid generation manifest %s: %s", manifest_path, exc)
 
         # Track pre-existing user-owned files so we never silently delete them
         prior_generated: set[str] = set()

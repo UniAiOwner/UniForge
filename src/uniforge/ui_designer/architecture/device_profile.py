@@ -15,6 +15,16 @@ class WindowWidthClass(str, Enum):
     UNKNOWN = "unknown"
 
 
+class DisplayBand(str, Enum):
+    """Fine-grained runtime display band including narrow (<360dp) compact phones."""
+
+    COMPACT_NARROW = "compact_narrow"
+    COMPACT = "compact"
+    MEDIUM = "medium"
+    EXPANDED = "expanded"
+    UNKNOWN = "unknown"
+
+
 class WindowHeightClass(str, Enum):
     COMPACT = "compact"
     MEDIUM = "medium"
@@ -102,6 +112,19 @@ class DeviceEnvironmentProfile(BaseModel):
         if self.width_dp >= 600:
             return WindowWidthClass.MEDIUM
         return WindowWidthClass.COMPACT
+
+    @property
+    def display_band(self) -> DisplayBand:
+        """Classify viewport width into fine-grained DisplayBand."""
+        if self.form_factor == DeviceFormFactor.UNKNOWN and self.width_dp <= 0:
+            return DisplayBand.UNKNOWN
+        if self.width_dp >= 840:
+            return DisplayBand.EXPANDED
+        if self.width_dp >= 600:
+            return DisplayBand.MEDIUM
+        if self.width_dp < 360:
+            return DisplayBand.COMPACT_NARROW
+        return DisplayBand.COMPACT
 
     @property
     def height_class(self) -> WindowHeightClass:

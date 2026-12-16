@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import subprocess
@@ -12,6 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field
+
+logger = logging.getLogger(__name__)
 
 _RULE_MATCH_RE = re.compile(r"\bmatch\s+/([A-Za-z0-9_.\-{}/]+)")
 _CODE_COLLECTION_RE = re.compile(r'\.collection\s*\(\s*"([A-Za-z0-9_\-]+)"\s*\)')
@@ -70,8 +73,8 @@ def _load_firebase_cli_token() -> str | None:
             tok = (data.get("tokens") or {}).get("access_token")
             if tok:
                 return str(tok)
-        except (OSError, json.JSONDecodeError):
-            pass
+        except (OSError, json.JSONDecodeError) as exc:
+            logger.debug("Failed to read firebase-tools config token: %s", exc)
     return _load_gcloud_token()
 
 

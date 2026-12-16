@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 import subprocess
 from pathlib import Path
@@ -12,6 +13,7 @@ from .llm import generate_structured
 from .models import DriftReport
 
 console = Console()
+logger = logging.getLogger(__name__)
 
 SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("AIza" + "Sy", re.compile(r"AIza" + r"Sy[0-9A-Za-z\-_]{10,}")),
@@ -288,8 +290,8 @@ def run_drift_check(
                 outcome=SkillOutcomeType.APPLIED_CLEAN,
                 source_check="check-drift",
             )
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("UniSkill drift outcome logging skipped: %s", exc)
     console.print("[bold green]Drift Check Passed:[/bold green] Changes comply with Vision & ADRs.")
 
 

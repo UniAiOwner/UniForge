@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -35,6 +36,7 @@ from uniforge.ui_designer.core.models import AuditSeverity
 from uniforge.ui_designer.verification.models import BuildGateStatus
 
 _RUN_STATE_FILE = ".uniforge_engineering_run.json"
+logger = logging.getLogger(__name__)
 
 
 def _now_iso() -> str:
@@ -197,8 +199,8 @@ class AutonomousEngineeringOrchestrator:
                     )
                     self._save_run(existing)
                     return existing
-            except (OSError, ValueError):
-                pass
+            except (OSError, ValueError) as exc:
+                logger.debug("Ignoring unreadable orchestrator run state %s: %s", state_file, exc)
 
         run = EngineeringRun(
             run_id=run_id,

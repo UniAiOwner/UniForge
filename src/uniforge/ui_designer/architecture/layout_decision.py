@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, Strict
 
 from uniforge.ui_designer.architecture.device_profile import (
     DeviceEnvironmentProfile,
+    DisplayBand,
     FoldPosture,
     HingeType,
     WindowWidthClass,
@@ -69,7 +70,11 @@ class AdaptiveLayoutDecisionEngine:
             nav_mode = "bottom_bar"
             pane_mode = "single_pane"
             variant = "compact"
-            h_pad, v_space = 16, 12
+            if profile.display_band == DisplayBand.COMPACT_NARROW:
+                h_pad, v_space = 12, 10
+                reasons.append("width_dp < 360 -> compact_narrow padding (12dp)")
+            else:
+                h_pad, v_space = 16, 12
 
         # Foldable separating/occluding hinge handling
         hinge_split = False
@@ -86,9 +91,9 @@ class AdaptiveLayoutDecisionEngine:
             reasons.append(f"fold_posture={profile.fold_posture.value}, hinge={profile.hinge_type.value} -> hinge_split")
 
         # Accessibility-aware adaptation: large font scaling collapses columns to prevent clipping
-        if font_scale >= 1.5 and columns > 1 and not hinge_split:
+        if font_scale >= 1.3 and columns > 1 and not hinge_split:
             columns = max(1, columns - 1)
-            reasons.append(f"font_scale={font_scale} >= 1.5 -> reduced columns to {columns} to prevent clipping")
+            reasons.append(f"font_scale={font_scale} >= 1.3 -> reduced columns to {columns} to prevent clipping")
 
         fallback = False
         if wclass == WindowWidthClass.UNKNOWN or profile.fold_posture == FoldPosture.UNKNOWN:

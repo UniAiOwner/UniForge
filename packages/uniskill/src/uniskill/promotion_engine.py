@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import sqlite3
 import threading
@@ -27,12 +28,13 @@ from pydantic import BaseModel, Field
 from uniskill.learning_lifecycle import (
     LearningClassification,
     LearningLifecycleError,
-    LearningProposal,
     LearningProposalLedger,
     LearningProposalStatus,
     VerificationEvidenceBinding,
     ensure_learning_proposal_schema,
 )
+
+logger = logging.getLogger(__name__)
 
 PROMOTION_SCHEMA_VERSION = 2
 
@@ -172,8 +174,8 @@ def _atomic_write_bytes(target: Path, content: bytes) -> None:
             os.fsync(dir_fd)
         finally:
             os.close(dir_fd)
-    except OSError:
-        pass
+    except OSError as exc:
+        logger.debug("Parent directory fsync skipped for %s: %s", target.parent, exc)
 
 
 def ensure_promotion_schema(conn: sqlite3.Connection) -> None:

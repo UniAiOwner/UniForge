@@ -2,9 +2,10 @@
 UniWatch Event Loop & Debounced Reflex Dispatcher.
 """
 
+import logging
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Callable, Generator
+from typing import Any, Dict, List, Optional, Callable, Generator
 
 from uniwatch.config import MONITORED_EXTENSIONS, IGNORED_DIRECTORIES, DEFAULT_DEBOUNCE_MS, MAX_SCAN_BYTES
 from uniwatch.inotify import NativeInotify
@@ -15,6 +16,8 @@ from uniwatch.sentinel import (
     check_univerify_invariants,
     dispatch_reflex_alert,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class FileWatchAuditResult:
@@ -168,8 +171,8 @@ class WatcherLoop:
                         from uniforge.change_tracker import record_file_change
                         rel = str(p.resolve().relative_to(self.root_dir))
                         record_file_change(self.root_dir, rel, event_type="MODIFIED", refresh_memory=False)
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        logger.debug("Change tracker telemetry skipped: %s", exc)
 
                     if self.on_file_audited is not None:
                         self.on_file_audited(res)
