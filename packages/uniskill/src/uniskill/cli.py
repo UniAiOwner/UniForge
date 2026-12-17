@@ -19,7 +19,6 @@ from uniskill.registry import (
 )
 from uniskill.sync import (
     audit_triple_env_parity,
-    sync_all_skills_across_environments,
     ENVIRONMENTS,
 )
 from uniskill.evaluator import evaluate_skill_for_project
@@ -270,10 +269,19 @@ def run_cmd(
                 console.print(f"  • {s}")
         return
 
+    from uniskill.registry import get_skill
     from uniskill.runner import create_bwrap_uniexec_adapter, get_uniexec_adapter
 
     console.print(f"[cyan]Executing '{script_name}' from '{skill_name}' via UniExec...[/cyan]")
-    adapter = get_uniexec_adapter() or create_bwrap_uniexec_adapter()
+    adapter = get_uniexec_adapter()
+    if adapter is None:
+        skill = get_skill(skill_name)
+        scripts_dir = None
+        if skill and skill.get("file_path"):
+            cand = Path(skill["file_path"]).parent / "scripts"
+            if cand.is_dir():
+                scripts_dir = str(cand.resolve())
+        adapter = create_bwrap_uniexec_adapter(workspace_ro_dir=scripts_dir)
     res = run_skill_script(skill_name, script_name, args=args, timeout=10, adapter=adapter)
     if res["success"]:
         console.print(f"[bold green]EXIT CODE {res['exit_code']}:[/bold green]\n{res['stdout']}")

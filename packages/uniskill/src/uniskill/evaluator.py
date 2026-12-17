@@ -151,6 +151,17 @@ def evaluate_skill_for_project(
     try:
         conn = sqlite3.connect(db_path)
         conn.execute("""
+        CREATE TABLE IF NOT EXISTS skill_evaluations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            project_path TEXT NOT NULL,
+            skill_name TEXT NOT NULL,
+            suitability_score REAL NOT NULL,
+            decision TEXT NOT NULL,
+            gap_summary TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        """)
+        conn.execute("""
         INSERT INTO skill_evaluations (
             project_path, skill_name, suitability_score, decision, gap_summary
         ) VALUES (?, ?, ?, ?, ?)

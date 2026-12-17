@@ -45,6 +45,10 @@ class UniExecEngineAdapter:
         from uniexec.policy import PolicyContext
 
         source = script_path.read_text(encoding="utf-8")
+        backend_cfg = getattr(getattr(self._engine, "backend", None), "config", None)
+        ws_ro = getattr(backend_cfg, "workspace_ro_dir", None)
+        if ws_ro:
+            source = f"import sys\nsys.path.insert(0, {ws_ro!r})\n{source}"
         task_id = f"uniskill:{skill_name}:{script_path.name}"
         request = ExecutionRequest(
             source=source,
@@ -93,14 +97,33 @@ def get_uniexec_adapter() -> Optional[UniExecAdapter]:
     return _DEFAULT_UNIEXEC_ADAPTER
 
 
-def create_bwrap_uniexec_adapter(actor_id: str = "uniskill-cli") -> Optional[UniExecEngineAdapter]:
+def create_bwrap_uniexec_adapter(
+    actor_id: str = "uniskill-cli",
+    workspace_ro_dir: Optional[str] = None,
+) -> Optional[UniExecEngineAdapter]:
     """Creates a live LinuxBubblewrapBackend UniExec adapter, or None if isolation is unavailable."""
     try:
         from uniexec.engine import UniExecEngine
-        from uniexec.platforms import LinuxBubblewrapBackend, LinuxIsolationUnavailable
+        from uniexec.platforms.linux import (
+            LinuxBubblewrapBackend,
+            LinuxIsolationUnavailable,
+            LinuxSandboxConfig,
+            verify_sandbox_trust_posture,
+        )
+        from uniexec.runtime import _resolve_sandbox_python, discover_delegated_cgroup_parent
 
+        posture = verify_sandbox_trust_posture("bwrap")
+        cgroup_parent = discover_delegated_cgroup_parent()
+        if not posture.get("verified") or cgroup_parent is None:
+            return None
+        cfg = LinuxSandboxConfig(
+            cgroup_parent=cgroup_parent,
+            trust_mode="VERIFIED_LOCAL",
+            python_executable=_resolve_sandbox_python(),
+            workspace_ro_dir=workspace_ro_dir,
+        )
         try:
-            backend = LinuxBubblewrapBackend()
+            backend = LinuxBubblewrapBackend(cfg)
         except LinuxIsolationUnavailable:
             return None
         return UniExecEngineAdapter(UniExecEngine(backend=backend), actor_id=actor_id)
@@ -155,7 +178,7 @@ def run_skill_script(
     script_name: str,
     args: Optional[List[str]] = None,
     db_path: Path = DEFAULT_DB_PATH,
-    timeout: int = 60,
+    timeout: int = 10,
     adapter: Optional[UniExecAdapter] = None,
 ) -> Dict[str, Any]:
     """Executes a helper script inside a skill's scripts/ directory via UniExec.

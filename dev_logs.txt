@@ -1851,3 +1851,27 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-17 — Skills Consolidation, Google Skills Adaptation & UniSkill Run/Eval Fixes
+
+### 🚀 Major Achievements:
+- **Skills Overlap Consolidation (`322 -> 320 -> 331`)**:
+  - Consolidated 4 overlapping skill clusters (`si-specialist-v2` -> `si-specialist`, `graphiti-bitemporal-memory` -> `graphiti-bitemporal-memory-engine`, `uniai-design-os` -> `uniai-design-architect`, `adaptive` & `adaptive-ui-prime` -> `adaptive-ui-multiplatform-architect`) across all skill roots.
+  - Updated 4 local Google skills (`bigquery-ai-ml`, `bigquery-bigframes`, `gemini-agents-api`, `google-cloud-storage-basics`) and adapted 11 selected UniForge/AiForge skills from `google/skills` (`15/16` shared skills at `EXACT_PARITY`; `firebase-basics` preserved as plugin-managed).
+- **Fixed `uniskill eval` & `uniskill run` Live Bugs**:
+  - `packages/uniskill/src/uniskill/evaluator.py`: Added `CREATE TABLE IF NOT EXISTS skill_evaluations (...)` before inserting evaluation telemetry.
+  - `packages/uniskill/src/uniskill/runner.py` & `cli.py`: Wired `create_bwrap_uniexec_adapter()` to `verify_sandbox_trust_posture("bwrap")`, `discover_delegated_cgroup_parent()`, `_resolve_sandbox_python()`, `trust_mode="VERIFIED_LOCAL"`, and read-only `workspace_ro_dir` mounting for sibling skill script imports; aligned default `run_skill_script` timeout to `10s`.
+
+### 🧪 Verification:
+- `uniskill eval escpos-thermal-printer-driver`: `PASS (100.0%)` with zero DB errors.
+- `uniskill run escpos-thermal-printer-driver test_escpos_driver.py`: `EXIT CODE 0` (`ALL ESC/POS THERMAL PRINTER TESTS PASSED!`) inside Bubblewrap sandbox.
+- `ruff check --select E4,E7,E9,F` on `evaluator.py`, `runner.py`, `cli.py`: `All checks passed!`.
+- `pytest packages/uniskill/tests -q`: `53 passed in 1.96s`.
+- `uniskill doctor`: `331 indexed skills`, `0 drifted skills across 3 environments`.
+
+### 📌 Current State:
+- `uniskill` live evaluation, sandboxed script execution, and 331-skill catalog parity are 100% operational.
+
+---
+*Signed by: Shoeb Ahmad*
