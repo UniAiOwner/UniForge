@@ -1163,7 +1163,7 @@ def build_default_dispatcher(project_root: Path) -> UnifiedInvocationDispatcher:
             return {"tasks": [], "reason": "state.db not found"}
         conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
         try:
-            rows = conn.execute("SELECT id, title, status FROM tasks WHERE status IN ('READY', 'IN_PROGRESS') ORDER BY id").fetchall()
+            rows = conn.execute("SELECT task_id, title, status FROM tasks WHERE status IN ('READY', 'IN_PROGRESS') ORDER BY task_id").fetchall()
             return {"tasks": [{"id": r[0], "title": r[1], "status": r[2]} for r in rows]}
         finally:
             conn.close()

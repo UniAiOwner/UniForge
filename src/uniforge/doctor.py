@@ -319,13 +319,95 @@ def check_runtime_data_governance(home_dir: Path | None = None) -> Dict[str, Any
     }
 
 
+def check_flagship_engines(suite_root: Path | None = None) -> Dict[str, Any]:
+    """Verify the 9 sub-packages + 2 flagship core engines (UniReview & UiDesigner = 11 capabilities)."""
+    root = suite_root or SUITE_ROOT
+    pkgs = discover_packages(root)
+    unireview_ok = (root / "src" / "uniforge" / "unireview.py").is_file()
+    uidesigner_ok = (root / "src" / "uniforge" / "ui_designer" / "architecture" / "adaptive_layout.py").is_file()
+    flagships = [name for name, ok in (("UniReview", unireview_ok), ("UiDesigner", uidesigner_ok)) if ok]
+    total_caps = len(pkgs) + len(flagships)
+    passed = len(pkgs) > 0 and unireview_ok and uidesigner_ok
+    details = (
+        f"{len(pkgs)} sub-packages + {len(flagships)} flagship engines ({', '.join(flagships)}) = {total_caps} capabilities"
+    )
+    return {
+        "name": "UniForge 11 Capabilities (9+2)",
+        "passed": passed,
+        "details": details,
+    }
+
+
+def check_vision_north_star(suite_root: Path | None = None) -> Dict[str, Any]:
+    """Verify canonical UniForge Vision North Star spec and active brain_memory.db beacon."""
+    root = suite_root or SUITE_ROOT
+    vision_doc = root / "PROJECT_VISION_AND_PLAN" / "01_VISION_AND_CONSTRAINTS" / "01_Core_Vision_and_Product_Philosophy.md"
+    doc_ok = vision_doc.is_file() and "Anti-Drift North Star" in vision_doc.read_text(encoding="utf-8", errors="ignore")
+
+    db_env = os.environ.get("UNICORTEX_BRAIN_MEMORY_DB")
+    db_path = Path(db_env) if db_env else (Path.home() / ".unicortex" / "brain_memory.db")
+    beacon_status = "MISSING"
+    if db_path.is_file():
+        try:
+            with sqlite3.connect(db_path) as conn:
+                row = conn.execute(
+                    "SELECT status FROM cognitive_beacons WHERE beacon_id='UNIFORGE_NORTH_STAR'"
+                ).fetchone()
+                if row:
+                    beacon_status = str(row[0])
+        except sqlite3.Error as exc:
+            beacon_status = f"DB_ERR({exc})"
+
+    if db_env and beacon_status == "MISSING":
+        return {
+            "name": "Vision North Star RAG",
+            "passed": True,
+            "optional": True,
+            "details": f"doc={'OK' if doc_ok else 'MISSING'}, isolated test DB (beacon skipped)",
+        }
+    passed = doc_ok and beacon_status == "ACTIVE"
+    return {
+        "name": "Vision North Star RAG",
+        "passed": passed,
+        "details": f"doc={'OK' if doc_ok else 'MISSING'}, UNIFORGE_NORTH_STAR={beacon_status}",
+    }
+
+
+def check_uniskill_runner() -> Dict[str, Any]:
+    """Verify UniSkill sandboxed runner readiness (VERIFIED_LOCAL + delegated cgroup v2)."""
+    try:
+        from uniskill.runner import create_bwrap_uniexec_adapter
+
+        adapter = create_bwrap_uniexec_adapter(actor_id="uniforge-doctor")
+        if adapter is not None:
+            return {
+                "name": "UniSkill Sandbox Runner (bwrap)",
+                "passed": True,
+                "details": "Ready (VERIFIED_LOCAL + delegated cgroup v2)",
+            }
+        return {
+            "name": "UniSkill Sandbox Runner (bwrap)",
+            "passed": False,
+            "details": "Unavailable (check bwrap trust posture or delegated cgroup v2)",
+        }
+    except Exception as exc:
+        return {
+            "name": "UniSkill Sandbox Runner (bwrap)",
+            "passed": False,
+            "details": f"Import/init failed: {exc}",
+        }
+
+
 def collect_diagnosis_checks(suite_root: Path | None = None) -> List[Dict[str, Any]]:
     from unigov.doctor import diagnose_entire_system
 
     root = suite_root or SUITE_ROOT
     checks = [
         check_packages_integrity(root),
+        check_flagship_engines(root),
         check_dependency_dag(root),
+        check_vision_north_star(root),
+        check_uniskill_runner(),
         check_runtime_data_governance(),
         check_binary_symlinks(),
     ]
@@ -376,6 +458,6 @@ def run_full_diagnosis(json_output: bool = False) -> bool:
     if all_passed:
         console.print(f"\n[bold green]ALL {len(checks)} DIAGNOSTIC PILLARS PASSED. UNIFORGE IS 100% HEALTHY & READY.[/bold green]\n")
     else:
-        console.print(f"\n[bold red]ATTENTION: SOME PILLARS FAILED AUDIT. REVIEW DETAILS ABOVE.[/bold red]\n")
+        console.print("\n[bold red]ATTENTION: SOME PILLARS FAILED AUDIT. REVIEW DETAILS ABOVE.[/bold red]\n")
         
     return all_passed

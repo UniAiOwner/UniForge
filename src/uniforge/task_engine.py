@@ -95,6 +95,12 @@ class TaskEngine:
             conn.execute("ALTER TABLE tasks ADD COLUMN last_error TEXT")
         if "assigned_agent" not in cols:
             conn.execute("ALTER TABLE tasks ADD COLUMN assigned_agent TEXT")
+        if "layer" not in cols:
+            conn.execute("ALTER TABLE tasks ADD COLUMN layer TEXT NOT NULL DEFAULT 'GENERAL'")
+        if "is_baseline" not in cols:
+            conn.execute("ALTER TABLE tasks ADD COLUMN is_baseline INTEGER NOT NULL DEFAULT 0")
+        if "started_at" not in cols:
+            conn.execute("ALTER TABLE tasks ADD COLUMN started_at DATETIME")
         return conn
 
     @staticmethod
@@ -334,6 +340,7 @@ class TaskEngine:
 
         conn = self._connect()
         try:
+            now_started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             for item in ordered:
                 if len(selected) >= max_workers:
                     break
@@ -342,8 +349,8 @@ class TaskEngine:
                     if not ok:
                         continue
                 cur = conn.execute(
-                    "UPDATE tasks SET status = 'IN_PROGRESS', assigned_agent = ? WHERE task_id = ? AND status = 'READY'",
-                    (owner_agent, item.task_id),
+                    "UPDATE tasks SET status = 'IN_PROGRESS', assigned_agent = ?, started_at = ? WHERE task_id = ? AND status = 'READY'",
+                    (owner_agent, now_started, item.task_id),
                 )
                 if cur.rowcount > 0:
                     selected.append(item.model_copy(update={"status": "IN_PROGRESS"}))
@@ -516,11 +523,11 @@ class TaskEngine:
         now_ts = time.time()
         try:
             in_prog = conn.execute(
-                "SELECT task_id, retry_count, created_at FROM tasks WHERE level = 'TASK' AND status = 'IN_PROGRESS'"
+                "SELECT task_id, retry_count, COALESCE(started_at, created_at) AS active_since FROM tasks WHERE level = 'TASK' AND status = 'IN_PROGRESS'"
             ).fetchall()
             for row in in_prog:
                 tid = str(row["task_id"])
-                if not self._is_stale_task(tid, row["created_at"], now_ts, stale_after_seconds):
+                if not self._is_stale_task(tid, row["active_since"], now_ts, stale_after_seconds):
                     continue
                 next_retry = int(row["retry_count"] or 0) + 1
                 conn.execute(
@@ -597,13 +604,18 @@ class TaskEngine:
                     self.complete_task(item.task_id)
                     completed_ids.append(item.task_id)
                 else:
-                    if checkpoint_ref:
-                        subprocess.run(
-                            ["git", "checkout", "--", "."],
-                            cwd=str(self.repo_root),
-                            capture_output=True,
-                            check=False,
-                        )
+                    if checkpoint_ref and item.target_files:
+                        tracked_targets = [
+                            p for p in item.target_files
+                            if (self.repo_root / p).exists()
+                        ]
+                        if tracked_targets:
+                            subprocess.run(
+                                ["git", "checkout", "--", *tracked_targets],
+                                cwd=str(self.repo_root),
+                                capture_output=True,
+                                check=False,
+                            )
                     self.fail_task(item.task_id, reason=err_reason)
                     failed_ids.append(item.task_id)
 

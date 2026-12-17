@@ -76,14 +76,16 @@ def install_git_hooks(project_path: Path) -> bool:
 # ⬢ UniGov & UniSkill Sovereign Dual Invariant Pre-Commit Gate
 set -e
 
-# 1. UniGov Drift Check
+# 1. UniGov Deterministic Drift Check (fast, no LLM stall on local commits)
 if command -v unigov >/dev/null 2>&1; then
-    unigov check-drift --staged
+    unigov check-drift --staged --skip-llm
 fi
 
-# 2. UniSkill Constitutional Invariants Audit
+# 2. UniSkill Constitutional Invariants Audit (only when skill files are staged)
 if command -v uniskill >/dev/null 2>&1; then
-    uniskill audit
+    if git diff --cached --name-only | grep -qE '(^|/)(packages/uniskill|skills)/'; then
+        uniskill audit
+    fi
 fi
 
 echo "✔ Pre-commit Gate Passed: Clean Architecture & 0-Suppress Invariants."

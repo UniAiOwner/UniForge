@@ -99,3 +99,29 @@ def test_runtime_data_governance_catches_insecure_key_mode(tmp_path: Path):
     key_path.chmod(0o600)
     ok_res = check_runtime_data_governance(home_dir=tmp_path)
     assert ok_res["passed"] is True
+
+
+def test_flagship_engines_and_vision_north_star():
+    from uniforge.doctor import check_flagship_engines, check_uniskill_runner, check_vision_north_star
+
+    cap = check_flagship_engines()
+    assert cap["passed"] is True
+    assert "11 capabilities" in cap["details"]
+    assert "UniReview" in cap["details"]
+    assert "UiDesigner" in cap["details"]
+
+    vis = check_vision_north_star()
+    assert vis["passed"] is True
+
+    runner = check_uniskill_runner()
+    assert runner["passed"] is True
+
+
+def test_cli_vision_and_version_commands():
+    ver = CliRunner().invoke(app, ["version"])
+    assert ver.exit_code == 0
+    assert "11 capabilities" in " ".join(ver.stdout.split())
+
+    vis = CliRunner().invoke(app, ["vision"])
+    assert vis.exit_code == 0
+    assert "UniForge North Star Vision RAG" in " ".join(vis.stdout.split())

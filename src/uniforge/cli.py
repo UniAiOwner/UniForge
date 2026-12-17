@@ -60,6 +60,26 @@ rag_app = typer.Typer(help="UF-RAG-01: Unified Evidence Intelligence & Live Code
 app.add_typer(rag_app, name="rag")
 app.add_typer(uniskill_app, name="uniskill")
 console = Console()
+_BRIDGES_WIRED = False
+
+
+@app.callback()
+def _ensure_execution_bridges() -> None:
+    """Wire UniExec <-> UniVerify / UniMemory bridges for all CLI entrypoints."""
+    global _BRIDGES_WIRED
+    if _BRIDGES_WIRED:
+        return
+    try:
+        from uniforge.composition import (
+            wire_execution_memory_bridge,
+            wire_execution_verification_bridge,
+        )
+
+        wire_execution_verification_bridge()
+        wire_execution_memory_bridge()
+        _BRIDGES_WIRED = True
+    except (ImportError, RuntimeError, OSError) as exc:
+        logging.getLogger(__name__).warning("Execution bridge wiring skipped: %s", exc)
 
 
 @app.command("help")
@@ -358,17 +378,49 @@ def test_cmd(
 def version_cmd() -> None:
     """Show UniForge suite version and dynamically discovered module manifest."""
     from uniforge import __version__, __suite_name__
-    from uniforge.doctor import SUITE_ROOT, discover_core_modules, discover_packages
+    from uniforge.doctor import SUITE_ROOT, check_flagship_engines, discover_core_modules, discover_packages
 
     pkgs = discover_packages(SUITE_ROOT)
     core_mods = discover_core_modules(SUITE_ROOT)
+    cap_res = check_flagship_engines(SUITE_ROOT)
     console.print(f"[bold cyan]{__suite_name__}[/bold cyan] version [bold green]v{__version__}[/bold green]")
+    console.print(f"[bold magenta]Capabilities:[/bold magenta] {cap_res['details']}")
     console.print(f"[dim]Sub-Packages ({len(pkgs)}):[/dim]")
     for name, desc in pkgs:
         console.print(f"  • [bold white]{name:<18}[/bold white] - [cyan]{desc}[/cyan]")
-    console.print(f"[dim]Core Engines ({len(core_mods)}):[/dim]")
+    console.print("[dim]Flagship Core Engines (2):[/dim]")
+    console.print("  • [bold white]unireview         [/bold white] - [cyan]Code Intelligence, Quality Scoring (1-10) & UQI Engine[/cyan]")
+    console.print("  • [bold white]ui_designer       [/bold white] - [cyan]Auto-Adaptive Display & Android/Web UI Compiler[/cyan]")
+    console.print(f"[dim]All Core Engine Modules ({len(core_mods)}):[/dim]")
     for name, desc in core_mods:
         console.print(f"  • [bold white]{name:<18}[/bold white] - [cyan]{desc}[/cyan]")
+
+
+@app.command("vision")
+def vision_cmd() -> None:
+    """Recall the anchored UniForge Master Vision & Anti-Drift North Star from Vision RAG."""
+    import os
+    import sqlite3
+    from uniforge.doctor import SUITE_ROOT, check_vision_north_star
+
+    status = check_vision_north_star(SUITE_ROOT)
+    console.print(f"\n[bold cyan]UniForge North Star Vision RAG[/bold cyan] ([dim]{status['details']}[/dim])\n")
+    db_path = Path(os.environ.get("UNICORTEX_BRAIN_MEMORY_DB") or str(Path.home() / ".unicortex" / "brain_memory.db"))
+    if db_path.is_file():
+        with sqlite3.connect(db_path) as conn:
+            beacon = conn.execute(
+                "SELECT mission_name, parent_goal, active_milestone FROM cognitive_beacons WHERE beacon_id='UNIFORGE_NORTH_STAR'"
+            ).fetchone()
+            if beacon:
+                console.print(f"[bold green]Mission:[/bold green] {beacon[0]}")
+                console.print(f"[bold white]North Star:[/bold white] {beacon[1]}")
+                console.print(f"[bold yellow]Active Focus:[/bold yellow] {beacon[2]}\n")
+            facts = conn.execute(
+                "SELECT predicate, object FROM semantic_triplets WHERE fact_id LIKE 'fact_uf_vision_%' ORDER BY fact_id"
+            ).fetchall()
+            for pred, obj in facts:
+                console.print(f"  • [cyan]{pred}[/cyan]: {obj}")
+    console.print()
 
 
 @app.command("synthesize")
@@ -870,7 +922,7 @@ def task_schedule(
 
     console.print(f"[bold cyan]Scheduled {len(batch)} task(s) for '{agent}':[/bold cyan]")
     for item in batch:
-        files_str = ", ".join(item.affected_files) if item.affected_files else ""
+        files_str = ", ".join(item.target_files) if item.target_files else ""
         console.print(f"  -> [bold]{item.task_id}[/bold] {item.title} ({files_str})")
 
 
@@ -1187,6 +1239,8 @@ def unireview_cmd(
     apply: bool = typer.Option(False, "--apply", help="Run UR-04 remediation + UR-05 certification on a file"),
     approve: bool = typer.Option(False, "--approve", help="Explicit approval required for --apply mutations"),
     test_cmd: Optional[str] = typer.Option(None, "--test-cmd", help="Optional test command for UR-05 certification"),
+    fail_on_critical: bool = typer.Option(False, "--fail-on-critical", help="Exit 1 if any CRITICAL/HIGH findings exist"),
+    min_uqi: Optional[float] = typer.Option(None, "--min-uqi", help="Exit 1 if score/UQI is below this threshold"),
     json_out: bool = typer.Option(False, "--json", help="Output structured JSON report"),
 ) -> None:
     """Run UniReview (UR-01..UR-05) 10-dimension quality, UQI, remediation & certification."""
@@ -1250,13 +1304,16 @@ def unireview_cmd(
                 return
             if json_out:
                 typer.echo(report.model_dump_json(indent=2))
-                return
-            console.print(
-                f"[bold cyan]UniReview File:[/bold cyan] {report.file_path} -> "
-                f"[bold]{report.overall_score}/10.0[/bold] (confidence={report.review_confidence}, stop={report.stop_recommended})"
-            )
-            for f in report.findings[:10]:
-                console.print(f"  [{f.severity}] [{f.rule_id}] L{f.line or '-'}: {f.message}")
+            else:
+                console.print(
+                    f"[bold cyan]UniReview File:[/bold cyan] {report.file_path} -> "
+                    f"[bold]{report.overall_score}/10.0[/bold] (confidence={report.review_confidence}, stop={report.stop_recommended})"
+                )
+                for f in report.findings[:10]:
+                    console.print(f"  [{f.severity}] [{f.rule_id}] L{f.line or '-'}: {f.message}")
+            has_crit = any(f.severity in {"CRITICAL", "HIGH"} for f in report.findings)
+            if (fail_on_critical and has_crit) or (min_uqi is not None and report.overall_score < min_uqi):
+                raise typer.Exit(code=1)
             return
 
         reports = [engine.review_file(f) for f in resolved_files if f.is_file()]
@@ -1264,27 +1321,33 @@ def unireview_cmd(
             import json as _json
 
             typer.echo(_json.dumps([r.model_dump(mode="json") for r in reports], indent=2))
-            return
-        for r in reports:
-            console.print(
-                f"[bold cyan]UniReview File:[/bold cyan] {r.file_path} -> "
-                f"[bold]{r.overall_score}/10.0[/bold] (confidence={r.review_confidence}, stop={r.stop_recommended})"
-            )
-            for f in r.findings[:5]:
-                console.print(f"  [{f.severity}] [{f.rule_id}] L{f.line or '-'}: {f.message}")
+        else:
+            for r in reports:
+                console.print(
+                    f"[bold cyan]UniReview File:[/bold cyan] {r.file_path} -> "
+                    f"[bold]{r.overall_score}/10.0[/bold] (confidence={r.review_confidence}, stop={r.stop_recommended})"
+                )
+                for f in r.findings[:5]:
+                    console.print(f"  [{f.severity}] [{f.rule_id}] L{f.line or '-'}: {f.message}")
+        has_crit = any(f.severity in {"CRITICAL", "HIGH"} for r in reports for f in r.findings)
+        below_min = min_uqi is not None and any(r.overall_score < min_uqi for r in reports)
+        if (fail_on_critical and has_crit) or below_min:
+            raise typer.Exit(code=1)
         return
 
     resolved = target_list[0].resolve()
     repo_report = engine.review_repo(resolved)
     if json_out:
         typer.echo(repo_report.model_dump_json(indent=2))
-        return
-    console.print(
-        f"[bold cyan]UniReview Repository UQI:[/bold cyan] {repo_report.repository_uqi}/10.0 "
-        f"(files={repo_report.files_reviewed}, has_tests={repo_report.has_tests})"
-    )
-    for pkg in repo_report.package_uqi[:10]:
-        console.print(f"  • {pkg.package_name}: UQI {pkg.uqi_score}/10.0 ({pkg.files_count} files)")
+    else:
+        console.print(
+            f"[bold cyan]UniReview Repository UQI:[/bold cyan] {repo_report.repository_uqi}/10.0 "
+            f"(files={repo_report.files_reviewed}, has_tests={repo_report.has_tests})"
+        )
+        for pkg in repo_report.package_uqi[:10]:
+            console.print(f"  • {pkg.package_name}: UQI {pkg.uqi_score}/10.0 ({pkg.files_count} files)")
+    if min_uqi is not None and repo_report.repository_uqi < min_uqi:
+        raise typer.Exit(code=1)
 
 
 @app.command("audit-firebase")
@@ -1824,14 +1887,4 @@ def acf_status_cmd(
 
 
 if __name__ == "__main__":
-    try:
-        from uniforge.composition import (
-            wire_execution_memory_bridge,
-            wire_execution_verification_bridge,
-        )
-
-        wire_execution_verification_bridge()
-        wire_execution_memory_bridge()
-    except (ImportError, RuntimeError, OSError) as exc:
-        logging.getLogger(__name__).warning("Execution bridge wiring skipped: %s", exc)
     app()

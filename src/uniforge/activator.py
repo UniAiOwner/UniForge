@@ -303,10 +303,16 @@ def _scan_runtime_pillars(abs_root: Path, *, timeout_seconds: float = 5.0) -> Di
 
     uncommitted_count = 0
     def _chg_scan() -> int:
-        from uniforge.change_tracker import scan_uncommitted_changes
-
-        chg_res = scan_uncommitted_changes(abs_root, reason="uniforge activate scan", refresh_memory=False)
-        return len(chg_res.get("changed_files", []))
+        res = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=str(abs_root),
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if res.returncode != 0:
+            return 0
+        return len([ln for ln in res.stdout.splitlines() if ln.strip()])
 
     chg_ok, chg_res, chg_err = _run_with_timeout(_chg_scan, timeout_seconds, "change-tracker")
     if chg_ok and chg_res is not None:

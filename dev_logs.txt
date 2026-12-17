@@ -1875,3 +1875,47 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-17 — Vision North Star RAG + UniForge Doctor & CLI Upgrade (20 Pillars)
+
+### 🚀 Major Achievements:
+- **UniForge Master Vision & Anti-Drift North Star RAG**:
+  - Replaced generic boilerplate in `PROJECT_VISION_AND_PLAN/01_VISION_AND_CONSTRAINTS/01_Core_Vision_and_Product_Philosophy.md` and `04_System_Boundaries_and_Non_Goals.md` with the authentic universal, project-agnostic North Star recalled from `PLANNING/antigravity_plan/`, `PLANNING/`, and `antigravity-cli/brain/`.
+  - Indexed `UNIFORGE_NORTH_STAR` beacon, `ep_uniforge_vision_north_star` episode, and 5 `fact_uf_vision_*` semantic triplets + FTS5 entries in `~/.unicortex/brain_memory.db`.
+  - Added Rule 5 to `~/.gemini/config/rules/uniforge-always-active.md` for automatic `uniskill route` / `eval` / `run`, AiForge assurance, and Vision North Star checks.
+- **Upgraded `uniforge doctor` (`17 -> 20` Pillars) & `uniforge` CLI**:
+  - `src/uniforge/doctor.py`: Added `check_flagship_engines` (`9 sub-packages + 2 flagship engines (UniReview, UiDesigner) = 11 capabilities`), `check_vision_north_star`, and `check_uniskill_runner`.
+  - `src/uniforge/cli.py`: Enhanced `uniforge version` with `11 capabilities` breakdown and added `uniforge vision` command.
+  - `tests/test_doctor.py`: Added `test_flagship_engines_and_vision_north_star` and `test_cli_vision_and_version_commands`.
+
+### 🧪 Verification:
+- `ruff check --select E4,E7,E9,F src/uniforge/doctor.py src/uniforge/cli.py tests/test_doctor.py`: `All checks passed!`.
+- `pytest tests/test_doctor.py -v`: `8 passed in 10.18s`.
+- `uniforge doctor`: `ALL 20 DIAGNOSTIC PILLARS PASSED`.
+- `uniforge vision`: Verified live `UNIFORGE_NORTH_STAR` beacon + 5 semantic facts output.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-17 — Swarm Workflow Audit & Hardening (P0/P1/P2 Fixes)
+
+### 🚀 Major Achievements:
+- **P0 Wiring & Crash Fixes**:
+  - `src/uniforge/cli.py`: Moved `wire_execution_verification_bridge()` & `wire_execution_memory_bridge()` into `@app.callback()` (`_ensure_execution_bridges`) so installed `uniforge` entrypoints always wire execution bridges; fixed `item.affected_files` -> `item.target_files` in `task schedule`.
+  - `packages/unigov/src/unigov/unified_invocation.py`: Fixed `unigov.ready_tasks` SQL query (`SELECT task_id` instead of nonexistent `id`).
+  - `src/uniforge/task_engine.py`: Added `layer`, `is_baseline`, and `started_at` columns to `tasks` schema; `schedule_next_batch()` records `started_at`; `reclaim_stale_tasks()` checks `COALESCE(started_at, created_at)` instead of `created_at`; `run_autonomous_loop()` scopes failure rollback to `item.target_files`.
+- **P1 Speed, Reliability & Gate Upgrades**:
+  - `src/uniforge/workspace.py`: Updated `pre-commit` hook to run `unigov check-drift --staged --skip-llm` and scope `uniskill audit` to staged skill files only.
+  - `src/uniforge/activator.py`: Made uncommitted change counting read-only via `git status --porcelain` (no `FILE_CHANGE` log bloat on `activate`).
+  - `packages/unigov/src/unigov/executor.py`: Propagated `work_root` consistently to retry/sync/learning calls in `verify_and_unlock`.
+  - `src/uniforge/cli.py`: Added `--fail-on-critical` and `--min-uqi` deterministic gate flags to `uniforge unireview`.
+- **Tests**: Added `tests/test_swarm_workflow_fixes.py`.
+
+### 🧪 Verification:
+- `ruff check --select E7,E9,F`: `All checks passed!`.
+- `pytest tests/test_swarm_workflow_fixes.py tests/test_doctor.py tests/test_task_engine.py packages/unigov/tests/test_unigov.py -v`: `51 passed in 11.72s`.
+
+---
+*Signed by: Shoeb Ahmad*

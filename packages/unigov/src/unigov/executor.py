@@ -1342,7 +1342,7 @@ def verify_and_unlock(
             )
             if auto_fix and attempt < max_retries:
                 console.print(f"[yellow]Triggering Self-Healing Fix ({attempt + 1}/{max_retries})...[/yellow]")
-                if execute_task_with_agent(task_id, error_feedback=err_out, model=model, provider=provider, locked_test_cage=strict_cage):
+                if execute_task_with_agent(task_id, error_feedback=err_out, model=model, provider=provider, locked_test_cage=strict_cage, workspace_root=work_root):
                     continue
             # Record failure in skill empirical reliability
             try:
@@ -1476,7 +1476,7 @@ def verify_and_unlock(
         try:
             from .db import resolve_gov_dir
             from .vision_plan_sync import sync_vision_and_plan
-            sync_vision_and_plan(conn, resolve_gov_dir(Path(".")).parent)
+            sync_vision_and_plan(conn, resolve_gov_dir(work_root).parent)
         except (ImportError, OSError, RuntimeError) as exc:
             logger.warning("Vision/plan sync after verification skipped: %s", exc)
 
@@ -1507,8 +1507,8 @@ def verify_and_unlock(
             from uniskill.learner import distill_lesson_into_skill
 
             ok, msg, details = distill_lesson_into_skill(
-                Path("."),
-                state_db_path=resolve_gov_dir(Path(".")) / "state.db",
+                work_root,
+                state_db_path=resolve_gov_dir(work_root) / "state.db",
                 source_component="unigov.executor",
             )
             if ok:
