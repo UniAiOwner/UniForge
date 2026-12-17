@@ -2,7 +2,6 @@
 Unit tests for UniVerify Level 1: Invariant & Security Code Guard
 """
 
-import pytest
 from univerify.invariants import InvariantGuard, strip_code_comments
 
 

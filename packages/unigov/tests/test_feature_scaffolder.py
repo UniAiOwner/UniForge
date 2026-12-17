@@ -1,6 +1,4 @@
 import json
-import pytest
-from pathlib import Path
 from typer.testing import CliRunner
 
 from unigov.feature_scaffolder import (

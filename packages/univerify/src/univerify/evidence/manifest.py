@@ -5,7 +5,7 @@ Canonical Evidence Manifest (`UVM-R4`).
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 from pydantic import BaseModel, Field, model_validator
 
 from univerify.evidence.artifact_identity import ArtifactIdentity

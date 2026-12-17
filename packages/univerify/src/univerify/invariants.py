@@ -7,7 +7,7 @@ Zero-Secret Leakage defense, and Safe Execution boundaries.
 """
 
 import re
-from typing import Dict, Any, List, Optional
+from typing import List
 from univerify.models import InvariantCheckResult, InvariantViolation
 
 SECRET_REGEXES = {

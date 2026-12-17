@@ -9,7 +9,6 @@ Enforces 100% SHA-256 bit-parity across:
 import logging
 import os
 import shutil
-import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path

@@ -2,12 +2,9 @@
 Tests for UniBus Unix Domain Socket Transport.
 """
 
-import sys
-import json
 import asyncio
 from contextlib import aclosing
 from pathlib import Path
-import pytest
 from unibus.uds import (
     UDSServer,
     publish_uds_sync,

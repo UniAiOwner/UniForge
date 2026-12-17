@@ -10,7 +10,7 @@ import json
 import sqlite3
 import subprocess
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 _uniskill_src = Path(__file__).resolve().parents[3] / "uniskill" / "src"
 if _uniskill_src.exists() and str(_uniskill_src) not in sys.path:
@@ -624,11 +624,36 @@ def handle_uniskill_eval(args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def handle_uniskill_run_script(args: Dict[str, Any]) -> Dict[str, Any]:
-    from uniskill.runner import run_skill_script
+    from uniskill.registry import get_skill
+    from uniskill.runner import (
+        create_bwrap_uniexec_adapter,
+        get_uniexec_adapter,
+        run_skill_script,
+    )
+
     skill_name = args.get("skill_name", "")
     script_name = args.get("script_name", "")
     script_args = args.get("args", [])
-    return run_skill_script(skill_name, script_name, args=script_args)
+    skill = get_skill(skill_name)
+    skill_file = (
+        skill.get("file_path")
+        if isinstance(skill, dict)
+        else getattr(skill, "path", None)
+    )
+    scripts_dir = str(Path(skill_file).parent / "scripts") if skill_file else None
+    adapter = (
+        create_bwrap_uniexec_adapter(
+            actor_id="unigov-mcp", workspace_ro_dir=scripts_dir
+        )
+        or get_uniexec_adapter()
+    )
+    return run_skill_script(
+        skill_name,
+        script_name,
+        args=script_args,
+        timeout=10,
+        adapter=adapter,
+    )
 
 
 def handle_uniskill_status(args: Dict[str, Any]) -> Dict[str, Any]:

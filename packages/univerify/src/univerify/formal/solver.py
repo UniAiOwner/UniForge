@@ -14,7 +14,7 @@ import math
 from typing import Any, Dict, List, Optional
 import z3
 
-from univerify.models import ProofStatus, SolverOutcome, Z3ProofResult
+from univerify.models import Z3ProofResult
 from univerify.formal.models import (
     BinOp,
     BoolConst,

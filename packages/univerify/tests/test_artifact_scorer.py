@@ -2,7 +2,6 @@
 Unit tests for UniVerify Level 3: Deterministic Physical Artifact Scorer (arXiv:2611.21407)
 """
 
-import pytest
 from univerify.artifact_scorer import DeterministicArtifactScorer
 
 

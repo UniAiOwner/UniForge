@@ -1919,3 +1919,56 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-17 — Architecture & Security Hardening (Fixes #1–#5)
+
+### 🚀 Major Achievements:
+- **Fix #1 (Security & MCP Execution Bugs):**
+  - `packages/univerify/src/univerify/gatekeeper.py`: Bound `decision=decision_status` into the final `sign_manifest()` call so signed attestations accurately record `REJECTED` / `INCOMPLETE` / `PASS`.
+  - `packages/unigov/src/unigov/mcp.py`: Wired `create_bwrap_uniexec_adapter(actor_id="unigov-mcp", workspace_ro_dir=scripts_dir)` (with fallback to `get_uniexec_adapter()`) into `handle_uniskill_run_script()` with `timeout=10`.
+  - `packages/uniskill/src/uniskill/runner.py`: Injected `sys.argv = [script_path.name, *args]` inside `UniExecEngineAdapter.execute_script()` when `args` is non-empty so sandboxed skill scripts receive CLI arguments cleanly.
+  - Added regression coverage in `tests/test_fix1_security_and_mcp.py`.
+- **Fix #2 (Reverse Imports & DAG Check Upgrade):**
+  - Removed upward `packages/* -> uniforge.*` imports from `packages/unimemory/src/unimemory/project_intelligence/cli.py` and `packages/uniwatch/src/uniwatch/watcher.py`.
+  - Upgraded `src/uniforge/doctor.py:check_dependency_dag()` to map `sovereign_triad -> triad` and fail on any upward `packages/* -> uniforge` import.
+- **Fix #3 (`uniforge test` Completeness):**
+  - Updated `src/uniforge/cli.py:test_cmd` so `uniforge test` (without `-p`) executes all 9 `packages/*` AND the root `tests/` suite.
+- **Fix #4 & #5 (`cli.py` Modular Split & `F401` Hygiene):**
+  - Extracted 7 sub-apps (`repo_app`, `spec_app`, `task_app`, `android_app`, `design_app`, `invent_app`, `rag_app`) into `src/uniforge/cli_subapps/` (`cli.py` trimmed from 1,898 to 1,147 lines with full re-export compatibility).
+  - Cleaned all unused `F401` imports across `src/` and `packages/` (preserving `EpistemicKind as EpistemicKind` re-export in `unigov/progressive_context.py`).
+
+### 🧪 Verification:
+- `ruff check --select F401 src/ packages/` — **0 errors** (`All checks passed!`).
+- `uniforge test` (with `UNICORTEX_BRAIN_MEMORY_DB=/tmp/uniforge_test_brain.db`) — **Exit code 0** across all 9 packages + root `tests/` (`481 passed` in root `tests/`, plus all 9 package suites).
+- `uniforge doctor` — **20/20 diagnostic pillars PASSED** (strict acyclic DAG verified, 0 upward imports).
+
+### 📌 Current State:
+- Branch: `feat/uf-mote-adapt-01-phase1` (uncommitted local hardening changes ready for review/commit).
+- `C4-AC-03` production signing key remains untouched/pending authorization.
+
+### 📝 Next Steps:
+- Re-run Swarm Architecture & Strength Audit or commit/push `feat/uf-mote-adapt-01-phase1` upon Founder confirmation.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-17 — Swarm Audit v2 Remediation (MCP, Sentinel Daemon & Sandbox Fail-Closed)
+
+### 🚀 Major Achievements:
+- **MCP `uniskill_run_script` `file_path` Fix:** Fixed `packages/unigov/src/unigov/mcp.py` (`skill.get("file_path")`) so real `get_skill()` `dict` lookups resolve `scripts_dir` without `AttributeError`, and updated `tests/test_fix1_security_and_mcp.py` to test with a real `dict`.
+- **`unigov-watcher.service` SQLite Thread-Affinity Fix:** Updated `packages/unigov/src/unigov/sentinel.py` (`ProjectSentinelHandler`) with a lock and per-thread SQLite connection for file-backed `state.db` writes; restarted `unigov-watcher.service` cleanly with 0 thread-affinity errors.
+- **Triad Fail-Closed Sandbox Enforcement:** Updated `packages/triad/sovereign_triad/python_specialist.py` (`execute_sandboxed_test`) to fail closed when `UNIEXEC_AVAILABLE` is `False` instead of falling back to unsandboxed host `subprocess.run`.
+- **CLI Duplicate Import Fix:** Removed duplicate `uniskill_app` import (`F811`) in `src/uniforge/cli.py`.
+
+### 🧪 Verification:
+- `ruff check --select F401,F811 src/ packages/` — **0 errors** (`All checks passed!`).
+- `uniforge test` (isolated `UNICORTEX_BRAIN_MEMORY_DB=/tmp/uniforge_test_brain.db`) — **Exit code 0** (`1,291 passed, 18 env-gated skips, 0 failed` across all 9 packages + root `tests/`).
+- `uniforge doctor` — **20/20 diagnostic pillars PASSED**.
+- `systemctl --user restart unigov-watcher.service` — `active (running)`, 0 thread-affinity errors in journal.
+
+### 📌 Current State:
+- Branch: `feat/uf-mote-adapt-01-phase1` (ready for commit/push upon Founder confirmation).
+- `C4-AC-03` production key remains untouched/pending explicit authorization.
+
+---
+*Signed by: Shoeb Ahmad*

@@ -13,7 +13,7 @@ import hashlib
 from datetime import datetime, timezone
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional
+from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 from univerify.decision.evaluator import DecisionEvaluator

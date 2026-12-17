@@ -12,7 +12,7 @@ import threading
 from enum import Enum
 from pathlib import Path
 from datetime import datetime, timezone
-from typing import Dict, List, Set, Optional, Tuple, Any
+from typing import Dict, List, Optional, Tuple, Any
 from pydantic import BaseModel, Field, ValidationError
 
 logger = logging.getLogger(__name__)

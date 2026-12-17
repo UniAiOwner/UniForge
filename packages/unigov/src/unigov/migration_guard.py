@@ -7,18 +7,14 @@ Audits Room and SQL migration scripts for fatal SQLite/Postgres runtime crash tr
 - Non-idempotent table or index creation statements
 """
 
-import os
 import re
-import json
 from pathlib import Path
-from typing import List, Optional
+from typing import List
 from pydantic import BaseModel, Field
-import typer
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from .constants import normalize_posix_path
 
 console = Console()
 

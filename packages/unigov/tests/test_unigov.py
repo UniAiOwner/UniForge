@@ -487,7 +487,6 @@ def test_unigov_workspace_folders_and_migration(isolated_workspace):
 
 def test_baseline_deterministic_scanner_and_tripwire(isolated_workspace):
     from unigov.baseline import scan_and_lock_baseline, check_baseline_tripwire
-    from unigov.db import get_db
     ws, conn = isolated_workspace
 
     # Setup dummy project files
@@ -621,7 +620,7 @@ def test_dynamic_version():
 
 def test_worktree_sandboxed_lifecycle(isolated_workspace):
     ws, _ = isolated_workspace
-    from unigov.worktree import is_git_repo, create_task_worktree, merge_task_worktree, cleanup_task_worktree
+    from unigov.worktree import is_git_repo, create_task_worktree, merge_task_worktree
 
     # Initial commit to anchor HEAD
     dummy = ws / "README.md"
@@ -741,7 +740,6 @@ def test_mcp_server_protocol(isolated_workspace):
 
 def test_blueprint_pipeline_and_dag_injection(isolated_workspace):
     from unigov.blueprint import BlueprintSpec, DomainModelSpec, UIStateSpec, UserIntentSpec, persist_blueprint_and_inject_dag
-    import json
     import sqlite3
 
     ws, _ = isolated_workspace
@@ -841,7 +839,6 @@ def test_high_risk_low_test_coverage_alert(isolated_workspace):
 
 def test_tier1_deterministic_reconciler(isolated_workspace):
     from unigov.reconciler import check_tier1_deterministic_completion
-    from pathlib import Path
 
     ws, _ = isolated_workspace
 
@@ -917,7 +914,7 @@ def test_adversarial_stress(isolated_workspace):
 
 def test_migration_guard(isolated_workspace):
     ws, _ = isolated_workspace
-    from unigov.migration_guard import audit_migration_content, audit_migration_file, execute_migration_audit
+    from unigov.migration_guard import audit_migration_content, execute_migration_audit
 
     # 1. Unsafe migration with fatal NOT NULL without DEFAULT
     unsafe_sql = """
@@ -976,8 +973,7 @@ def test_locked_test_cage(isolated_workspace):
 
 def test_reverse_adr(isolated_workspace):
     ws, conn = isolated_workspace
-    from unigov.adr import synthesize_adr_from_diff, persist_adr, run_reverse_adr
-    from unigov.models import ADRSynthesis
+    from unigov.adr import synthesize_adr_from_diff, persist_adr
 
     sample_diff = """
 diff --git a/app/src/main/domain/Money.kt b/app/src/main/domain/Money.kt

@@ -160,9 +160,14 @@ def check_packages_integrity(suite_root: Path | None = None, verify_imports: boo
     }
 
 
-def _collect_package_edges(packages_dir: Path, pkg_names: List[str]) -> Dict[str, set[str]]:
-    """Collect cross-package AST import edges excluding test directories."""
+def _collect_package_edges(
+    packages_dir: Path, pkg_names: List[str]
+) -> tuple[Dict[str, set[str]], List[str]]:
+    """Collect cross-package AST import edges and upward uniforge imports excluding tests."""
     edges: Dict[str, set[str]] = {p: set() for p in pkg_names}
+    reverse_imports: List[str] = []
+    alias_map = {"sovereign_triad": "triad"} if "triad" in edges else {}
+
     for p in pkg_names:
         for py_file in (packages_dir / p).rglob("*.py"):
             if "tests" in py_file.parts:
@@ -179,19 +184,32 @@ def _collect_package_edges(packages_dir: Path, pkg_names: List[str]) -> Dict[str
                     if isinstance(node, ast.ImportFrom) and node.module
                     else []
                 )
-                edges[p].update(t for t in tops if t in edges and t != p)
-    return edges
+                for raw_top in tops:
+                    if raw_top == "uniforge":
+                        reverse_imports.append(f"{p} -> uniforge ({py_file.name})")
+                    mapped = alias_map.get(raw_top, raw_top)
+                    if mapped in edges and mapped != p:
+                        edges[p].add(mapped)
+    return edges, reverse_imports
 
 
 def check_dependency_dag(suite_root: Path | None = None) -> Dict[str, Any]:
-    """Verify cross-package AST imports form a strict acyclic DAG (0 circular dependencies)."""
+    """Verify cross-package AST imports form a strict acyclic DAG with zero upward imports."""
     root = suite_root or SUITE_ROOT
     packages_dir = root / "packages"
     if not packages_dir.exists():
         return {"name": "Monorepo Dependency DAG", "passed": False, "details": f"Missing {packages_dir}"}
 
     pkg_names = sorted([p.name for p in packages_dir.iterdir() if p.is_dir()])
-    edges = _collect_package_edges(packages_dir, pkg_names)
+    edges, reverse_imports = _collect_package_edges(packages_dir, pkg_names)
+
+    if reverse_imports:
+        rev_str = ", ".join(sorted(set(reverse_imports)))
+        return {
+            "name": "Monorepo Dependency DAG",
+            "passed": False,
+            "details": f"Upward package->uniforge import(s) detected: {rev_str}",
+        }
 
     cycles: List[List[str]] = []
     state: Dict[str, int] = {}

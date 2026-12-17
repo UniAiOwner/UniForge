@@ -11,10 +11,9 @@ Implements:
 import ast
 import os
 import re
-import sys
 import time
 from pathlib import Path
-from typing import List, Optional, Dict, Any
+from typing import List, Optional
 
 from .models import (
     TriadLanguage,
@@ -209,16 +208,13 @@ class PythonSpecialist:
                 truncated=len(exec_res.stdout) > 2000 or len(exec_res.stderr) > 2000
             )
         else:
-            # Fallback to local subprocess if bwrap not available
-            import subprocess
-            proc = subprocess.run([sys.executable, "-c", test_script], capture_output=True, text=True, timeout=timeout_sec)
             duration_ms = (time.perf_counter() - start_t) * 1000.0
             return TriadExecutionResult(
-                command="python_subprocess",
-                exit_code=proc.returncode,
-                stdout=proc.stdout[:2000],
-                stderr=proc.stderr[:2000],
+                command="uniexec_bwrap_unavailable",
+                exit_code=1,
+                stdout="",
+                stderr="FAIL-CLOSED: UniExec Bubblewrap sandbox is unavailable; unsandboxed host subprocess fallback is forbidden.",
                 sandbox_used=False,
                 duration_ms=duration_ms,
-                truncated=len(proc.stdout) > 2000 or len(proc.stderr) > 2000
+                truncated=False,
             )

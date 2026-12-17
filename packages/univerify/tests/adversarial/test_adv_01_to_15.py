@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from univerify.analysis.lexical import strip_code_comments_safe
 from univerify.analysis.orchestrator import LayeredStaticAnalyzer
 from univerify.decision.policy import VerificationPolicy
-from univerify.evidence.attestation import KeyRecord, sign_manifest
+from univerify.evidence.attestation import KeyRecord
 from univerify.evidence.verification import verify_evidence_bundle
 from univerify.execution.uniexec_adapter import UniExecAdapter
 from univerify.formal import CmpOp, IntConst, ProofObligation, RankingTerminationProver, VarRef, Z3SolverAdapter

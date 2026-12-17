@@ -6,7 +6,7 @@ Implements UCT (Upper Confidence Bound applied to Trees) with sandboxed simulati
 import math
 import time
 import uuid
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Optional
 
 from .models import (
     MCTSAction,

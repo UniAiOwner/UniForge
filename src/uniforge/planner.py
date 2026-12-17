@@ -3,16 +3,11 @@ Pillar 11 of UniForge.
 Synthesizes the World-Class 5-Tier Active-Inference Neuro-Symbolic Agent Operating System (AN-AIOS).
 """
 
-import os
-import sys
 import json
 import sqlite3
-import hashlib
 from pathlib import Path
-from typing import Dict, List, Any, Optional, Tuple
+from typing import List, Optional, Tuple
 from rich.console import Console
-from rich.table import Table
-from rich.panel import Panel
 from rich.tree import Tree
 
 console = Console()

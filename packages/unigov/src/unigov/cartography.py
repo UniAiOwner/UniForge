@@ -6,12 +6,11 @@ Presentation, Infrastructure), and detects layer boundary violations.
 
 import logging
 import os
-import re
 
 logger = logging.getLogger(__name__)
 from enum import Enum
 from pathlib import Path
-from typing import Dict, List, Set, Optional, Tuple, Any
+from typing import Dict, List, Tuple
 from pydantic import BaseModel, Field
 
 

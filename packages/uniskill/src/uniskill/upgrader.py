@@ -7,7 +7,6 @@ updates blueprints to 2026 SOTA standards, and re-syncs across environments.
 import hashlib
 import logging
 import re
-import sqlite3
 from pathlib import Path
 from typing import Dict, Any, Optional, Tuple
 
@@ -29,8 +28,6 @@ from uniskill.learning_lifecycle import (
 from uniskill.promotion_engine import DurablePromotionEngine
 from uniskill.registry import (
     compute_file_sha256,
-    infer_domain_category,
-    infer_compatibility_matrix,
     DEFAULT_DB_PATH,
 )
 

@@ -47,6 +47,9 @@ class UniExecEngineAdapter:
         source = script_path.read_text(encoding="utf-8")
         backend_cfg = getattr(getattr(self._engine, "backend", None), "config", None)
         ws_ro = getattr(backend_cfg, "workspace_ro_dir", None)
+        if args:
+            argv_list = [script_path.name, *[str(a) for a in args]]
+            source = f"import sys\nsys.argv = {argv_list!r}\n{source}"
         if ws_ro:
             source = f"import sys\nsys.path.insert(0, {ws_ro!r})\n{source}"
         task_id = f"uniskill:{skill_name}:{script_path.name}"

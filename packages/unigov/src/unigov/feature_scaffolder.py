@@ -1,7 +1,7 @@
 import json
 import re
 from pathlib import Path
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any
 
 # Standard 7 Architectural Layers for Android & Web Enterprise Projects
 FEATURE_LAYERS = [

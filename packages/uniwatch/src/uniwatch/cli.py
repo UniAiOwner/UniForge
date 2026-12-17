@@ -3,9 +3,7 @@ UniWatch Typer Command Line Interface.
 """
 
 import json
-import sys
 from pathlib import Path
-from typing import Optional
 
 import typer
 from rich.console import Console

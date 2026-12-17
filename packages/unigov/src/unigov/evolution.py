@@ -4,14 +4,11 @@ Governs autonomous optimization proposals while strictly preventing reward-hacki
 test-tampering, dynamic code execution, and unauthorized file mutations.
 """
 
-import os
-import sys
 import ast
 import json
 import sqlite3
 import hashlib
 import difflib
-import subprocess
 from contextlib import contextmanager
 from enum import Enum
 from pathlib import Path

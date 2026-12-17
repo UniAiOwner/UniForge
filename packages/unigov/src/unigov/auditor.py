@@ -8,7 +8,7 @@ from rich.table import Table
 
 from .db import AG_DIR, DB_PATH, get_db
 from .ecosystem import check_ecosystem_sync
-from .constants import CODE_EXTENSIONS, DEFAULT_IGNORE_DIRS, normalize_posix_path, is_code_file
+from .constants import normalize_posix_path, is_code_file
 
 console = Console()
 

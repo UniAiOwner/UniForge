@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 import pytest
 
-from univerify.execution.uniexec_adapter import UniExecAdapter, compute_workspace_digest
+from univerify.execution.uniexec_adapter import UniExecAdapter
 from univerify.test_runner import TestRunner
 
 

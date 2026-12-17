@@ -5,7 +5,6 @@ so repository documentation never suffers from amnesia.
 """
 
 import os
-import json
 import sqlite3
 import subprocess
 from pathlib import Path

@@ -8,7 +8,7 @@ import hashlib
 import os
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict
 from pydantic import BaseModel, Field
 
 from univerify.evidence.canonicalization import canonical_sha256

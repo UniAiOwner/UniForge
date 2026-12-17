@@ -3,17 +3,15 @@ Constitutional Law-000: Zero Shortcuts, Grounded AST Analysis.
 """
 
 import os
-import sys
 import ast
 import json
 import hashlib
 from pathlib import Path
-from typing import Dict, List, Set, Any, Tuple, Optional
+from typing import Dict, List, Any, Tuple
 from collections import defaultdict
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
-from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TimeElapsedColumn
 
 console = Console()
 

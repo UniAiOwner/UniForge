@@ -8,13 +8,13 @@ Zero Secrets), matches changes against active WBS tasks, and logs live sentinel 
 import hashlib
 import json
 import logging
-import os
 import re
 import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3
+import threading
 import time
 from typing import Dict, Any, List, Optional, Tuple
 
@@ -24,7 +24,7 @@ if _uniskill_src.exists() and str(_uniskill_src) not in sys.path:
 
 try:
     from watchdog.observers import Observer
-    from watchdog.events import FileSystemEventHandler, FileModifiedEvent, FileCreatedEvent
+    from watchdog.events import FileSystemEventHandler
     WATCHDOG_AVAILABLE = True
 except ImportError:
     WATCHDOG_AVAILABLE = False
@@ -344,6 +344,14 @@ class ProjectSentinelHandler(FileSystemEventHandler if WATCHDOG_AVAILABLE else o
         self.project_root = Path(project_root).resolve(strict=True)
         self.gov_dir = gov_dir
         self.db_conn = db_conn
+        self._db_lock = threading.Lock()
+        self._db_path: Optional[str] = None
+        try:
+            row = db_conn.execute("PRAGMA database_list").fetchone()
+            if row and len(row) >= 3 and row[2]:
+                self._db_path = str(row[2])
+        except sqlite3.Error:
+            self._db_path = None
         self.auto_heal = auto_heal
         self.sentinel_state = SentinelState(
             gov_dir,
@@ -462,18 +470,28 @@ class ProjectSentinelHandler(FileSystemEventHandler if WATCHDOG_AVAILABLE else o
         except OSError as exc:
             logger.warning("Failed to append watch event to %s: %s", self.watch_log, exc)
 
-        # Record in state.db audit_logs
+        # Record in state.db audit_logs (thread-safe: open per-thread connection for file-backed DBs)
         try:
-            self.db_conn.execute(
-                "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, ?, ?, ?)",
-                (
-                    "WATCHDOG",
-                    f"INVARIANT_{action}",
-                    1 if not violations else 0,
-                    f"{rel_path}: {status}" if not violations else f"{rel_path}: {violations[0].message}",
-                ),
+            row_vals = (
+                "WATCHDOG",
+                f"INVARIANT_{action}",
+                1 if not violations else 0,
+                f"{rel_path}: {status}" if not violations else f"{rel_path}: {violations[0].message}",
             )
-            self.db_conn.commit()
+            with self._db_lock:
+                if self._db_path:
+                    with sqlite3.connect(self._db_path, timeout=5.0) as thread_conn:
+                        thread_conn.execute(
+                            "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, ?, ?, ?)",
+                            row_vals,
+                        )
+                        thread_conn.commit()
+                else:
+                    self.db_conn.execute(
+                        "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, ?, ?, ?)",
+                        row_vals,
+                    )
+                    self.db_conn.commit()
         except sqlite3.Error as exc:
             logger.warning("Failed to record watchdog audit log in state.db: %s", exc)
 

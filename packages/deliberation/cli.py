@@ -3,7 +3,6 @@ UniCortex Frontal Lobe Typer CLI.
 Entrypoint for System 2 MCTS Planning and 5 Living Councils Deliberation.
 """
 
-import json
 import sys
 from pathlib import Path
 from typing import Optional
@@ -16,7 +15,6 @@ from rich.panel import Panel
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from deliberation.frontal_lobe import UniCortexFrontalLobe
-from deliberation.models import CouncilRole
 
 app = typer.Typer(help="UniCortex Frontal Lobe: MCTS Planning & 5 Living Councils Deliberation")
 console = Console()

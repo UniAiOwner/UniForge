@@ -10,7 +10,6 @@ from pathlib import Path
 # Add parent directory to sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from deliberation.models import CouncilRole
 from deliberation.mcts_planner import MCTSPlanner
 from deliberation.sovereign_councils import SovereignCouncilsEngine
 from deliberation.frontal_lobe import UniCortexFrontalLobe

@@ -1,6 +1,5 @@
 """Unit tests for UniGov Ground-Truth AST Graph, Tree-Sitter RepoMap & Blast-Radius Engine."""
 
-import sys
 from pathlib import Path
 from typer.testing import CliRunner
 
@@ -11,7 +10,6 @@ from unigov.ast_graph import (
     parse_python_file,
     parse_kotlin_java_file,
     parse_typescript_javascript_file,
-    build_project_ast_graph,
     calculate_blast_radius,
     generate_repomap,
 )

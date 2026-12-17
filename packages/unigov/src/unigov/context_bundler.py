@@ -3,7 +3,7 @@
 import ast
 import re
 from pathlib import Path
-from typing import List, Optional, Set
+from typing import List, Set
 from .constants import normalize_posix_path, is_code_file
 
 

@@ -4,11 +4,9 @@ Provides 1-click sovereign workspace initialization, status aggregation,
 and drift detection for any target project.
 """
 
-import sys
 import json
 import logging
 import sqlite3
-import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from rich.console import Console

@@ -5,7 +5,7 @@ Evaluates proposals across Architecture, Surfaces, Data/Hardware, Security, and 
 
 import re
 import time
-from typing import Dict, List, Any, Optional
+from typing import Dict
 
 from .models import (
     CouncilRole,

@@ -1,11 +1,9 @@
 import json
 from pathlib import Path
-import pytest
 import sqlite3
 
 from unigov.analyzer import (
     extract_invariants_from_markdown,
-    scan_specs_in_directory,
     run_artifact_analysis,
 )
 from unigov.context_bundler import (

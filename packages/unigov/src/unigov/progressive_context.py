@@ -13,9 +13,8 @@ Authority Boundary:
 from __future__ import annotations
 
 import hashlib
-import json
 from datetime import datetime, timezone
-from enum import IntEnum, Enum
+from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -26,7 +25,7 @@ from unibus.contracts import (
     ContextCandidate,
     ContextCategory,
     ContextProvenance,
-    EpistemicKind,
+    EpistemicKind as EpistemicKind,
     LoadingStage,
 )
 from unigov.turn_ledger import redact_secrets

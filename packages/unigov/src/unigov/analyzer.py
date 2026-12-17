@@ -14,7 +14,6 @@ from rich.panel import Panel
 from rich.table import Table
 
 from .db import resolve_gov_dir, get_db
-from .constants import normalize_posix_path
 
 console = Console()
 

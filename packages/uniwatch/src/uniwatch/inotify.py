@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 import select
 import ctypes
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Generator
+from typing import Dict, Tuple, Generator
 
 from uniwatch.config import IGNORED_DIRECTORIES
 

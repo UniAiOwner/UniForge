@@ -1,5 +1,4 @@
 import logging
-import os
 import json
 
 logger = logging.getLogger(__name__)
@@ -14,7 +13,7 @@ from rich.panel import Panel
 
 from .llm import generate_structured
 from .models import TaskReconciliationResult, ReconciliationSummary
-from .constants import CODE_EXTENSIONS, DEFAULT_IGNORE_DIRS, normalize_posix_path, is_code_file
+from .constants import DEFAULT_IGNORE_DIRS, normalize_posix_path, is_code_file
 
 console = Console()
 

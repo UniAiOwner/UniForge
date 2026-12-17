@@ -4,10 +4,9 @@ Inspects UniGov's own command registrations, database schema,
 governance invariants, and code health, outputting concrete self-upgrades.
 """
 
-import inspect
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import List, Optional
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
@@ -39,7 +38,6 @@ def run_self_audit(pkg_root: Optional[Path] = None) -> SelfAuditReport:
 
     # 1. Inspect Commands in CLI
     from . import cli
-    import typer
     
     # Extract Typer commands
     app_commands = []

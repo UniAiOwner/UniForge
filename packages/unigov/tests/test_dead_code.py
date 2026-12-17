@@ -1,8 +1,7 @@
 """Unit tests for UniGov Safe Dead Code & Orphan AST Analyzer."""
 
-import pytest
 from pathlib import Path
-from unigov.dead_code import DeadCodeScanner, DeadCodeReport, DeadSymbol
+from unigov.dead_code import DeadCodeScanner
 
 
 def test_dead_code_scanner_python(tmp_path: Path):

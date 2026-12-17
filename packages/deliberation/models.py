@@ -4,7 +4,7 @@ Governs System 2 MCTS tree search and multi-council deliberation.
 """
 
 from enum import Enum
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Optional
 from pydantic import BaseModel, Field
 
 

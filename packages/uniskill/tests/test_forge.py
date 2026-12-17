@@ -2,7 +2,6 @@ import unittest
 import tempfile
 import sqlite3
 from pathlib import Path
-from unittest.mock import patch
 from uniskill.upgrader import upgrade_skill_file, sanitize_text
 from uniskill.forge import synthesize_new_skill
 

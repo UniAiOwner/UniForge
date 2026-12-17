@@ -5,12 +5,11 @@ constitutional invariants and AST to break fragile code before production.
 """
 
 import os
-import re
 import json
 import sqlite3
 import subprocess
 from pathlib import Path
-from typing import List, Optional, Dict, Any
+from typing import List, Optional
 from pydantic import BaseModel, Field
 import typer
 from rich.console import Console
@@ -19,7 +18,6 @@ from rich.table import Table
 
 from .db import get_db
 from .constants import normalize_posix_path
-from .tia import get_targeted_verification_command
 from .llm import generate_structured
 
 console = Console()

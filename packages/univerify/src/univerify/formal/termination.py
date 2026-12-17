@@ -16,7 +16,6 @@ from typing import List, Optional, Tuple
 from univerify.models import Z3ProofResult
 from univerify.formal.models import (
     BinOp,
-    BoolOp,
     CmpOp,
     ExprNode,
     IntConst,

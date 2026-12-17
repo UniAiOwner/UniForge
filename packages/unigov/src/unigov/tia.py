@@ -1,6 +1,5 @@
 """Smart Test Impact Analysis (TIA) and Targeted Test Runner for UniGov."""
 
-import re
 from pathlib import Path
 from typing import List, Optional, Set
 from .constants import normalize_posix_path

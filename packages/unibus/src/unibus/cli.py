@@ -2,11 +2,9 @@
 UniBus Typer Command Line Interface.
 """
 
-import sys
 import json
 import asyncio
 from typing import Optional
-from pathlib import Path
 
 import typer
 from rich.console import Console

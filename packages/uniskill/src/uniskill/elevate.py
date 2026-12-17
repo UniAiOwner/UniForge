@@ -7,12 +7,10 @@ and synchronizes it across all environments.
 
 import hashlib
 import math
-import sqlite3
 from pathlib import Path
 from typing import Dict, List, Optional, Any
 
 from uniskill.invariants import (
-    validate_skill_file,
     parse_and_validate_frontmatter,
     InvariantViolation,
 )

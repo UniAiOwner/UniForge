@@ -11,7 +11,6 @@ from pathlib import Path
 # Add package directory to sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from sovereign_triad.models import FindingSeverity, TriadLanguage
 from sovereign_triad.python_specialist import PythonSpecialist
 from sovereign_triad.kotlin_specialist import KotlinSpecialist
 from sovereign_triad.security_specialist import SecuritySpecialist

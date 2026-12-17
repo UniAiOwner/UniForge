@@ -2,7 +2,6 @@
 Unit tests for UniVerify Typer CLI
 """
 
-import pytest
 from typer.testing import CliRunner
 from univerify.cli import app
 

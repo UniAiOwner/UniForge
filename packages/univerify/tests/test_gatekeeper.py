@@ -2,7 +2,6 @@
 Unit tests for UniVerify Gatekeeper Facade
 """
 
-import pytest
 from univerify.gatekeeper import Gatekeeper
 
 

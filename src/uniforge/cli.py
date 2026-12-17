@@ -13,39 +13,18 @@ from rich.panel import Panel
 from unimemory.project_intelligence.cli import upis_app
 from uniforge.ui_designer.cli import ui_app
 from uniskill.cli import app as uniskill_app
+from uniforge.cli_subapps import (
+    android_app,
+    design_app,
+    invent_app,
+    rag_app,
+    repo_app,
+    spec_app,
+    task_app,
+)
 
 app = typer.Typer(
     help="UniForge: Sovereign Autonomous Developer Suite & Engineering Machine",
-    no_args_is_help=True,
-)
-repo_app = typer.Typer(
-    name="repo",
-    help="GitHub Repo Manager: Pre-push secret guard, .gitignore hardener & safe push",
-    no_args_is_help=True,
-)
-spec_app = typer.Typer(
-    name="spec",
-    help="SpecArchitect Persona: Deep engineering document designer & spec depth auditor",
-    no_args_is_help=True,
-)
-task_app = typer.Typer(
-    name="task",
-    help="TaskEngine: Graph-driven Task Planner, DAG Manager & Wave Implementor",
-    no_args_is_help=True,
-)
-android_app = typer.Typer(
-    name="android",
-    help="AndroidEngine: Toolchain check, Android 15/16 compliance, Gradle build/test & ADB QA",
-    no_args_is_help=True,
-)
-design_app = typer.Typer(
-    name="design",
-    help="DesignEngine & Learning Engine: Context-driven UI/UX compiler, WCAG audit & online learner",
-    no_args_is_help=True,
-)
-invent_app = typer.Typer(
-    name="invent",
-    help="Research & Invention Engine: Live arXiv/OpenAlex research & feasibility-gated invention specs",
     no_args_is_help=True,
 )
 app.add_typer(repo_app, name="repo")
@@ -56,7 +35,6 @@ app.add_typer(design_app, name="design")
 app.add_typer(ui_app, name="ui")
 app.add_typer(invent_app, name="invent")
 app.add_typer(upis_app, name="upis")
-rag_app = typer.Typer(help="UF-RAG-01: Unified Evidence Intelligence & Live Code RAG", no_args_is_help=True)
 app.add_typer(rag_app, name="rag")
 app.add_typer(uniskill_app, name="uniskill")
 console = Console()
@@ -340,18 +318,19 @@ def test_cmd(
     """Run automated verification test suites across UniForge packages."""
     import os
     import subprocess
-    suite_root = Path(os.environ.get("UNIFORGE_HOME", str(Path(__file__).resolve().parents[2]))) / "packages"
+    home_root = Path(os.environ.get("UNIFORGE_HOME", str(Path(__file__).resolve().parents[2])))
+    suite_root = home_root / "packages"
     python_bin = sys.executable
-    
+
     targets = [package] if package else ["unigov", "uniskill", "unimemory", "univerify", "uniexec", "unibus", "uniwatch", "triad", "deliberation"]
-    
+
     all_passed = True
     for pkg in targets:
         pkg_dir = suite_root / pkg
         if not pkg_dir.is_dir():
             console.print(f"[dim]Skipping '{pkg}' (not a directory on this host)[/dim]")
             continue
-            
+
         console.print(f"\n[bold cyan]=== Testing {pkg} ===[/bold cyan]")
         cmd = [python_bin, "-m", "pytest", str(pkg_dir)]
         if sys.platform == "win32":
@@ -362,11 +341,18 @@ def test_cmd(
             win_cache.mkdir(parents=True, exist_ok=True)
             win_tmp_root.mkdir(parents=True, exist_ok=True)
             cmd.extend(["-o", f"cache_dir={win_cache}", f"--basetemp={win_basetemp}"])
-        # For packages without top-level tests, check subfolder
         res = subprocess.run(cmd, cwd=str(pkg_dir))
         if res.returncode != 0:
             all_passed = False
-            
+
+    if package is None:
+        root_tests = home_root / "tests"
+        if root_tests.is_dir():
+            console.print("\n[bold cyan]=== Testing uniforge root suite ===[/bold cyan]")
+            res = subprocess.run([python_bin, "-m", "pytest", str(root_tests)], cwd=str(home_root))
+            if res.returncode != 0:
+                all_passed = False
+
     if all_passed:
         console.print("\n[bold green]ALL TARGET TEST SUITES PASSED.[/bold green]")
     else:
@@ -571,380 +557,6 @@ def research_cmd(
         console.print(f"[bold green]✓ Research Report:[/bold green] {res['report_path']}")
 
 
-@repo_app.command("audit")
-def repo_audit_cmd(
-    path: Path = typer.Argument(Path("."), help="Git repository path to audit"),
-    history: bool = typer.Option(False, "--history", help="Also scan git commit history for past bloat/secrets"),
-    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
-) -> None:
-    """Audit tracked/staged files for secret leaks, build bloat, and Windows path hazards."""
-    from uniforge.repo_manager import GitHubRepoManager
-
-    report = GitHubRepoManager(path).audit(scan_history=history)
-    if json_output:
-        typer.echo(report.model_dump_json())
-        if not report.passed:
-            raise typer.Exit(code=1)
-        return
-
-    if report.passed and not report.issues:
-        console.print(f"[bold green]✓ CLEAN:[/bold green] {report.tracked_files_count} tracked files audited with zero issues.")
-        return
-
-    for issue in report.issues:
-        color = "red" if issue.severity == "CRITICAL" else "yellow"
-        console.print(f"[{color}][{issue.severity}] {issue.category}[/{color}] {issue.path} — {issue.message}")
-    if not report.passed:
-        raise typer.Exit(code=1)
-
-
-@repo_app.command("harden")
-def repo_harden_cmd(
-    path: Path = typer.Argument(Path("."), help="Git repository path to harden"),
-    fix: bool = typer.Option(False, "--fix", help="Untrack (git rm --cached) flagged secret/build files while keeping local copies"),
-) -> None:
-    """Harden .gitignore, enable core.longpaths, and optionally untrack leaked files."""
-    from uniforge.repo_manager import GitHubRepoManager
-
-    res = GitHubRepoManager(path).harden(fix_tracked=fix)
-    console.print(
-        f"[bold green]✓ Hardened:[/bold green] .gitignore updated={res['gitignore_updated']}, "
-        f"untracked={res['untracked_count']} file(s)."
-    )
-
-
-@repo_app.command("push")
-def repo_push_cmd(
-    path: Path = typer.Argument(Path("."), help="Git repository path to push"),
-    remote: str = typer.Option("origin", "--remote", "-r", help="Git remote name"),
-    branch: Optional[str] = typer.Option(None, "--branch", "-b", help="Branch name (defaults to current HEAD)"),
-    force_unsafe: bool = typer.Option(False, "--force-unsafe", help="Bypass pre-push secret & bloat gate"),
-) -> None:
-    """Run pre-push secret/bloat gate and push cleanly to GitHub."""
-    from uniforge.repo_manager import GitHubRepoManager
-
-    res = GitHubRepoManager(path).safe_push(remote=remote, branch=branch, force_unsafe=force_unsafe)
-    if res.get("blocked"):
-        console.print(f"[bold red]✘ PUSH BLOCKED:[/bold red] {res['reason']}")
-        raise typer.Exit(code=1)
-    if not res.get("pushed"):
-        console.print(f"[bold red]✘ Push Failed:[/bold red] {res.get('stderr') or res.get('stdout')}")
-        raise typer.Exit(code=1)
-    console.print(f"[bold green]✓ Pushed cleanly:[/bold green] {res['remote']}/{res['branch']}")
-
-
-@repo_app.command("install-hooks")
-def repo_install_hooks_cmd(
-    path: Path = typer.Argument(Path("."), help="Git repository path"),
-) -> None:
-    """Install .git/hooks/pre-push running uniforge repo audit."""
-    from uniforge.repo_manager import GitHubRepoManager
-
-    hook = GitHubRepoManager(path).install_hooks()
-    console.print(f"[bold green]✓ Installed pre-push hook:[/bold green] {hook}")
-
-
-@spec_app.command("audit")
-def spec_audit_cmd(
-    path: Path = typer.Argument(Path("Project Plan"), help="Plan directory or markdown file to audit"),
-    min_kb: int = typer.Option(4, "--min-kb", help="Minimum KB required per Principal-grade spec doc"),
-    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
-) -> None:
-    """Audit engineering docs for depth, concrete contracts, edge cases, and acceptance criteria."""
-    from uniforge.spec_architect import SpecArchitect
-
-    architect = SpecArchitect()
-    min_bytes = max(512, min_kb * 1024)
-    p = path.resolve()
-
-    if p.is_file():
-        item = architect.audit_spec_file(p, min_bytes=min_bytes)
-        if json_output:
-            typer.echo(item.model_dump_json())
-            if not item.passed:
-                raise typer.Exit(code=1)
-            return
-        status_lbl = "[green]PASS[/green]" if item.passed else "[red]FAIL[/red]"
-        console.print(f"{status_lbl} {p.name} ({item.size_bytes} bytes, {item.word_count} words)")
-        for g in item.gaps:
-            console.print(f"  • [yellow]{g}[/yellow]")
-        if not item.passed:
-            raise typer.Exit(code=1)
-        return
-
-    report = architect.audit_spec_dir(p, min_bytes=min_bytes)
-    if json_output:
-        typer.echo(report.model_dump_json())
-        if not report.passed:
-            raise typer.Exit(code=1)
-        return
-
-    console.print(
-        f"[bold cyan]SpecArchitect Audit:[/bold cyan] {report.passed_docs}/{report.total_docs} docs passed (min {min_kb} KB)"
-    )
-    for item in report.items:
-        name = Path(item.file_path).name
-        if item.passed:
-            console.print(f"  [green]✓ PASS[/green] {name} ({item.size_bytes}B, {item.word_count}w)")
-        else:
-            console.print(f"  [red]✘ FAIL[/red] {name} ({item.size_bytes}B, {item.word_count}w)")
-            for g in item.gaps:
-                console.print(f"      - [yellow]{g}[/yellow]")
-    if not report.passed:
-        raise typer.Exit(code=1)
-
-
-@spec_app.command("scaffold")
-def spec_scaffold_cmd(
-    title: str = typer.Argument(..., help="Document step title (e.g. '15. Development Architecture')"),
-    project: str = typer.Option(..., "--project", "-p", help="Project name"),
-    domain: str = typer.Option("android_fintech", "--domain", "-d", help="Domain tags (e.g. android_ledger)"),
-    vision: str = typer.Option("Offline-first reliable application", "--vision", "-v", help="Core vision summary"),
-    out: Path = typer.Option(..., "--out", "-o", help="Output markdown file path"),
-) -> None:
-    """Scaffold a SpecArchitect zero-guesswork engineering blueprint template."""
-    from uniforge.spec_architect import SpecArchitect
-
-    content = SpecArchitect().scaffold_step_blueprint(
-        step_title=title,
-        project_name=project,
-        domain=domain,
-        vision=vision,
-    )
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(content, encoding="utf-8")
-    console.print(f"[bold green]✓ SpecArchitect blueprint created:[/bold green] {out}")
-
-
-@spec_app.command("plan-graph")
-def spec_plan_graph_cmd(
-    project: str = typer.Argument(..., help="Project name (e.g. UniLedger)"),
-    stack: str = typer.Option("android_compose_room", "--stack", "-s", help="Stack: android_compose_room, python_cli, or nextjs_postgres"),
-    out_dir: Path = typer.Option(Path("Project Plan"), "--out-dir", "-o", help="Output directory for file_graph.json & ARCHITECTURE_FILE_GRAPH.md"),
-) -> None:
-    """Pre-decide complete module/file structure, wiring diagram, and verify zero cycles/layer violations."""
-    from uniforge.spec_architect import SpecArchitect
-
-    architect = SpecArchitect()
-    if stack == "python_cli":
-        graph = architect.build_python_cli_graph(project)
-    elif stack == "nextjs_postgres":
-        graph = architect.build_nextjs_graph(project)
-    else:
-        graph = architect.build_android_clean_graph(project)
-    audit = architect.audit_file_graph(graph)
-    md_text = architect.export_file_graph_markdown(graph, audit)
-
-    out_dir.mkdir(parents=True, exist_ok=True)
-    json_path = out_dir / "file_graph.json"
-    md_path = out_dir / "ARCHITECTURE_FILE_GRAPH.md"
-    json_path.write_text(graph.model_dump_json(indent=2), encoding="utf-8")
-    md_path.write_text(md_text, encoding="utf-8")
-
-    console.print(
-        f"[bold green]✓ File-Graph Blueprint Generated:[/bold green] {audit.total_files} files | "
-        f"DAG Audit: {'PASS' if audit.passed else 'FAIL'}\n"
-        f"  • {md_path}\n  • {json_path}"
-    )
-    if not audit.passed:
-        raise typer.Exit(code=1)
-
-
-@spec_app.command("graph-audit")
-def spec_graph_audit_cmd(
-    graph_json: Path = typer.Argument(..., help="Path to file_graph.json"),
-    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
-) -> None:
-    """Audit a file_graph.json for circular dependencies, layer boundary violations, and dangling refs."""
-    from uniforge.spec_architect import FileGraphBlueprint, SpecArchitect
-
-    graph = FileGraphBlueprint.model_validate_json(graph_json.read_text(encoding="utf-8"))
-    report = SpecArchitect().audit_file_graph(graph)
-    if json_output:
-        typer.echo(report.model_dump_json())
-        if not report.passed:
-            raise typer.Exit(code=1)
-        return
-
-    if report.passed:
-        console.print(f"[bold green]✓ DAG CLEAN:[/bold green] {report.total_files} files verified (0 cycles, 0 layer violations).")
-        return
-
-    for err in report.cycles + report.layer_violations + report.dangling_deps + report.orphan_files:
-        console.print(f"[red]✘ {err}[/red]")
-    raise typer.Exit(code=1)
-
-
-@spec_app.command("verify-wiring")
-def spec_verify_wiring_cmd(
-    graph_json: Path = typer.Argument(..., help="Path to file_graph.json"),
-    repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Repository root containing source files"),
-    strict_ast: bool = typer.Option(False, "--strict-ast", help="Enforce AST import, export, and entrypoint wiring checks"),
-    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
-) -> None:
-    """Verify live source files against file_graph.json (missing files & forbidden layer imports)."""
-    from uniforge.spec_architect import FileGraphBlueprint, SpecArchitect
-
-    graph = FileGraphBlueprint.model_validate_json(graph_json.read_text(encoding="utf-8"))
-    report = SpecArchitect().verify_wiring(graph, repo_root, strict_ast=strict_ast)
-    if json_output:
-        typer.echo(report.model_dump_json())
-        if not report.passed:
-            raise typer.Exit(code=1)
-        return
-
-    console.print(
-        f"[bold cyan]Wiring Verification:[/bold cyan] {report.existing_count}/{report.total_planned} planned files present"
-    )
-    for m in report.missing_files:
-        console.print(f"  [yellow]• MISSING:[/yellow] {m}")
-    for v in report.layer_import_violations:
-        console.print(f"  [red]✘ LAYER VIOLATION:[/red] {v}")
-    for u in report.unwired_entrypoints:
-        console.print(f"  [red]✘ UNWIRED ENTRYPOINT:[/red] {u}")
-    for e in report.missing_exports:
-        console.print(f"  [red]✘ MISSING EXPORT:[/red] {e}")
-    if not report.passed:
-        raise typer.Exit(code=1)
-    console.print("[bold green]✓ WIRING VERIFIED: All planned files exist with zero layer violations.[/bold green]")
-
-
-@spec_app.command("scaffold-graph")
-def spec_scaffold_graph_cmd(
-    graph_json: Path = typer.Argument(..., help="Path to file_graph.json"),
-    repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository root"),
-    force: bool = typer.Option(False, "--force", "-f", help="Overwrite existing files"),
-) -> None:
-    """Create clean package/docstring stubs for all missing files in file_graph.json."""
-    from uniforge.spec_architect import FileGraphBlueprint, SpecArchitect
-
-    graph = FileGraphBlueprint.model_validate_json(graph_json.read_text(encoding="utf-8"))
-    created = SpecArchitect().scaffold_graph_stubs(graph, repo_root, force=force)
-    console.print(f"[bold green]✓ Scaffolded {len(created)} file stub(s) from {graph_json.name}.[/bold green]")
-
-
-@task_app.command("plan")
-def task_plan_cmd(
-    graph_json: Path = typer.Argument(Path("Project Plan/file_graph.json"), help="Path to file_graph.json"),
-    repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository root"),
-) -> None:
-    """Compile file_graph.json waves into executable DAG tasks inside .unigov/state.db."""
-    from uniforge.spec_architect import FileGraphBlueprint
-    from uniforge.task_engine import TaskEngine
-
-    graph = FileGraphBlueprint.model_validate_json(graph_json.read_text(encoding="utf-8"))
-    res = TaskEngine(repo_root).plan_from_graph(graph)
-    console.print(
-        f"[bold green]✓ Task DAG Planned:[/bold green] {res['tasks_planned']} tasks across {res['waves']} waves "
-        f"({res['dependencies_locked']} dependencies locked)."
-    )
-
-
-@task_app.command("status")
-def task_status_cmd(
-    repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository root"),
-    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
-) -> None:
-    """Show task board counts and next READY tasks."""
-    from uniforge.task_engine import TaskEngine
-
-    board = TaskEngine(repo_root).get_board()
-    if json_output:
-        typer.echo(board.model_dump_json())
-        return
-    console.print(
-        f"[bold cyan]TaskEngine Board:[/bold cyan] {board.completed}/{board.total_tasks} COMPLETED | "
-        f"[green]{board.ready} READY[/green] | [yellow]{board.pending} PENDING[/yellow]"
-    )
-    for t in board.next_ready_tasks[:12]:
-        console.print(f"  • [bold]{t.task_id}[/bold]: {t.title} — {t.description}")
-
-
-@task_app.command("complete")
-def task_complete_cmd(
-    task_id: str = typer.Argument(..., help="Task ID (e.g. FILE-domain_repo_ledger)"),
-    repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository root"),
-) -> None:
-    """Mark a task COMPLETED and unlock downstream dependent tasks."""
-    from uniforge.task_engine import TaskEngine
-
-    ok = TaskEngine(repo_root).complete_task(task_id)
-    if not ok:
-        console.print(f"[red]✘ Task not found:[/red] {task_id}")
-        raise typer.Exit(code=1)
-    console.print(f"[bold green]✓ Completed:[/bold green] {task_id}")
-
-
-@task_app.command("implement")
-def task_implement_cmd(
-    graph_json: Path = typer.Argument(Path("Project Plan/file_graph.json"), help="Path to file_graph.json"),
-    repo_root: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository root"),
-    all_waves: bool = typer.Option(False, "--all", help="Implement all remaining waves sequentially"),
-) -> None:
-    """Implement next READY wave (or all waves) from file_graph.json and update state.db."""
-    from uniforge.spec_architect import FileGraphBlueprint
-    from uniforge.task_engine import TaskEngine
-
-    graph = FileGraphBlueprint.model_validate_json(graph_json.read_text(encoding="utf-8"))
-    engine = TaskEngine(repo_root)
-    total_impl = 0
-    while True:
-        res = engine.implement_next_wave(graph, scaffold_missing=True)
-        total_impl += res["implemented_count"]
-        if not all_waves or res["implemented_count"] == 0:
-            break
-    board = engine.get_board()
-    console.print(
-        f"[bold green]✓ Wave Implementation Complete:[/bold green] {total_impl} task(s) implemented | "
-        f"Progress: {board.completed}/{board.total_tasks} COMPLETED ({board.ready} READY)"
-    )
-
-
-@task_app.command("schedule")
-def task_schedule(
-    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository path"),
-    max_workers: int = typer.Option(4, "--max-workers", "-w", help="Max READY tasks to schedule"),
-    agent: str = typer.Option("worker", "--agent", "-a", help="Owner agent name for task leases"),
-    json_out: bool = typer.Option(False, "--json", help="Output scheduled batch as JSON"),
-) -> None:
-    """Schedule the next priority batch of READY tasks (domain -> data -> di -> presentation -> app -> test)."""
-    from uniforge.task_engine import TaskEngine
-
-    engine = TaskEngine(repo.resolve())
-    batch = engine.schedule_next_batch(max_workers=max_workers, owner_agent=agent)
-    if json_out:
-        typer.echo(json.dumps([item.model_dump() for item in batch], indent=2))
-        return
-
-    if not batch:
-        console.print("[dim]No READY tasks available to schedule.[/dim]")
-        return
-
-    console.print(f"[bold cyan]Scheduled {len(batch)} task(s) for '{agent}':[/bold cyan]")
-    for item in batch:
-        files_str = ", ".join(item.target_files) if item.target_files else ""
-        console.print(f"  -> [bold]{item.task_id}[/bold] {item.title} ({files_str})")
-
-
-@task_app.command("fail")
-def task_fail(
-    task_id: str = typer.Argument(..., help="Task ID to mark failed / retry"),
-    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository path"),
-    reason: str = typer.Option("execution error", "--reason", help="Failure reason"),
-    max_retries: int = typer.Option(2, "--max-retries", help="Max retries before dead-letter FAILED"),
-) -> None:
-    """Record a task failure; requeues to READY if within retry budget, else marks FAILED."""
-    from uniforge.task_engine import TaskEngine
-
-    engine = TaskEngine(repo.resolve())
-    new_status = engine.fail_task(task_id=task_id, reason=reason, max_retries=max_retries)
-    if new_status == "NOT_FOUND":
-        console.print(f"[bold red]✗ Task not found:[/bold red] {task_id}")
-        raise typer.Exit(code=1)
-    color = "yellow" if new_status == "READY" else "red"
-    console.print(f"[{color}]Task '{task_id}' -> {new_status}[/{color}] ({reason})")
-
-
 @app.command("screen-render")
 def screen_render_cmd(
     screen_file: Path = typer.Argument(..., help="Path to Jetpack Compose *Screen.kt file."),
@@ -1051,145 +663,6 @@ def screen_live_cmd(
     else:
         saved = render_interactive_preview(screen_file, target_out, watch=False)
         console.print(f"[bold green]✓ Interactive Simulator Ready:[/bold green] {saved}")
-
-
-@android_app.command("doctor")
-def android_doctor(
-    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Android project path"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Inspect JDK 21/17, Android SDK, ADB, and Gradle wrapper readiness."""
-    from uniforge.android_engine import AndroidEngine
-
-    info = AndroidEngine().detect_toolchain(repo.resolve())
-    if json_out:
-        typer.echo(info.model_dump_json(indent=2))
-        if not info.ready:
-            raise typer.Exit(code=1)
-        return
-    status = "[green]READY[/green]" if info.ready else "[red]MISSING_TOOLS[/red]"
-    console.print(f"Android Toolchain: {status}")
-    console.print(f"  JAVA_HOME:    {info.java_home} ({info.java_version})")
-    console.print(f"  ANDROID_HOME: {info.android_home}")
-    console.print(f"  ADB:          {info.adb_path}")
-    console.print(f"  Gradlew:      {info.gradlew_path}")
-    if not info.ready:
-        raise typer.Exit(code=1)
-
-
-@android_app.command("check")
-def android_check(
-    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Android project path"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Run static Android 15/16, Room migration, Law-000 & ACC-001 compliance gate."""
-    from uniforge.android_engine import AndroidEngine
-
-    report = AndroidEngine().check_compliance(repo.resolve())
-    if json_out:
-        typer.echo(report.model_dump_json(indent=2))
-        if not report.passed:
-            raise typer.Exit(code=1)
-        return
-    if report.passed:
-        console.print(
-            f"[bold green]✓ Android Compliance Passed[/bold green] "
-            f"(compileSdk={report.compile_sdk}, targetSdk={report.target_sdk}, warnings={len(report.violations)})"
-        )
-    else:
-        console.print(f"[bold red]✗ Android Compliance Failed ({len(report.violations)} issue(s)):[/bold red]")
-        for v in report.violations:
-            console.print(f"  [{v.severity}] {v.rule_id} {v.file_path}: {v.message}")
-        raise typer.Exit(code=1)
-
-
-@android_app.command("build")
-def android_build(
-    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Android project path"),
-    task: str = typer.Option(":app:testDebugUnitTest", "--task", "-t", help="Gradle task (e.g. :app:assembleDebug)"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Run Gradle build/test with auto-detected JDK/SDK and structured error parsing."""
-    from uniforge.android_engine import AndroidEngine
-
-    report = AndroidEngine().run_gradle(repo.resolve(), task=task)
-    if json_out:
-        typer.echo(report.model_dump_json(indent=2))
-        if not report.passed:
-            raise typer.Exit(code=1)
-        return
-    if report.passed:
-        console.print(f"[bold green]✓ Gradle {task} PASSED[/bold green] in {report.duration_sec}s")
-        if report.apk_path:
-            console.print(f"  APK: {report.apk_path}")
-    else:
-        console.print(f"[bold red]✗ Gradle {task} FAILED[/bold red] ({len(report.errors)} parsed error(s)):")
-        for err in report.errors:
-            console.print(f"  [{err.category}] {err.file_path or ''}:{err.line or ''} — {err.message}")
-        raise typer.Exit(code=1)
-
-
-@android_app.command("qa")
-def android_qa(
-    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Android project path"),
-    package: str = typer.Option("com.uniledger.app", "--package", "-p", help="Android applicationId"),
-    apk: Optional[Path] = typer.Option(None, "--apk", help="Path to APK (defaults to app/build/outputs/apk/debug/app-debug.apk)"),
-    screenshot: Optional[Path] = typer.Option(None, "--screenshot", help="Save live screencap + run uiautomator bounds audit"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Install APK on connected ADB device, launch app, and scan logcat for crashes/ANRs."""
-    from uniforge.android_engine import AndroidEngine
-
-    apk_path = apk or (repo.resolve() / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk")
-    report = AndroidEngine().adb_qa(apk_path, package_name=package, screenshot_out=screenshot)
-    if json_out:
-        typer.echo(report.model_dump_json(indent=2))
-        if not report.passed:
-            raise typer.Exit(code=1)
-        return
-    if report.passed:
-        console.print(f"[bold green]✓ ADB QA Passed[/bold green] on {report.device_serial}: {report.message}")
-    else:
-        console.print(f"[bold yellow]! ADB QA:[/bold yellow] {report.message}")
-        raise typer.Exit(code=1)
-
-
-@android_app.command("screencap")
-def android_screencap(
-    out_png: Path = typer.Option(Path("screen_audit.png"), "--out", "-o", help="Output PNG path"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Capture live ADB screencap + uiautomator XML bounds audit."""
-    from uniforge.android_engine import AndroidEngine
-
-    report = AndroidEngine().screencap_and_uiautomator_audit(out_png)
-    if json_out:
-        typer.echo(report.model_dump_json(indent=2))
-    else:
-        console.print(f"[bold cyan]ADB UI Audit:[/bold cyan] {report.message} (clickable={report.clickable_count})")
-    if not report.passed:
-        raise typer.Exit(code=1)
-
-
-@android_app.command("release-check")
-def android_release_check(
-    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Android project path"),
-    bundle: bool = typer.Option(False, "--bundle", help="Run :app:bundleRelease and verify AAB size budget"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Audit R8 minification, secret hygiene, and optional release AAB bundle."""
-    from uniforge.android_engine import AndroidEngine
-
-    report = AndroidEngine().release_check(repo, run_bundle=bundle)
-    if json_out:
-        typer.echo(report.model_dump_json(indent=2))
-    else:
-        status = "[bold green]PASSED[/bold green]" if report.passed else "[bold red]FAILED[/bold red]"
-        console.print(f"[bold cyan]Android Release Check:[/bold cyan] {status}")
-        for v in report.violations:
-            console.print(f"  [red]✘[/red] {v}")
-    if not report.passed:
-        raise typer.Exit(code=1)
 
 
 @app.command("review")
@@ -1414,222 +887,6 @@ def wiring_map_cmd(
             f"repos={c['repositories']}, daos={c['daos']}, entities={c['entities']} -> {graph.get('output_path', '')}"
         )
 
-
-
-@rag_app.command("status")
-def rag_status_cmd(json_out: bool = typer.Option(False, "--json", help="Output JSON")) -> None:
-    """Show UniMemory and UF-RAG-01 evidence ledger counts."""
-    from uniforge.evidence_rag import EvidenceIntelligenceEngine
-
-    eng = EvidenceIntelligenceEngine()
-    try:
-        res = eng.status_report()
-        if json_out:
-            typer.echo(json.dumps(res, indent=2))
-        else:
-            console.print(f"[bold cyan]UF-RAG-01 Status:[/bold cyan] {res['counts']}")
-    finally:
-        eng.close()
-
-
-@rag_app.command("index")
-def rag_index_cmd(
-    repo: Path = typer.Argument(Path("."), help="Target repository root"),
-    project_id: Optional[str] = typer.Option(None, "--project", help="Project scope override"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Idempotently ingest UniGov, campaign evidence, wiring graph, and change logs into UniMemory."""
-    from uniforge.evidence_rag import EvidenceIntelligenceEngine
-
-    eng = EvidenceIntelligenceEngine()
-    try:
-        res = eng.index_all(repo, project_id=project_id)
-        if json_out:
-            typer.echo(json.dumps(res, indent=2))
-        else:
-            console.print(f"[bold green]✓ UF-RAG-01 Indexed ({res['project_id']}):[/bold green] {res}")
-    finally:
-        eng.close()
-
-
-@rag_app.command("query")
-def rag_query_cmd(
-    query: str = typer.Argument(..., help="Natural-language or symbol query"),
-    project: Optional[str] = typer.Option(None, "--project", "-p", help="Filter by project scope"),
-    repo: Optional[Path] = typer.Option(None, "--repo", "-r", help="Optional repo root for stale check"),
-    top_k: int = typer.Option(8, "--top-k", "-k", help="Max items per tier"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Query Vision + Code + Wiring + Change + Verification Evidence with provenance."""
-    from uniforge.evidence_rag import EvidenceIntelligenceEngine
-
-    eng = EvidenceIntelligenceEngine()
-    try:
-        res = eng.query_intelligence(query, project_scope=project, repo_root=repo, top_k=top_k)
-        if json_out:
-            typer.echo(json.dumps(res, indent=2))
-        else:
-            console.print(
-                f"[bold cyan]UF-RAG-01 Query ({res['intent']}):[/bold cyan] "
-                f"evidence={res['evidence_count']}, memory={res['memory_candidates_count']}, statuses={res['verification_statuses']}"
-            )
-            for item in res["evidence"][:5]:
-                console.print(f"  • [{item['status']}] {item['subject_id']} ({item['source_path']}): {item['summary'][:120]}")
-    finally:
-        eng.close()
-
-
-@rag_app.command("verify")
-def rag_verify_cmd(
-    repo: Path = typer.Argument(Path("."), help="Repository root to check for stale indexes"),
-    project: Optional[str] = typer.Option(None, "--project", "-p", help="Project scope override"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Detect stale VFS hashes and verify evidence ledger integrity."""
-    from uniforge.evidence_rag import EvidenceIntelligenceEngine
-
-    eng = EvidenceIntelligenceEngine()
-    try:
-        res = eng.detect_stale_files(repo, project_id=project)
-        if json_out:
-            typer.echo(json.dumps(res, indent=2))
-        else:
-            console.print(
-                f"[bold cyan]UF-RAG-01 Stale Check ({res['project_id']}):[/bold cyan] "
-                f"tracked={res['tracked_files']}, stale={len(res['stale_files'])}, missing={len(res['missing_files'])}"
-            )
-    finally:
-        eng.close()
-
-
-@design_app.command("generate")
-def design_generate_cmd(
-    vision: str = typer.Argument(..., help="App vision / domain context"),
-    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository directory"),
-    name: str = typer.Option("UniApp", "--name", "-n", help="Project name"),
-    stack: str = typer.Option("kotlin_android", "--stack", "-s", help="kotlin_android | nextjs_postgres | python_cli"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Generate DTCG design tokens, WCAG-verified palettes, and stack-native starter UI."""
-    from uniforge.design_engine import DesignEngine
-
-    res = DesignEngine(repo).generate(vision=vision, project_name=name, stack=stack)
-    if json_out:
-        typer.echo(res.model_dump_json(indent=2))
-    else:
-        console.print(f"[bold green]✓ Design System Generated:[/bold green] {res.spec.archetype} ({len(res.generated_files)} file(s))")
-    if not res.audit.passed:
-        raise typer.Exit(code=1)
-
-
-@design_app.command("audit")
-def design_audit_cmd(
-    vision: str = typer.Argument("General workspace", help="App vision context"),
-    repo: Optional[Path] = typer.Option(None, "--repo", "-r", help="Audit generated UI files in repository"),
-    stack: str = typer.Option("kotlin_android", "--stack", "-s", help="Target stack"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Audit generated design tokens and UI code for WCAG 2.2 contrast, 48dp bounds, and layout rules."""
-    from uniforge.design_engine import DesignEngine
-
-    eng = DesignEngine(repo)
-    spec = eng.build_spec(vision=vision, stack=stack)
-    rep = eng.audit_repo_ui(spec=spec) if repo is not None else eng.audit_spec(spec)
-    if json_out:
-        typer.echo(rep.model_dump_json(indent=2))
-    else:
-        console.print(f"[bold cyan]Design Audit:[/bold cyan] passed={rep.passed} ({len(rep.contrast_checks)} contrast checks, {len(rep.violations)} violations)")
-        for v in rep.violations:
-            console.print(f"  [red]✘[/red] {v}")
-    if not rep.passed:
-        raise typer.Exit(code=1)
-
-
-@design_app.command("learn")
-def design_learn_cmd(
-    topic: Optional[str] = typer.Option(None, "--topic", "-t", help="Optional design topic filter"),
-    url: Optional[str] = typer.Option(None, "--url", "-u", help="Optional public design doc URL"),
-    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository directory"),
-    offline_only: bool = typer.Option(False, "--offline-only", help="Seed verified 2026 baselines without network"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Learn verified UI/UX patterns from trusted online docs and sync to UniMemory."""
-    import json as _json
-    from uniforge.design_engine import DesignLearningEngine
-
-    res = DesignLearningEngine(repo).learn_curated(topic=topic, custom_url=url, offline_seed_only=offline_only)
-    if json_out:
-        typer.echo(_json.dumps(res, indent=2))
-    else:
-        console.print(
-            f"[bold green]✓ Design Knowledge Updated:[/bold green] online={res['online_fetched']}, "
-            f"seeded={res['seeded_baselines']}, total={res['total_patterns']}"
-        )
-
-
-@design_app.command("knowledge")
-def design_knowledge_cmd(
-    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository directory"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """List learned UI/UX design pattern cards."""
-    import json as _json
-    from uniforge.design_engine import DesignLearningEngine
-
-    cards = DesignLearningEngine(repo).load_patterns()
-    if json_out:
-        typer.echo(_json.dumps([c.model_dump() for c in cards], indent=2))
-    else:
-        console.print(f"[bold cyan]Learned Design Patterns ({len(cards)}):[/bold cyan]")
-        for c in cards:
-            console.print(f"  • [bold]{c.pattern_id}[/bold] — {c.title} ({c.source_url})")
-
-
-@invent_app.command("research")
-def invent_research_cmd(
-    query: str = typer.Argument(..., help="Research topic query"),
-    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository directory"),
-    limit: int = typer.Option(4, "--limit", "-l", help="Max findings"),
-    offline_only: bool = typer.Option(False, "--offline-only", help="Use local stack + offline cache only"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Query OpenAlex, arXiv, and local stack context for engineering research signals."""
-    import json as _json
-    from uniforge.invention_engine import InventionEngine
-
-    findings = InventionEngine(repo).research_topic(query, max_results=limit, offline_only=offline_only)
-    if json_out:
-        typer.echo(_json.dumps([f.model_dump() for f in findings], indent=2))
-    else:
-        console.print(f"[bold cyan]Research Findings ({len(findings)}):[/bold cyan]")
-        for f in findings:
-            console.print(f"  • [{f.source}] {f.title}")
-
-
-@invent_app.command("propose")
-def invent_propose_cmd(
-    domain: str = typer.Argument(..., help="Problem domain (e.g. 'Retail POS', 'Pharmacy Sync')"),
-    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Target repository directory"),
-    stack: str = typer.Option("kotlin_android", "--stack", "-s", help="Target stack"),
-    export_specs: bool = typer.Option(False, "--export-specs", help="Write PLANNING/INV-*.md files for accepted proposals"),
-    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
-) -> None:
-    """Synthesize feasibility-gated invention proposals from research & stack constraints."""
-    import json as _json
-    from uniforge.invention_engine import InventionEngine
-
-    eng = InventionEngine(repo)
-    proposals = eng.propose_inventions(problem_domain=domain, stack=stack)
-    if export_specs:
-        for p in proposals:
-            if p.accepted:
-                eng.export_invention_spec(p)
-    if json_out:
-        typer.echo(_json.dumps([p.model_dump() for p in proposals], indent=2))
-    else:
-        for p in proposals:
-            tag = "[green]ACCEPTED[/green]" if p.accepted else "[red]REJECTED[/red]"
-            console.print(f"  • {p.invention_id} {tag} ({p.overall_score}): {p.title}")
 
 
 @app.command("handoff")

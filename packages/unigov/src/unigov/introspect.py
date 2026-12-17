@@ -1,10 +1,8 @@
 import logging
-import os
 import json
 import typer
 
 logger = logging.getLogger(__name__)
-import sqlite3
 from pathlib import Path
 from typing import List, Optional
 from pydantic import BaseModel, Field
@@ -12,9 +10,9 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from .db import get_db, AG_DIR, DB_PATH
+from .db import get_db
 from .llm import generate_structured
-from .constants import CODE_EXTENSIONS, DEFAULT_IGNORE_DIRS, normalize_posix_path, is_code_file
+from .constants import normalize_posix_path, is_code_file
 from .baseline import load_unigovernor_ignores, should_ignore_path
 
 console = Console()

@@ -3,7 +3,6 @@
 import subprocess
 import shutil
 from pathlib import Path
-from typing import Optional
 
 
 def is_git_repo(root_dir: Path = Path(".")) -> bool:

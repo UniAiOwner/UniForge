@@ -11,8 +11,6 @@ from pathlib import Path
 from typing import Dict, List, Any, Optional
 
 from rich.console import Console
-from rich.panel import Panel
-from rich.table import Table
 
 from .db import resolve_gov_dir, get_db
 

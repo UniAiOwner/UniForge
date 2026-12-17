@@ -9,7 +9,6 @@ import ast
 import hashlib
 import json
 import logging
-import math
 
 logger = logging.getLogger(__name__)
 import os
@@ -21,9 +20,6 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple, Any
 
 from rich.console import Console
-from rich.panel import Panel
-from rich.table import Table
-from rich.tree import Tree
 
 from .context_bundler import estimate_token_count, calculate_token_budget
 

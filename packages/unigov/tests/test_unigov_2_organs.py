@@ -8,7 +8,6 @@ Empirically verifies all 5 Cognitive Organs using isolated mock fixtures:
 - Organ 5: Episodic Learning & Reflexive Rule Synthesizer
 """
 
-import pytest
 from pathlib import Path
 from unigov.cartography import (
     ArchitectureCartographer,
@@ -17,15 +16,12 @@ from unigov.cartography import (
 )
 from unigov.screen_intel import (
     ScreenIntelligenceScanner,
-    UIComponentType,
 )
 from unigov.vision_anchor import (
     VisionAnchorAuditor,
-    VisionViolationSeverity,
 )
 from unigov.auto_deliberation import (
     AutoDeliberationOrchestrator,
-    DomainRiskCategory,
     RiskLevel,
 )
 from unigov.reflexive_learner import (

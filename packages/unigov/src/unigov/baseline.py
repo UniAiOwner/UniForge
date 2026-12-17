@@ -2,10 +2,8 @@ import fnmatch
 import json
 import sqlite3
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Tuple
 from rich.console import Console
-from rich.panel import Panel
-from rich.table import Table
 
 from .constants import CODE_EXTENSIONS, DEFAULT_IGNORE_DIRS, normalize_posix_path, compute_file_hash
 

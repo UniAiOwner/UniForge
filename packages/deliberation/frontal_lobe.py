@@ -7,16 +7,13 @@ across the 7 Sovereign Services (UniGov, UniSkill, UniMemory, UniVerify, UniExec
 import logging
 import time
 import os
-import sys
 import textwrap
 from pathlib import Path
-from typing import Dict, List, Any, Optional
+from typing import List, Optional
 
 logger = logging.getLogger(__name__)
 
 from .models import (
-    CouncilRole,
-    CouncilVote,
     PlenaryDecision,
     TrajectoryPlan,
 )
@@ -32,7 +29,6 @@ except ImportError:
 
 try:
     from univerify.gatekeeper import Gatekeeper
-    from univerify.artifact_scorer import DeterministicArtifactScorer
     UNIVERIFY_AVAILABLE = True
 except ImportError:
     UNIVERIFY_AVAILABLE = False

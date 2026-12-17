@@ -172,6 +172,7 @@ class Gatekeeper:
             signer_id=signer_id,
             key_id=key_id,
             private_key=ext_key,
+            decision=decision_status,
         )
 
         is_passed = decision_status == "PASS"

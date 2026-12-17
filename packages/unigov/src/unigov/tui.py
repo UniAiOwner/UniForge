@@ -9,7 +9,7 @@ from textual.widgets import Header, Footer, DataTable, Static, Label
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.binding import Binding
 
-from .db import get_db, DB_PATH
+from .db import get_db
 
 
 class TaskDetailWidget(VerticalScroll):

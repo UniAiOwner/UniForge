@@ -2,7 +2,6 @@ import unittest
 import tempfile
 import sqlite3
 from pathlib import Path
-from unittest.mock import patch
 
 from uniskill.elevate import (
     audit_delta_gap,

@@ -2,7 +2,6 @@
 Unit tests for UniVerify Level 2: Z3 SMT Formal Mathematical Code Verifier
 """
 
-import pytest
 from univerify.z3_prover import FormalZ3Prover
 
 

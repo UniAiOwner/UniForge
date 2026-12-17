@@ -9,7 +9,6 @@ import hmac
 import json
 import logging
 import os
-import secrets
 import socket
 import sys
 from pathlib import Path

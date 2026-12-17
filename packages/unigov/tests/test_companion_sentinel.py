@@ -4,8 +4,7 @@ import json
 from pathlib import Path
 from typer.testing import CliRunner
 from unigov.cli import app
-from unigov.sentinel import check_file_invariants, SentinelState, InvariantViolation
-from unigov.companion import get_companion_state, render_dynamic_pill
+from unigov.sentinel import check_file_invariants, SentinelState
 
 runner = CliRunner()
 

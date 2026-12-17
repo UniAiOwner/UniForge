@@ -6,9 +6,8 @@ across the 7-Pillar Substrate (UniGov, UniSkill, UniMemory, UniVerify, UniExec, 
 
 import logging
 import os
-import sys
 from pathlib import Path
-from typing import Dict, List, Any, Optional
+from typing import List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +32,6 @@ except ImportError:
 
 try:
     from univerify.gatekeeper import Gatekeeper
-    from univerify.artifact_scorer import DeterministicArtifactScorer
     UNIVERIFY_AVAILABLE = True
 except ImportError:
     UNIVERIFY_AVAILABLE = False
@@ -45,7 +43,7 @@ except ImportError:
     UNIMEMORY_AVAILABLE = False
 
 try:
-    from uniexec.runtime import build_default_compat_engine
+    import uniexec.runtime  # noqa: F401
     UNIEXEC_AVAILABLE = True
 except ImportError:
     UNIEXEC_AVAILABLE = False

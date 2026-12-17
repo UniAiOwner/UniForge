@@ -8,7 +8,7 @@ Based on arXiv:2611.21407 ('Harness Leverage Across Model Size').
 
 import ast
 import re
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List
 from univerify.models import ArtifactScoreResult
 
 

@@ -6,11 +6,9 @@ Verifies the 3 Constitutional Hard-Locks:
 - Lock 3: Monotonic Regression Gate & 2-Phase Commit (live code untouched until explicit approval)
 """
 
-import pytest
 import hashlib
 from pathlib import Path
 from unigov.evolution import (
-    AntiRogueSentinel,
     EvolutionStatus,
     EvolutionTarget,
     SandboxEvolutionEngine,

@@ -16,7 +16,6 @@ from typing import Any, Callable, Dict, Optional
 from unigov.auth_provider import (
     AUTHORIZED_HUMAN_APPROVER_ROLES,
     FORBIDDEN_MACHINE_ACTORS,
-    AuthProviderError,
     TrustedKeyRegistry,
     authenticate_human_principal,
     create_key_record,

@@ -13,7 +13,7 @@ import shutil
 logger = logging.getLogger(__name__)
 import subprocess
 from pathlib import Path
-from typing import List, Dict, Any, Tuple, Optional
+from typing import List, Any, Tuple, Optional
 
 
 def check_unibus_lease(file_path: Path, bus: Optional[Any] = None) -> Tuple[bool, Optional[str]]:

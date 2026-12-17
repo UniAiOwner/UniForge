@@ -1,9 +1,8 @@
-import os
 import json
 import re
 import sqlite3
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import List, Tuple
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
