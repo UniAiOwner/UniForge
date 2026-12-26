@@ -1,0 +1,22 @@
+{
+  "schema_version": "0.1.0",
+  "intent_id": "intent-synthetic-learning-01",
+  "domain_shape": "synthetic_learning_ops",
+  "task_category": "triage",
+  "desired_outcome": "Group overdue cohort assessments for manual instructor review.",
+  "origin": "system_inferred",
+  "user_statement_ref": "nav-cohorts-focus",
+  "confidence": 0.88,
+  "provenance": {
+    "source": "session_heuristic",
+    "observed_at": "2026-12-23T18:30:00Z",
+    "method": "deterministic_destination_rule"
+  },
+  "priority": "normal",
+  "lifecycle_status": "inferred",
+  "task_reference": {
+    "task_ref_id": "cohort-triage-02",
+    "context_revision": 3
+  },
+  "correlation_id": "corr-synth-learning-002"
+}

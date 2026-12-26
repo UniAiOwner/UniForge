@@ -1,0 +1,22 @@
+{
+  "schema_version": "0.1.0",
+  "intent_id": "intent-ambiguous-01",
+  "domain_shape": "synthetic_retail_ops",
+  "task_category": "clarification",
+  "desired_outcome": "Clarify whether user wants overview or priority focus.",
+  "origin": "system_inferred",
+  "confidence": 0.42,
+  "provenance": {
+    "source": "intent_classifier",
+    "observed_at": "2026-12-23T18:31:00Z",
+    "method": "keyword_ambiguous"
+  },
+  "priority": "normal",
+  "lifecycle_status": "needs_clarification",
+  "clarification_reason": "Multiple matching destinations; ask user instead of guessing.",
+  "task_reference": {
+    "task_ref_id": "clarify-01",
+    "context_revision": 0
+  },
+  "correlation_id": "corr-ambig-003"
+}

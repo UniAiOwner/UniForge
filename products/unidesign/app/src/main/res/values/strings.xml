@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="destination_overview">Overview</string>
+    <string name="destination_workspace">Workspace</string>
+    <string name="destination_apps">Apps</string>
+    <string name="destination_intelligence">Intelligence</string>
+    <string name="destination_system">System</string>
+    <string name="greeting_morning">Good morning</string>
+    <string name="workspace_ready">Your UniDesign workspace is ready.</string>
+    <string name="review_priorities">Review priorities</string>
+    <string name="settings_title">Showcase preferences</string>
+    <string name="settings_reduced_motion">Reduce motion</string>
+    <string name="settings_offline_preview">Preview offline state</string>
+</resources>

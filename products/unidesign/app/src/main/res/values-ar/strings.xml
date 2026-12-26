@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="destination_overview">نظرة عامة</string>
+    <string name="destination_workspace">مساحة العمل</string>
+    <string name="destination_apps">التطبيقات</string>
+    <string name="destination_intelligence">الذكاء</string>
+    <string name="destination_system">النظام</string>
+    <string name="greeting_morning">صباح الخير</string>
+    <string name="workspace_ready">مساحة عمل UniDesign جاهزة.</string>
+    <string name="review_priorities">مراجعة الأولويات</string>
+    <string name="settings_title">تفضيلات العرض</string>
+    <string name="settings_reduced_motion">تقليل الحركة</string>
+    <string name="settings_offline_preview">معاينة وضع عدم الاتصال</string>
+</resources>

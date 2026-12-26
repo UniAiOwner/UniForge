@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="destination_overview">अवलोकन</string>
+    <string name="destination_workspace">कार्यस्थान</string>
+    <string name="destination_apps">ऐप्स</string>
+    <string name="destination_intelligence">बुद्धिमत्ता</string>
+    <string name="destination_system">सिस्टम</string>
+    <string name="greeting_morning">सुप्रभात</string>
+    <string name="workspace_ready">आपका UniDesign कार्यस्थान तैयार है।</string>
+    <string name="review_priorities">प्राथमिकताएँ देखें</string>
+    <string name="settings_title">शोकेस प्राथमिकताएँ</string>
+    <string name="settings_reduced_motion">मोशन कम करें</string>
+    <string name="settings_offline_preview">ऑफ़लाइन स्थिति देखें</string>
+</resources>

@@ -1,0 +1,23 @@
+{
+  "schema_version": "0.1.0",
+  "component_id": "UniPanel",
+  "component_type": "container",
+  "semantic_version": "0.2.0",
+  "contract_version": "0.1.0",
+  "platform_support": ["android_compose"],
+  "lifecycle_status": "active",
+  "shared_conformance_evidenced": true,
+  "data_slots": [
+    { "slot_name": "title", "value_type": "string", "requires_provenance_for_suggestion": false }
+  ],
+  "capability": {
+    "schema_version": "0.1.0",
+    "allowed_dimensions": ["prioritize", "group", "expand", "collapse"],
+    "allowed_variants": ["Standard", "Elevated", "Subtle"],
+    "allowed_properties": ["variant", "expanded"],
+    "protected_properties": ["a11y_semantics", "workflow_object_identity"],
+    "reorderable": true,
+    "hideable": false,
+    "max_experience_level": "L2"
+  }
+}

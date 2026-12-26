@@ -1,0 +1,11 @@
+{
+  "schema_version": "0.1.0",
+  "goal_id": "goal-inspect-queue",
+  "intent_id": "intent-synthetic-retail-01",
+  "parent_goal_id": null,
+  "title": "Inspect prioritized review items",
+  "order_index": 0,
+  "depends_on": [],
+  "completion_criteria": "User reviews prioritized queue and confirms or dismisses next action.",
+  "status": "active"
+}

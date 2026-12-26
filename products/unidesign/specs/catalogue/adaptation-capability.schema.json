@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unidesign.local/specs/catalogue/adaptation-capability.schema.json",
+  "title": "UniDesign Adaptation Capability Declaration v0.1",
+  "description": "Machine-checkable allow-list and protected-property contract for component adaptation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "allowed_dimensions",
+    "allowed_variants",
+    "allowed_properties",
+    "protected_properties",
+    "reorderable",
+    "hideable",
+    "max_experience_level"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "0.1.0" },
+    "allowed_dimensions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "prioritize",
+          "group",
+          "expand",
+          "collapse",
+          "annotate",
+          "density",
+          "variant"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "allowed_variants": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "uniqueItems": true
+    },
+    "allowed_properties": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "uniqueItems": true
+    },
+    "protected_properties": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": [
+          "a11y_semantics",
+          "navigation_identity",
+          "critical_action_visibility",
+          "user_entered_values",
+          "workflow_object_identity",
+          "authorization_affordances",
+          "task_reference",
+          "user_entered_draft",
+          "current_progress"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "reorderable": { "type": "boolean" },
+    "hideable": { "type": "boolean" },
+    "max_experience_level": {
+      "type": "string",
+      "enum": ["L0", "L1", "L2"]
+    }
+  }
+}

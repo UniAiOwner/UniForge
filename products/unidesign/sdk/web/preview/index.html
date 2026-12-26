@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UniDesign Web SDK — 10-Component Bento Showcase</title>
+  <link rel="stylesheet" href="../src/styles/unidesign.components.css" />
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 24px 48px;
+      background-color: var(--uni-color-canvas);
+      color: var(--uni-color-text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: background-color 200ms ease, color 200ms ease;
+    }
+
+    [data-reduced-motion="true"] html,
+    [data-reduced-motion="true"] body {
+      scroll-behavior: auto;
+      transition: none;
+    }
+
+    .preview-shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .bento-span-12 { grid-column: span 12; }
+    .bento-span-8 { grid-column: span 8; }
+    .bento-span-7 { grid-column: span 7; }
+    .bento-span-6 { grid-column: span 6; }
+    .bento-span-5 { grid-column: span 5; }
+    .bento-span-4 { grid-column: span 4; }
+
+    .bento-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .bento-states-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      .bento-span-8,
+      .bento-span-7,
+      .bento-span-6,
+      .bento-span-5,
+      .bento-span-4 {
+        grid-column: span 12;
+      }
+
+      .bento-kpi-grid,
+      .bento-states-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 14px 14px 36px;
+      }
+
+      .bento-kpi-grid,
+      .bento-states-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bento-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .bento-cell__header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preview-section-label {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--uni-color-text-secondary);
+    }
+
+    .preview-phase-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preview-chip {
+      min-height: 48px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      border: 1px solid var(--uni-color-border-strong);
+      background: transparent;
+      color: var(--uni-color-text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preview-chip[aria-pressed="true"] {
+      background-color: var(--uni-color-secondary);
+      color: var(--uni-color-on-secondary);
+      border-color: var(--uni-color-secondary);
+    }
+
+    .preview-chip:focus-visible {
+      outline: 2px solid var(--uni-color-primary);
+      outline-offset: 2px;
+    }
+
+    .preview-toast {
+      margin: 0;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--uni-color-text-secondary);
+    }
+  </style>
+</head>
+<body class="uni-root">
+  <main class="preview-shell">
+    <header class="uni-floating-dock" aria-label="UniDesign navigation and theme controls">
+      <div class="uni-floating-dock__brand">
+        <span class="uni-floating-dock__mark" aria-hidden="true"></span>
+        <div>
+          <h1 class="uni-floating-dock__title">UniDesign Web SDK</h1>
+          <p id="theme-subtitle" class="uni-floating-dock__sub">Warm Ivory Light · 10 Components</p>
+        </div>
+      </div>
+
+      <nav class="uni-floating-dock__nav" aria-label="Showcase sections">
+        <a href="#section-metrics" class="uni-floating-dock__item uni-floating-dock__item--active" aria-current="page">Overview</a>
+        <a href="#section-analytics" class="uni-floating-dock__item">Analytics</a>
+        <a href="#section-operations" class="uni-floating-dock__item">Operations</a>
+        <a href="#section-ai" class="uni-floating-dock__item">AI Chat</a>
+        <a href="#section-states" class="uni-floating-dock__item">States</a>
+      </nav>
+
+      <div class="uni-floating-dock__actions">
+        <button id="theme-toggle" type="button" class="uni-floating-dock__btn" aria-pressed="false">
+          Warm Obsidian: Off
+        </button>
+        <button id="motion-toggle" type="button" class="uni-floating-dock__btn" aria-pressed="false">
+          Reduced Motion: Off
+        </button>
+      </div>
+    </header>
+
+    <section id="section-metrics" class="bento-cell" aria-label="UniMetricCard showcase">
+      <div class="bento-cell__header">
+        <p class="preview-section-label">1 · UniMetricCard (Emphasized · Compact · Loading · Error)</p>
+      </div>
+      <div id="metric-grid" class="bento-kpi-grid"></div>
+    </section>
+
+    <section id="section-analytics" class="bento-grid" aria-label="Analytics and health Bento row">
+      <div class="bento-cell bento-span-8">
+        <div class="bento-cell__header">
+          <p class="preview-section-label">2 · UniAreaChartCard (Interactive Range Tabs + SVG Polyline)</p>
+        </div>
+        <div id="area-chart-mount"></div>
+      </div>
+
+      <div class="bento-cell bento-span-4">
+        <div class="bento-cell__header">
+          <p class="preview-section-label">3 · UniDonutHealthCard (SVG Ring + Legend)</p>
+        </div>
+        <div id="donut-health-mount"></div>
+      </div>
+    </section>
+
+    <section id="section-operations" class="bento-grid" aria-label="Operations Bento grid">
+      <div class="bento-cell bento-span-7">
+        <div class="bento-cell__header">
+          <p class="preview-section-label">4 · UniDataTable (Semantic Table + Tabular Numerals)</p>
+          <button id="table-density-toggle" type="button" class="preview-chip" aria-pressed="false">Compact: Off</button>
+        </div>
+        <div id="data-table-mount"></div>
+      </div>
+
+      <div class="bento-cell bento-span-5">
+        <div class="bento-cell__header">
+          <p class="preview-section-label">5 · UniIntentThreadCard (4-Phase Deterministic Stepper)</p>
+        </div>
+        <div id="phase-controls" class="preview-phase-controls"></div>
+        <div id="intent-thread-mount"></div>
+      </div>
+
+      <div class="bento-cell bento-span-6">
+        <div class="bento-cell__header">
+          <p class="preview-section-label">6 · UniSignalTriageCard (Live Tab Switcher · 48px Targets)</p>
+        </div>
+        <div id="signal-triage-mount"></div>
+      </div>
+
+      <div class="bento-cell bento-span-6">
+        <div class="bento-cell__header">
+          <p class="preview-section-label">7 · UniSkeleton (Animated Shimmer vs Reduced Motion)</p>
+        </div>
+        <div id="skeleton-mount" class="uni-panel"></div>
+      </div>
+    </section>
+
+    <section id="section-ai" class="bento-grid" aria-label="AI Chat and Proposal Bento row">
+      <div class="bento-cell bento-span-7">
+        <div class="bento-cell__header">
+          <p class="preview-section-label">9 · UniAiMessageBubble (tnum Key-Value · Runway Badge · Evidence · Copy/Retry)</p>
+          <p id="ai-bubble-feedback" class="preview-toast" aria-live="polite">Click an evidence pill, Copy, or Retry to test callbacks.</p>
+        </div>
+        <div id="ai-bubble-mount"></div>
+      </div>
+
+      <div class="bento-cell bento-span-5">
+        <div class="bento-cell__header">
+          <p class="preview-section-label">10 · UniAiProposalCard (L2 Hold-to-Confirm · Dismiss)</p>
+          <button id="ai-proposal-reset" type="button" class="preview-chip">Reset Proposal</button>
+        </div>
+        <div id="ai-proposal-mount"></div>
+        <p id="ai-proposal-feedback" class="preview-toast" aria-live="polite">Press and hold (1.2s) to confirm L2 action, or click Dismiss.</p>
+      </div>
+    </section>
+
+    <section id="section-states" class="bento-cell" aria-label="UniStateCard showcase">
+      <div class="bento-cell__header">
+        <p class="preview-section-label">8 · UniStateCard (Empty · Offline · Error · Success)</p>
+        <p id="state-feedback" class="preview-toast" aria-live="polite">Click any state card CTA to test live feedback.</p>
+      </div>
+      <div id="state-grid" class="bento-states-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      const motionBtn = document.getElementById('motion-toggle');
+      const densityBtn = document.getElementById('table-density-toggle');
+      const themeSubtitle = document.getElementById('theme-subtitle');
+      const stateFeedback = document.getElementById('state-feedback');
+      const aiBubbleFeedback = document.getElementById('ai-bubble-feedback');
+      const aiProposalFeedback = document.getElementById('ai-proposal-feedback');
+      const aiProposalResetBtn = document.getElementById('ai-proposal-reset');
+
+      let isDark = false;
+      let reducedMotion = false;
+      let compactTable = false;
+      let activeChartRangeIdx = 0;
+      let activePhase = 'DraftingPlan';
+      let activeTriageTab = 'need_you';
+      let aiProposalConfirmed = false;
+      let aiProposalDismissed = false;
+      let aiHoldInterval = null;
+
+      const TONE_STYLES = {
+        primary: '--uni-tone-accent:var(--uni-color-primary);--uni-tone-bg:var(--uni-color-primary-container);--uni-badge-bg:var(--uni-color-primary-container);--uni-badge-fg:var(--uni-color-on-primary-container);--uni-badge-border:var(--uni-color-primary);',
+        success: '--uni-tone-accent:var(--uni-color-success);--uni-tone-bg:var(--uni-color-emerald-soft);--uni-badge-bg:var(--uni-color-emerald-soft);--uni-badge-fg:var(--uni-color-on-emerald-soft);--uni-badge-border:var(--uni-color-success);',
+        warning: '--uni-tone-accent:var(--uni-color-warning);--uni-tone-bg:var(--uni-color-amber-soft);--uni-badge-bg:var(--uni-color-amber-soft);--uni-badge-fg:var(--uni-color-on-amber-soft);--uni-badge-border:var(--uni-color-warning);',
+        danger: '--uni-tone-accent:var(--uni-color-danger);--uni-tone-bg:var(--uni-color-coral-soft);--uni-badge-bg:var(--uni-color-coral-soft);--uni-badge-fg:var(--uni-color-on-coral-soft);--uni-badge-border:var(--uni-color-danger);',
+        indigo: '--uni-tone-accent:var(--uni-color-indigo);--uni-tone-bg:var(--uni-color-indigo-soft);--uni-badge-bg:var(--uni-color-indigo-soft);--uni-badge-fg:var(--uni-color-on-indigo-soft);--uni-badge-border:var(--uni-color-indigo);',
+        info: '--uni-tone-accent:var(--uni-color-info);--uni-tone-bg:var(--uni-color-secondary-container);--uni-badge-bg:var(--uni-color-secondary-container);--uni-badge-fg:var(--uni-color-on-secondary-container);--uni-badge-border:var(--uni-color-info);',
+        neutral: '--uni-tone-accent:var(--uni-color-text-secondary);--uni-tone-bg:var(--uni-color-surface-subtle);--uni-badge-bg:var(--uni-color-surface-subtle);--uni-badge-fg:var(--uni-color-text);--uni-badge-border:var(--uni-color-border-strong);'
+      };
+
+      const CHART_SERIES = [
+        {
+          rangeLabel: '7D',
+          headlineValue: 'Rs 1,48,250',
+          deltaLabel: '+14.2%',
+          deltaPositive: true,
+          points: [
+            { label: 'Mon', value: 18400 },
+            { label: 'Tue', value: 21200 },
+            { label: 'Wed', value: 19800 },
+            { label: 'Thu', value: 24500 },
+            { label: 'Fri', value: 22900 },
+            { label: 'Sat', value: 29450 },
+            { label: 'Sun', value: 32000 }
+          ]
+        },
+        {
+          rangeLabel: '30D',
+          headlineValue: 'Rs 6,12,800',
+          deltaLabel: '+8.6%',
+          deltaPositive: true,
+          points: [
+            { label: 'W1', value: 132000 },
+            { label: 'W2', value: 148000 },
+            { label: 'W3', value: 159000 },
+            { label: 'W4', value: 173800 }
+          ]
+        },
+        {
+          rangeLabel: '90D',
+          headlineValue: 'Rs 17,94,400',
+          deltaLabel: '-2.1%',
+          deltaPositive: false,
+          points: [
+            { label: 'M1', value: 620000 },
+            { label: 'M2', value: 598000 },
+            { label: 'M3', value: 576400 }
+          ]
+        }
+      ];
+
+      const DONUT_SEGMENTS = [
+        { label: 'In Stock Ready', value: 68, tone: 'success', colorVar: 'var(--uni-color-success)' },
+        { label: 'Low Stock Alert', value: 22, tone: 'warning', colorVar: 'var(--uni-color-warning)' },
+        { label: 'Out of Stock', value: 10, tone: 'danger', colorVar: 'var(--uni-color-danger)' }
+      ];
+
+      const TABLE_COLUMNS = [
+        { key: 'sku', title: 'Item / Model', numeric: false },
+        { key: 'category', title: 'Category', numeric: false },
+        { key: 'stock', title: 'Qty', numeric: true },
+        { key: 'price', title: 'Unit Price', numeric: true }
+      ];
+
+      const TABLE_ROWS = [
+        { id: 'r1', cells: { sku: 'iPhone 16 Pro (256GB)', category: 'Flagship', stock: '2', price: 'Rs 1,19,900' } },
+        { id: 'r2', cells: { sku: 'Galaxy S25 Ultra', category: 'Flagship', stock: '6', price: 'Rs 1,29,999' } },
+        { id: 'r3', cells: { sku: 'Redmi Note 14 Pro', category: 'Mid-Range', stock: '18', price: 'Rs 24,999' } },
+        { id: 'r4', cells: { sku: 'AirPods Pro (USB-C)', category: 'Audio', stock: '11', price: 'Rs 24,900' } }
+      ];
+
+      const PHASES = [
+        { id: 'Parsing', label: 'Parsing Intent' },
+        { id: 'CheckingEvidence', label: 'Checking Evidence' },
+        { id: 'DraftingPlan', label: 'Drafting Plan' },
+        { id: 'AwaitingApproval', label: 'Awaiting Approval' }
+      ];
+
+      const TRIAGE_ENTRIES = [
+        {
+          title: 'Low stock: iPhone 16 Pro (256GB)',
+          detail: '2 units remaining at main counter',
+          severity: 'Urgent',
+          tone: 'danger',
+          aiHandled: false
+        },
+        {
+          title: 'Customer Khata Due',
+          detail: 'Rohan Sharma · Rs 14,500 due for 9 days',
+          severity: 'Follow Up',
+          tone: 'warning',
+          aiHandled: false
+        },
+        {
+          title: 'GST E-Invoice Batch #402',
+          detail: 'IRN & QR verified with NIC portal',
+          severity: 'Verified',
+          tone: 'success',
+          aiHandled: true
+        },
+        {
+          title: 'Thermal Printer ESC/POS Ready',
+          detail: '80mm USB receipt printer heartbeat OK',
+          severity: 'Synced',
+          tone: 'indigo',
+          aiHandled: true
+        }
+      ];
+
+      const STATE_CARDS = [
+        {
+          kind: 'Empty',
+          tone: 'info',
+          title: 'No Draft Bills',
+          description: 'Start a new sale or scan an IMEI barcode to populate the cart.',
+          primaryActionLabel: 'New Sale',
+          svg: '<svg class="uni-state-card__svg" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="var(--uni-color-indigoSoft, #ECE9FE)"/><rect x="18" y="21" width="28" height="22" rx="4" fill="none" stroke="var(--uni-color-indigo, #434EC8)" stroke-width="2.2"/><path d="M18 33h8l3 4h6l3-4h8" fill="none" stroke="var(--uni-color-indigo, #434EC8)" stroke-width="2.2" stroke-linecap="round"/></svg>'
+        },
+        {
+          kind: 'Offline',
+          tone: 'warning',
+          title: 'Offline Queue Active',
+          description: '4 receipts saved locally. They will sync automatically once online.',
+          primaryActionLabel: 'Retry Sync',
+          svg: '<svg class="uni-state-card__svg" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="var(--uni-color-amberSoft, #FEF2DF)"/><path d="M18 30a18 18 0 0 1 28 0M24 36a10 10 0 0 1 16 0" fill="none" stroke="var(--uni-color-warning, #9A5B0B)" stroke-width="2.2" stroke-linecap="round"/><line x1="20" y1="45" x2="44" y2="21" stroke="var(--uni-color-warning, #9A5B0B)" stroke-width="2.2" stroke-linecap="round"/></svg>'
+        },
+        {
+          kind: 'Error',
+          tone: 'danger',
+          title: 'Gateway Timeout',
+          description: 'Bank UPI verification timed out after 10s. Verify or switch tender.',
+          primaryActionLabel: 'Check Status',
+          svg: '<svg class="uni-state-card__svg" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="var(--uni-color-roseSoft, #FCEAF0)"/><path d="M32 18L47 44H17Z" fill="none" stroke="var(--uni-color-rose, #C22E58)" stroke-width="2.2" stroke-linejoin="round"/><line x1="32" y1="27" x2="32" y2="35" stroke="var(--uni-color-rose, #C22E58)" stroke-width="2.2" stroke-linecap="round"/><circle cx="32" cy="39.5" r="1.5" fill="var(--uni-color-rose, #C22E58)"/></svg>'
+        },
+        {
+          kind: 'Success',
+          tone: 'success',
+          title: 'Day Closing Verified',
+          description: 'Cash drawer, UPI settlements, and GST ledger match to the rupee.',
+          primaryActionLabel: 'Print Report',
+          svg: '<svg class="uni-state-card__svg" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="var(--uni-color-emeraldSoft, #E5F5EC)"/><circle cx="32" cy="32" r="15" fill="none" stroke="var(--uni-color-success, #1A744B)" stroke-width="2.2"/><path d="M24 32l5 5 11-11" fill="none" stroke="var(--uni-color-success, #1A744B)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        }
+      ];
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function badge(label, tone) {
+        return '<span class="uni-status-badge" style="' + TONE_STYLES[tone] + '"><span class="uni-status-badge__dot" aria-hidden="true"></span><span>' + esc(label) + '</span></span>';
+      }
+
+      function skeleton(width, height) {
+        const cls = reducedMotion ? 'uni-skeleton uni-skeleton--reduced-motion' : 'uni-skeleton';
+        const attr = reducedMotion ? ' data-reduced-motion="true"' : '';
+        return '<div class="' + cls + '" role="status" aria-label="Loading placeholder"' + attr + ' style="width:' + width + ';height:' + height + ';"></div>';
+      }
+
+      function sparkline() {
+        return '<svg class="uni-metric-card__sparkline" viewBox="0 0 48 22" fill="none" aria-hidden="true"><path d="M0 18 L9.6 12.8 L19.2 14.5 L28.8 7.9 L38.4 9.7 L48 3.5 L48 22 L0 22 Z" fill="currentColor" opacity="0.16"/><path d="M0 18 L9.6 12.8 L19.2 14.5 L28.8 7.9 L38.4 9.7 L48 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="3.5" r="2.2" fill="currentColor"/></svg>';
+      }
+
+      function buildPolylinePoints(points) {
+        const width = 280;
+        const height = 96;
+        const minVal = Math.min.apply(null, points.map(function (p) { return p.value; }));
+        const maxVal = Math.max.apply(null, points.map(function (p) { return p.value; }));
+        const span = maxVal - minVal > 0.001 ? maxVal - minVal : 1;
+        return points.map(function (pt, idx) {
+          const x = (width * idx) / (points.length - 1);
+          const norm = (pt.value - minVal) / span;
+          const y = 10 + (height - 20) * (1 - norm);
+          return x.toFixed(1) + ',' + y.toFixed(1);
+        }).join(' ');
+      }
+
+      function renderMetrics() {
+        const cards = [
+          { label: 'Today Sales', value: '1,48,250', unit: 'INR', supporting: '+14.2% vs yesterday', tone: 'success', variant: 'Emphasized' },
+          { label: 'Pending Approvals', value: '3', unit: 'items', supporting: 'L2 guard active', tone: 'warning', variant: 'Compact' },
+          { label: 'Sync Queue', value: '0', supporting: 'Loading', tone: 'primary', state: 'Loading' },
+          { label: 'Bank Gateway', value: '0', supporting: 'Failed', tone: 'danger', state: 'Error' }
+        ];
+        document.getElementById('metric-grid').innerHTML = cards.map(function (c) {
+          const panelCls = c.variant === 'Emphasized'
+            ? 'uni-panel uni-metric-card uni-panel--elevated'
+            : (c.variant === 'Compact' ? 'uni-panel uni-metric-card uni-metric-card--compact' : 'uni-panel uni-metric-card');
+          let body = '';
+          if (c.state === 'Loading') {
+            body = '<div class="uni-metric-card__skeleton-stack">' + skeleton('55%', '24px') + skeleton('38%', '14px') + '</div>';
+          } else if (c.state === 'Error') {
+            body = badge('Could not load', 'danger');
+          } else {
+            const unit = c.unit ? '<span class="uni-metric-card__unit">' + esc(c.unit) + '</span>' : '';
+            body = '<div class="uni-metric-card__row" style="' + TONE_STYLES[c.tone] + '"><p class="uni-metric-card__value">' + esc(c.value) + unit + '</p>' + sparkline() + '</div>' + badge(c.supporting, c.tone);
+          }
+          return '<section class="' + panelCls + '"><header class="uni-panel__header"><div class="uni-panel__heading"><h3 class="uni-panel__title">' + esc(c.label) + '</h3></div></header><div class="uni-panel__body">' + body + '</div></section>';
+        }).join('');
+      }
+
+      function renderAreaChart() {
+        const active = CHART_SERIES[activeChartRangeIdx];
+        const polyPoints = buildPolylinePoints(active.points);
+        const deltaClass = active.deltaPositive ? 'uni-area-chart__delta--up' : 'uni-area-chart__delta--down';
+        const tabsHtml = CHART_SERIES.map(function (s, idx) {
+          const isSel = idx === activeChartRangeIdx;
+          return '<button type="button" role="tab" data-chart-range="' + idx + '" aria-selected="' + isSel + '" class="uni-area-chart__tab' + (isSel ? ' is-active' : '') + '">' + esc(s.rangeLabel) + '</button>';
+        }).join('');
+
+        document.getElementById('area-chart-mount').innerHTML =
+          '<section class="uni-area-chart-card" data-active-range="' + esc(active.rangeLabel) + '">' +
+            '<header class="uni-area-chart__header">' +
+              '<div>' +
+                '<div class="uni-area-chart__title">Showroom Net Revenue</div>' +
+                '<div class="uni-area-chart__metric" style="font-variant-numeric:tabular-nums">' + esc(active.headlineValue) + ' <span class="uni-area-chart__delta ' + deltaClass + '">' + esc(active.deltaLabel) + '</span></div>' +
+              '</div>' +
+              '<div class="uni-area-chart__tabs" role="tablist" aria-label="Revenue time range">' + tabsHtml + '</div>' +
+            '</header>' +
+            '<svg class="uni-area-chart__svg" viewBox="0 0 280 96" aria-label="Showroom Net Revenue ' + esc(active.rangeLabel) + '">' +
+              '<polyline fill="none" stroke="var(--uni-color-primary, #C24521)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + polyPoints + '"/>' +
+            '</svg>' +
+          '</section>';
+
+        document.querySelectorAll('[data-chart-range]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            activeChartRangeIdx = Number(btn.getAttribute('data-chart-range'));
+            renderAreaChart();
+          });
+        });
+      }
+
+      function renderDonutHealth() {
+        const size = 116;
+        const center = size / 2;
+        const radius = 42;
+        const strokeWidth = 12;
+        const circumference = 2 * Math.PI * radius;
+        const total = DONUT_SEGMENTS.reduce(function (sum, s) { return sum + s.value; }, 0);
+        let accumulated = 0;
+
+        const arcs = DONUT_SEGMENTS.map(function (seg) {
+          const fraction = seg.value / total;
+          const rawDash = fraction * circumference;
+          const gap = Math.min(4, rawDash * 0.25);
+          const dashLen = Math.max(1, rawDash - gap);
+          const dashRem = Math.max(0, circumference - dashLen);
+          const offset = -accumulated;
+          accumulated += rawDash;
+          return '<circle class="uni-donut-health-card__segment" data-tone="' + seg.tone + '" cx="' + center + '" cy="' + center + '" r="' + radius + '" fill="none" stroke="' + seg.colorVar + '" stroke-width="' + strokeWidth + '" stroke-linecap="round" stroke-dasharray="' + dashLen.toFixed(2) + ' ' + dashRem.toFixed(2) + '" stroke-dashoffset="' + offset.toFixed(2) + '" transform="rotate(-90 ' + center + ' ' + center + ')"/>';
+        }).join('');
+
+        const legend = DONUT_SEGMENTS.map(function (seg) {
+          const pct = Math.round((seg.value / total) * 100);
+          return '<li class="uni-donut-health-card__legend-item" data-tone="' + seg.tone + '" style="' + TONE_STYLES[seg.tone] + '">' +
+            '<span class="uni-donut-health-card__dot" style="background-color:' + seg.colorVar + '" aria-hidden="true"></span>' +
+            '<span class="uni-donut-health-card__legend-label">' + esc(seg.label) + '</span>' +
+            '<span class="uni-donut-health-card__legend-pct">' + pct + '%</span>' +
+          '</li>';
+        }).join('');
+
+        const motionAttr = reducedMotion ? ' data-reduced-motion="true"' : '';
+        document.getElementById('donut-health-mount').innerHTML =
+          '<section class="uni-panel uni-donut-health-card" data-component-id="UniDonutHealthCard" data-variant="Standard"' + motionAttr + ' aria-label="Inventory Health: 90% Healthy">' +
+            '<header class="uni-panel__header"><div class="uni-panel__heading"><h3 class="uni-panel__title">Inventory Health</h3></div></header>' +
+            '<div class="uni-donut-health-card__body">' +
+              '<div class="uni-donut-health-card__chart">' +
+                '<svg class="uni-donut-health-card__svg" viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" role="img" aria-label="Inventory Health: 90% Healthy">' +
+                  '<circle class="uni-donut-health-card__track" cx="' + center + '" cy="' + center + '" r="' + radius + '" fill="none" stroke="var(--uni-color-border, #EFE3DC)" stroke-width="' + strokeWidth + '"/>' +
+                  arcs +
+                '</svg>' +
+                '<div class="uni-donut-health-card__center">' +
+                  '<span class="uni-donut-health-card__headline">90%</span>' +
+                  '<span class="uni-donut-health-card__caption">Healthy</span>' +
+                '</div>' +
+              '</div>' +
+              '<ul class="uni-donut-health-card__legend" aria-label="Inventory Health legend">' + legend + '</ul>' +
+            '</div>' +
+          '</section>';
+      }
+
+      function renderDataTable() {
+        const compactCls = compactTable ? ' uni-data-table--compact' : '';
+        const variant = compactTable ? 'Compact' : 'Standard';
+        const motionAttr = reducedMotion ? ' data-reduced-motion="true"' : '';
+        const headers = TABLE_COLUMNS.map(function (col) {
+          const numCls = col.numeric ? ' uni-data-table__cell--numeric' : '';
+          const align = col.numeric ? 'text-align:right;' : 'text-align:left;';
+          return '<th scope="col" class="uni-data-table__th' + numCls + '" data-column-key="' + col.key + '" style="' + align + '">' + esc(col.title) + '</th>';
+        }).join('');
+
+        const body = TABLE_ROWS.map(function (row) {
+          const cells = TABLE_COLUMNS.map(function (col) {
+            const numCls = col.numeric ? ' uni-data-table__cell--numeric' : '';
+            const align = col.numeric ? 'text-align:right;' : 'text-align:left;';
+            return '<td class="uni-data-table__td' + numCls + '" data-column-key="' + col.key + '" style="' + align + '">' + esc(row.cells[col.key]) + '</td>';
+          }).join('');
+          return '<tr class="uni-data-table__row" data-row-id="' + row.id + '">' + cells + '</tr>';
+        }).join('');
+
+        document.getElementById('data-table-mount').innerHTML =
+          '<div class="uni-data-table' + compactCls + '" data-component-id="UniDataTable" data-variant="' + variant + '"' + motionAttr + '>' +
+            '<table class="uni-data-table__table" aria-label="Showroom Inventory Snapshot">' +
+              '<caption class="uni-data-table__caption">Showroom Stock Snapshot</caption>' +
+              '<thead class="uni-data-table__thead"><tr class="uni-data-table__header-row">' + headers + '</tr></thead>' +
+              '<tbody class="uni-data-table__tbody">' + body + '</tbody>' +
+            '</table>' +
+          '</div>';
+      }
+
+      function renderIntentThread() {
+        document.getElementById('phase-controls').innerHTML = PHASES.map(function (p) {
+          return '<button type="button" class="preview-chip" data-phase-btn="' + p.id + '" aria-pressed="' + (p.id === activePhase) + '">' + esc(p.label) + '</button>';
+        }).join('');
+
+        const activeIdx = PHASES.findIndex(function (p) { return p.id === activePhase; });
+        const rows = PHASES.map(function (p, idx) {
+          const isDone = idx < activeIdx;
+          const isAct = idx === activeIdx;
+          const cls = isDone ? 'uni-intent-thread__phase uni-intent-thread__phase--done' : (isAct ? 'uni-intent-thread__phase uni-intent-thread__phase--active' : 'uni-intent-thread__phase');
+          const state = isDone ? 'Done' : (isAct ? 'Active' : 'Pending');
+          return '<div class="' + cls + '"><span class="uni-intent-thread__phase-label">' + esc(p.label) + '</span><span class="uni-intent-thread__phase-state">' + state + '</span></div>';
+        }).join('');
+
+        const footer = activePhase === 'AwaitingApproval'
+          ? '<p class="uni-intent-thread__evidence">Workspace verified · Ready for operator sign-off</p>'
+          : skeleton('100%', '8px');
+
+        const motionAttr = reducedMotion ? ' data-reduced-motion="true"' : '';
+        document.getElementById('intent-thread-mount').innerHTML =
+          '<section class="uni-panel uni-intent-thread"' + motionAttr + '><header class="uni-panel__header"><div class="uni-panel__heading"><h3 class="uni-panel__title">AI Intent Thread</h3></div></header><div class="uni-panel__body"><div class="uni-intent-thread__phases">' + rows + '</div>' + footer + '</div></section>';
+
+        document.querySelectorAll('[data-phase-btn]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            activePhase = btn.getAttribute('data-phase-btn');
+            renderIntentThread();
+          });
+        });
+      }
+
+      function renderSignalTriage() {
+        const needYou = TRIAGE_ENTRIES.filter(function (e) { return !e.aiHandled; });
+        const aiHandled = TRIAGE_ENTRIES.filter(function (e) { return e.aiHandled; });
+        const visible = activeTriageTab === 'ai_handled' ? aiHandled : needYou;
+
+        const listHtml = visible.map(function (e) {
+          return '<article class="uni-signal-triage__entry"><span class="uni-signal-triage__accent" style="' + TONE_STYLES[e.tone] + '" aria-hidden="true"></span><div class="uni-signal-triage__entry-body"><p class="uni-signal-triage__entry-title">' + esc(e.title) + '</p><p class="uni-signal-triage__entry-detail">' + esc(e.detail) + '</p></div>' + badge(e.severity, e.tone) + '</article>';
+        }).join('');
+
+        document.getElementById('signal-triage-mount').innerHTML =
+          '<section class="uni-panel uni-signal-triage" data-active-tab="' + activeTriageTab + '"><header class="uni-panel__header"><div class="uni-panel__heading"><h3 class="uni-panel__title">Signal Triage</h3><p class="uni-panel__supporting">' + TRIAGE_ENTRIES.length + ' signals · ' + needYou.length + ' need you</p></div></header><div class="uni-panel__body"><div class="uni-signal-triage__tabs" role="tablist"><button type="button" class="uni-signal-triage__tab" role="tab" data-triage-tab="need_you" aria-selected="' + (activeTriageTab === 'need_you') + '">Need You (' + needYou.length + ')</button><button type="button" class="uni-signal-triage__tab" role="tab" data-triage-tab="ai_handled" aria-selected="' + (activeTriageTab === 'ai_handled') + '">AI Handled (' + aiHandled.length + ')</button></div><div class="uni-signal-triage__list" role="tabpanel">' + listHtml + '</div></div></section>';
+
+        document.querySelectorAll('[data-triage-tab]').forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            activeTriageTab = tab.getAttribute('data-triage-tab');
+            renderSignalTriage();
+          });
+        });
+      }
+
+      function renderSkeletonShowcase() {
+        document.getElementById('skeleton-mount').innerHTML =
+          '<header class="uni-panel__header"><div class="uni-panel__heading"><h3 class="uni-panel__title">Async Content Placeholder</h3><p class="uni-panel__supporting">' + (reducedMotion ? 'Reduced motion active (static surface)' : 'Shimmer active (1.2s sweep)') + '</p></div></header>' +
+          '<div class="uni-panel__body">' +
+            skeleton('72%', '20px') +
+            skeleton('48%', '14px') +
+            skeleton('92%', '12px') +
+            skeleton('64%', '12px') +
+          '</div>';
+      }
+
+      function renderStateCards() {
+        document.getElementById('state-grid').innerHTML = STATE_CARDS.map(function (card) {
+          const liveAttr = card.kind === 'Empty' ? '' : ' aria-live="polite"';
+          return '<section class="uni-state-card uni-state-card--' + card.kind.toLowerCase() + '" data-state-kind="' + card.kind + '" data-tone="' + card.tone + '"' + liveAttr + '>' +
+            card.svg +
+            '<h3 class="uni-state-card__title">' + esc(card.title) + '</h3>' +
+            '<p class="uni-state-card__desc">' + esc(card.description) + '</p>' +
+            '<button type="button" class="uni-state-card__cta" data-state-cta="' + esc(card.kind) + '">' + esc(card.primaryActionLabel) + '</button>' +
+          '</section>';
+        }).join('');
+
+        document.querySelectorAll('[data-state-cta]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const kind = btn.getAttribute('data-state-cta');
+            stateFeedback.textContent = 'Triggered "' + btn.textContent + '" on UniStateCard (' + kind + ').';
+          });
+        });
+      }
+
+      function renderAiBubble() {
+        const motionAttr = reducedMotion ? ' data-reduced-motion="true"' : '';
+        const kvRows = [
+          { label: 'SKU · iPhone 16 Pro 256GB', value: '18 units', tone: 'neutral' },
+          { label: '7-Day Sell-Through Velocity', value: '1.5 / day', tone: 'neutral' },
+          { label: 'Estimated Reorder Value', value: '₹1,19,900', tone: 'warning' }
+        ];
+        const evidence = [
+          { id: 'ev-ledger', label: 'Stock Ledger #402', detail: 'Verified 18 units across 2 counters' },
+          { id: 'ev-velocity', label: '7-Day Velocity', detail: '11 units sold in last 7 days' }
+        ];
+
+        const kvHtml = '<dl class="uni-ai-kv-list">' + kvRows.map(function (r) {
+          return '<div class="uni-ai-kv__row" data-tone="' + r.tone + '"><dt class="uni-ai-kv__label">' + esc(r.label) + '</dt><dd class="uni-ai-kv__value">' + esc(r.value) + '</dd></div>';
+        }).join('') + '</dl>';
+
+        const evHtml = '<div class="uni-ai-evidence-row" role="group" aria-label="Supporting evidence">' + evidence.map(function (p, idx) {
+          return '<button type="button" class="uni-ai-evidence-pill" data-evidence-id="' + esc(p.id) + '" data-evidence-index="' + idx + '" title="' + esc(p.detail) + '">' + esc(p.label) + '</button>';
+        }).join('') + '</div>';
+
+        document.getElementById('ai-bubble-mount').innerHTML =
+          '<article class="uni-panel uni-ai-bubble uni-ai-bubble--assistant" data-component-id="UniAiMessageBubble" data-role="assistant"' + motionAttr + ' aria-label="UniCortex AI message">' +
+            '<header class="uni-ai-bubble__header">' +
+              '<div class="uni-ai-bubble__meta"><span class="uni-ai-bubble__sender">UniCortex AI</span><span class="uni-ai-bubble__timestamp">13:15</span></div>' +
+              '<div class="uni-ai-bubble__runway">' + badge('12d Runway · Low', 'warning') + '</div>' +
+            '</header>' +
+            '<div class="uni-ai-bubble__body">' +
+              '<p class="uni-ai-bubble__content">iPhone 16 Pro 256GB stock is below your 14-day safety threshold. Suggesting a 10-unit restock draft before weekend demand.</p>' +
+              kvHtml +
+              evHtml +
+            '</div>' +
+            '<footer class="uni-ai-bubble__actions">' +
+              '<button type="button" class="uni-ai-action-btn" data-ai-action="copy" aria-label="Copy message">Copy</button>' +
+              '<button type="button" class="uni-ai-action-btn" data-ai-action="retry" aria-label="Retry response">Retry</button>' +
+            '</footer>' +
+          '</article>';
+
+        document.querySelectorAll('#ai-bubble-mount .uni-ai-evidence-pill').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const idx = Number(btn.getAttribute('data-evidence-index'));
+            const item = evidence[idx];
+            aiBubbleFeedback.textContent = 'Evidence opened: ' + item.label + ' — ' + item.detail;
+          });
+        });
+
+        const copyBtn = document.querySelector('#ai-bubble-mount [data-ai-action="copy"]');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', function () {
+            aiBubbleFeedback.textContent = 'Copied AI summary to clipboard.';
+          });
+        }
+
+        const retryBtn = document.querySelector('#ai-bubble-mount [data-ai-action="retry"]');
+        if (retryBtn) {
+          retryBtn.addEventListener('click', function () {
+            aiBubbleFeedback.textContent = 'Retrying UniCortex AI analysis with latest counter snapshot...';
+          });
+        }
+      }
+
+      function renderAiProposal() {
+        if (aiHoldInterval !== null) {
+          clearInterval(aiHoldInterval);
+          aiHoldInterval = null;
+        }
+        const motionAttr = reducedMotion ? ' data-reduced-motion="true"' : '';
+        const stateCls = aiProposalConfirmed ? ' uni-ai-proposal--confirmed' : (aiProposalDismissed ? ' uni-ai-proposal--dismissed' : '');
+        const statusBadge = aiProposalConfirmed
+          ? badge('Confirmed (L2)', 'success')
+          : (aiProposalDismissed ? badge('Dismissed', 'neutral') : badge('L2 Action · Hold to Confirm', 'warning'));
+        const disabledAttr = (aiProposalConfirmed || aiProposalDismissed) ? ' disabled' : '';
+        const holdLabel = aiProposalConfirmed ? 'Confirmed' : 'Hold to Confirm (1.2s)';
+
+        document.getElementById('ai-proposal-mount').innerHTML =
+          '<section class="uni-panel uni-panel--elevated uni-ai-proposal' + stateCls + '" data-component-id="UniAiProposalCard" data-confirmed="' + aiProposalConfirmed + '" data-dismissed="' + aiProposalDismissed + '"' + motionAttr + ' aria-label="Create Restock Draft PO">' +
+            '<header class="uni-panel__header"><div class="uni-panel__heading"><h3 class="uni-panel__title">Create Restock Draft PO</h3></div><div class="uni-panel__actions">' + statusBadge + '</div></header>' +
+            '<div class="uni-panel__body">' +
+              '<p class="uni-ai-proposal__desc">Prepare supplier draft PO #PO-2026-089 for 10 units of iPhone 16 Pro 256GB. Requires L2 operator hold confirmation.</p>' +
+              '<dl class="uni-ai-kv-list"><div class="uni-ai-kv__row"><dt class="uni-ai-kv__label">Draft Total</dt><dd class="uni-ai-kv__value">₹1,19,900</dd></div></dl>' +
+              '<div class="uni-ai-proposal__actions">' +
+                '<button type="button" class="uni-ai-hold-btn' + (aiProposalConfirmed ? ' is-confirmed' : '') + '" data-ai-action="hold-confirm" aria-label="' + esc(holdLabel) + '"' + disabledAttr + '>' +
+                  '<span class="uni-ai-hold-btn__fill" aria-hidden="true" style="width:' + (aiProposalConfirmed ? '100%' : '0%') + '"></span>' +
+                  '<span class="uni-ai-hold-btn__label">' + esc(holdLabel) + '</span>' +
+                '</button>' +
+                '<button type="button" class="uni-ai-dismiss-btn" data-ai-action="dismiss"' + disabledAttr + '>Dismiss</button>' +
+              '</div>' +
+            '</div>' +
+          '</section>';
+
+        const holdBtn = document.querySelector('#ai-proposal-mount [data-ai-action="hold-confirm"]');
+        const fillEl = document.querySelector('#ai-proposal-mount .uni-ai-hold-btn__fill');
+        const dismissBtn = document.querySelector('#ai-proposal-mount [data-ai-action="dismiss"]');
+
+        if (holdBtn && !aiProposalConfirmed && !aiProposalDismissed) {
+          const cancelHold = function () {
+            if (aiHoldInterval !== null) {
+              clearInterval(aiHoldInterval);
+              aiHoldInterval = null;
+            }
+            if (!aiProposalConfirmed && fillEl) {
+              fillEl.style.width = '0%';
+            }
+          };
+          const startHold = function () {
+            if (aiHoldInterval !== null || aiProposalConfirmed || aiProposalDismissed) {
+              return;
+            }
+            const startTs = Date.now();
+            const duration = 1200;
+            aiHoldInterval = setInterval(function () {
+              const elapsed = Date.now() - startTs;
+              const pct = Math.min(100, Math.round((elapsed / duration) * 100));
+              if (fillEl) {
+                fillEl.style.width = pct + '%';
+              }
+              if (elapsed >= duration) {
+                clearInterval(aiHoldInterval);
+                aiHoldInterval = null;
+                aiProposalConfirmed = true;
+                aiProposalFeedback.textContent = 'L2 Proposal confirmed: Draft PO #PO-2026-089 queued.';
+                renderAiProposal();
+              }
+            }, 30);
+          };
+          holdBtn.addEventListener('pointerdown', startHold);
+          holdBtn.addEventListener('pointerup', cancelHold);
+          holdBtn.addEventListener('pointerleave', cancelHold);
+          holdBtn.addEventListener('pointercancel', cancelHold);
+        }
+
+        if (dismissBtn && !aiProposalConfirmed && !aiProposalDismissed) {
+          dismissBtn.addEventListener('click', function () {
+            aiProposalDismissed = true;
+            aiProposalFeedback.textContent = 'Proposal dismissed by operator.';
+            renderAiProposal();
+          });
+        }
+      }
+
+      aiProposalResetBtn.addEventListener('click', function () {
+        aiProposalConfirmed = false;
+        aiProposalDismissed = false;
+        aiProposalFeedback.textContent = 'Press and hold (1.2s) to confirm L2 action, or click Dismiss.';
+        renderAiProposal();
+      });
+
+      function renderAll() {
+        renderMetrics();
+        renderAreaChart();
+        renderDonutHealth();
+        renderDataTable();
+        renderIntentThread();
+        renderSignalTriage();
+        renderSkeletonShowcase();
+        renderAiBubble();
+        renderAiProposal();
+        renderStateCards();
+      }
+
+      themeBtn.addEventListener('click', function () {
+        isDark = !isDark;
+        root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        themeBtn.setAttribute('aria-pressed', String(isDark));
+        themeBtn.textContent = isDark ? 'Warm Obsidian: On' : 'Warm Obsidian: Off';
+        themeSubtitle.textContent = isDark ? 'Warm Obsidian Dark · 10 Components' : 'Warm Ivory Light · 10 Components';
+      });
+
+      motionBtn.addEventListener('click', function () {
+        reducedMotion = !reducedMotion;
+        root.setAttribute('data-reduced-motion', String(reducedMotion));
+        motionBtn.setAttribute('aria-pressed', String(reducedMotion));
+        motionBtn.textContent = reducedMotion ? 'Reduced Motion: On' : 'Reduced Motion: Off';
+        renderAll();
+      });
+
+      densityBtn.addEventListener('click', function () {
+        compactTable = !compactTable;
+        densityBtn.setAttribute('aria-pressed', String(compactTable));
+        densityBtn.textContent = compactTable ? 'Compact: On' : 'Compact: Off';
+        renderDataTable();
+      });
+
+      document.querySelectorAll('.uni-floating-dock__item').forEach(function (link) {
+        link.addEventListener('click', function () {
+          document.querySelectorAll('.uni-floating-dock__item').forEach(function (item) {
+            item.classList.remove('uni-floating-dock__item--active');
+            item.removeAttribute('aria-current');
+          });
+          link.classList.add('uni-floating-dock__item--active');
+          link.setAttribute('aria-current', 'page');
+        });
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

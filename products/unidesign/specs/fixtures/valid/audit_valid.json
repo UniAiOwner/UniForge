@@ -1,0 +1,15 @@
+{
+  "schema_version": "0.1.0",
+  "audit_id": "audit-123456789abc",
+  "recorded_at": "2026-12-23T18:45:00Z",
+  "event_type": "validated",
+  "proposal_id": "prop-synth-valid-01",
+  "task_ref_id": "synth-task-retail-01",
+  "schema_versions": { "proposal": "0.1.0", "uxm": "0.1.0" },
+  "catalogue_version": "0.1.0",
+  "policy_version": "0.1.0",
+  "validator_version": "0.1.0",
+  "context_signal_refs": ["sig-viewport-compact-01"],
+  "finding_codes": [],
+  "disposition": "ACCEPT"
+}

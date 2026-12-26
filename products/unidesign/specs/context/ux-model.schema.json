@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unidesign.local/specs/context/ux-model.schema.json",
+  "title": "UniDesign User Experience Model (UXM) v0.1",
+  "description": "Separates explicit user preferences, temporary session choices, and bounded inferred signals with strict precedence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "uxm_id",
+    "precedence_order",
+    "explicit_preferences",
+    "session_choices",
+    "inferred_signals"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.1.0"
+    },
+    "uxm_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+    },
+    "precedence_order": {
+      "type": "array",
+      "const": [
+        "accessibility_platform",
+        "explicit_user",
+        "host_constraints",
+        "eligible_inferred",
+        "defaults"
+      ]
+    },
+    "explicit_preferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pinned_level", "reduced_motion", "font_scale", "opt_out_inference"],
+      "properties": {
+        "pinned_level": {
+          "type": ["string", "null"],
+          "enum": ["L0", "L1", "L2", null]
+        },
+        "theme_mode": {
+          "type": "string",
+          "enum": ["system", "light", "dark"]
+        },
+        "reduced_motion": { "type": "boolean" },
+        "font_scale": { "type": "number", "minimum": 0.85, "maximum": 2.5 },
+        "opt_out_inference": { "type": "boolean" }
+      }
+    },
+    "session_choices": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "selected_destination_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "dismissed_proposal_ids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        }
+      }
+    },
+    "inferred_signals": {
+      "type": "array",
+      "items": {
+        "$ref": "context-signal.schema.json"
+      }
+    }
+  }
+}

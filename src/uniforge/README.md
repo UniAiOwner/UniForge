@@ -1,6 +1,6 @@
 # `src/uniforge` — Core Orchestrator & Integration Layer
 
-`uniforge` is the top-level CLI, composition root, and reactive mesh layer binding the 10 monorepo packages (`councils`, `ui_designer`, `unibus`, `uniexec`, `unigov`, `unimemory`, `unireview`, `uniskill`, `univerify`, `uniwatch`) into a single local-first engineering workbench.
+`uniforge` is the top-level CLI, composition root, and reactive mesh layer binding the 11 monorepo packages (`councils`, `ui_designer`, `unibus`, `uniexec`, `unigov`, `unimemory`, `unireview`, `uniskill`, `unitie`, `univerify`, `uniwatch`) into a single local-first engineering workbench.
 
 ## Architecture & Sub-Modules
 
@@ -23,7 +23,7 @@
 
 ## Honest Boundaries & Operational Notes
 
-- **DAG Direction:** `src/uniforge` sits *above* the 10 `packages/*` packages; packages never import `uniforge` back, preserving strict acyclic package dependencies (`0` cycles verified by `uniforge doctor`).
+- **DAG Direction:** `src/uniforge` sits *above* the 11 `packages/*` packages; packages never import `uniforge` back, preserving strict acyclic package dependencies (`0` cycles verified by `uniforge doctor`).
 - **Environment-Gated Checks:** `android_engine_adb.py` and full Gradle/ADB QA require Android SDK + connected ADB device/emulator; `web_audit.py` browser checks require Playwright when headless browser rendering is enabled; `evidence_rag.py` / `invention_engine.py` degrade to deterministic local heuristics when optional LLM/network endpoints are absent.
 
 ## Verification

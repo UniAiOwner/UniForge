@@ -1,0 +1,21 @@
+{
+  "schema_version": "0.1.0",
+  "component_id": "UniShadowWidget",
+  "component_type": "container",
+  "semantic_version": "0.1.0",
+  "contract_version": "0.1.0",
+  "platform_support": ["android_compose"],
+  "lifecycle_status": "active",
+  "shared_conformance_evidenced": false,
+  "data_slots": [],
+  "capability": {
+    "schema_version": "0.1.0",
+    "allowed_dimensions": ["execute_arbitrary_code"],
+    "allowed_variants": ["Standard"],
+    "allowed_properties": [],
+    "protected_properties": [],
+    "reorderable": false,
+    "hideable": true,
+    "max_experience_level": "L3"
+  }
+}

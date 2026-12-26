@@ -1,0 +1,25 @@
+{
+  "schema_version": "0.1.0",
+  "proposal_id": "prop-synth-valid-01",
+  "disposition": "ACCEPT",
+  "fallback_level": "L0",
+  "findings": [],
+  "normalized_operations": [
+    {
+      "operation_id": "op-focus-01",
+      "op_type": "prioritize",
+      "target_component_id": "UniPanel",
+      "target_record_id": "priority-review-01",
+      "parameters": { "variant": "Elevated", "priority_rank": 1 },
+      "reversible": true
+    }
+  ],
+  "user_explanation": {
+    "summary": "Proposal prop-synth-valid-01: ACCEPT",
+    "reason": "All schema, capability, privacy, accessibility, and authority checks passed.",
+    "scope": "Target level L2",
+    "expected_effect": "Bounded presentation update.",
+    "reversal_path": "Revert to L0 Workbench at any time."
+  },
+  "validator_version": "0.1.0"
+}

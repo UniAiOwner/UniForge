@@ -1,6 +1,6 @@
 # `src/uniforge/mesh` — UniForge Mesh Protocol (`UMP-01`)
 
-Provides 2-way and multi-way reactive coordination across UniForge pillars over `UniBus` without introducing circular imports into the 10-package dependency DAG.
+Provides 2-way and multi-way reactive coordination across UniForge pillars (`councils`, `ui_designer`, `unibus`, `uniexec`, `unigov`, `unimemory`, `unireview`, `uniskill`, `unitie`, `univerify`, `uniwatch`) over `UniBus` without introducing circular imports into the 11-package dependency DAG.
 
 ## Modules
 
@@ -13,7 +13,7 @@ Provides 2-way and multi-way reactive coordination across UniForge pillars over 
 ## Design Invariants
 
 - **Idempotent Loop Prevention:** Every dispatched event carries an idempotency key and content `file_sha256` tracked via `MeshRevisionTracker` so reactive cross-pillar updates cannot trigger infinite feedback storms.
-- **DAG Preservation:** Adapters live in `src/uniforge/mesh` rather than inside `packages/*`, keeping all 10 pillar packages strictly acyclic.
+- **DAG Preservation:** Adapters live in `src/uniforge/mesh` rather than inside `packages/*`, keeping all 11 pillar packages strictly acyclic.
 
 ## Parent & Tests
 

@@ -1,0 +1,894 @@
+{
+  "schema_version": "1.1",
+  "project": "UniDesign",
+  "source": "Founder-approved Complete Master Plan & UI Architecture, 2026-12-23",
+  "kind": "target-roadmap-dag",
+  "status_semantics": "planned nodes are targets, not implementation claims; live completion must be verified from repository evidence",
+  "current_evidence_snapshot": {
+    "as_of": "2026-12-24",
+    "decision": "P7.0-P7.5 & P7.7-SPEC COMPLETED; P7.6 HOLD (Blocked on P7.6-UX-01/02 N>=5 Human Study)",
+    "review": "docs/p7/external-preview-decision-pack.md",
+    "latest_phone_instrumentation": {
+      "device": "RMX3998, Android 16 / API 36, 360x800 dp",
+      "tests": 46,
+      "passed": 46,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "compose_hierarchy_error_reproduced": false,
+      "report": "app/build/outputs/androidTest-results/connected/debug/TEST-RMX3998 - 16-_app-.xml"
+    },
+    "states": {
+      "P2.0": "PASS per P2 exit review",
+      "P2.1": "PASS per token and rendered qualification evidence",
+      "P2.2": "PASS per compact phone and responsive Compose tests",
+      "P2.3": "PASS per component contract tests",
+      "P2.4": "PASS per compact screenshot and responsive test evidence",
+      "P2.5": "PASS per reducer and device adaptation/continuity tests",
+      "P2.6": "PASS per localization, RTL, large-font and live touch-bound evidence in exit review",
+      "P2.7": "PASS; 46/46 instrumentation on RMX3998, JVM, build, token check and diff check recorded",
+      "P2.8": "PASS per synthetic portability tests at Compact/Medium/Expanded",
+      "P2.9": "CLOSED per docs/implementation/P2_EXIT_REVIEW.md",
+      "P4": "CLOSED per docs/p4/p4-exit-report.md; 60/60 JVM/Robolectric tests + 46/46 physical-device androidTest on RMX3998",
+      "P5": "CLOSED (Adapter-SDK Scope) per docs/p5/p5-exit-report.md; P5.5 full Kotlin/Python/Web parity verified (60/60 JVM, 14/14 pytest, 8/8 Web)",
+      "P6": "CLOSED (Synthetic Pilot Scope) per docs/p6/p6-exit-report.md",
+      "P7.0-P7.3": "COMPLETED per docs/p7/gate-execution-register.md",
+      "P7.4": "COMPLETED (UniCalculator V2 isolated worktree pilot + rollback drill) per docs/p7/first-party-adoption-record.md",
+      "P7.5": "COMPLETED per docs/p7/extension-and-theme-governance.md",
+      "P7.6": "HOLD / BLOCKED on P7.6-UX-01/02 (N>=5 real human-operator study) per docs/p7/external-preview-decision-pack.md",
+      "P7.7-SPEC": "COMPLETED (Telemetry INACTIVE until live adopters exist) per docs/p7/ecosystem-health-governance.md"
+    },
+    "blocker": "P7.6-UX-01/02 (N>=5 real consented human-operator sessions & signed analysis)"
+  },
+  "nodes": [
+    {
+      "id": "P0",
+      "title": "Research & Constitution",
+      "depends_on": [],
+      "exit": "Approved constitution, ICEA/UDES direction, state ownership, privacy and human-control rules."
+    },
+    {
+      "id": "P1",
+      "title": "Visual Identity Laboratory",
+      "depends_on": [
+        "P0"
+      ],
+      "exit": "Warm Editorial direction documented and reviewed; contrast/usability evidence and open questions recorded."
+    },
+    {
+      "id": "P2.0",
+      "title": "Baseline Audit & Execution Controls",
+      "depends_on": [
+        "P1"
+      ],
+      "exit": "Exact-head baseline, CI/test inventory, gap map and traceability."
+    },
+    {
+      "id": "P2.1",
+      "title": "Canonical Design Tokens",
+      "depends_on": [
+        "P2.0"
+      ],
+      "exit": "Canonical semantic light/dark tokens, typography, dimensions, shape and motion with contrast checks."
+    },
+    {
+      "id": "P2.2",
+      "title": "Universal Application Shell",
+      "depends_on": [
+        "P2.1"
+      ],
+      "exit": "Responsive phone/tablet/window shell and native navigation behavior."
+    },
+    {
+      "id": "P2.3",
+      "title": "Component Contracts & Catalogue",
+      "depends_on": [
+        "P2.2"
+      ],
+      "exit": "Reusable component APIs, variants, states, semantics, constraints and documentation."
+    },
+    {
+      "id": "P2.4",
+      "title": "UniDesign Business Space Showcase",
+      "depends_on": [
+        "P2.3"
+      ],
+      "exit": "Host-neutral UniDesign Business Space and adaptive showcase using synthetic fixtures; the UniRetail screenshot is only a visual-quality reference and no consuming project is accessed."
+    },
+    {
+      "id": "P2.5",
+      "title": "Continuity Surface and L0/L1/L2 Adaptation Demo",
+      "depends_on": [
+        "P2.4"
+      ],
+      "exit": "Deterministic baseline, typed bounded proposal, policy validation, user accept/reject, explanation, preserved task/draft/selection/scroll/progress, and reversal."
+    },
+    {
+      "id": "P2.6",
+      "title": "Accessibility, Localization & Resilience",
+      "depends_on": [
+        "P2.5"
+      ],
+      "exit": "TalkBack, touch targets, Hindi/Arabic/RTL, reduced motion and offline/loading/empty/stale/error qualification."
+    },
+    {
+      "id": "P2.7",
+      "title": "Quality, Performance & Visual Conformance",
+      "depends_on": [
+        "P2.5"
+      ],
+      "exit": "Automated checks, architecture and visual conformance, performance evidence."
+    },
+    {
+      "id": "P2.8",
+      "title": "Synthetic Cross-Domain Portability Proof",
+      "depends_on": [
+        "P2.6",
+        "P2.7"
+      ],
+      "exit": "Shared foundations demonstrated with a second synthetic workspace configuration without consuming product code or domain leakage into core."
+    },
+    {
+      "id": "P2.9",
+      "title": "Documentation & Independent Review / P2 Exit",
+      "depends_on": [
+        "P2.8"
+      ],
+      "exit": "Traceability, independent review, risks and formal evidence-based P2 exit decision."
+    },
+    {
+      "id": "P3",
+      "title": "Experience Intelligence",
+      "depends_on": [
+        "P2.9"
+      ],
+      "exit": "Versioned intent/context/capability/proposal/validation/audit contracts, policy, explanation, feedback and deterministic fallback."
+    },
+    {
+      "id": "P4",
+      "title": "UniAER Adaptive Runtime",
+      "depends_on": [
+        "P3"
+      ],
+      "exit": "Typed graph, component registry, validation, host authorization integration, safe rendering, lifecycle, versioning and rollback."
+    },
+    {
+      "id": "P5",
+      "title": "Platform SDKs",
+      "depends_on": [
+        "P4"
+      ],
+      "exit": "Android SDK first; Web and Desktop adapters when contracts and product demand justify them."
+    },
+    {
+      "id": "P6",
+      "title": "UniCortex Flagship Pilot",
+      "depends_on": [
+        "P5"
+      ],
+      "exit": "Context-aware workspace and user-controlled adaptations validated in UniCortex."
+    },
+    {
+      "id": "P7",
+      "title": "Ecosystem Expansion",
+      "depends_on": [
+        "P6"
+      ],
+      "exit": "Versioned public contracts, SDKs, conformance, templates, interoperability and staged quality-bar rollout across Uni apps/projects."
+    }
+  ],
+  "cross_phase_rules": [
+    "P2.5 is the narrow deterministic end-to-end adaptation proof; P3 generalizes and versions the contracts.",
+    "Authorization is host-owned; UniDesign validates proposals and requests authorization but never grants host permission.",
+    "Business transactions and persistence remain host-owned.",
+    "Experience, application, authorization and transaction state remain separate.",
+    "P2.9 is the formal P2 exit gate and must close before P3 implementation starts.",
+    "P2.4/P2.5/P2.8 validation uses synthetic fixtures inside UniDesign; no consuming product repository, service, account or data is accessed or modified.",
+    "P7 stages shared UniDesign quality across products; it does not require identical dashboards or override product authority.",
+    "Logical target modules are extracted only after responsibilities and contracts are stable."
+  ],
+  "blueprint": "docs/plan/UNIDESIGN_MASTER_EXECUTION_BLUEPRINT.md",
+  "phase_status_summary": {
+    "P0": "foundation documented; evidence revalidation recommended",
+    "P1": "Warm Editorial direction documented; evidence revalidation recommended",
+    "P2": "CLOSED per docs/implementation/P2_EXIT_REVIEW.md and retained 46/46 phone test report (RMX3998)",
+    "P3": "CLOSED per docs/p3/p3-exit-report.md and docs/p3/independent-review.md (10/10 conformance tests, 9 valid / 4 invalid / 4 adversarial fixtures)",
+    "P4": "CLOSED per docs/p4/p4-exit-report.md and docs/p4/independent-review.md (60/60 JVM/Robolectric tests; 46/46 physical-device androidTest on RMX3998)",
+    "P5": "CLOSED (Adapter-SDK Scope) per docs/p5/p5-exit-report.md and docs/p5/independent-review.md (60/60 JVM/Robolectric tests, 8/8 Web TS tests, tsc --noEmit pass, 14/14 Python conformance tests)",
+    "P6": "CLOSED (Approved P6.0–P6.6 bounded synthetic pilot); P6-FU-01-02/03 superseded as P6 follow-ups and moved to P7.6-UX-01/02 external-preview evidence gates. No live human sessions are claimed.",
+    "P7": "P7.0–P7.5, P7.7-SPEC complete (UniCalculator V2 isolated worktree pilot verified); P7.6 remains BLOCKED on P7.6-UX-01/02 (N>=5 study) & operational readiness"
+  },
+  "subphase_nodes": [
+    {
+      "id": "P0.0",
+      "title": "Scope and user problem",
+      "depends_on": [],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "Each objective names a user, context and observable problem; excluded scope is explicit."
+    },
+    {
+      "id": "P0.1",
+      "title": "Prior art and evidence",
+      "depends_on": [
+        "P0.0"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "Claims have traceable support; novelty claims are qualified; research gaps are listed."
+    },
+    {
+      "id": "P0.2",
+      "title": "ICEA definition",
+      "depends_on": [
+        "P0.1"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "Terms are distinct, useful and testable; no runtime capability is claimed prematurely."
+    },
+    {
+      "id": "P0.3",
+      "title": "Constitution and UDES direction",
+      "depends_on": [
+        "P0.2"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "Principles have concrete examples and at least one verification route each."
+    },
+    {
+      "id": "P0.4",
+      "title": "Authority, privacy and trust boundaries",
+      "depends_on": [
+        "P0.3"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "No ambiguous permission or transaction authority; sensitive context use is bounded."
+    },
+    {
+      "id": "P0.5",
+      "title": "Architecture and feasibility decisions",
+      "depends_on": [
+        "P0.4"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "Each major choice has rationale, alternatives and revisit conditions."
+    },
+    {
+      "id": "P0.6",
+      "title": "Constitution review and freeze",
+      "depends_on": [
+        "P0.5"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "GO/CONDITIONAL GO/NO-GO recorded; unresolved conditions are owned and dated."
+    },
+    {
+      "id": "P1.0",
+      "title": "Reference and asset audit",
+      "depends_on": [
+        "P0.6"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "Every reference is classified; absent originals are not represented as available assets."
+    },
+    {
+      "id": "P1.1",
+      "title": "Visual territories",
+      "depends_on": [
+        "P1.0"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "Options are meaningfully different, not palette-only variations."
+    },
+    {
+      "id": "P1.2",
+      "title": "Representative screen studies",
+      "depends_on": [
+        "P1.1"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "Every territory is evaluated against the same tasks and viewport conditions."
+    },
+    {
+      "id": "P1.3",
+      "title": "Interaction and state studies",
+      "depends_on": [
+        "P1.2"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "Visual choices remain understandable across important state transitions."
+    },
+    {
+      "id": "P1.4",
+      "title": "Responsive and accessibility exploration",
+      "depends_on": [
+        "P1.3"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "At least one candidate remains viable across the required modes; risks are documented."
+    },
+    {
+      "id": "P1.5",
+      "title": "Comparative evaluation",
+      "depends_on": [
+        "P1.4"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "Chosen direction is supported by evidence; scores do not substitute for usability or accessibility checks."
+    },
+    {
+      "id": "P1.6",
+      "title": "Visual DNA proposal and review",
+      "depends_on": [
+        "P1.5"
+      ],
+      "status": "foundation-evidence-to-revalidate",
+      "exit": "Selection and open questions are explicit; token values remain candidates until P2 qualification."
+    },
+    {
+      "id": "P2.0",
+      "title": "Baseline and controls",
+      "depends_on": [
+        "P1.6"
+      ],
+      "status": "closed-per-exit-review",
+      "exit": "Reproducible baseline, test inventory and scoped backlog."
+    },
+    {
+      "id": "P2.1",
+      "title": "Canonical tokens",
+      "depends_on": [
+        "P2.0"
+      ],
+      "status": "closed-per-exit-review",
+      "exit": "Token validation plus contrast evidence for declared pairs and rendered surfaces."
+    },
+    {
+      "id": "P2.2",
+      "title": "Universal Shell",
+      "depends_on": [
+        "P2.1"
+      ],
+      "status": "closed-per-exit-review",
+      "exit": "Compact/medium/expanded phone/window evidence, navigation and state checks."
+    },
+    {
+      "id": "P2.3",
+      "title": "Component contracts",
+      "depends_on": [
+        "P2.2"
+      ],
+      "status": "closed-per-exit-review",
+      "exit": "Catalogue-to-code traceability and component-state test evidence."
+    },
+    {
+      "id": "P2.4",
+      "title": "Business Space showcase",
+      "depends_on": [
+        "P2.3"
+      ],
+      "status": "closed-per-exit-review",
+      "exit": "Reference-linked captures, truthful synthetic data labeling and visual review."
+    },
+    {
+      "id": "P2.5",
+      "title": "Adaptation demo",
+      "depends_on": [
+        "P2.4"
+      ],
+      "status": "closed-per-exit-review",
+      "exit": "Reducer/unit plus device interaction evidence for accept/reject/dismiss/stale/revert."
+    },
+    {
+      "id": "P2.6",
+      "title": "Accessibility/localization/resilience",
+      "depends_on": [
+        "P2.5"
+      ],
+      "status": "closed-per-exit-review",
+      "exit": "Automated plus explicitly recorded manual checks; no unrun check claimed as pass."
+    },
+    {
+      "id": "P2.7",
+      "title": "Quality/conformance",
+      "depends_on": [
+        "P2.5"
+      ],
+      "status": "closed-per-exit-review",
+      "exit": "Full test report, visual evidence and performance results under stated conditions."
+    },
+    {
+      "id": "P2.8",
+      "title": "Synthetic portability",
+      "depends_on": [
+        "P2.6",
+        "P2.7"
+      ],
+      "status": "closed-per-exit-review",
+      "exit": "Cross-domain test/capture evidence; no consuming project integration."
+    },
+    {
+      "id": "P2.9",
+      "title": "Documentation and exit review",
+      "depends_on": [
+        "P2.8"
+      ],
+      "status": "closed-per-exit-review",
+      "exit": "Formal GO/CONDITIONAL GO/NO-GO; P2 closes only on mandatory gates."
+    },
+    {
+      "id": "P3.0",
+      "title": "Requirements and threat model",
+      "depends_on": [
+        "P2.9"
+      ],
+      "status": "completed",
+      "exit": "Requirements matrix and threat model; every invariant has an enforceable control/test path."
+    },
+    {
+      "id": "P3.1",
+      "title": "Intent and goal model",
+      "depends_on": [
+        "P3.0"
+      ],
+      "status": "completed",
+      "exit": "Intent schema and valid/invalid/ambiguous fixtures; inferred intent is never silently treated as user-stated."
+    },
+    {
+      "id": "P3.2",
+      "title": "Permitted context and UX model",
+      "depends_on": [
+        "P3.1"
+      ],
+      "status": "completed",
+      "exit": "Context/UXM schemas and policy; stale/missing/conflicting context cannot silently affect a proposal."
+    },
+    {
+      "id": "P3.3",
+      "title": "Trusted catalogue and capabilities",
+      "depends_on": [
+        "P3.2"
+      ],
+      "status": "completed",
+      "exit": "Catalogue and capability schema; undeclared components fail closed."
+    },
+    {
+      "id": "P3.4",
+      "title": "Proposal contract / IR decision",
+      "depends_on": [
+        "P3.3"
+      ],
+      "status": "completed",
+      "exit": "Proposal schema and evidence-backed protocol decision; no bespoke language without a demonstrated gap."
+    },
+    {
+      "id": "P3.5",
+      "title": "Deterministic validation",
+      "depends_on": [
+        "P3.4"
+      ],
+      "status": "completed",
+      "exit": "Deterministic validator and findings; unsafe/unknown proposals never receive acceptance."
+    },
+    {
+      "id": "P3.6",
+      "title": "Explanation, audit and observability",
+      "depends_on": [
+        "P3.5"
+      ],
+      "status": "completed",
+      "exit": "Explanation/audit contracts; records support reproducibility without excess personal data."
+    },
+    {
+      "id": "P3.7",
+      "title": "Cross-domain harness",
+      "depends_on": [
+        "P3.6"
+      ],
+      "status": "completed",
+      "exit": "Reproducible conformance report; unsafe fixtures fail closed."
+    },
+    {
+      "id": "P3.8",
+      "title": "Review and P4 handoff",
+      "depends_on": [
+        "P3.7"
+      ],
+      "status": "completed",
+      "exit": "Independent phase decision and P4 handoff; P2 dependencies must be evidenced."
+    },
+    {
+      "id": "P4.0",
+      "title": "Runtime contract and threat review",
+      "depends_on": [
+        "P3.8"
+      ],
+      "status": "completed",
+      "exit": "Every input is versioned and validated; no runtime operation claims host authorization."
+    },
+    {
+      "id": "P4.1",
+      "title": "Registry and version resolution",
+      "depends_on": [
+        "P4.0"
+      ],
+      "status": "completed",
+      "exit": "Unknown or incompatible entries fail to stable L0 with actionable diagnostics."
+    },
+    {
+      "id": "P4.2",
+      "title": "Intent/context binding",
+      "depends_on": [
+        "P4.1"
+      ],
+      "status": "completed",
+      "exit": "Stale, missing or mismatched context cannot be silently reused."
+    },
+    {
+      "id": "P4.3",
+      "title": "Plan admission and stability controller",
+      "depends_on": [
+        "P4.2"
+      ],
+      "status": "completed",
+      "exit": "Same inputs/policy produce stable decisions; repeated/reordered signals do not cause layout thrash."
+    },
+    {
+      "id": "P4.4",
+      "title": "Authorization gateway integration",
+      "depends_on": [
+        "P4.3"
+      ],
+      "status": "completed",
+      "exit": "Host remains final authority; altered/expired proposals invalidate confirmation."
+    },
+    {
+      "id": "P4.5",
+      "title": "Safe renderer and composition",
+      "depends_on": [
+        "P4.4"
+      ],
+      "status": "completed",
+      "exit": "Only allow-listed operations render; render failures preserve L0 and user data."
+    },
+    {
+      "id": "P4.6",
+      "title": "Experience state and rollback",
+      "depends_on": [
+        "P4.5"
+      ],
+      "status": "completed",
+      "exit": "Protected presentation state survives supported transitions; rollback never rewinds host transactions."
+    },
+    {
+      "id": "P4.7",
+      "title": "Explanation, telemetry and outcome events",
+      "depends_on": [
+        "P4.6"
+      ],
+      "status": "completed",
+      "exit": "Events distinguish proposed, approved, rendered, failed, reverted and host-confirmed outcomes."
+    },
+    {
+      "id": "P4.8",
+      "title": "Runtime assurance and phase review",
+      "depends_on": [
+        "P4.7"
+      ],
+      "status": "completed",
+      "exit": "Independent review verifies safe fallback, bounded authority and reproducible runtime behavior."
+    },
+    {
+      "id": "P5.0",
+      "title": "Platform matrix and contract freeze",
+      "depends_on": [
+        "P4.8"
+      ],
+      "status": "completed",
+      "exit": "Unsupported capabilities have explicit fallback; no pixel-identical requirement overrides usability."
+    },
+    {
+      "id": "P5.1",
+      "title": "Shared contract distribution",
+      "depends_on": [
+        "P5.0"
+      ],
+      "status": "verified",
+      "exit": "Canonical catalogue and design token values are generated for Web and Android with regeneration parity; Android SDK defaults to generated canonical catalogue."
+    },
+    {
+      "id": "P5.2",
+      "title": "Android adapter",
+      "depends_on": [
+        "P5.1"
+      ],
+      "status": "completed",
+      "exit": "Android conformance, accessibility and lifecycle tests pass on supported configurations."
+    },
+    {
+      "id": "P5.3",
+      "title": "Web adapter",
+      "depends_on": [
+        "P5.1"
+      ],
+      "status": "verified-with-deferred-consumer-qualification",
+      "exit": "Strict TypeScript type-check and Node adapter tests pass; React DOM/browser visual and accessibility qualification is deferred until a consuming React host exists."
+    },
+    {
+      "id": "P5.4",
+      "title": "Desktop feasibility and adapter decision",
+      "depends_on": [
+        "P5.1"
+      ],
+      "status": "completed",
+      "exit": "Explicit GO/NO-GO with evidence; no desktop scope by assumption."
+    },
+    {
+      "id": "P5.5",
+      "title": "Cross-platform conformance",
+      "depends_on": [
+        "P5.2",
+        "P5.3",
+        "P5.4"
+      ],
+      "status": "completed",
+      "exit": "Every valid and adversarial raw proposal fixture executed across Python P3, Kotlin raw boundary + SDK, and Web adapter handoff with matching fail-closed L0 fallback and continuity preservation."
+    },
+    {
+      "id": "P5.6",
+      "title": "Developer docs and SDK release",
+      "depends_on": [
+        "P5.5"
+      ],
+      "status": "completed",
+      "exit": "Versioning docs, independent review, exit report, and DAG reconciled (60/60 JVM/Robolectric, 46/46 RMX3998, 14/14 pytest, 8/8 Web, tsc --noEmit)."
+    },
+    {
+      "id": "P6.0",
+      "title": "Pilot charter and workflow selection",
+      "depends_on": [
+        "P5.6"
+      ],
+      "status": "completed",
+      "exit": "A specific user problem and counterfactual baseline are defined; no broad product rewrite."
+    },
+    {
+      "id": "P6.1",
+      "title": "Data/context and permissions",
+      "depends_on": [
+        "P6.0"
+      ],
+      "status": "completed",
+      "exit": "Each signal has purpose/provenance; no unauthorized context is accessed."
+    },
+    {
+      "id": "P6.2",
+      "title": "End-to-end integration",
+      "depends_on": [
+        "P6.1"
+      ],
+      "status": "completed",
+      "exit": "Traceable intent → proposal → validation → host decision → render → outcome, without bypasses."
+    },
+    {
+      "id": "P6.3",
+      "title": "L0–L3 experience trials",
+      "depends_on": [
+        "P6.2"
+      ],
+      "status": "completed",
+      "exit": "User can understand and control changes; ineligible states fall back safely."
+    },
+    {
+      "id": "P6.4",
+      "title": "Outcome and human-factors evaluation",
+      "depends_on": [
+        "P6.3"
+      ],
+      "status": "completed",
+      "exit": "Synthetic evaluation complete within approved P6 scope; live human-operator study is out of scope for P6 and separately gated under P7.6."
+    },
+    {
+      "id": "P6.5",
+      "title": "Safety, privacy and operational review",
+      "depends_on": [
+        "P6.4"
+      ],
+      "status": "completed",
+      "exit": "Critical findings closed or pilot stopped; operational rollback is demonstrated."
+    },
+    {
+      "id": "P6.6",
+      "title": "Pilot decision and P7 handoff",
+      "depends_on": [
+        "P6.5"
+      ],
+      "status": "completed",
+      "exit": "P6.0–P6.6 decision and handoff complete; no open P6 follow-up. Human study is assigned to P7.6 preview qualification."
+    },
+    {
+      "id": "P7.0",
+      "title": "Evidence baseline & adoption charter",
+      "depends_on": [
+        "P6.6"
+      ],
+      "status": "completed",
+      "exit": "Phase statuses match source evidence; P6-FU-02 closed (46/46); P6-FU-01 tracked open; rollout gates and product ownership clear."
+    },
+    {
+      "id": "P7.1",
+      "title": "Consumer readiness & domain mapping",
+      "depends_on": [
+        "P7.0"
+      ],
+      "status": "completed",
+      "exit": "No product forced into unsuitable shell or workflow; shared vs domain requirements, unknowns, and owners recorded."
+    },
+    {
+      "id": "P7.2",
+      "title": "Adoption kit & migration playbooks",
+      "depends_on": [
+        "P7.1"
+      ],
+      "status": "completed",
+      "exit": "Clean sample consumer builds from documented steps; fallback and rollback path demonstrated."
+    },
+    {
+      "id": "P7.3",
+      "title": "Versioning & compatibility governance",
+      "depends_on": [
+        "P7.1"
+      ],
+      "status": "completed",
+      "exit": "Breaking change rules, supported-version windows, and compatibility checks are objectively testable."
+    },
+    {
+      "id": "P6-FU-01-01",
+      "title": "Human-operator study protocol & synthetic queue",
+      "depends_on": [
+        "P6.6"
+      ],
+      "status": "completed",
+      "exit": "Counterbalanced L0/L2 protocol, consent, and minimal synthetic task records finalized without assuming L2 superiority."
+    },
+    {
+      "id": "P6-FU-01-02",
+      "title": "Superseded P6 label: live operator sessions",
+      "depends_on": [
+        "P6-FU-01-01"
+      ],
+      "status": "cancelled",
+      "exit": "Superseded by P7.6-UX-01; no human sessions are implied or marked complete."
+    },
+    {
+      "id": "P6-FU-01-03",
+      "title": "Superseded P6 label: human-study sign-off",
+      "depends_on": [
+        "P6-FU-01-02"
+      ],
+      "status": "cancelled",
+      "exit": "Superseded by P7.6-UX-02; no analysis or sign-off is implied."
+    },
+    {
+      "id": "P7.4-AUTH-CANDIDATE",
+      "title": "Per-product written authorization gate",
+      "depends_on": [
+        "P7.1"
+      ],
+      "status": "completed",
+      "exit": "Signed authorization record docs/p7/P7.4-AUTH-UNICALCULATOR-V2.md approved by Founder Shoeb Ahmad on 2026-12-24 (14-day isolated worktree pilot)."
+    },
+    {
+      "id": "P7.4",
+      "title": "First-party staged adoption",
+      "depends_on": [
+        "P7.2",
+        "P7.3",
+        "P7.4-AUTH-CANDIDATE"
+      ],
+      "status": "completed",
+      "exit": "UniCalculator V2 isolated worktree pilot complete and verified (docs/p7/first-party-adoption-record.md); main dirty SHA-256 hashes preserved; UniRetail/UniMed untouched."
+    },
+    {
+      "id": "P7.5",
+      "title": "Extension & theme governance",
+      "depends_on": [
+        "P7.3"
+      ],
+      "status": "completed",
+      "exit": "Documented policy and testable checks prove extensions cannot bypass P3 validation, accessibility, or host authorization."
+    },
+    {
+      "id": "P7.6",
+      "title": "External preview readiness",
+      "depends_on": [
+        "P7.4",
+        "P7.5",
+        "P7.6-UX-02"
+      ],
+      "status": "blocked",
+      "exit": "No external preview GO until P7.4, P7.5, signed P7.6-UX-02 study evidence, support/security gates, and Web React host boundary are resolved."
+    },
+    {
+      "id": "P7.7",
+      "title": "Ecosystem health governance specification",
+      "depends_on": [
+        "P7.3"
+      ],
+      "status": "completed",
+      "exit": "Every metric and review has an owner, evidence source, and action threshold; live adopter telemetry activates only once real adopters exist."
+    },
+    {
+      "id": "P7.6-UX-01",
+      "title": "Live operator study sessions (N >= 5)",
+      "depends_on": [
+        "P6-FU-01-01"
+      ],
+      "status": "planned-evidence-stage",
+      "exit": "N >= 5 consented operators complete counterbalanced L0/L2 synthetic triage sessions; evidence stage inside blocked UniGov P7.6-01, not a separate UniGov task."
+    },
+    {
+      "id": "P7.6-UX-02",
+      "title": "Human-study analysis and sign-off",
+      "depends_on": [
+        "P7.6-UX-01"
+      ],
+      "status": "planned-evidence-stage",
+      "exit": "De-identified session analysis and reviewer/founder sign-off; required by blocked UniGov P7.6-01, not a separate UniGov task."
+    },
+    {
+      "id": "DNA-V031-01",
+      "title": "Intelligence tab 2x2 phase button grid fix",
+      "depends_on": [
+        "P2.3",
+        "P2.4"
+      ],
+      "status": "completed",
+      "exit": "DashboardScreen Intelligence tab renders 2x2 grid (1. Parse, 2. Check, 3. Draft, 4. Gate) with zero clipping on RMX3998."
+    },
+    {
+      "id": "DNA-V031-02",
+      "title": "Tactile micro-interactions (#070, #032, #054, #026)",
+      "depends_on": [
+        "DNA-V031-01"
+      ],
+      "status": "completed",
+      "exit": "UniHoldToConfirmButton, UniSyncProgressRow, UniCountUpText + uniPressSqueeze, and errorShake pass 48dp & reduced-motion tests."
+    },
+    {
+      "id": "DNA-V031-03",
+      "title": "Interactive search bar (#044) & Dark Mode RMX3998 verification",
+      "depends_on": [
+        "DNA-V031-02"
+      ],
+      "status": "completed",
+      "exit": "InteractiveSearchBar focus ring + Cancel slide and Dark Mode fontScale=1.3f pass RMX3998 connectedDebugAndroidTest."
+    },
+    {
+      "id": "DNA-V031-04",
+      "title": "Web SDK UI component parity (zero runtime deps)",
+      "depends_on": [
+        "P5"
+      ],
+      "status": "completed",
+      "exit": "UniSkeleton, UniMetricCard, UniIntentThreadCard, UniSignalTriageCard + CSS tokens pass tsc --noEmit and node --test."
+    },
+    {
+      "id": "DNA-V031-05",
+      "title": "UniForge & ecosystem hygiene",
+      "depends_on": [
+        "P7.5"
+      ],
+      "status": "completed",
+      "exit": "UniInstaVault activated, unigov->uniforge upward import fixed, and duplicate locked constraints cleaned."
+    },
+    {
+      "id": "DNA-V031-06",
+      "title": "9.9/10 polish track (zero dead taps, Undo toast, tnum, Web preview, RMX3998 visual gate)",
+      "depends_on": [
+        "DNA-V031-03",
+        "DNA-V031-04"
+      ],
+      "status": "completed",
+      "exit": "Live search filtering, card detail sheet, Undo toast, tnum tabular numerals, Web preview/index.html, and Light/Dark RMX3998 screenshots verified."
+    }
+  ]
+}

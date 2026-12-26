@@ -1,0 +1,1541 @@
+{
+  "schema": "unidesign.master_ui_specification.v1",
+  "version": "1.0.0",
+  "total_items": 98,
+  "status_summary": {
+    "VERIFIED": 37,
+    "IMPLEMENTED": 0,
+    "DESIGNED": 16,
+    "IN_PROGRESS": 23,
+    "NOT_STARTED": 13,
+    "NOT_APPLICABLE": 9
+  },
+  "items": [
+    {
+      "id": "UD-P28-01",
+      "part": 28,
+      "part_title": "Audit Status Definitions & Completion Formula",
+      "section": "Audit Status Definitions & Completion Formula",
+      "layer": "L4",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "Full Audit Status Definitions & Completion Formula matrix & governance verification",
+      "dependencies": [
+        "UD-P06-01",
+        "UD-P08-01",
+        "UD-P13-01",
+        "UD-P14-01"
+      ],
+      "deliverable": "docs/design/UNIDESIGN_MASTER_UI_SPECIFICATION_V1.md",
+      "verification": "python3 tools/generate_master_ui_spec.py"
+    },
+    {
+      "id": "UD-P01-01",
+      "part": 1,
+      "part_title": "Design Foundation & Philosophy",
+      "section": "1.1 Product identity",
+      "layer": "L0",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "1.1 Product identity: Product name & identity `[VERIFIED]` \u00b7 Product purpose `[VERIFIED]` \u00b7 Target audience `[VERIFIED]` \u00b7 User personas `[VERIFIED]` \u00b7 Primary use cases `[VERIFIED]` \u00b7 Secondary use cases `[VERIFIED]` \u00b7 User expectations `[VERIFIED]` \u00b7 Core value proposition `[VERIFIED]`",
+      "dependencies": [],
+      "deliverable": "docs/plan/VISUAL_CONSTITUTION.md",
+      "verification": "pytest -q tools/ && python3 tools/validate_design_tokens.py"
+    },
+    {
+      "id": "UD-P01-02",
+      "part": 1,
+      "part_title": "Design Foundation & Philosophy",
+      "section": "1.2 Design philosophy",
+      "layer": "L0",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "1.2 Design philosophy: Design principles `[VERIFIED]` \u00b7 Visual personality `[VERIFIED]` \u00b7 Emotional character `[VERIFIED]` \u00b7 Brand expression `[VERIFIED]` \u00b7 Functional priorities `[VERIFIED]` \u00b7 Information density philosophy `[VERIFIED]` \u00b7 Simplicity vs complexity `[VERIFIED]` \u00b7 Consistency vs flexibility `[VERIFIED]`",
+      "dependencies": [
+        "UD-P01-01"
+      ],
+      "deliverable": "docs/plan/VISUAL_CONSTITUTION.md",
+      "verification": "pytest -q tools/ && python3 tools/validate_design_tokens.py"
+    },
+    {
+      "id": "UD-P01-03",
+      "part": 1,
+      "part_title": "Design Foundation & Philosophy",
+      "section": "1.3 UX principles",
+      "layer": "L0",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "1.3 UX principles: Learnability `[VERIFIED]` \u00b7 Usability `[VERIFIED]` \u00b7 Discoverability `[VERIFIED]` \u00b7 Predictability `[VERIFIED]` \u00b7 Feedback `[VERIFIED]` \u00b7 Error prevention `[VERIFIED]` \u00b7 Error recovery `[VERIFIED]` \u00b7 Efficiency `[VERIFIED]` \u00b7 User control `[VERIFIED]` \u00b7 Cognitive load reduction `[VERIFIED]`",
+      "dependencies": [
+        "UD-P01-02"
+      ],
+      "deliverable": "docs/plan/VISUAL_CONSTITUTION.md",
+      "verification": "pytest -q tools/ && python3 tools/validate_design_tokens.py"
+    },
+    {
+      "id": "UD-P01-04",
+      "part": 1,
+      "part_title": "Design Foundation & Philosophy",
+      "section": "1.4 Platform conventions",
+      "layer": "L0",
+      "level": "A",
+      "status": "DESIGNED",
+      "sub_items_raw": "1.4 Platform conventions: Android design conventions `[VERIFIED]` \u00b7 Material Design 3 compatibility `[VERIFIED]` \u00b7 Material 3 Expressive opportunities `[DESIGNED]` \u00b7 Android navigation conventions `[VERIFIED]` \u00b7 System UI integration `[VERIFIED]` \u00b7 Platform-specific interactions `[VERIFIED]`",
+      "dependencies": [
+        "UD-P01-03"
+      ],
+      "deliverable": "docs/plan/VISUAL_CONSTITUTION.md",
+      "verification": "pytest -q tools/ && python3 tools/validate_design_tokens.py"
+    },
+    {
+      "id": "UD-P02-01",
+      "part": 2,
+      "part_title": "Information Architecture",
+      "section": "2.1 Application hierarchy",
+      "layer": "L1",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "2.1 Application hierarchy: Application `[VERIFIED]` \u00b7 Main sections `[VERIFIED]` \u00b7 Modules `[VERIFIED]` \u00b7 Sub-modules `[VERIFIED]` \u00b7 Screens `[VERIFIED]` \u00b7 Sub-screens `[IN_PROGRESS]` \u00b7 Dialogs `[VERIFIED]` \u00b7 Bottom sheets `[VERIFIED]` \u00b7 Overlays `[VERIFIED]` \u00b7 Contextual views `[VERIFIED]`",
+      "dependencies": [
+        "UD-P01-01",
+        "UD-P03-01",
+        "UD-P04-01"
+      ],
+      "deliverable": "docs/design/UNIVERSAL_APP_SHELL.md",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P02-02",
+      "part": 2,
+      "part_title": "Information Architecture",
+      "section": "2.2 Navigation architecture",
+      "layer": "L1",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "2.2 Navigation architecture: Primary navigation `[VERIFIED]` \u00b7 Secondary navigation `[VERIFIED]` \u00b7 Tertiary navigation `[DESIGNED]` \u00b7 Bottom navigation `[VERIFIED]` \u00b7 Navigation drawer `[VERIFIED]` \u00b7 Navigation rail `[VERIFIED]` \u00b7 Top app bar navigation `[VERIFIED]` \u00b7 Tabs `[VERIFIED]` \u00b7 Nested navigation `[IN_PROGRESS]` \u00b7 Deep links (`unidesign://showcase/*`) `[VERIFIED]` \u00b7 Back navigation `[VERIFIED]` \u00b7 Navigation history `[IN_PROGRESS]`",
+      "dependencies": [
+        "UD-P02-01"
+      ],
+      "deliverable": "docs/design/UNIVERSAL_APP_SHELL.md",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P02-03",
+      "part": 2,
+      "part_title": "Information Architecture",
+      "section": "2.3 Screen hierarchy",
+      "layer": "L1",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "2.3 Screen hierarchy: Home / Dashboard `[VERIFIED]` \u00b7 Overview screens `[VERIFIED]` \u00b7 Listing screens `[VERIFIED]` \u00b7 Detail screens `[VERIFIED]` \u00b7 Create screens `[N/A]` \u00b7 Edit screens `[N/A]` \u00b7 Search screens `[VERIFIED]` \u00b7 Filter screens `[IN_PROGRESS]` \u00b7 Settings screens `[DESIGNED]` \u00b7 Profile screens `[N/A]` \u00b7 Authentication screens `[N/A]` \u00b7 Onboarding screens `[N/A]` \u00b7 Help and support screens `[N/A]`",
+      "dependencies": [
+        "UD-P02-02"
+      ],
+      "deliverable": "docs/design/UNIVERSAL_APP_SHELL.md",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P02-04",
+      "part": 2,
+      "part_title": "Information Architecture",
+      "section": "2.4 User journeys",
+      "layer": "L1",
+      "level": "A",
+      "status": "DESIGNED",
+      "sub_items_raw": "2.4 User journeys: First-time user journey `[DESIGNED]` \u00b7 Returning user journey `[VERIFIED]` \u00b7 Primary task journey `[VERIFIED]` \u00b7 Secondary task journey `[VERIFIED]` \u00b7 Failure journey `[VERIFIED]` \u00b7 Recovery journey `[VERIFIED]` \u00b7 Exit journey `[VERIFIED]`",
+      "dependencies": [
+        "UD-P02-03"
+      ],
+      "deliverable": "docs/design/UNIVERSAL_APP_SHELL.md",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P03-01",
+      "part": 3,
+      "part_title": "Design Tokens & Visual Foundation",
+      "section": "3.1 Color philosophy",
+      "layer": "L0",
+      "level": "A",
+      "status": "DESIGNED",
+      "sub_items_raw": "3.1 Color philosophy: Brand colors `[VERIFIED]` \u00b7 Primary color `[VERIFIED]` \u00b7 Secondary color `[VERIFIED]` \u00b7 Tertiary color `[VERIFIED]` \u00b7 Neutral palette `[VERIFIED]` \u00b7 Surface colors `[VERIFIED]` \u00b7 Background colors `[VERIFIED]` \u00b7 Container colors `[VERIFIED]` \u00b7 Outline colors `[VERIFIED]` \u00b7 Text colors `[VERIFIED]` \u00b7 Icon colors `[VERIFIED]` \u00b7 Semantic colors (`Success`, `Warning`, `Error`, `Information`) `[VERIFIED]` \u00b7 Disabled colors `[VERIFIED]` \u00b7 Overlay colors `[VERIFIED]` \u00b7 Color contrast rules `[VERIFIED]` \u00b7 Light theme `[VERIFIED]` \u00b7 Dark theme `[VERIFIED]` \u00b7 Dynamic color strategy `[DESIGNED]` \u00b7 State-based color variations `[VERIFIED]`",
+      "dependencies": [],
+      "deliverable": "design/tokens/unidesign.tokens.json",
+      "verification": "python3 tools/validate_design_tokens.py"
+    },
+    {
+      "id": "UD-P03-02",
+      "part": 3,
+      "part_title": "Design Tokens & Visual Foundation",
+      "section": "3.2 Typography",
+      "layer": "L0",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "3.2 Typography: Font family (`Inter` + `Manrope` bundled) `[VERIFIED]` \u00b7 Font weights `[VERIFIED]` \u00b7 Display typography `[VERIFIED]` \u00b7 Headline typography `[VERIFIED]` \u00b7 Title typography `[VERIFIED]` \u00b7 Body typography `[VERIFIED]` \u00b7 Label typography `[VERIFIED]` \u00b7 Caption typography `[VERIFIED]` \u00b7 Numeric typography `[VERIFIED]` \u00b7 Font sizes `[VERIFIED]` \u00b7 Line heights `[VERIFIED]` \u00b7 Letter spacing `[VERIFIED]` \u00b7 Text alignment `[VERIFIED]` \u00b7 Text truncation `[VERIFIED]` \u00b7 Multi-line behaviour `[VERIFIED]` \u00b7 Font scaling `[VERIFIED]` \u00b7 Hindi and multilingual typography `[IN_PROGRESS]` \u00b7 Tabular numbers (`tnum`) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P03-01"
+      ],
+      "deliverable": "design/tokens/unidesign.tokens.json",
+      "verification": "python3 tools/validate_design_tokens.py"
+    },
+    {
+      "id": "UD-P03-03",
+      "part": 3,
+      "part_title": "Design Tokens & Visual Foundation",
+      "section": "3.3 Spacing / Spaciography",
+      "layer": "L0",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "3.3 Spacing / Spaciography: Base spacing unit `[VERIFIED]` \u00b7 Spacing scale `[VERIFIED]` \u00b7 Micro spacing `[VERIFIED]` \u00b7 Component spacing `[VERIFIED]` \u00b7 Section spacing `[VERIFIED]` \u00b7 Screen padding `[VERIFIED]` \u00b7 Horizontal spacing `[VERIFIED]` \u00b7 Vertical spacing `[VERIFIED]` \u00b7 Internal component padding `[VERIFIED]` \u00b7 Inter-component gaps `[VERIFIED]` \u00b7 Grid spacing `[VERIFIED]` \u00b7 Responsive spacing `[VERIFIED]` \u00b7 Safe-area spacing `[VERIFIED]`",
+      "dependencies": [
+        "UD-P03-02"
+      ],
+      "deliverable": "design/tokens/unidesign.tokens.json",
+      "verification": "python3 tools/validate_design_tokens.py"
+    },
+    {
+      "id": "UD-P03-04",
+      "part": 3,
+      "part_title": "Design Tokens & Visual Foundation",
+      "section": "3.4 Shape system",
+      "layer": "L0",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "3.4 Shape system: Corner radius scale `[VERIFIED]` \u00b7 Rounded corners `[VERIFIED]` \u00b7 Card shapes `[VERIFIED]` \u00b7 Button shapes `[VERIFIED]` \u00b7 Input shapes `[VERIFIED]` \u00b7 Container shapes `[VERIFIED]` \u00b7 Modal shapes `[VERIFIED]` \u00b7 Full-round elements `[VERIFIED]` \u00b7 Shape hierarchy `[VERIFIED]`",
+      "dependencies": [
+        "UD-P03-03"
+      ],
+      "deliverable": "design/tokens/unidesign.tokens.json",
+      "verification": "python3 tools/validate_design_tokens.py"
+    },
+    {
+      "id": "UD-P03-05",
+      "part": 3,
+      "part_title": "Design Tokens & Visual Foundation",
+      "section": "3.5 Elevation and depth",
+      "layer": "L0",
+      "level": "A",
+      "status": "DESIGNED",
+      "sub_items_raw": "3.5 Elevation and depth: Elevation scale `[VERIFIED]` \u00b7 Shadows `[VERIFIED]` \u00b7 Ambient shadows `[VERIFIED]` \u00b7 Directional shadows `[VERIFIED]` \u00b7 Surface hierarchy `[VERIFIED]` \u00b7 Tonal elevation `[VERIFIED]` \u00b7 Glassmorphism `[DESIGNED]` \u00b7 Neumorphism `[N/A]` \u00b7 Blur effects `[DESIGNED]` \u00b7 Layer hierarchy `[VERIFIED]` \u00b7 Depth consistency `[VERIFIED]`",
+      "dependencies": [
+        "UD-P03-04"
+      ],
+      "deliverable": "design/tokens/unidesign.tokens.json",
+      "verification": "python3 tools/validate_design_tokens.py"
+    },
+    {
+      "id": "UD-P03-06",
+      "part": 3,
+      "part_title": "Design Tokens & Visual Foundation",
+      "section": "3.6 Border and stroke system",
+      "layer": "L0",
+      "level": "A",
+      "status": "DESIGNED",
+      "sub_items_raw": "3.6 Border and stroke system: Border widths `[VERIFIED]` \u00b7 Outline styles `[VERIFIED]` \u00b7 Dividers `[VERIFIED]` \u00b7 Focus borders `[VERIFIED]` \u00b7 Selected borders `[VERIFIED]` \u00b7 Disabled borders `[VERIFIED]` \u00b7 Dashed borders `[DESIGNED]` \u00b7 Container separators `[VERIFIED]`",
+      "dependencies": [
+        "UD-P03-05"
+      ],
+      "deliverable": "design/tokens/unidesign.tokens.json",
+      "verification": "python3 tools/validate_design_tokens.py"
+    },
+    {
+      "id": "UD-P03-07",
+      "part": 3,
+      "part_title": "Design Tokens & Visual Foundation",
+      "section": "3.7 Design grid",
+      "layer": "L0",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "3.7 Design grid: Screen grid `[VERIFIED]` \u00b7 Column grid `[VERIFIED]` \u00b7 Alignment rules `[VERIFIED]` \u00b7 Baseline grid `[VERIFIED]` \u00b7 Component alignment `[VERIFIED]` \u00b7 Responsive grid `[VERIFIED]` \u00b7 Content width constraints `[VERIFIED]`",
+      "dependencies": [
+        "UD-P03-06"
+      ],
+      "deliverable": "design/tokens/unidesign.tokens.json",
+      "verification": "python3 tools/validate_design_tokens.py"
+    },
+    {
+      "id": "UD-P04-01",
+      "part": 4,
+      "part_title": "Iconography & Graphic Language",
+      "section": "4.1 Iconography",
+      "layer": "L0",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "4.1 Iconography: Icon family selection `[VERIFIED]` \u00b7 Filled icons `[VERIFIED]` \u00b7 Outlined icons `[VERIFIED]` \u00b7 Rounded icons `[VERIFIED]` \u00b7 Duotone icons `[IN_PROGRESS]` \u00b7 Custom icons (`Canvas` vector icons) `[VERIFIED]` \u00b7 Navigation icons `[VERIFIED]` \u00b7 Action icons `[VERIFIED]` \u00b7 Status icons `[VERIFIED]` \u00b7 Category icons `[VERIFIED]` \u00b7 System icons `[VERIFIED]` \u00b7 Icon size scale `[VERIFIED]` \u00b7 Stroke width `[VERIFIED]` \u00b7 Optical alignment `[VERIFIED]` \u00b7 Icon padding `[VERIFIED]` \u00b7 Icon-to-label spacing `[VERIFIED]` \u00b7 Active/inactive variants `[VERIFIED]` \u00b7 Icon accessibility descriptions `[VERIFIED]`",
+      "dependencies": [],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P04-02",
+      "part": 4,
+      "part_title": "Iconography & Graphic Language",
+      "section": "4.2 Illustrations",
+      "layer": "L0",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "4.2 Illustrations: Empty-state illustrations (`UniStateIllustration`) `[VERIFIED]` \u00b7 Onboarding illustrations `[N/A]` \u00b7 Success illustrations (`UniStateKind.Success`) `[VERIFIED]` \u00b7 Error illustrations (`UniStateKind.Error`) `[VERIFIED]` \u00b7 Feature illustrations (`UniFeatureIllustration`) `[VERIFIED]` \u00b7 Brand illustrations (`BrandPrism`) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P04-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P04-03",
+      "part": 4,
+      "part_title": "Iconography & Graphic Language",
+      "section": "4.3 Image system",
+      "layer": "L0",
+      "level": "A",
+      "status": "DESIGNED",
+      "sub_items_raw": "4.3 Image system: Image ratios `[DESIGNED]` \u00b7 Image cropping `[N/A]` \u00b7 Image placeholders `[VERIFIED]` \u00b7 Image loading `[N/A]` \u00b7 Image fallback `[N/A]` \u00b7 Product images `[N/A]` \u00b7 Profile images `[N/A]` \u00b7 Avatars `[DESIGNED]` \u00b7 Thumbnails `[N/A]` \u00b7 Image compression strategy `[N/A]`",
+      "dependencies": [
+        "UD-P04-02"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P04-04",
+      "part": 4,
+      "part_title": "Iconography & Graphic Language",
+      "section": "4.4 Other graphical assets",
+      "layer": "L0",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "4.4 Other graphical assets: Logos `[VERIFIED]` \u00b7 Badges `[VERIFIED]` \u00b7 Patterns `[DESIGNED]` \u00b7 Textures `[N/A]` \u00b7 Background graphics (`atmosphericPeach`, `atmosphericLavender`) `[VERIFIED]` \u00b7 Decorative shapes `[DESIGNED]` \u00b7 Data visualization assets `[IN_PROGRESS]`",
+      "dependencies": [
+        "UD-P04-03"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P05-01",
+      "part": 5,
+      "part_title": "Application Shell & Global Layout",
+      "section": "5.1 System-level layout",
+      "layer": "L1",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "5.1 System-level layout: Status bar `[VERIFIED]` \u00b7 Navigation bar `[VERIFIED]` \u00b7 Edge-to-edge layout `[VERIFIED]` \u00b7 Safe drawing insets `[VERIFIED]` \u00b7 Keyboard insets (`WindowInsets.ime`) `[VERIFIED]` \u00b7 Screen orientation `[VERIFIED]` \u00b7 System bar icon contrast `[VERIFIED]`",
+      "dependencies": [
+        "UD-P01-01",
+        "UD-P03-01",
+        "UD-P04-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/UniversalAppShell.kt",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P05-02",
+      "part": 5,
+      "part_title": "Application Shell & Global Layout",
+      "section": "5.2 Application shell",
+      "layer": "L1",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "5.2 Application shell: Main app container `[VERIFIED]` \u00b7 Top app bar `[VERIFIED]` \u00b7 Main content area `[VERIFIED]` \u00b7 Bottom navigation `[VERIFIED]` \u00b7 Navigation drawer `[VERIFIED]` \u00b7 Floating action area `[IN_PROGRESS]` \u00b7 Persistent action area `[VERIFIED]` \u00b7 Global assistant area (`UniCortexPanel`) `[VERIFIED]` \u00b7 Global notification area `[VERIFIED]` \u00b7 Scroll behaviour `[VERIFIED]`",
+      "dependencies": [
+        "UD-P05-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/UniversalAppShell.kt",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P05-03",
+      "part": 5,
+      "part_title": "Application Shell & Global Layout",
+      "section": "5.3 Top app bar variants",
+      "layer": "L1",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "5.3 Top app bar variants: Small top app bar `[VERIFIED]` \u00b7 Center-aligned top app bar `[DESIGNED]` \u00b7 Medium top app bar `[DESIGNED]` \u00b7 Large top app bar `[DESIGNED]` \u00b7 Search app bar `[VERIFIED]` \u00b7 Contextual action bar `[IN_PROGRESS]` \u00b7 Collapsing app bar `[DESIGNED]`",
+      "dependencies": [
+        "UD-P05-02"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/UniversalAppShell.kt",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P05-04",
+      "part": 5,
+      "part_title": "Application Shell & Global Layout",
+      "section": "5.4 Bottom navigation variants",
+      "layer": "L1",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "5.4 Bottom navigation variants: 3\u20135 destination navigation `[VERIFIED]` \u00b7 Active destination `[VERIFIED]` \u00b7 Inactive destination `[VERIFIED]` \u00b7 Icon and label `[VERIFIED]` \u00b7 Badge indicators `[VERIFIED]` \u00b7 Navigation state preservation `[VERIFIED]` \u00b7 Adaptive navigation transformation (`BottomBar <-> NavRail <-> SideNav`) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P05-03"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/UniversalAppShell.kt",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P05-05",
+      "part": 5,
+      "part_title": "Application Shell & Global Layout",
+      "section": "5.5 Global overlays",
+      "layer": "L1",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "5.5 Global overlays: Snackbar host (`UniUndoToastBanner`) `[VERIFIED]` \u00b7 Toast feedback `[VERIFIED]` \u00b7 Dialog host `[VERIFIED]` \u00b7 Bottom sheet host `[VERIFIED]` \u00b7 Full-screen overlays `[DESIGNED]` \u00b7 Loading overlays `[VERIFIED]` \u00b7 Global error surface `[IN_PROGRESS]`",
+      "dependencies": [
+        "UD-P05-04"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/UniversalAppShell.kt",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P06-01",
+      "part": 6,
+      "part_title": "Core UI Component Library",
+      "section": "6.1 Buttons",
+      "layer": "L2",
+      "level": "A",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "6.1 Buttons: Filled button `[VERIFIED]` \u00b7 Tonal button `[VERIFIED]` \u00b7 Outlined button `[VERIFIED]` \u00b7 Text button `[VERIFIED]` \u00b7 Elevated button `[DESIGNED]` \u00b7 Icon button `[VERIFIED]` \u00b7 Filled icon button `[VERIFIED]` \u00b7 Floating action button `[IN_PROGRESS]` \u00b7 Extended FAB `[DESIGNED]` \u00b7 Split button `[NOT_STARTED]` \u00b7 Segmented button `[VERIFIED]` \u00b7 Loading button `[VERIFIED]` \u00b7 Destructive button (`UniHoldToConfirmButton`) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P02-01",
+        "UD-P03-01",
+        "UD-P05-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon && npm test --prefix sdk/web"
+    },
+    {
+      "id": "UD-P06-02",
+      "part": 6,
+      "part_title": "Core UI Component Library",
+      "section": "6.2 Input components",
+      "layer": "L2",
+      "level": "A",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "6.2 Input components: Text field (`BasicTextField` wrappers) `[VERIFIED]` \u00b7 Outlined text field (`UniTextField`) `[VERIFIED]` \u00b7 Filled text field `[NOT_STARTED]` \u00b7 Single-line input `[VERIFIED]` \u00b7 Multi-line input `[DESIGNED]` \u00b7 Number input `[N/A]` \u00b7 Currency input (`UniCurrencyInput`) `[VERIFIED]` \u00b7 Password input `[N/A]` \u00b7 Search input `[VERIFIED]` \u00b7 Phone input `[N/A]` \u00b7 Email input `[N/A]` \u00b7 Date input (`UniDateRangeSelector`) `[VERIFIED]` \u00b7 Time input `[N/A]` \u00b7 Dropdown input `[NOT_STARTED]` \u00b7 Auto-complete input `[NOT_STARTED]` \u00b7 OTP input (`UniOtpPinInput`) `[VERIFIED]` \u00b7 PIN input (`UniPinKeypad`) `[VERIFIED]` \u00b7 Barcode input `[N/A]` \u00b7 QR scan input `[N/A]`",
+      "dependencies": [
+        "UD-P06-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon && npm test --prefix sdk/web"
+    },
+    {
+      "id": "UD-P06-03",
+      "part": 6,
+      "part_title": "Core UI Component Library",
+      "section": "6.3 Selection components",
+      "layer": "L2",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "6.3 Selection components: Checkbox (`UniCheckbox`) `[VERIFIED]` \u00b7 Radio button (`UniRadioButton`) `[VERIFIED]` \u00b7 Switch (`UniSwitch`) `[VERIFIED]` \u00b7 Toggle button `[VERIFIED]` \u00b7 Chip selection (`UniFilterChip`) `[VERIFIED]` \u00b7 Multi-select `[VERIFIED]` \u00b7 Single-select `[VERIFIED]` \u00b7 Segmented control `[VERIFIED]` \u00b7 Range selector (`UniDateRangeSelector`) `[VERIFIED]` \u00b7 Slider (`UniSlider`) `[VERIFIED]` \u00b7 Stepper `[N/A]`",
+      "dependencies": [
+        "UD-P06-02"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon && npm test --prefix sdk/web"
+    },
+    {
+      "id": "UD-P06-04",
+      "part": 6,
+      "part_title": "Core UI Component Library",
+      "section": "6.4 Cards and containers",
+      "layer": "L2",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "6.4 Cards and containers: Basic card (`UniPanel.Standard`) `[VERIFIED]` \u00b7 Elevated card (`UniPanel.Elevated`) `[VERIFIED]` \u00b7 Outlined card `[VERIFIED]` \u00b7 Filled card (`UniPanel.Subtle`) `[VERIFIED]` \u00b7 Interactive card (`UniPanel.Interactive`) `[VERIFIED]` \u00b7 Summary card `[VERIFIED]` \u00b7 Metric card (`UniMetricCard`) `[VERIFIED]` \u00b7 Product card `[N/A]` \u00b7 Profile card `[N/A]` \u00b7 Information card `[VERIFIED]` \u00b7 Action card (`UniSignalTriageCard`) `[VERIFIED]` \u00b7 Expandable card `[VERIFIED]` \u00b7 Nested card `[VERIFIED]` \u00b7 Horizontal card `[VERIFIED]` \u00b7 Vertical card `[VERIFIED]`",
+      "dependencies": [
+        "UD-P06-03"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon && npm test --prefix sdk/web"
+    },
+    {
+      "id": "UD-P06-05",
+      "part": 6,
+      "part_title": "Core UI Component Library",
+      "section": "6.5 Chips and badges",
+      "layer": "L2",
+      "level": "A",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "6.5 Chips and badges: Assist chip `[VERIFIED]` \u00b7 Filter chip (`UniFilterChip`) `[VERIFIED]` \u00b7 Input chip `[NOT_STARTED]` \u00b7 Suggestion chip `[VERIFIED]` \u00b7 Status badge (`UniStatusBadge`) `[VERIFIED]` \u00b7 Count badge `[VERIFIED]` \u00b7 Notification badge `[VERIFIED]` \u00b7 Category badge `[VERIFIED]` \u00b7 Priority badge `[VERIFIED]` \u00b7 Tag `[VERIFIED]`",
+      "dependencies": [
+        "UD-P06-04"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon && npm test --prefix sdk/web"
+    },
+    {
+      "id": "UD-P06-06",
+      "part": 6,
+      "part_title": "Core UI Component Library",
+      "section": "6.6 Navigation components",
+      "layer": "L2",
+      "level": "A",
+      "status": "DESIGNED",
+      "sub_items_raw": "6.6 Navigation components: Navigation bar `[VERIFIED]` \u00b7 Navigation rail `[VERIFIED]` \u00b7 Navigation drawer `[VERIFIED]` \u00b7 Tabs `[VERIFIED]` \u00b7 Tab indicator `[VERIFIED]` \u00b7 Breadcrumb `[N/A]` \u00b7 Back button `[VERIFIED]` \u00b7 Navigation menu `[VERIFIED]` \u00b7 Context menu `[DESIGNED]` \u00b7 Dropdown menu (`UniDropdownMenu`) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P06-05"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon && npm test --prefix sdk/web"
+    },
+    {
+      "id": "UD-P06-07",
+      "part": 6,
+      "part_title": "Core UI Component Library",
+      "section": "6.7 Information components",
+      "layer": "L2",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "6.7 Information components: List item (`UniDataRow`) `[VERIFIED]` \u00b7 Divider `[VERIFIED]` \u00b7 Avatar (`UniAvatar`) `[VERIFIED]` \u00b7 Tooltip (`UniTooltipCallout`) `[VERIFIED]` \u00b7 Badge `[VERIFIED]` \u00b7 Banner (`UniUndoToastBanner`) `[VERIFIED]` \u00b7 Alert `[VERIFIED]` \u00b7 Callout (`UniPanel.Contextual`) `[VERIFIED]` \u00b7 Statistic (`UniCountUpText`) `[VERIFIED]` \u00b7 Key-value row `[VERIFIED]` \u00b7 Timeline item (`UniIntentThreadCard`) `[VERIFIED]` \u00b7 Progress indicator (`UniSyncProgressRow`) `[VERIFIED]` \u00b7 Progress bar `[VERIFIED]` \u00b7 Skeleton loader (`UniSkeleton`) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P06-06"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon && npm test --prefix sdk/web"
+    },
+    {
+      "id": "UD-P06-08",
+      "part": 6,
+      "part_title": "Core UI Component Library",
+      "section": "6.8 Data display components",
+      "layer": "L2",
+      "level": "A",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "6.8 Data display components: Data table (`UniDataTable`) `[VERIFIED]` \u00b7 Compact table (`UniDataTable`) `[VERIFIED]` \u00b7 Expandable table `[NOT_STARTED]` \u00b7 List view `[VERIFIED]` \u00b7 Grid view `[VERIFIED]` \u00b7 Calendar view `[N/A]` \u00b7 Timeline view `[VERIFIED]` \u00b7 Kanban view `[N/A]` \u00b7 Charts (`UniAreaChartCard`, `UniDonutHealthCard`) `[VERIFIED]` \u00b7 Graphs (`UniAreaChartCard`) `[VERIFIED]` \u00b7 Data labels `[VERIFIED]` \u00b7 Pagination `[N/A]` \u00b7 Infinite scrolling `[N/A]`",
+      "dependencies": [
+        "UD-P06-07"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon && npm test --prefix sdk/web"
+    },
+    {
+      "id": "UD-P07-01",
+      "part": 7,
+      "part_title": "Screen Templates & Layout Patterns",
+      "section": "7.1 Dashboard templates",
+      "layer": "L1",
+      "level": "A / B",
+      "status": "DESIGNED",
+      "sub_items_raw": "7.1 Dashboard templates: Overview dashboard `[VERIFIED]` \u00b7 Analytics dashboard `[VERIFIED]` \u00b7 Operational dashboard `[VERIFIED]` \u00b7 Personalized dashboard `[DESIGNED]` \u00b7 Role-based dashboard `[N/A]`",
+      "dependencies": [
+        "UD-P01-01",
+        "UD-P03-01",
+        "UD-P04-01"
+      ],
+      "deliverable": "docs/design/BUSINESS_SPACE_EXPERIENCE_BLUEPRINT.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P07-02",
+      "part": 7,
+      "part_title": "Screen Templates & Layout Patterns",
+      "section": "7.2 Listing templates",
+      "layer": "L1",
+      "level": "A / B",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "7.2 Listing templates: Simple list `[VERIFIED]` \u00b7 Searchable list `[VERIFIED]` \u00b7 Filterable list `[IN_PROGRESS]` \u00b7 Sortable list `[NOT_STARTED]` \u00b7 Grouped list `[VERIFIED]` \u00b7 Categorized grid `[VERIFIED]` \u00b7 Selection list `[NOT_STARTED]` \u00b7 Recent items list `[VERIFIED]`",
+      "dependencies": [
+        "UD-P07-01"
+      ],
+      "deliverable": "docs/design/BUSINESS_SPACE_EXPERIENCE_BLUEPRINT.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P07-03",
+      "part": 7,
+      "part_title": "Screen Templates & Layout Patterns",
+      "section": "7.3 Detail templates",
+      "layer": "L1",
+      "level": "A / B",
+      "status": "VERIFIED",
+      "sub_items_raw": "7.3 Detail templates: Entity details `[VERIFIED]` \u00b7 Product details `[N/A]` \u00b7 Transaction details `[N/A]` \u00b7 Customer details `[N/A]` \u00b7 Activity details `[VERIFIED]` \u00b7 Document details `[N/A]`",
+      "dependencies": [
+        "UD-P07-02"
+      ],
+      "deliverable": "docs/design/BUSINESS_SPACE_EXPERIENCE_BLUEPRINT.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P07-04",
+      "part": 7,
+      "part_title": "Screen Templates & Layout Patterns",
+      "section": "7.4 Form templates (`Level B`)",
+      "layer": "L1",
+      "level": "A / B",
+      "status": "VERIFIED",
+      "sub_items_raw": "7.4 Form templates (`Level B`): Simple form `[N/A]` \u00b7 Multi-section form `[N/A]` \u00b7 Multi-step form `[N/A]` \u00b7 Wizard form `[N/A]` \u00b7 Inline editing `[N/A]` \u00b7 Full-screen editing `[N/A]` \u00b7 Review and confirmation `[VERIFIED]`",
+      "dependencies": [
+        "UD-P07-03"
+      ],
+      "deliverable": "docs/design/BUSINESS_SPACE_EXPERIENCE_BLUEPRINT.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P07-05",
+      "part": 7,
+      "part_title": "Screen Templates & Layout Patterns",
+      "section": "7.5 Transaction templates (`Level B`)",
+      "layer": "L1",
+      "level": "A / B",
+      "status": "NOT_APPLICABLE",
+      "sub_items_raw": "7.5 Transaction templates (`Level B`): Create/Review/Confirm/Success/Failure/History `[N/A]` (host-owned by `UniRetail` / `UniLedger`)",
+      "dependencies": [
+        "UD-P07-04"
+      ],
+      "deliverable": "docs/design/BUSINESS_SPACE_EXPERIENCE_BLUEPRINT.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P07-06",
+      "part": 7,
+      "part_title": "Screen Templates & Layout Patterns",
+      "section": "7.6 Special templates (`Level B / C`)",
+      "layer": "L1",
+      "level": "A / B",
+      "status": "VERIFIED",
+      "sub_items_raw": "7.6 Special templates (`Level B / C`): Search experience `[VERIFIED]` \u00b7 Scanner experience `[N/A]` \u00b7 Camera experience `[N/A]` \u00b7 File picker `[N/A]` \u00b7 Document preview `[N/A]` \u00b7 Media viewer `[N/A]` \u00b7 Map view `[N/A]` \u00b7 Chat interface (`UniCortexPanel`) `[VERIFIED]` \u00b7 Settings interface (`Showcase preferences`) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P07-05"
+      ],
+      "deliverable": "docs/design/BUSINESS_SPACE_EXPERIENCE_BLUEPRINT.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P08-01",
+      "part": 8,
+      "part_title": "Interaction Design & Behaviour",
+      "section": "8.1 Touch interactions",
+      "layer": "L2",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "8.1 Touch interactions: Tap `[VERIFIED]` \u00b7 Double tap `[N/A]` \u00b7 Long press (`UniHoldToConfirmButton`) `[VERIFIED]` \u00b7 Swipe `[IN_PROGRESS]` \u00b7 Drag `[N/A]` \u00b7 Drop `[N/A]` \u00b7 Pinch `[N/A]` \u00b7 Scroll `[VERIFIED]` \u00b7 Pull to refresh (`PullToRefreshBox`) `[VERIFIED]` \u00b7 Edge gestures `[VERIFIED]`",
+      "dependencies": [
+        "UD-P02-01",
+        "UD-P03-01",
+        "UD-P05-01"
+      ],
+      "deliverable": "docs/plan/DNA_V031_EXECUTION_PLAN.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P08-02",
+      "part": 8,
+      "part_title": "Interaction Design & Behaviour",
+      "section": "8.2 Interaction feedback",
+      "layer": "L2",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "8.2 Interaction feedback: Ripple effect `[VERIFIED]` \u00b7 Pressed state (`uniPressSqueeze`) `[VERIFIED]` \u00b7 Focused state `[VERIFIED]` \u00b7 Selected state `[VERIFIED]` \u00b7 Disabled state `[VERIFIED]` \u00b7 Loading feedback `[VERIFIED]` \u00b7 Success feedback `[VERIFIED]` \u00b7 Error feedback (`errorShake`) `[VERIFIED]` \u00b7 Haptic feedback `[VERIFIED]` \u00b7 Visual confirmation `[VERIFIED]`",
+      "dependencies": [
+        "UD-P08-01"
+      ],
+      "deliverable": "docs/plan/DNA_V031_EXECUTION_PLAN.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P08-03",
+      "part": 8,
+      "part_title": "Interaction Design & Behaviour",
+      "section": "8.3 Component state architecture (13 states)",
+      "layer": "L2",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "8.3 Component state architecture (13 states): Default `[VERIFIED]` \u00b7 Hover `[VERIFIED]` \u00b7 Focus `[VERIFIED]` \u00b7 Pressed `[VERIFIED]` \u00b7 Selected `[VERIFIED]` \u00b7 Unselected `[VERIFIED]` \u00b7 Disabled `[VERIFIED]` \u00b7 Loading `[VERIFIED]` \u00b7 Success `[VERIFIED]` \u00b7 Error `[VERIFIED]` \u00b7 Expanded `[VERIFIED]` \u00b7 Collapsed `[VERIFIED]` \u00b7 Read-only `[VERIFIED]`",
+      "dependencies": [
+        "UD-P08-02"
+      ],
+      "deliverable": "docs/plan/DNA_V031_EXECUTION_PLAN.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P08-04",
+      "part": 8,
+      "part_title": "Interaction Design & Behaviour",
+      "section": "8.4 Interaction rules",
+      "layer": "L2",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "8.4 Interaction rules: Tap target definition (`48.dp`) `[VERIFIED]` \u00b7 Touch feedback duration `[VERIFIED]` \u00b7 Gesture conflict resolution `[VERIFIED]` \u00b7 Scroll nesting behaviour `[VERIFIED]` \u00b7 Debouncing `[IN_PROGRESS]` \u00b7 Double submission prevention `[VERIFIED]` \u00b7 Confirmation before destructive action `[VERIFIED]` \u00b7 Undo behaviour (`UniUndoToastBanner`) `[VERIFIED]` \u00b7 Cancel behaviour `[VERIFIED]` \u00b7 State restoration `[VERIFIED]`",
+      "dependencies": [
+        "UD-P08-03"
+      ],
+      "deliverable": "docs/plan/DNA_V031_EXECUTION_PLAN.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P09-01",
+      "part": 9,
+      "part_title": "Dialogs, Sheets & Overlays",
+      "section": "9.1 Dialogs",
+      "layer": "L2",
+      "level": "A",
+      "status": "DESIGNED",
+      "sub_items_raw": "9.1 Dialogs: Basic alert dialog `[VERIFIED]` \u00b7 Confirmation dialog `[VERIFIED]` \u00b7 Destructive confirmation `[VERIFIED]` \u00b7 Input dialog `[N/A]` \u00b7 Selection dialog (`UniSelectionDialog`) `[VERIFIED]` \u00b7 Permission dialog `[N/A]` \u00b7 Custom dialog `[VERIFIED]` \u00b7 Full-screen dialog `[DESIGNED]`",
+      "dependencies": [
+        "UD-P02-01",
+        "UD-P03-01",
+        "UD-P05-01"
+      ],
+      "deliverable": "docs/plan/COMPONENT_ANATOMY_STATE_MATRIX.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P09-02",
+      "part": 9,
+      "part_title": "Dialogs, Sheets & Overlays",
+      "section": "9.2 Bottom sheets",
+      "layer": "L2",
+      "level": "A",
+      "status": "DESIGNED",
+      "sub_items_raw": "9.2 Bottom sheets: Standard bottom sheet `[VERIFIED]` \u00b7 Modal bottom sheet `[VERIFIED]` \u00b7 Persistent bottom sheet `[DESIGNED]` \u00b7 Expandable bottom sheet `[DESIGNED]` \u00b7 Draggable bottom sheet `[VERIFIED]` \u00b7 Action bottom sheet `[VERIFIED]` \u00b7 Filter bottom sheet (`UniFilterBottomSheet`) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P09-01"
+      ],
+      "deliverable": "docs/plan/COMPONENT_ANATOMY_STATE_MATRIX.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P09-03",
+      "part": 9,
+      "part_title": "Dialogs, Sheets & Overlays",
+      "section": "9.3 Popups and menus",
+      "layer": "L2",
+      "level": "A",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "9.3 Popups and menus: Dropdown popup (`UniDropdownMenu`) `[VERIFIED]` \u00b7 Context popup `[DESIGNED]` \u00b7 Tooltip popup (`UniTooltipCallout`) `[VERIFIED]` \u00b7 Overflow menu `[NOT_STARTED]` \u00b7 Quick action menu `[DESIGNED]` \u00b7 Date picker popup `[N/A]` \u00b7 Time picker popup `[N/A]`",
+      "dependencies": [
+        "UD-P09-02"
+      ],
+      "deliverable": "docs/plan/COMPONENT_ANATOMY_STATE_MATRIX.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P09-04",
+      "part": 9,
+      "part_title": "Dialogs, Sheets & Overlays",
+      "section": "9.4 Overlay behaviour",
+      "layer": "L2",
+      "level": "A",
+      "status": "DESIGNED",
+      "sub_items_raw": "9.4 Overlay behaviour: Background dimming `[VERIFIED]` \u00b7 Outside tap behaviour `[VERIFIED]` \u00b7 Back button dismissal `[VERIFIED]` \u00b7 Keyboard interaction `[VERIFIED]` \u00b7 Focus management `[VERIFIED]` \u00b7 Overlay stacking `[DESIGNED]` \u00b7 Dismissal rules `[VERIFIED]`",
+      "dependencies": [
+        "UD-P09-03"
+      ],
+      "deliverable": "docs/plan/COMPONENT_ANATOMY_STATE_MATRIX.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P10-01",
+      "part": 10,
+      "part_title": "Data, Forms & Information Presentation",
+      "section": "10.1 Form architecture (`Level B`)",
+      "layer": "L2",
+      "level": "A / B",
+      "status": "NOT_APPLICABLE",
+      "sub_items_raw": "10.1 Form architecture (`Level B`): Field grouping/labels/helper/validation/masks/autofill `[N/A]` (host app forms)",
+      "dependencies": [
+        "UD-P02-01",
+        "UD-P03-01",
+        "UD-P05-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P10-02",
+      "part": 10,
+      "part_title": "Data, Forms & Information Presentation",
+      "section": "10.2 Data presentation (`Level A`)",
+      "layer": "L2",
+      "level": "A / B",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "10.2 Data presentation (`Level A`): Number formatting `[VERIFIED]` \u00b7 Currency formatting `[VERIFIED]` \u00b7 Date formatting `[VERIFIED]` \u00b7 Time formatting `[VERIFIED]` \u00b7 Percentage formatting `[VERIFIED]` \u00b7 Units `[VERIFIED]` \u00b7 Decimal precision `[VERIFIED]` \u00b7 Negative values `[VERIFIED]` \u00b7 Missing values `[VERIFIED]` \u00b7 Large number handling `[VERIFIED]` \u00b7 Localization `[IN_PROGRESS]`",
+      "dependencies": [
+        "UD-P10-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P10-03",
+      "part": 10,
+      "part_title": "Data, Forms & Information Presentation",
+      "section": "10.3 Search, filter and sort (`Level A`)",
+      "layer": "L2",
+      "level": "A / B",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "10.3 Search, filter and sort (`Level A`): Global search `[VERIFIED]` \u00b7 Local search `[VERIFIED]` \u00b7 Search suggestions `[VERIFIED]` \u00b7 Recent searches `[NOT_STARTED]` \u00b7 Search history `[NOT_STARTED]` \u00b7 Advanced filters `[NOT_STARTED]` \u00b7 Active filter chips `[IN_PROGRESS]` \u00b7 Sort options `[NOT_STARTED]` \u00b7 Clear all `[VERIFIED]` \u00b7 Result count `[VERIFIED]` \u00b7 No-results experience `[VERIFIED]`",
+      "dependencies": [
+        "UD-P10-02"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P10-04",
+      "part": 10,
+      "part_title": "Data, Forms & Information Presentation",
+      "section": "10.4 Bulk operations (`Level B`)",
+      "layer": "L2",
+      "level": "A / B",
+      "status": "VERIFIED",
+      "sub_items_raw": "10.4 Bulk operations (`Level B`): Bulk action toolbar (`UniBulkActionToolbar`) `[VERIFIED]` \u00b7 Multi-selection/select-all/bulk edit/delete/export `[N/A]`",
+      "dependencies": [
+        "UD-P10-03"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P11-01",
+      "part": 11,
+      "part_title": "System States & Edge Cases",
+      "section": "11.1 Loading states",
+      "layer": "L2",
+      "level": "A",
+      "status": "DESIGNED",
+      "sub_items_raw": "11.1 Loading states: Initial loading `[VERIFIED]` \u00b7 Inline loading `[VERIFIED]` \u00b7 Full-screen loading `[DESIGNED]` \u00b7 Skeleton loading (`UniSkeleton`) `[VERIFIED]` \u00b7 Lazy loading `[VERIFIED]` \u00b7 Pagination loading `[N/A]` \u00b7 Background processing `[VERIFIED]`",
+      "dependencies": [
+        "UD-P02-01",
+        "UD-P03-01",
+        "UD-P05-01"
+      ],
+      "deliverable": "docs/plan/COMPONENT_ANATOMY_STATE_MATRIX.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P11-02",
+      "part": 11,
+      "part_title": "System States & Edge Cases",
+      "section": "11.2 Empty states",
+      "layer": "L2",
+      "level": "A",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "11.2 Empty states: First-use empty state `[NOT_STARTED]` \u00b7 No data state `[IN_PROGRESS]` \u00b7 No search results `[VERIFIED]` \u00b7 No filtered results `[NOT_STARTED]` \u00b7 No history `[NOT_STARTED]` \u00b7 No notifications `[IN_PROGRESS]` \u00b7 No connection state `[IN_PROGRESS]`",
+      "dependencies": [
+        "UD-P11-01"
+      ],
+      "deliverable": "docs/plan/COMPONENT_ANATOMY_STATE_MATRIX.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P11-03",
+      "part": 11,
+      "part_title": "System States & Edge Cases",
+      "section": "11.3 Error states",
+      "layer": "L2",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "11.3 Error states: Network error `[VERIFIED]` \u00b7 Server error `[DESIGNED]` \u00b7 Validation error `[VERIFIED]` \u00b7 Permission error `[N/A]` \u00b7 Authentication error `[N/A]` \u00b7 Data loading error `[IN_PROGRESS]` \u00b7 File operation error `[N/A]` \u00b7 Payment/transaction error `[N/A]` \u00b7 Sync conflict (`UniSyncConflictBanner`) `[VERIFIED]` \u00b7 Unknown error `[VERIFIED]`",
+      "dependencies": [
+        "UD-P11-02"
+      ],
+      "deliverable": "docs/plan/COMPONENT_ANATOMY_STATE_MATRIX.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P11-04",
+      "part": 11,
+      "part_title": "System States & Edge Cases",
+      "section": "11.4 Success states",
+      "layer": "L2",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "11.4 Success states: Operation completed `[VERIFIED]` \u00b7 Data saved `[VERIFIED]` \u00b7 Transaction completed `[N/A]` \u00b7 Upload completed `[N/A]` \u00b7 Sync completed `[VERIFIED]` \u00b7 Verification completed `[VERIFIED]`",
+      "dependencies": [
+        "UD-P11-03"
+      ],
+      "deliverable": "docs/plan/COMPONENT_ANATOMY_STATE_MATRIX.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P11-05",
+      "part": 11,
+      "part_title": "System States & Edge Cases",
+      "section": "11.5 Offline states",
+      "layer": "L2",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "11.5 Offline states: Offline indicator `[VERIFIED]` \u00b7 Cached data `[VERIFIED]` \u00b7 Pending operations `[VERIFIED]` \u00b7 Sync pending `[VERIFIED]` \u00b7 Sync in progress (`UniSyncProgressRow`) `[VERIFIED]` \u00b7 Sync failed `[VERIFIED]` \u00b7 Conflict resolution (`UniSyncConflictBanner`) `[VERIFIED]` \u00b7 Reconnection feedback `[VERIFIED]`",
+      "dependencies": [
+        "UD-P11-04"
+      ],
+      "deliverable": "docs/plan/COMPONENT_ANATOMY_STATE_MATRIX.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P11-06",
+      "part": 11,
+      "part_title": "System States & Edge Cases",
+      "section": "11.6 Edge cases",
+      "layer": "L2",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "11.6 Edge cases: Very long text `[VERIFIED]` \u00b7 Very large numbers `[VERIFIED]` \u00b7 Missing images `[N/A]` \u00b7 Missing fields `[VERIFIED]` \u00b7 Duplicate records `[N/A]` \u00b7 Expired sessions `[N/A]` \u00b7 Slow network `[VERIFIED]` \u00b7 Repeated user action `[VERIFIED]` \u00b7 App interruption `[VERIFIED]` \u00b7 Process recreation `[IN_PROGRESS]` \u00b7 Rotation / window resizing `[VERIFIED]`",
+      "dependencies": [
+        "UD-P11-05"
+      ],
+      "deliverable": "docs/plan/COMPONENT_ANATOMY_STATE_MATRIX.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P12-01",
+      "part": 12,
+      "part_title": "Motion Design & Animation",
+      "section": "12.1 Motion philosophy",
+      "layer": "L2",
+      "level": "A / C",
+      "status": "VERIFIED",
+      "sub_items_raw": "12.1 Motion philosophy: Motion personality `[VERIFIED]` \u00b7 Functional vs decorative motion `[VERIFIED]` \u00b7 Motion consistency `[VERIFIED]` \u00b7 Motion hierarchy `[VERIFIED]` \u00b7 Reduced motion strategy `[VERIFIED]`",
+      "dependencies": [
+        "UD-P02-01",
+        "UD-P03-01",
+        "UD-P05-01"
+      ],
+      "deliverable": "design/tokens/unidesign.tokens.json",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P12-02",
+      "part": 12,
+      "part_title": "Motion Design & Animation",
+      "section": "12.2 Animation types",
+      "layer": "L2",
+      "level": "A / C",
+      "status": "DESIGNED",
+      "sub_items_raw": "12.2 Animation types: Enter animations `[VERIFIED]` \u00b7 Exit animations `[VERIFIED]` \u00b7 Screen transitions `[VERIFIED]` \u00b7 Shared element transitions `[DESIGNED]` \u00b7 Expand/collapse `[VERIFIED]` \u00b7 Morphing `[DESIGNED]` \u00b7 Fade `[VERIFIED]` \u00b7 Scale (`uniPressSqueeze`) `[VERIFIED]` \u00b7 Slide `[VERIFIED]` \u00b7 Rotation `[DESIGNED]` \u00b7 Progress animation `[VERIFIED]` \u00b7 Loading animation `[VERIFIED]` \u00b7 Micro-interactions `[VERIFIED]`",
+      "dependencies": [
+        "UD-P12-01"
+      ],
+      "deliverable": "design/tokens/unidesign.tokens.json",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P12-03",
+      "part": 12,
+      "part_title": "Motion Design & Animation",
+      "section": "12.3 Motion parameters",
+      "layer": "L2",
+      "level": "A / C",
+      "status": "VERIFIED",
+      "sub_items_raw": "12.3 Motion parameters: Duration `[VERIFIED]` \u00b7 Delay `[VERIFIED]` \u00b7 Easing curves `[VERIFIED]` \u00b7 Spring behaviour `[VERIFIED]` \u00b7 Damping (`pillDampingRatio: 0.92`) `[VERIFIED]` \u00b7 Stiffness (`pillStiffness: 380`) `[VERIFIED]` \u00b7 Interruptibility `[VERIFIED]` \u00b7 Performance constraints `[VERIFIED]`",
+      "dependencies": [
+        "UD-P12-02"
+      ],
+      "deliverable": "design/tokens/unidesign.tokens.json",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P13-01",
+      "part": 13,
+      "part_title": "Responsive & Adaptive Design",
+      "section": "13.1 Device support",
+      "layer": "L3",
+      "level": "A / C",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "13.1 Device support: Small phones `[VERIFIED]` \u00b7 Standard phones `[VERIFIED]` \u00b7 Large phones (`RMX3998`) `[VERIFIED]` \u00b7 Foldables (`Level C`) `[NOT_STARTED]` \u00b7 Tablets (`Medium/Expanded` width classes) `[VERIFIED]` \u00b7 Desktop-sized Android windows `[DESIGNED]` \u00b7 External displays `[N/A]`",
+      "dependencies": [
+        "UD-P02-02",
+        "UD-P03-02",
+        "UD-P05-01",
+        "UD-P06-01"
+      ],
+      "deliverable": "docs/design/UNIVERSAL_APP_SHELL.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P13-02",
+      "part": 13,
+      "part_title": "Responsive & Adaptive Design",
+      "section": "13.2 Layout adaptation",
+      "layer": "L3",
+      "level": "A / C",
+      "status": "DESIGNED",
+      "sub_items_raw": "13.2 Layout adaptation: Compact width `[VERIFIED]` \u00b7 Medium width `[VERIFIED]` \u00b7 Expanded width `[VERIFIED]` \u00b7 Dynamic column count `[VERIFIED]` \u00b7 Adaptive navigation `[VERIFIED]` \u00b7 Adaptive content grid `[VERIFIED]` \u00b7 Master-detail layout `[VERIFIED]` \u00b7 Pane resizing `[DESIGNED]` \u00b7 Window size changes `[VERIFIED]`",
+      "dependencies": [
+        "UD-P13-01"
+      ],
+      "deliverable": "docs/design/UNIVERSAL_APP_SHELL.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P13-03",
+      "part": 13,
+      "part_title": "Responsive & Adaptive Design",
+      "section": "13.3 Orientation",
+      "layer": "L3",
+      "level": "A / C",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "13.3 Orientation: Portrait `[VERIFIED]` \u00b7 Landscape `[VERIFIED]` \u00b7 Orientation-specific layout `[VERIFIED]` \u00b7 State preservation `[IN_PROGRESS]`",
+      "dependencies": [
+        "UD-P13-02"
+      ],
+      "deliverable": "docs/design/UNIVERSAL_APP_SHELL.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P13-04",
+      "part": 13,
+      "part_title": "Responsive & Adaptive Design",
+      "section": "13.4 Density and scaling",
+      "layer": "L3",
+      "level": "A / C",
+      "status": "VERIFIED",
+      "sub_items_raw": "13.4 Density and scaling: Screen density `[VERIFIED]` \u00b7 DP dimensions `[VERIFIED]` \u00b7 SP typography `[VERIFIED]` \u00b7 Font scaling (`1.3f` verified) `[VERIFIED]` \u00b7 Touch target scaling `[VERIFIED]` \u00b7 Layout scaling `[VERIFIED]`",
+      "dependencies": [
+        "UD-P13-03"
+      ],
+      "deliverable": "docs/design/UNIVERSAL_APP_SHELL.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P14-01",
+      "part": 14,
+      "part_title": "Accessibility & Inclusive Design",
+      "section": "14.1 Visual accessibility",
+      "layer": "L3",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "14.1 Visual accessibility: Color contrast (`43` WCAG pairs verified) `[VERIFIED]` \u00b7 Text scaling `[VERIFIED]` \u00b7 Non-color status indicators `[VERIFIED]` \u00b7 High contrast support `[VERIFIED]` \u00b7 Readable typography `[VERIFIED]` \u00b7 Reduced visual clutter `[VERIFIED]`",
+      "dependencies": [
+        "UD-P02-02",
+        "UD-P03-02",
+        "UD-P05-01",
+        "UD-P06-01"
+      ],
+      "deliverable": "docs/design/UNIDESIGN_TOKEN_SYSTEM.md",
+      "verification": "python3 tools/validate_design_tokens.py && ./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P14-02",
+      "part": 14,
+      "part_title": "Accessibility & Inclusive Design",
+      "section": "14.2 Interaction accessibility",
+      "layer": "L3",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "14.2 Interaction accessibility: Minimum `48dp` touch targets `[VERIFIED]` \u00b7 Screen reader support `[VERIFIED]` \u00b7 TalkBack labels `[VERIFIED]` \u00b7 Semantic descriptions (`mergeDescendants`, `liveRegion`, `paneTitle`) `[VERIFIED]` \u00b7 Logical focus order `[VERIFIED]` \u00b7 Keyboard navigation (`Web` + `Compose`) `[VERIFIED]` \u00b7 Switch access `[IN_PROGRESS]` \u00b7 Accessible dialogs `[VERIFIED]` \u00b7 Accessible charts `[IN_PROGRESS]`",
+      "dependencies": [
+        "UD-P14-01"
+      ],
+      "deliverable": "docs/design/UNIDESIGN_TOKEN_SYSTEM.md",
+      "verification": "python3 tools/validate_design_tokens.py && ./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P14-03",
+      "part": 14,
+      "part_title": "Accessibility & Inclusive Design",
+      "section": "14.3 Cognitive accessibility",
+      "layer": "L3",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "14.3 Cognitive accessibility: Clear terminology `[VERIFIED]` \u00b7 Predictable navigation `[VERIFIED]` \u00b7 Consistent placement `[VERIFIED]` \u00b7 Understandable error messages `[VERIFIED]` \u00b7 Reduced memory burden `[VERIFIED]` \u00b7 Clear confirmations `[VERIFIED]` \u00b7 Avoid unnecessary time limits (`TalkBack` tap fallback on hold-to-confirm) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P14-02"
+      ],
+      "deliverable": "docs/design/UNIDESIGN_TOKEN_SYSTEM.md",
+      "verification": "python3 tools/validate_design_tokens.py && ./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P14-04",
+      "part": 14,
+      "part_title": "Accessibility & Inclusive Design",
+      "section": "14.4 Language accessibility",
+      "layer": "L3",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "14.4 Language accessibility: Hindi (`values-hi/strings.xml`) `[VERIFIED]` \u00b7 English `[VERIFIED]` \u00b7 Regional languages (`Arabic values-ar`) `[VERIFIED]` \u00b7 RTL support `[VERIFIED]` \u00b7 Dynamic text expansion `[VERIFIED]` \u00b7 Localized dates and numbers `[IN_PROGRESS]`",
+      "dependencies": [
+        "UD-P14-03"
+      ],
+      "deliverable": "docs/design/UNIDESIGN_TOKEN_SYSTEM.md",
+      "verification": "python3 tools/validate_design_tokens.py && ./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P15-01",
+      "part": 15,
+      "part_title": "Android-Specific UX Integration",
+      "section": "15.1 Android system integration",
+      "layer": "L3",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "15.1 Android system integration: Status bar `[VERIFIED]` \u00b7 Navigation bar `[VERIFIED]` \u00b7 System back `[VERIFIED]` \u00b7 Predictive back (`enableOnBackInvokedCallback` + `BackHandler`) `[VERIFIED]` \u00b7 Edge-to-edge `[VERIFIED]` \u00b7 Splash screen `[VERIFIED]` \u00b7 App shortcuts `[N/A]` \u00b7 Share sheet `[N/A]` \u00b7 System file picker `[N/A]` \u00b7 Clipboard integration `[N/A]`",
+      "dependencies": [
+        "UD-P02-02",
+        "UD-P03-02",
+        "UD-P05-01",
+        "UD-P06-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/MainActivity.kt",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P15-02",
+      "part": 15,
+      "part_title": "Android-Specific UX Integration",
+      "section": "15.2 Android permissions UX (`Level B`)",
+      "layer": "L3",
+      "level": "A",
+      "status": "NOT_APPLICABLE",
+      "sub_items_raw": "15.2 Android permissions UX (`Level B`): Camera/Mic/Notifications/Location/Storage rationale/denied/settings `[N/A]`",
+      "dependencies": [
+        "UD-P15-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/MainActivity.kt",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P15-03",
+      "part": 15,
+      "part_title": "Android-Specific UX Integration",
+      "section": "15.3 Keyboard and input UX",
+      "layer": "L3",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "15.3 Keyboard and input UX: IME handling `[VERIFIED]` \u00b7 Keyboard visibility `[VERIFIED]` \u00b7 Resize/pan behaviour `[VERIFIED]` \u00b7 Focus management `[VERIFIED]` \u00b7 Next/done actions `[VERIFIED]` \u00b7 Autofill framework `[N/A]` \u00b7 Hardware keyboard `[IN_PROGRESS]`",
+      "dependencies": [
+        "UD-P15-02"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/MainActivity.kt",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P15-04",
+      "part": 15,
+      "part_title": "Android-Specific UX Integration",
+      "section": "15.4 System feedback",
+      "layer": "L3",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "15.4 System feedback: Haptic feedback `[VERIFIED]` \u00b7 Notifications (`Level B`) `[N/A]` \u00b7 Notification channels `[N/A]` \u00b7 Notification actions `[N/A]` \u00b7 Deep link handling (`MainActivity` intent data) `[VERIFIED]` \u00b7 App lifecycle restoration `[IN_PROGRESS]`",
+      "dependencies": [
+        "UD-P15-03"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/MainActivity.kt",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P16-01",
+      "part": 16,
+      "part_title": "Notifications & Communication UI",
+      "section": "16.1 In-app notifications (`Level B`)",
+      "layer": "L2",
+      "level": "A / B",
+      "status": "NOT_APPLICABLE",
+      "sub_items_raw": "16.1 In-app notifications (`Level B`): Notification center/list/read-unread/filters/clear all `[N/A]`",
+      "dependencies": [
+        "UD-P02-01",
+        "UD-P03-01",
+        "UD-P05-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P16-02",
+      "part": 16,
+      "part_title": "Notifications & Communication UI",
+      "section": "16.2 Feedback messages (`Level A`)",
+      "layer": "L2",
+      "level": "A / B",
+      "status": "VERIFIED",
+      "sub_items_raw": "16.2 Feedback messages (`Level A`): Snackbar `[VERIFIED]` \u00b7 Toast (`UniUndoToastBanner`) `[VERIFIED]` \u00b7 Banner `[VERIFIED]` \u00b7 Inline feedback `[VERIFIED]` \u00b7 Confirmation messages `[VERIFIED]` \u00b7 Warning messages `[VERIFIED]`",
+      "dependencies": [
+        "UD-P16-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P16-03",
+      "part": 16,
+      "part_title": "Notifications & Communication UI",
+      "section": "16.3 Notification settings (`Level B`)",
+      "layer": "L2",
+      "level": "A / B",
+      "status": "NOT_APPLICABLE",
+      "sub_items_raw": "16.3 Notification settings (`Level B`): Category/sound/vibration/quiet hours/push `[N/A]`",
+      "dependencies": [
+        "UD-P16-02"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P17-01",
+      "part": 17,
+      "part_title": "Authentication, Profile & Settings",
+      "section": "17.1 Authentication (`Level B`)",
+      "layer": "L2",
+      "level": "B",
+      "status": "VERIFIED",
+      "sub_items_raw": "17.1 Authentication (`Level B`): Splash `[VERIFIED]` \u00b7 Welcome/Onboarding/Login/Registration/OTP/Forgot/Reset/Expired/Logout `[N/A]` (host-owned)",
+      "dependencies": [
+        "UD-P02-01",
+        "UD-P03-01",
+        "UD-P05-01"
+      ],
+      "deliverable": "docs/design/BUSINESS_SPACE_EXPERIENCE_BLUEPRINT.md",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P17-02",
+      "part": 17,
+      "part_title": "Authentication, Profile & Settings",
+      "section": "17.2 User profile (`Level B`)",
+      "layer": "L2",
+      "level": "B",
+      "status": "NOT_APPLICABLE",
+      "sub_items_raw": "17.2 User profile (`Level B`): Profile overview/personal info/image/account/security `[N/A]`",
+      "dependencies": [
+        "UD-P17-01"
+      ],
+      "deliverable": "docs/design/BUSINESS_SPACE_EXPERIENCE_BLUEPRINT.md",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P17-03",
+      "part": 17,
+      "part_title": "Authentication, Profile & Settings",
+      "section": "17.3 Settings architecture (`Level A / B`)",
+      "layer": "L2",
+      "level": "B",
+      "status": "VERIFIED",
+      "sub_items_raw": "17.3 Settings architecture (`Level A / B`): Appearance/Theme toggle `[VERIFIED]` \u00b7 Showcase preferences (`Reduce motion`, `Offline preview`, `UniDataTable`) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P17-02"
+      ],
+      "deliverable": "docs/design/BUSINESS_SPACE_EXPERIENCE_BLUEPRINT.md",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P18-01",
+      "part": 18,
+      "part_title": "Privacy, Security & Trust UX",
+      "section": "Sensitive info masking / PIN-biometric / timeout / data expor...",
+      "layer": "L2",
+      "level": "B",
+      "status": "NOT_APPLICABLE",
+      "sub_items_raw": "Sensitive info masking / PIN-biometric / timeout / data export-delete / privacy disclosures `[N/A]` (host-owned)",
+      "dependencies": [
+        "UD-P02-01",
+        "UD-P03-01",
+        "UD-P05-01"
+      ],
+      "deliverable": "docs/plan/COMPONENT_ANATOMY_STATE_MATRIX.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P18-02",
+      "part": 18,
+      "part_title": "Privacy, Security & Trust UX",
+      "section": "Secure confirmation (`UniHoldToConfirmButton`) `[VERIFIED]` \u00b7...",
+      "layer": "L2",
+      "level": "B",
+      "status": "VERIFIED",
+      "sub_items_raw": "Secure confirmation (`UniHoldToConfirmButton`) `[VERIFIED]` \u00b7 Audit history visibility (`UniIntentThreadCard`) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P18-01"
+      ],
+      "deliverable": "docs/plan/COMPONENT_ANATOMY_STATE_MATRIX.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P19-01",
+      "part": 19,
+      "part_title": "Advanced Product Experiences",
+      "section": "19.1 Scanner experience (`Level B`)",
+      "layer": "L2",
+      "level": "C",
+      "status": "NOT_APPLICABLE",
+      "sub_items_raw": "19.1 Scanner experience (`Level B`): Camera/scan frame/flash/focus/manual correction `[N/A]`",
+      "dependencies": [
+        "UD-P02-01",
+        "UD-P03-01",
+        "UD-P05-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon && npm test --prefix sdk/web"
+    },
+    {
+      "id": "UD-P19-02",
+      "part": 19,
+      "part_title": "Advanced Product Experiences",
+      "section": "19.2 File & document experience (`Level B`)",
+      "layer": "L2",
+      "level": "C",
+      "status": "NOT_APPLICABLE",
+      "sub_items_raw": "19.2 File & document experience (`Level B`): File browser/upload/download/PDF/export/print/share `[N/A]`",
+      "dependencies": [
+        "UD-P19-01"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon && npm test --prefix sdk/web"
+    },
+    {
+      "id": "UD-P19-03",
+      "part": 19,
+      "part_title": "Advanced Product Experiences",
+      "section": "19.3 AI assistant experience (`Level C`)",
+      "layer": "L2",
+      "level": "C",
+      "status": "DESIGNED",
+      "sub_items_raw": "19.3 AI assistant experience (`Level C`): Assistant entry point `[VERIFIED]` \u00b7 Conversation interface (`UniCortexPanel`) `[VERIFIED]` \u00b7 Prompt suggestions `[VERIFIED]` \u00b7 Streaming responses `[DESIGNED]` \u00b7 Tool execution status (`UniIntentThreadCard`) `[VERIFIED]` \u00b7 Source references `[DESIGNED]` \u00b7 User approval controls (`UniHoldToConfirmButton`) `[VERIFIED]` \u00b7 AI-generated content indicators `[VERIFIED]` \u00b7 Error/retry behaviour `[VERIFIED]` \u00b7 Human override (`UniSignalTriageCard`) `[VERIFIED]` \u00b7 Memory controls `[DESIGNED]`",
+      "dependencies": [
+        "UD-P19-02"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon && npm test --prefix sdk/web"
+    },
+    {
+      "id": "UD-P19-04",
+      "part": 19,
+      "part_title": "Advanced Product Experiences",
+      "section": "19.4 Advanced visualization (`Level C`)",
+      "layer": "L2",
+      "level": "C",
+      "status": "DESIGNED",
+      "sub_items_raw": "19.4 Advanced visualization (`Level C`): Interactive charts (`UniAreaChartCard`, `UniDonutHealthCard`) `[VERIFIED]` \u00b7 Graph exploration (`UniAreaChartCard` scrub) `[VERIFIED]` \u00b7 Drill-down `[VERIFIED]` \u00b7 Data comparison (`7D/30D/90D`) `[VERIFIED]` \u00b7 Time-range selection (`UniAreaChartCard`, `UniDateRangeSelector`) `[VERIFIED]` \u00b7 Customizable dashboards `[DESIGNED]`",
+      "dependencies": [
+        "UD-P19-03"
+      ],
+      "deliverable": "app/src/main/java/com/unidesign/showcase/ui/components/UniComponents.kt",
+      "verification": "./gradlew testDebugUnitTest --no-daemon && npm test --prefix sdk/web"
+    },
+    {
+      "id": "UD-P20-01",
+      "part": 20,
+      "part_title": "Design System Governance",
+      "section": "Design token registry (`unidesign.tokens.json`) `[VERIFIED]` ...",
+      "layer": "L4",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "Design token registry (`unidesign.tokens.json`) `[VERIFIED]` \u00b7 Component registry `[VERIFIED]` \u00b7 Component naming conventions `[VERIFIED]` \u00b7 Variant definitions `[VERIFIED]` \u00b7 Component documentation `[VERIFIED]` \u00b7 Design versioning (`v0.3.1`) `[VERIFIED]` \u00b7 Deprecation policy `[VERIFIED]` \u00b7 Change management `[VERIFIED]` \u00b7 Theme governance `[VERIFIED]` \u00b7 Accessibility governance `[VERIFIED]` \u00b7 Brand consistency rules `[VERIFIED]` \u00b7 Design review process `[VERIFIED]` \u00b7 Reusable pattern library (`instagram-ui-pattern-library.md`) `[VERIFIED]` \u00b7 Design system release notes `[VERIFIED]`",
+      "dependencies": [
+        "UD-P06-01",
+        "UD-P08-01",
+        "UD-P13-01",
+        "UD-P14-01"
+      ],
+      "deliverable": "tools/validate_design_tokens.py",
+      "verification": "python3 tools/validate_design_tokens.py && python3 tools/validate_p7_gate_model.py"
+    },
+    {
+      "id": "UD-P21-01",
+      "part": 21,
+      "part_title": "UI Performance & Rendering Quality",
+      "section": "First screen rendering `[VERIFIED]` \u00b7 Scroll performance (`RM...",
+      "layer": "L4",
+      "level": "A",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "First screen rendering `[VERIFIED]` \u00b7 Scroll performance (`RMX3998 gfxinfo`) `[VERIFIED]` \u00b7 Animation smoothness `[VERIFIED]` \u00b7 Lazy rendering `[VERIFIED]` \u00b7 Image loading performance `[N/A]` \u00b7 Memory usage (`112.7 MB PSS` on `RMX3998`) `[VERIFIED]` \u00b7 Recomposition efficiency (`<= 3` delta verified) `[VERIFIED]` \u00b7 Large list optimization `[VERIFIED]` \u00b7 UI thread responsiveness `[VERIFIED]` \u00b7 State preservation `[VERIFIED]` \u00b7 Battery efficiency `[NOT_STARTED]` \u00b7 Low-end device compatibility (`1.5f` tight density sweep) `[VERIFIED]` \u00b7 Offline rendering `[VERIFIED]` \u00b7 Rendering stability (`77/77` instrumented tests) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P06-01",
+        "UD-P08-01",
+        "UD-P13-01",
+        "UD-P14-01"
+      ],
+      "deliverable": "app/src/androidTest/",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P22-01",
+      "part": 22,
+      "part_title": "Android Jetpack Compose Implementation",
+      "section": "22.1 Compose foundation",
+      "layer": "L4",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "22.1 Compose foundation: Material 3 setup `[VERIFIED]` \u00b7 Theme architecture `[VERIFIED]` \u00b7 Color schemes `[VERIFIED]` \u00b7 Typography definitions `[VERIFIED]` \u00b7 Shape definitions `[VERIFIED]` \u00b7 Spacing tokens `[VERIFIED]` \u00b7 Elevation tokens `[VERIFIED]` \u00b7 Window insets `[VERIFIED]` \u00b7 System bar styling `[VERIFIED]`",
+      "dependencies": [
+        "UD-P06-01",
+        "UD-P08-01",
+        "UD-P13-01",
+        "UD-P14-01"
+      ],
+      "deliverable": "docs/plan/ANDROID_COMPOSE_CONTRACT_MAPPING.md",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P22-02",
+      "part": 22,
+      "part_title": "Android Jetpack Compose Implementation",
+      "section": "22.2 Component architecture",
+      "layer": "L4",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "22.2 Component architecture: Atomic UI components `[VERIFIED]` \u00b7 Composite components `[VERIFIED]` \u00b7 Feature-level components `[VERIFIED]` \u00b7 Screen-level components `[VERIFIED]` \u00b7 Shared UI modules (`GeneratedSharedContracts.kt`, `sdk/web/`) `[VERIFIED]` \u00b7 Component previews `[VERIFIED]` \u00b7 Reusable modifiers (`uniPressSqueeze`, `errorShake`) `[VERIFIED]`",
+      "dependencies": [
+        "UD-P22-01"
+      ],
+      "deliverable": "docs/plan/ANDROID_COMPOSE_CONTRACT_MAPPING.md",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P22-03",
+      "part": 22,
+      "part_title": "Android Jetpack Compose Implementation",
+      "section": "22.3 State architecture",
+      "layer": "L4",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "22.3 State architecture: UI state models `[VERIFIED]` \u00b7 State hoisting `[VERIFIED]` \u00b7 Unidirectional data flow `[VERIFIED]` \u00b7 ViewModel integration `[VERIFIED]` \u00b7 Event handling `[VERIFIED]` \u00b7 State restoration `[IN_PROGRESS]` \u00b7 Navigation state `[VERIFIED]` \u00b7 Loading/error/success models `[VERIFIED]`",
+      "dependencies": [
+        "UD-P22-02"
+      ],
+      "deliverable": "docs/plan/ANDROID_COMPOSE_CONTRACT_MAPPING.md",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P22-04",
+      "part": 22,
+      "part_title": "Android Jetpack Compose Implementation",
+      "section": "22.4 Code quality",
+      "layer": "L4",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "22.4 Code quality: Reusable composables `[VERIFIED]` \u00b7 Naming conventions `[VERIFIED]` \u00b7 Separation of concerns `[VERIFIED]` \u00b7 No duplicated styling `[VERIFIED]` \u00b7 No hardcoded design values `[VERIFIED]` \u00b7 Preview coverage `[VERIFIED]` \u00b7 Component testability `[VERIFIED]` \u00b7 Theme consistency `[VERIFIED]`",
+      "dependencies": [
+        "UD-P22-03"
+      ],
+      "deliverable": "docs/plan/ANDROID_COMPOSE_CONTRACT_MAPPING.md",
+      "verification": "./gradlew testDebugUnitTest --no-daemon"
+    },
+    {
+      "id": "UD-P23-01",
+      "part": 23,
+      "part_title": "Design Handoff & Documentation",
+      "section": "Master design specification `[VERIFIED]` \u00b7 Design token docum...",
+      "layer": "L4",
+      "level": "A",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "Master design specification `[VERIFIED]` \u00b7 Design token documentation `[VERIFIED]` \u00b7 Color specifications `[VERIFIED]` \u00b7 Typography specifications `[VERIFIED]` \u00b7 Spacing specifications `[VERIFIED]` \u00b7 Icon specifications `[IN_PROGRESS]` \u00b7 Component specifications `[VERIFIED]` \u00b7 Component variants `[VERIFIED]` \u00b7 Screen specifications `[VERIFIED]` \u00b7 Navigation flow diagrams `[IN_PROGRESS]` \u00b7 Interaction specifications `[VERIFIED]` \u00b7 Animation specifications `[VERIFIED]` \u00b7 Responsive behaviour `[VERIFIED]` \u00b7 Error-state documentation `[VERIFIED]` \u00b7 Accessibility annotations `[VERIFIED]` \u00b7 Asset export rules `[NOT_STARTED]` \u00b7 Developer handoff notes (`Web + Android`) `[VERIFIED]` \u00b7 Version history `[VERIFIED]`",
+      "dependencies": [
+        "UD-P06-01",
+        "UD-P08-01",
+        "UD-P13-01",
+        "UD-P14-01"
+      ],
+      "deliverable": "docs/design/UNIDESIGN_COMPONENT_CONTRACTS.md",
+      "verification": "npx tsc --noEmit --prefix sdk/web"
+    },
+    {
+      "id": "UD-P24-01",
+      "part": 24,
+      "part_title": "Testing & Design QA",
+      "section": "24.1 Visual QA",
+      "layer": "L4",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "24.1 Visual QA: Pixel-level consistency `[VERIFIED]` \u00b7 Spacing consistency `[VERIFIED]` \u00b7 Typography consistency `[VERIFIED]` \u00b7 Color consistency `[VERIFIED]` \u00b7 Icon alignment `[VERIFIED]` \u00b7 Shape consistency `[VERIFIED]` \u00b7 Layout overflow `[VERIFIED]` \u00b7 Clipping issues `[VERIFIED]` \u00b7 Dark mode `[VERIFIED]` \u00b7 Light mode `[VERIFIED]`",
+      "dependencies": [
+        "UD-P06-01",
+        "UD-P08-01",
+        "UD-P13-01",
+        "UD-P14-01"
+      ],
+      "deliverable": "docs/p7/external-preview-decision-pack.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P24-02",
+      "part": 24,
+      "part_title": "Testing & Design QA",
+      "section": "24.2 Functional QA",
+      "layer": "L4",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "24.2 Functional QA: Every button works `[VERIFIED]` \u00b7 Every input works `[VERIFIED]` \u00b7 Navigation works `[VERIFIED]` \u00b7 Back behaviour works `[VERIFIED]` \u00b7 Forms validate `[VERIFIED]` \u00b7 Dialogs behave correctly `[VERIFIED]` \u00b7 Bottom sheets behave correctly `[VERIFIED]` \u00b7 Loading states work `[VERIFIED]` \u00b7 Error recovery works `[VERIFIED]` \u00b7 State persistence works `[IN_PROGRESS]`",
+      "dependencies": [
+        "UD-P24-01"
+      ],
+      "deliverable": "docs/p7/external-preview-decision-pack.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P24-03",
+      "part": 24,
+      "part_title": "Testing & Design QA",
+      "section": "24.3 Device QA",
+      "layer": "L4",
+      "level": "A",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "24.3 Device QA: Small screen `[VERIFIED]` \u00b7 Large screen `[VERIFIED]` \u00b7 Different DPIs (`240dpi` tablet / `420dpi` standard & compact via Roborazzi) `[VERIFIED]` \u00b7 Font scaling (`1.3f`) `[VERIFIED]` \u00b7 Android versions (`RMX3998 - 16`) `[VERIFIED]` \u00b7 Foldable behaviour `[NOT_STARTED]` \u00b7 Landscape `[VERIFIED]` \u00b7 Keyboard open (`WindowInsets.ime`) `[VERIFIED]` \u00b7 Offline conditions `[VERIFIED]`",
+      "dependencies": [
+        "UD-P24-02"
+      ],
+      "deliverable": "docs/p7/external-preview-decision-pack.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P24-04",
+      "part": 24,
+      "part_title": "Testing & Design QA",
+      "section": "24.4 Accessibility QA",
+      "layer": "L4",
+      "level": "A",
+      "status": "VERIFIED",
+      "sub_items_raw": "24.4 Accessibility QA: TalkBack `[VERIFIED]` \u00b7 Contrast (`43` pairs) `[VERIFIED]` \u00b7 Touch targets (`48dp`) `[VERIFIED]` \u00b7 Focus navigation `[VERIFIED]` \u00b7 Screen reader semantics `[VERIFIED]` \u00b7 Large text `[VERIFIED]` \u00b7 Reduced motion `[VERIFIED]`",
+      "dependencies": [
+        "UD-P24-03"
+      ],
+      "deliverable": "docs/p7/external-preview-decision-pack.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    },
+    {
+      "id": "UD-P25-01",
+      "part": 25,
+      "part_title": "UX Measurement & Continuous Improvement",
+      "section": "Task completion rate (`P7.6-UX-01/02` HOLD) `[NOT_STARTED]` \u00b7...",
+      "layer": "L4",
+      "level": "A / C",
+      "status": "NOT_STARTED",
+      "sub_items_raw": "Task completion rate (`P7.6-UX-01/02` HOLD) `[NOT_STARTED]` \u00b7 Task completion time `[NOT_STARTED]` \u00b7 User error rate `[NOT_STARTED]` \u00b7 Navigation success rate `[NOT_STARTED]` \u00b7 Feature discoverability `[NOT_STARTED]` \u00b7 Onboarding completion `[N/A]` \u00b7 User retention `[N/A]` \u00b7 Interaction abandonment `[NOT_STARTED]` \u00b7 Accessibility feedback `[IN_PROGRESS]` \u00b7 User satisfaction `[NOT_STARTED]` \u00b7 Usability testing (`P7.6` sheet ready, `N >= 5` pending) `[DESIGNED]` \u00b7 Heuristic evaluation (`P6` complete) `[VERIFIED]` \u00b7 A/B testing `[N/A]` \u00b7 Design debt tracking (`UniGov`) `[VERIFIED]` \u00b7 Continuous improvement cycle `[VERIFIED]`",
+      "dependencies": [
+        "UD-P06-01",
+        "UD-P08-01",
+        "UD-P13-01",
+        "UD-P14-01"
+      ],
+      "deliverable": "docs/p7/p7-6-field-operator-session-sheet.md",
+      "verification": "python3 tools/validate_p7_gate_model.py"
+    },
+    {
+      "id": "UD-P26-01",
+      "part": 26,
+      "part_title": "Design Architecture Deliverables Audit",
+      "section": "Design Architecture Deliverables Audit",
+      "layer": "L4",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "Full Design Architecture Deliverables Audit matrix & governance verification",
+      "dependencies": [
+        "UD-P06-01",
+        "UD-P08-01",
+        "UD-P13-01",
+        "UD-P14-01"
+      ],
+      "deliverable": "docs/design/COMPLETE_ANDROID_UI_ANATOMY_CHECKLIST.md",
+      "verification": "python3 tools/generate_master_ui_spec.py"
+    },
+    {
+      "id": "UD-P27-01",
+      "part": 27,
+      "part_title": "Screen Completeness Matrix",
+      "section": "Screen Completeness Matrix",
+      "layer": "L4",
+      "level": "A",
+      "status": "IN_PROGRESS",
+      "sub_items_raw": "Full Screen Completeness Matrix matrix & governance verification",
+      "dependencies": [
+        "UD-P06-01",
+        "UD-P08-01",
+        "UD-P13-01",
+        "UD-P14-01"
+      ],
+      "deliverable": "docs/design/COMPLETE_ANDROID_UI_ANATOMY_CHECKLIST.md",
+      "verification": "./gradlew connectedDebugAndroidTest --no-daemon"
+    }
+  ]
+}

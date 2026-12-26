@@ -1,0 +1,214 @@
+{
+  "schema_version": "uf-3.0-master-graph-v1",
+  "project": "UniForge 3.0",
+  "boundary_lock": "UF-3.0-SAB-01",
+  "metrics_snapshot": {
+    "packages_count": 11,
+    "package_src_files": 479,
+    "package_src_loc": 108810,
+    "package_test_files": 214,
+    "core_src_files": 58,
+    "core_src_loc": 14563,
+    "root_test_files": 68,
+    "total_python_files": 537,
+    "total_loc": 123373,
+    "total_test_files": 282,
+    "tarjan_scc_cycles": 0
+  },
+  "rag_nodes": [
+    {
+      "id": "RAG-01",
+      "name": "UniMemory 5-Tier & UPIS Store",
+      "pillar": "unimemory",
+      "sources": ["packages/unimemory/src/unimemory/engine.py", "packages/unimemory/src/unimemory/project_intelligence/engine.py"]
+    },
+    {
+      "id": "RAG-02",
+      "name": "ObjectGraph (.og) & Codebase VFS",
+      "pillar": "unimemory",
+      "sources": ["packages/unimemory/src/unimemory/objectgraph/compiler.py", "packages/unimemory/src/unimemory/codebase_vfs.py"]
+    },
+    {
+      "id": "RAG-03",
+      "name": "Project Digital Twin Index",
+      "pillar": "unimemory",
+      "sources": ["packages/unimemory/src/unimemory/digital_twin/scanner.py", "packages/unimemory/src/unimemory/digital_twin/models.py"]
+    },
+    {
+      "id": "RAG-04",
+      "name": "Evidence Intelligence & Temporal History",
+      "pillar": "unitie",
+      "sources": ["src/uniforge/evidence_rag.py", "packages/unitie/src/unitie/history.py", "packages/unitie/src/unitie/current_state.py"]
+    }
+  ],
+  "cag_gates": [
+    {
+      "id": "CAG-01",
+      "name": "Pillar Qualification Gates (Gate 1-7)",
+      "verifier": "tests/test_pillar_gates.py",
+      "rule": "11 pillars, 0 uniforge imports in packages/*, <=4 cross-pillar imports, 0 cycles"
+    },
+    {
+      "id": "CAG-02",
+      "name": "Hierarchical Docs & Link Audit",
+      "verifier": "tests/test_docs_audit.py",
+      "rule": "100% README coverage across root, packages/*, and Python source dirs; 0 broken links"
+    },
+    {
+      "id": "CAG-03",
+      "name": "UF-3.0 TaskState FSM & IC-01..IC-06",
+      "verifier": "packages/unigov/tests/test_uf3_contracts.py",
+      "rule": "Fail-closed 17-state TaskLifecycleMachine; VERIFYING != COMPLETED without AWAITING_ACCEPTANCE"
+    },
+    {
+      "id": "CAG-04",
+      "name": "Evidence Assurance Gate",
+      "verifier": "packages/univerify/tests/test_assurance_gate.py",
+      "rule": "Fail closed on missing/stale evidence or missing revision ID"
+    },
+    {
+      "id": "CAG-05",
+      "name": "Council Advisory Invariant",
+      "verifier": "packages/councils/tests/test_decision_record.py",
+      "rule": "DecisionRecord preserves alternatives, trade-offs, dissent, citations, advisory_only=True"
+    },
+    {
+      "id": "CAG-06",
+      "name": "Digital Twin Freshness & Unknown Gate",
+      "verifier": "packages/unimemory/tests/test_digital_twin.py",
+      "rule": "UNKNOWN freshness is never treated as verified; tracks hashes and deletions"
+    },
+    {
+      "id": "CAG-07",
+      "name": "Skill Qualification & Quarantine Gate",
+      "verifier": "packages/uniskill/tests/test_skill_qualification.py",
+      "rule": "Generated skills start UNTRUSTED; require provenance + regression tests before promotion"
+    },
+    {
+      "id": "CAG-08",
+      "name": "UniDesign Token Bridge Gate",
+      "verifier": "tests/test_unidesign_integration.py",
+      "rule": "Bridges products/unidesign tokens with ui_designer without mutating packages/* or adding cycles"
+    }
+  ],
+  "dag_phases": [
+    {"id": "UF-3.0-P0", "name": "Phase 0: Audit, Doc Parity & Master Blueprint", "depends_on": []},
+    {"id": "UF-3.0-P1", "name": "Phase 1: Core Contracts, Twin, Gates & UniDesign Bridge", "depends_on": ["UF-3.0-P0"]},
+    {"id": "UF-3.0-P2", "name": "Phase 2: Mesh, Composition & Doctor Behavioral Wiring", "depends_on": ["UF-3.0-P1"]},
+    {"id": "UF-3.0-P3", "name": "Phase 3: Full Monorepo Verification & Release Certification", "depends_on": ["UF-3.0-P2"]}
+  ],
+  "todo_items": [
+    {
+      "id": "TODO-P0-01",
+      "phase": "UF-3.0-P0",
+      "title": "Fix 10-vs-11 package doc drift (add unitie)",
+      "owner": "uf3-auditor",
+      "targets": ["src/uniforge/README.md", "src/uniforge/mesh/README.md"],
+      "depends_on": [],
+      "gates": ["CAG-02"],
+      "status": "DONE"
+    },
+    {
+      "id": "TODO-P0-02",
+      "phase": "UF-3.0-P0",
+      "title": "Create UF-3.0-P0 Planning & Audit Deliverables",
+      "owner": "uf3-auditor",
+      "targets": [
+        "PLANNING/uniforge_3_0/UF_3_0_STRATEGIC_BLUEPRINT.md",
+        "PLANNING/uniforge_3_0/MASTER_CAPABILITY_TAXONOMY.md",
+        "PLANNING/uniforge_3_0/PILLAR_OWNERSHIP_AND_DEPENDENCY_MATRIX.md",
+        "PLANNING/uniforge_3_0/RAG_DAG_CAG_TODO_MASTER.json",
+        "PLANNING/uniforge_3_0/RAG_DAG_CAG_TODO_MASTER.md",
+        "PLANNING/uniforge_3_0/ARCHITECTURE_GAP_REGISTER.md"
+      ],
+      "depends_on": ["TODO-P0-01"],
+      "gates": ["CAG-01", "CAG-02"],
+      "status": "DONE"
+    },
+    {
+      "id": "TODO-P1-01",
+      "phase": "UF-3.0-P1",
+      "title": "Implement TaskState FSM & IC-01..IC-06 Contracts",
+      "owner": "uf3-contracts-core",
+      "targets": ["packages/unigov/src/unigov/uf3_contracts.py", "packages/unigov/tests/test_uf3_contracts.py"],
+      "depends_on": ["TODO-P0-02"],
+      "gates": ["CAG-01", "CAG-03"],
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "TODO-P1-02",
+      "phase": "UF-3.0-P1",
+      "title": "Implement EvidenceAssuranceGate",
+      "owner": "uf3-contracts-core",
+      "targets": ["packages/univerify/src/univerify/assurance_gate.py", "packages/univerify/tests/test_assurance_gate.py"],
+      "depends_on": ["TODO-P0-02"],
+      "gates": ["CAG-01", "CAG-04"],
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "TODO-P1-03",
+      "phase": "UF-3.0-P1",
+      "title": "Implement DecisionRecord & DeliberationEngine",
+      "owner": "uf3-contracts-core",
+      "targets": ["packages/councils/src/councils/decision_record.py", "packages/councils/tests/test_decision_record.py"],
+      "depends_on": ["TODO-P0-02"],
+      "gates": ["CAG-01", "CAG-05"],
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "TODO-P1-04",
+      "phase": "UF-3.0-P1",
+      "title": "Implement Project Digital Twin & Scanner",
+      "owner": "uf3-twin-learning",
+      "targets": [
+        "packages/unimemory/src/unimemory/digital_twin/__init__.py",
+        "packages/unimemory/src/unimemory/digital_twin/models.py",
+        "packages/unimemory/src/unimemory/digital_twin/scanner.py",
+        "packages/unimemory/tests/test_digital_twin.py"
+      ],
+      "depends_on": ["TODO-P0-02"],
+      "gates": ["CAG-01", "CAG-06"],
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "TODO-P1-05",
+      "phase": "UF-3.0-P1",
+      "title": "Implement SkillQualificationGate",
+      "owner": "uf3-twin-learning",
+      "targets": ["packages/uniskill/src/uniskill/skill_qualification.py", "packages/uniskill/tests/test_skill_qualification.py"],
+      "depends_on": ["TODO-P0-02"],
+      "gates": ["CAG-01", "CAG-07"],
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "TODO-P1-06",
+      "phase": "UF-3.0-P1",
+      "title": "Migrate UniDesign & Build integrations/unidesign Bridge",
+      "owner": "uf3-unidesign-mig",
+      "targets": ["products/unidesign/", "integrations/unidesign/", "tests/test_unidesign_integration.py", ".gitignore"],
+      "depends_on": ["TODO-P0-02"],
+      "gates": ["CAG-01", "CAG-08"],
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "TODO-P2-01",
+      "phase": "UF-3.0-P2",
+      "title": "Wire UniTIE & UF-3.0 Contracts into UMP-01 Mesh & Composition",
+      "owner": "coordinator",
+      "targets": ["src/uniforge/mesh/adapters.py", "src/uniforge/composition.py", "src/uniforge/doctor.py"],
+      "depends_on": ["TODO-P1-01", "TODO-P1-02", "TODO-P1-03", "TODO-P1-04", "TODO-P1-05", "TODO-P1-06"],
+      "gates": ["CAG-01", "CAG-02"],
+      "status": "PLANNED"
+    },
+    {
+      "id": "TODO-P3-01",
+      "phase": "UF-3.0-P3",
+      "title": "Run Full Monorepo Verification & Release Certification",
+      "owner": "coordinator",
+      "targets": ["tests/", "packages/*/tests/"],
+      "depends_on": ["TODO-P2-01"],
+      "gates": ["CAG-01", "CAG-02", "CAG-03", "CAG-04", "CAG-05", "CAG-06", "CAG-07", "CAG-08"],
+      "status": "PLANNED"
+    }
+  ]
+}

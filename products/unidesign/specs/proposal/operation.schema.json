@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unidesign.local/specs/proposal/operation.schema.json",
+  "title": "UniDesign Declarative Presentation Operation v0.1",
+  "description": "Typed, bounded, non-executable presentation operation targeting a registered component and stable record ID.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operation_id",
+    "op_type",
+    "target_component_id",
+    "target_record_id",
+    "parameters",
+    "reversible"
+  ],
+  "properties": {
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+    },
+    "op_type": {
+      "type": "string",
+      "enum": [
+        "prioritize",
+        "group",
+        "expand",
+        "collapse",
+        "annotate",
+        "density",
+        "variant"
+      ]
+    },
+    "target_component_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+    },
+    "target_record_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{1,63}$"
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "variant": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "priority_rank": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "expanded": { "type": "boolean" },
+        "group_key": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "annotation_text": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "tone": { "type": "string", "enum": ["Neutral", "Info", "Success", "Warning", "Danger"] }
+      }
+    },
+    "reversible": {
+      "type": "boolean",
+      "const": true
+    }
+  }
+}

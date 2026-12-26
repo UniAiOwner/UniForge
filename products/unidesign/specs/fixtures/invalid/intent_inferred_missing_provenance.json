@@ -1,0 +1,15 @@
+{
+  "schema_version": "0.1.0",
+  "intent_id": "intent-bad-inferred-01",
+  "domain_shape": "synthetic_retail_ops",
+  "task_category": "review_queue",
+  "desired_outcome": "Inferred intent missing confidence and provenance.",
+  "origin": "system_inferred",
+  "priority": "normal",
+  "lifecycle_status": "inferred",
+  "task_reference": {
+    "task_ref_id": "bad-ref-01",
+    "context_revision": 0
+  },
+  "correlation_id": "corr-bad-001"
+}

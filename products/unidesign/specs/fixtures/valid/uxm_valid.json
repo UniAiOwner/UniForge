@@ -1,0 +1,37 @@
+{
+  "schema_version": "0.1.0",
+  "uxm_id": "uxm-synthetic-01",
+  "precedence_order": [
+    "accessibility_platform",
+    "explicit_user",
+    "host_constraints",
+    "eligible_inferred",
+    "defaults"
+  ],
+  "explicit_preferences": {
+    "pinned_level": null,
+    "theme_mode": "light",
+    "reduced_motion": false,
+    "font_scale": 1.0,
+    "opt_out_inference": false
+  },
+  "session_choices": {
+    "selected_destination_id": "overview",
+    "dismissed_proposal_ids": []
+  },
+  "inferred_signals": [
+    {
+      "schema_version": "0.1.0",
+      "signal_id": "sig-viewport-compact-01",
+      "context_class": "viewport_window",
+      "purpose": "Select compact layout density for 360dp phone viewport.",
+      "source": "platform_system",
+      "observed_at": "2026-12-23T18:30:00Z",
+      "expires_at": "2026-12-23T19:30:00Z",
+      "confidence": 1.0,
+      "sensitivity_class": "public_ui",
+      "permission_basis": "platform_api",
+      "value": "compact"
+    }
+  ]
+}

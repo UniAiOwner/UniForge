@@ -1,0 +1,50 @@
+name: Android
+on:
+  push:
+    branches: ["main", "feature/unidesign-showcase-v0.1"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # The action's default package list includes the retired "tools" package.
+          # Pin only currently published SDK packages required by compileSdk 36.
+          # setup-android expects a space-separated package list, not YAML lines.
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Validate canonical design tokens
+        run: python3 tools/validate_design_tokens.py
+      - name: Unit tests and debug APK
+        run: |
+          gradle :app:testDebugUnitTest
+          gradle :app:assembleDebug
+      - name: Free runner disk space for Android emulator
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          df -h /
+          # .NET is not used by this Android-only workflow; reclaim hosted-runner space.
+          sudo rm -rf /usr/share/dotnet
+          df -h /
+      # Emulator execution is intentionally opt-in; push/PR runs stop after compile/unit tests.
+      - name: Compose UI tests
+        if: github.event_name == 'workflow_dispatch'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          # Keep the emulator userdata partition within GitHub-hosted runner disk limits.
+          disk-size: 4G
+          script: gradle :app:connectedDebugAndroidTest

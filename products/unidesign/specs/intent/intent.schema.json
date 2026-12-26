@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unidesign.local/specs/intent/intent.schema.json",
+  "title": "UniDesign Intent Envelope v0.1",
+  "description": "Product-neutral, screen-independent representation of user intent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "intent_id",
+    "domain_shape",
+    "task_category",
+    "desired_outcome",
+    "origin",
+    "priority",
+    "lifecycle_status",
+    "task_reference",
+    "correlation_id"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.1.0"
+    },
+    "intent_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+    },
+    "domain_shape": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64
+    },
+    "task_category": {
+      "type": "string",
+      "enum": [
+        "overview",
+        "review_queue",
+        "detail_inspection",
+        "data_entry",
+        "comparison",
+        "triage",
+        "settings_accessibility",
+        "clarification"
+      ]
+    },
+    "desired_outcome": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 240
+    },
+    "origin": {
+      "type": "string",
+      "enum": ["user_stated", "system_inferred"]
+    },
+    "user_statement_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "observed_at"],
+      "properties": {
+        "source": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "observed_at": { "type": "string", "format": "date-time" },
+        "method": { "type": "string", "minLength": 2, "maxLength": 64 }
+      }
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["low", "normal", "high", "urgent"]
+    },
+    "lifecycle_status": {
+      "type": "string",
+      "enum": [
+        "stated",
+        "inferred",
+        "ambiguous",
+        "needs_clarification",
+        "unsupported",
+        "resolved"
+      ]
+    },
+    "clarification_reason": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 240
+    },
+    "task_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task_ref_id", "context_revision"],
+      "properties": {
+        "task_ref_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+        },
+        "context_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "correlation_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+    },
+    "goal_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+      },
+      "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "origin": { "const": "system_inferred" } },
+        "required": ["origin"]
+      },
+      "then": {
+        "required": ["confidence", "provenance"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle_status": {
+            "enum": ["ambiguous", "needs_clarification", "unsupported"]
+          }
+        },
+        "required": ["lifecycle_status"]
+      },
+      "then": {
+        "required": ["clarification_reason"]
+      }
+    }
+  ]
+}

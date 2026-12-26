@@ -1,0 +1,13 @@
+{
+  "schema_version": "0.1.0",
+  "signal_id": "sig-bad-sensitive-01",
+  "context_class": "session_continuity",
+  "purpose": "Disallowed sensitive trait inference.",
+  "source": "session_inferred",
+  "observed_at": "2026-12-23T18:30:00Z",
+  "expires_at": "2026-12-23T19:30:00Z",
+  "confidence": 0.65,
+  "sensitivity_class": "sensitive_personal_trait",
+  "permission_basis": "session_opt_in",
+  "value": "disallowed"
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": "0.1.0",
+  "intent_id": "intent-synthetic-retail-01",
+  "domain_shape": "synthetic_retail_ops",
+  "task_category": "review_queue",
+  "desired_outcome": "Inspect pending priority items before confirming next action.",
+  "origin": "user_stated",
+  "user_statement_ref": "user-msg-review-priorities",
+  "priority": "high",
+  "lifecycle_status": "stated",
+  "task_reference": {
+    "task_ref_id": "priority-review-01",
+    "context_revision": 1
+  },
+  "correlation_id": "corr-synth-retail-001",
+  "goal_ids": ["goal-inspect-queue"]
+}

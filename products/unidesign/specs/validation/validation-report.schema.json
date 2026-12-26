@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unidesign.local/specs/validation/validation-report.schema.json",
+  "title": "UniDesign Deterministic Validation Report v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "proposal_id",
+    "disposition",
+    "fallback_level",
+    "findings",
+    "normalized_operations",
+    "user_explanation",
+    "validator_version"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "0.1.0" },
+    "proposal_id": { "type": "string" },
+    "disposition": {
+      "type": "string",
+      "enum": [
+        "ACCEPT",
+        "ACCEPT_WITH_RESTRICTIONS",
+        "REJECT",
+        "NEEDS_CLARIFICATION",
+        "VALIDATOR_UNAVAILABLE"
+      ]
+    },
+    "fallback_level": { "type": "string", "const": "L0" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "severity", "target", "evidence_pointer", "remediation_hint"],
+        "properties": {
+          "code": { "type": "string" },
+          "severity": { "type": "string", "enum": ["info", "warning", "error", "critical"] },
+          "target": { "type": "string" },
+          "evidence_pointer": { "type": "string" },
+          "remediation_hint": { "type": "string" }
+        }
+      }
+    },
+    "normalized_operations": {
+      "type": "array",
+      "items": { "$ref": "../proposal/operation.schema.json" }
+    },
+    "user_explanation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "reason", "scope", "expected_effect", "reversal_path"],
+      "properties": {
+        "summary": { "type": "string" },
+        "reason": { "type": "string" },
+        "scope": { "type": "string" },
+        "expected_effect": { "type": "string" },
+        "reversal_path": { "type": "string" }
+      }
+    },
+    "validator_version": { "type": "string" }
+  }
+}

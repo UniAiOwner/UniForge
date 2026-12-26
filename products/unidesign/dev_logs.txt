@@ -1,0 +1,500 @@
+## 📅 Date: 2026-12-21 — P2 Hygiene Fixes, Token Validation & Local Gradle Verification
+
+### 🚀 Major Achievements:
+- Synced `UniAiOwner/UniDesign` (`feature/unidesign-showcase-v0.1`) locally and activated UniForge + Swarm (`vision-architect`, `design-spec-analyst`, `implementation-auditor`).
+- Fixed missing `androidx.compose.ui.test.onNodeWithContentDescription` import in `DashboardScreenTest.kt`.
+- Removed invalid `androidx.compose.ui.test.assertExists` imports from `DashboardScreenTest.kt` and `UniversalAppShellTest.kt`.
+- Reconciled Universal Shell instrumentation test inventory count (`4` -> `6`, total `28` authored) and token validator execution status in `docs/plan/P2_EXECUTION_PLAN.md` and `docs/implementation/TRACEABILITY_AND_BACKLOG.md`.
+
+### 🧪 Verification:
+- `python3 tools/validate_design_tokens.py` -> **PASS** (`29 light and 19 dark color roles, 5 radii, 7 spacing values, 4 motion values, 10 typography roles, and 21 contrast pairs validated`).
+- Local Gradle `8.14.5` (`ANDROID_HOME=/home/uniai/Android/Sdk`): `:app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug --no-daemon` -> **BUILD SUCCESSFUL** in `1m 16s` (note: instrumentation tests are compiled, not yet executed on an emulator/device).
+
+### 📌 Current State:
+- Branch: `feature/unidesign-showcase-v0.1`
+- Debug APK builds cleanly, unit tests pass, all 28 instrumentation tests compile cleanly.
+- Minor non-blocking warning: deprecated `Locale(String)` constructor at `DashboardScreenTest.kt:188`.
+
+### 📝 Next Steps:
+- Execute `:app:connectedDebugAndroidTest` on a local emulator/device to qualify all 28 instrumentation tests.
+- Proceed to next P2 slice: resilient states (`P2.3`), Mobile POS vertical slice (`P2.4`), deterministic L0/L1/L2 adaptation fixtures (`P2.5`), or UniMed portability proof (`P2.8`).
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-21 — P2.3.1 Component Contracts & Semantic Theme Foundation
+
+### 🚀 Major Achievements:
+- **JSON-First Dark Semantic Tokens:** Added dark `success` (`#8FD1AC`/`#103824`), `warning` (`#F0C36E`/`#442B04`), `info` (`#98C4EE`/`#0E2E4E`), and `danger`/`onDanger` (`#FFB4AB`/`#690005`, matching existing `error`/`onError`) to `design/tokens/unidesign.tokens.json`, with 7 new verified WCAG contrast pairs (`7.37–9.24:1`). Existing Warm Editorial light palette and brand tokens left untouched.
+- **Validator Parity:** Extended `tools/validate_design_tokens.py` `DARK_SYMBOLS` for all 8 dark semantic roles.
+- **Theme Integration:** Added `UniSemanticColors.kt` (`LocalUniSemanticColors` / `UniTheme.semanticColors`) strictly derived from `UniColors` and provided inside `UniDesignTheme`.
+- **14-Field Contracts Frozen:** Created `docs/design/UNIDESIGN_COMPONENT_CONTRACTS.md` covering all 6 families (`UniActionButton`, `UniStatusBadge`, `UniPanel`, `UniMetricCard`, `UniAttentionItem`, `UniDataRow`), backward-compatibility matrix, component-specific states, and honest light `surfaceSubtle` contrast finding.
+- **Unit Tests:** Added `UniSemanticColorsTest.kt` verifying light/dark mappings and brand-vs-status distinction.
+- **Scope Protected:** Zero premature implementation of P2.3.2–P2.3.7 components.
+
+### 🧪 Verification:
+- `python3 tools/validate_design_tokens.py` -> **PASS** (`29 light and 27 dark color roles, 5 radii, 7 spacing values, 4 motion values, 10 typography roles, and 28 contrast pairs validated`).
+- Local Gradle `8.14.5`: `:app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --no-daemon` -> **BUILD SUCCESSFUL in 27s**.
+- Instrumentation tests (`28` authored) remain compile-verified; device execution (`:app:connectedDebugAndroidTest`) pending.
+
+### 📌 Current State:
+- Branch: `feature/unidesign-showcase-v0.1`
+- P2.3.1 exit criteria met; awaiting diff review before starting P2.3.2–P2.3.3.
+
+### 📝 Next Steps:
+- Review P2.3.1 diff with Founder Shoeb Ahmad.
+- Proceed to P2.3.2–P2.3.3 (`UniActionButton` + `UniStatusBadge`) after approval.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-21 — P2.3.1 Review Contract Corrections & Backlog Reconciliation
+
+### 🚀 Major Achievements:
+- Fixed 3 API-level contract defects in `docs/design/UNIDESIGN_COMPONENT_CONTRACTS.md`:
+  - `UniActionButton`: Added explicit `icon: (@Composable () -> Unit)? = null` slot; required non-null `icon` + meaningful `contentDescription` for `Icon` variant; clarified label rendering.
+  - `UniPanel`: Changed `title` to optional `title: String? = null` so headerless panels need no artificial title; preserved backward-compatible `UniPanel(title: String, ...)` signature.
+  - `UniDataRow`: Changed default `statusTone` from `Success` to `Neutral`; defined strict interaction invariants (`Standard`/`Compact` non-interactive, `Selectable`/`Actionable` require `onClick` when `enabled`, `enabled = false` never emits intents).
+- Reconciled current latest P2.3.1 baseline at top of `docs/implementation/TRACEABILITY_AND_BACKLOG.md` while preserving historical 21-pair/19-dark-role records.
+- No P2.3.2–P2.3.7 implementation started; Warm Editorial palette untouched.
+
+### 🧪 Verification:
+- `python3 tools/validate_design_tokens.py` -> **PASS** (`29 light and 27 dark color roles, 5 radii, 7 spacing values, 4 motion values, 10 typography roles, and 28 contrast pairs validated`).
+- Local Gradle `8.14.5`: `:app:compileDebugKotlin :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --no-daemon` -> **BUILD SUCCESSFUL in 16s** (`37 up-to-date`, doc-only changes).
+- Connected device tests (`:app:connectedDebugAndroidTest`): **NOT EXECUTED** (device qualification pending).
+
+### 📌 Current State:
+- Branch: `feature/unidesign-showcase-v0.1`
+- Awaiting formal P2.3.1 contract freeze approval before unlocking P2.3.2–P2.3.3.
+
+### 📝 Next Steps:
+- Freeze P2.3.1 after Shoeb Bhai's review.
+- Unlock P2.3.2 (`UniActionButton`) and P2.3.3 (`UniStatusBadge`).
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-21 — P2.3.1 Final Contract Consistency Corrections
+
+### 🚀 Major Achievements:
+- `UniPanel` API compatibility (`docs/design/UNIDESIGN_COMPONENT_CONTRACTS.md`): Replaced conflicting `String` vs `String?` overload wording with a single canonical API (`title: String? = null`, `modifier`, `supportingText`, `variant`, `actions`, `onClick`, `content`) avoiding Kotlin/JVM signature clashes while preserving existing positional/named callers.
+- `UniActionButton` icon-only contract: Split icon-only actions into a dedicated `UniIconActionButton` with compile-time required `icon` and `contentDescription` (no unused `label`); `UniActionButton` keeps only labelled variants (`Primary`, `Secondary`, `Tertiary`, `Destructive`).
+- Status reconciliation: Both `UNIDESIGN_COMPONENT_CONTRACTS.md` and `TRACEABILITY_AND_BACKLOG.md` now match: **Review corrections applied — pending freeze approval**.
+- Zero changes to Warm Editorial palette, canonical tokens, P2.2, or P2.3.2–P2.3.7 implementation.
+
+### 🧪 Verification:
+- `python3 tools/validate_design_tokens.py` -> **PASS (freshly executed)** (`29 light and 27 dark color roles, 5 radii, 7 spacing values, 4 motion values, 10 typography roles, and 28 contrast pairs validated`).
+- Kotlin/Gradle compilation & unit tests: **No Kotlin/source files changed in this pass** (previous run passed; no new build claimed).
+- Connected device instrumentation (`:app:connectedDebugAndroidTest`): **NOT EXECUTED**.
+
+### 📌 Current State:
+- Branch: `feature/unidesign-showcase-v0.1`
+- Ready for final P2.3.1 contract freeze sign-off.
+
+### 📝 Next Steps:
+- Wait for Shoeb Bhai's explicit freeze approval before starting P2.3.2 (`UniActionButton`) and P2.3.3 (`UniStatusBadge`).
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-23 — UniDesign Phase P2.0–P2.9 Closure (45/45 Device Tests & Visual Polish)
+
+### 🚀 Major Achievements:
+- Resolved all 13 instrumentation test failures across `DashboardScreenTest.kt`, `P2AccessibilityContractTest.kt` (`\u0905\u0935\u0932\u094B\u0915\u0928`), `P2CrossDomainPortabilityTest.kt` (single `setContent` + reactive `windowClass`), and `UniComponentsContractTest.kt`.
+- Applied compact visual polish: light status/navigation bar contrast via `enableEdgeToEdge(SystemBarStyle.light(...))` in `MainActivity.kt`, concise search placeholder (`"Search spaces or tasks…"`), and semantic accent indicator bars in `UniMetricCard`.
+- Synced `P2.0`–`P2.9` as `COMPLETED` in `UniDesign/.unigov/state.db` and closed `docs/implementation/P2_EXIT_REVIEW.md` with Founder approval.
+
+### 🧪 Verification:
+- `./gradlew :app:connectedDebugAndroidTest --no-daemon` (RMX3998): `45 passed, 0 failed, 0 skipped`.
+- `./gradlew :app:testDebugUnitTest --no-daemon`: `11 passed, 0 failed, 0 skipped`.
+- `python3 tools/validate_design_tokens.py` + `assembleDebug` + `git diff --check`: `PASS`.
+- Live `uiautomator dump` & `screencap` on RMX3998: 4/4 clickable nav targets `>= 177×240 px` (`>= 48×48 dp`), `docs/implementation/evidence/rmx3998-compact-p2-verified.png`.
+
+### 📌 Current State:
+- **Phase P2 CLOSED.** Cleared to begin **P3 — Experience Intelligence (`P3.0–P3.8`)**.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-23 — UniDesign Phase P3.0–P3.8 Closure (Experience Intelligence Contracts & Validator)
+
+### 🚀 Major Achievements:
+- Completed all 9 sub-phases of **P3 — Experience Intelligence (`P3.0`–`P3.8`)**:
+  - `docs/p3/`: `requirements-and-traceability.md`, `threat-model.md`, `decisions-and-risks.md`, `protocol-ir-decision.md`, `p3-exit-report.md`.
+  - `specs/`: JSON Schemas (`0.1.0`) for Intent, Goal, Context Signal, UXM, Trusted Component Catalogue (`p2_component_catalogue.json`), Experience Proposal, Operation, Validation Report (`finding-codes.yaml`), and Privacy-Minimized Audit Record.
+  - `tools/p3_validator.py`: Deterministic fail-closed reference validator (`ACCEPT`, `NEEDS_CLARIFICATION`, `REJECT`, `VALIDATOR_UNAVAILABLE` + `L0` fallback).
+- Updated `UniDesign/.unigov/state.db` (`P3.0`–`P3.8` all `COMPLETED`).
+
+### 🧪 Verification:
+- `python tools/validate_p3_schemas.py`: `PASS: 6 valid fixture(s) accepted, 4 invalid fixture(s) rejected.`
+- `pytest tools/test_p3_conformance.py -v`: `6 passed in 0.33s` (cross-domain retail/learning determinism, capability escalation, stale context, L0 pin, forbidden authority, executable payload smuggling, validator failure L0 fallback).
+- `git diff --check`: `PASS`.
+
+### 📌 Current State:
+- **Phase P3 CLOSED.** Cleared to plan **Phase P4 — UniAER Adaptive Runtime**.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-23 — UniDesign Phase P3 Hardening & Full Audit Remediation
+
+### 🚀 Major Achievements:
+- Audited P3 deliverables against `docs/plan/P3_EXECUTION_PLAN.md` and remediated all identified gaps without shortcuts.
+- Hardened `tools/p3_validator.py`: added structural depth/byte fuzz guards, `FormatChecker` ISO-8601 `date-time` validation, `catalogue_version` and `policy_version` major-version gates, `intent_id` correlation, `dismissed_proposal_ids` & `confirmation_envelope` checks, `reduced_motion` / `font_scale` / `platform_support` accessibility gates (`P3_A11Y_CONSTRAINT_VIOLATION`), `allowed_properties` / `protected_properties` checks, `compact` viewport `ACCEPT_WITH_RESTRICTIONS` bounding, deterministic SHA-256 `audit_id`, and output self-validation.
+- Added missing P3 docs & review: `docs/p3/privacy-and-provenance.md`, `docs/p3/validation-pipeline.md`, `docs/p3/conformance-guide.md`, and `docs/p3/independent-review.md`.
+- Added valid proposal/report/audit schema fixtures, `specs/fixtures/adversarial/` corpus (4 fixtures), and expanded `tools/test_p3_conformance.py` to 10 comprehensive tests.
+
+### 🧪 Verification:
+- `python tools/validate_p3_schemas.py`: `PASS: 9 valid fixture(s) accepted, 4 invalid fixture(s) rejected, 4 adversarial fixture(s) registered.`
+- `pytest tools/test_p3_conformance.py -v --tb=short`: `10 passed in 0.48s`.
+- `git diff --check`: exit `0`.
+
+### 📌 Current State:
+- Phase P3 (`P3.0`–`P3.8`) verified against all §10 DoD criteria; `docs/p3/p3-exit-report.md` updated with empirical evidence.
+
+### 📝 Next Steps:
+- Plan Phase P4 (UniAER Adaptive Runtime) or commit UniDesign P2+P3 changes upon Founder approval.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-23 — UniDesign Phase P4.0–P4.8 Closure (UniAER Adaptive Runtime)
+
+### 🚀 Major Achievements:
+- Finalized `docs/plan/P4_EXECUTION_PLAN.md` and executed all 9 sub-phases (`P4.0`–`P4.8`) inside `com.unidesign.showcase.runtime` with zero `@Suppress` annotations and zero product coupling.
+- Implemented `UniAerContracts.kt`, `TrustedComponentRegistry.kt` (parsing `specs/catalogue/p2_component_catalogue.json` via `org.json`), `ContextBindingService.kt`, `AdmissionAndStabilityController.kt`, `HostAuthorizationGateway.kt`, `SafeAdaptiveRenderer.kt`, `ExperienceStateStore.kt`, `RuntimeEventBus.kt`, and `UniAerEngine.kt`.
+- Authored `docs/p4/runtime-architecture-and-threat-model.md`, `docs/p4/independent-review.md`, and `docs/p4/p4-exit-report.md`; updated `PLANNING/unidesign_master_dag.json` (`P4.0`–`P4.8` `completed`, `P4` `CLOSED`).
+
+### 🧪 Verification:
+- `./gradlew testDebugUnitTest :app:compileDebugAndroidTestKotlin --rerun-tasks --no-daemon`: `BUILD SUCCESSFUL`, `44 tests, 0 failures, 0 errors, 0 skipped` (33 new P4 tests + 11 existing tests).
+- `tools/validate_p3_schemas.py`: `9 valid / 4 invalid / 4 adversarial` PASS.
+- `pytest tools/test_p3_conformance.py`: `10 passed`.
+- `tools/validate_design_tokens.py`: `PASS`.
+
+### 📌 Current State:
+- Phase P4 (`P4.0`–`P4.8`) closed with P5 handoff ready.
+
+### 📝 Next Steps:
+- Plan Phase P5 (Platform SDKs) or run on-device Compose instrumentation tests / commit P2–P4 work upon Founder instruction.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-23 — UniDesign Phase P5.0–P5.6 Closure (Platform SDKs)
+
+### 🚀 Major Achievements:
+- Finalized `docs/plan/P5_EXECUTION_PLAN.md` and executed all 7 sub-phases (`P5.0`–`P5.6`).
+- Froze platform matrix (`docs/p5/platform-matrix-and-contract-freeze.md`), recorded explicit Desktop NO-GO/deferred decision (`docs/p5/desktop-feasibility-decision.md`), and built single-source-of-truth contract generator (`tools/generate_shared_contracts.py` -> `sdk/web/src/generated_contracts.ts`).
+- Implemented Android SDK facade (`app/src/main/java/com/unidesign/sdk/android/UniDesignAndroidSdk.kt`) and Web TypeScript SDK (`sdk/web/src/adapter.ts`), plus cross-platform conformance suite (`tools/test_p5_cross_platform_conformance.py`).
+- Authored `docs/p5/sdk-release-and-versioning.md`, `docs/p5/independent-review.md`, and `docs/p5/p5-exit-report.md`; updated `PLANNING/unidesign_master_dag.json` (`P5.0`–`P5.6` `completed`, `P5` `CLOSED`).
+
+### 🧪 Verification:
+- `./gradlew testDebugUnitTest --rerun-tasks --no-daemon`: `BUILD SUCCESSFUL`, `48 tests, 0 failures, 0 errors, 0 skipped`.
+- `sdk/web` `npm test` (Node `v22.22.0 --experimental-strip-types --test`): `8/8` pass.
+- `pytest tools/test_p3_conformance.py tools/test_p5_cross_platform_conformance.py -v`: `13 passed in 0.99s`.
+
+### 📌 Current State:
+- Phase P5 (`P5.0`–`P5.6`) closed with P6 handoff ready.
+
+### 📝 Next Steps:
+- Plan Phase P6 (UniCortex Flagship Pilot) or commit UniDesign P2–P5 changes upon Founder instruction.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-23 — UniDesign Phase P6.0–P6.6 Closure (UniCortex Flagship Pilot)
+
+### 🚀 Major Achievements:
+- Finalized `docs/plan/P6_EXECUTION_PLAN.md` and executed `P6.0`–`P6.6` for the UniCortex Agentic Task Triage & Approval Queue pilot inside `UniDesign`.
+- Implemented `UniCortexPilotWorkflow.kt` + `UniCortexPilotWorkflowTest.kt` (`L0` baseline, `L1` assistive badge, `L2` focus with host `ConfirmationEnvelope`, one-step `L0` revert, and `L3` ineligible composition fail-closed to `L0`).
+- Added `tools/test_p6_pilot_evaluation.py`, `docs/p6/pilot-charter-and-permissions.md`, `docs/p6/evaluation-and-safety-review.md`, and `docs/p6/p6-exit-report.md`; updated `PLANNING/unidesign_master_dag.json` (`P6.0`–`P6.6` `completed`, `P6` `CLOSED`).
+
+### 🧪 Verification:
+- `./gradlew testDebugUnitTest --rerun-tasks --no-daemon`: `BUILD SUCCESSFUL`, `49 tests, 0 failures, 0 errors, 0 skipped`.
+- `pytest tools/test_p3_conformance.py tools/test_p5_cross_platform_conformance.py tools/test_p6_pilot_evaluation.py -v`: `14 passed`.
+
+### 📌 Current State:
+- Phase P6 (`P6.0`–`P6.6`) closed with P7 handoff ready.
+
+### 📝 Next Steps:
+- Plan and execute Phase P7 (Ecosystem Expansion) upon Founder approval.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-25 — UniDesign DNA v0.3.0: Enhanced Color Philosophy, Compose Primitives & Web CSS Sync
+
+### 🚀 Major Achievements:
+- Upgraded `design/tokens/unidesign.tokens.json` to `v0.3.0`: added atmospheric glow (`atmosphericPeach`, `atmosphericLavender`), multi-hue semantic soft containers (`coralSoft`, `rose`/`roseSoft`, `indigo`/`indigoSoft`, `amberSoft`, `emeraldSoft`), `skeletonBase`/`skeletonHighlight`, spring motion (`pillStiffness: 380`, `pillDampingRatio: 0.92`), and 14 new WCAG `>= 4.5:1` contrast pairs (42 total).
+- Updated `tools/validate_design_tokens.py` and `tools/generate_shared_contracts.py` to emit `sdk/web/src/generated_contracts.ts`, `sdk/web/src/unidesign.tokens.css`, and `app/src/main/java/com/unidesign/sdk/android/GeneratedSharedContracts.kt`.
+- Upgraded Android Compose theme & primitives (`UniDesignTheme.kt`, `UniSemanticColors.kt`, `UniComponents.kt`, `UniversalAppShell.kt`): added `UniSkeleton` (replacing `CircularProgressIndicator` in `UniMetricCard`), `UniIntentThreadCard` (4 deterministic phases), `UniSignalTriageCard` (`Need You` vs `AI Handled`), and spring-animated navigation pill in `SideNavigationPanel`.
+- Synced `docs/design/instagram-ui-pattern-library.md` from the 100-item `UI Designing` visual audit.
+
+### 🧪 Verification:
+- `python3 tools/validate_design_tokens.py` — PASS (`47` light, `45` dark, `42` WCAG contrast pairs).
+- `pytest -q tools/` — PASS (`14 passed`).
+- `sdk/web`: `npx tsc --noEmit && npm test` — PASS (`8/8`).
+- `./gradlew testDebugUnitTest --rerun-tasks --no-daemon` — BUILD SUCCESSFUL (`31` tasks).
+- `git diff --check` — PASS.
+
+### 📌 Current State:
+- UniDesign Token DNA `v0.3.0` + Android/Web shared contracts + Compose primitives verified cleanly; consumer repos (`UniRetail`, `UniMed`) untouched.
+
+### 📝 Next Steps:
+- Optional physical-device visual check on `RMX3998`, `UniForge` cleanup (`UniInstaVault` activate + `unigov` import fix), and `P7.6` N>=5 human operator study.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-25 — UniDesign DNA v0.3.1 + 9.9/10 Polish Track (Android + Web SDK + UniForge Hygiene)
+
+### 🚀 Major Achievements:
+- **Plan, RAG & DAG Sync (`DNA-V031-01` .. `DNA-V031-06`):** Authored & mirrored `docs/plan/DNA_V031_EXECUTION_PLAN.md` (`PLANNING/antigravity_plan/DNA_V031_EXECUTION_PLAN.md`), updated `docs/plan/MASTER_PLAN_DAG_RAG.md` and `PLANNING/unidesign_master_dag.json` while keeping `P7.4` & `P7.6` fail-closed gates untouched.
+- **Android Compose `DNA-V031-01/02/03/06` (`UniComponents.kt`, `DashboardScreen.kt`, `UniversalAppShell.kt`):**
+  - Replaced Intelligence tab single-row phase truncation with a `2×2` grid (`"1. Parse"`, `"2. Check"`, `"3. Draft"`, `"4. Gate"`) and single-line ellipsis safety in `UniActionButton`.
+  - Added tactile micro-interactions: `UniHoldToConfirmButton` (`#070`, `900ms`, haptic + TalkBack `onClick` fallback), `UniSyncProgressRow` (`#032` + inline `48.dp` `Retry`), `UniCountUpText` (`tnum`, `#054`), `uniPressSqueeze` (`0.97f` spring), `errorShake` (`#026`), `InteractiveSearchBar` (`#044` focus ring + sliding `Cancel`) + live `SearchResultsPanel`, `UniDetailModalSheet` (zero dead taps), `UniUndoToastBanner`, and scroll edge scrims.
+  - Fixed landscape `360dp`-height viewport starvation in `UniversalAppShell.kt` (`contextual-panel-stacked` bounded height + `contextualPanelMinWorkspaceWidth = 420.dp`) and Hindi `LocalContext` resource resolution in `DashboardScreenTest.kt`.
+- **Web SDK UI Parity + Live Preview (`DNA-V031-04` + `06`, zero runtime dependencies):**
+  - Added `sdk/web/src/styles/unidesign.components.css`, `src/tokens.ts`, `src/components/{types,UniSkeleton,UniMetricCard,UniIntentThreadCard,UniSignalTriageCard,index}.ts`, `test/components.test.ts`, and standalone Light/Dark `sdk/web/preview/index.html`.
+- **UniForge & Ecosystem Hygiene (`DNA-V031-05`):**
+  - Verified `UniInstaVault` active (`uniforge status` exit `0`), removed `unigov -> uniforge` upward import in `UniForge/packages/unigov/src/unigov/cli_commands/screen_and_ops.py` (`10` UniForge tests pass), and deduplicated `UniDesign/.unigov/state.db` locked constraints (`29 -> 23`).
+
+### 🧪 Verification:
+- `python3 tools/validate_design_tokens.py` -> **PASS** (`47` light, `45` dark, `42` WCAG contrast pairs).
+- `python3 tools/validate_p7_gate_model.py` -> **P7_GATE_MODEL_OK**.
+- `pytest -q tools/` -> **14 passed**.
+- `cd sdk/web && npx tsc --noEmit && npm test` -> **15/15 passed** (`8` adapter + `7` component tests).
+- `./gradlew testDebugUnitTest connectedDebugAndroidTest installDebug --no-daemon` (on `RMX3998`) -> **BUILD SUCCESSFUL** (`61/61` JVM unit tests passed, `62/62` `RMX3998` instrumentation tests passed, `0` `@Suppress`).
+
+### 📌 Current State:
+- `DNA-V031-01` .. `DNA-V031-06` all **COMPLETED** and verified across Android (`RMX3998`), Web SDK (`sdk/web/`), and UniForge governance; consumer repos (`UniRetail`, `UniMed`) untouched.
+
+### 📝 Next Steps:
+- Execute `P7.6-UX-01/02` (`N >= 5` consented human-operator sessions) when ready to evaluate external preview readiness.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-25 — Warm Obsidian Dark Mode & Live Chrome Verification Freeze
+
+### 🚀 Major Achievements:
+- Upgraded Dark Mode token philosophy in `design/tokens/unidesign.tokens.json`, `UniDesignTheme.kt`, and `sdk/web/src/styles/unidesign.components.css` from cold slate-navy (`#111622`) to **Warm Obsidian & Espresso Bark** (`canvas: #141110`, `surface: #1D1816`, `surfaceRaised: #261F1C`, `surfaceSubtle: #2B231F`, warm hairline borders `#3B302B` / `#4D3F38`, ember radial glow + luminance rim).
+- Remediated live `/browser` Chrome DevTools findings: fixed `.uni-panel--elevated` dark mode white-on-white bug, enforced `48px` touch targets across all 8 interactive controls in `sdk/web/preview/index.html`, and synced `data-reduced-motion="true"` onto `.uni-intent-thread`.
+- Locked clean Git baseline commit on `feature/unidesign-showcase-v0.1`.
+
+### 🧪 Verification:
+- `python3 tools/validate_design_tokens.py` -> **PASS** (`47` light, `46` dark roles, `43` WCAG pairs up to `17.62:1`).
+- `python3 tools/validate_p7_gate_model.py` -> **P7_GATE_MODEL_OK**.
+- `pytest -q tools/` -> **14 passed**.
+- `cd sdk/web && npx tsc --noEmit && npm test` -> **15/15 passed**; live Chrome `/browser` verified Dark Mode & Light Mode with `0` console errors.
+- `./gradlew testDebugUnitTest :app:connectedDebugAndroidTest :app:installDebug --no-daemon` (`RMX3998 - 16`) -> **BUILD SUCCESSFUL**, **62/62** device tests passed, `0` `@Suppress`.
+
+### 📌 Current State:
+- Branch `feature/unidesign-showcase-v0.1` cleanly committed and frozen; `P7.0`–`P7.5`, `P7.7-SPEC`, and `DNA-V031-01`..`06` complete; `P7.6` remains fail-closed on `P7.6-UX-01/02` (`N >= 5` real operator study).
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-12-25 — P0+P1 Hardening Pass (Dark Mode Parity, Insets, TalkBack, UniCortex Interactivity & Web A11y)
+
+### 🚀 Major Achievements:
+- **Android P0 Dark Mode & Inset Fixes (`MainActivity.kt`, `UniSemanticColors.kt`, `UniComponents.kt`, `UniversalAppShell.kt`, `DashboardScreen.kt`):**
+  - Exposed `surfaceRaised`, `borderStrong`, and `isDark` in `UniSemanticColors`; wired `UniPanelVariant.Elevated` in Dark Mode with `surfaceRaised`, `borderStrong`, subtle top-right ember radial glow, and `1.dp` warm inner rim highlight via `drawWithCache`.
+  - Replaced hardcoded `UniColors.BorderLight`, `UniColors.Evergreen`, and raw light-mode tints in `DashboardScreen.kt` with theme-aware `UniTheme.semanticColors` / `MaterialTheme.colorScheme`; adapted `MainActivity` `SystemBarStyle` to `isSystemInDarkTheme()`.
+  - Excluded `WindowInsets.ime` from `UniversalAppShell`'s outer `safeDrawing` so the bottom navigation stays anchored; added `.navigationBarsPadding().imePadding()` to `UniUndoToastBanner` and `ImeAction.Search` to `InteractiveSearchBar`.
+- **Android P1 TalkBack, `fontScale`, Dead Taps & Performance:**
+  - Added `semantics(mergeDescendants = true)` + `clearAndSetSemantics`, `liveRegion = LiveRegionMode.Polite`, `paneTitle`, `fontScale >= 1.4f` label wrapping, and `Canvas` vector icons (including RTL-mirrored chevron).
+  - Upgraded `UniCortexPanel` (`ModeSelector` & 3 suggested prompt chips `>= 48.dp`, clickable prompts with live response preview, interactive `BasicTextField` input, calm Warm Editorial palette with zero gradient orb).
+  - Added `derivedStateOf` for scroll flags, `remember` for filters, `drawWithCache` in `UniSkeleton`/sparklines, and removed dead `InventoryScreen.kt` (`0` callers).
+- **Web SDK A11y & Keyboard Nav (`sdk/web/`):**
+  - Added `role="listitem"` in `UniIntentThreadCard.ts`, `ArrowLeft`/`ArrowRight` tablist keyboard navigation + `onEntryClick` button semantics in `UniSignalTriageCard.ts`, and expanded `test/components.test.ts`.
+
+### 🧪 Verification:
+- `rg -n "@Suppress" app/src/` -> `0` matches.
+- `./gradlew testDebugUnitTest :app:connectedDebugAndroidTest :app:installDebug --no-daemon` (`RMX3998 - 16`) -> **BUILD SUCCESSFUL**, **62/62** connected Android tests passed (`0` failed, `0` skipped).
+- `cd sdk/web && npx tsc --noEmit && npm test && git diff --check` -> **15/15 passed**.
+
+### 📌 Current State:
+- P0 + P1 hardening pass complete, verified on physical `RMX3998` and Web SDK, and cleanly committed.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-26 — Option A (Master UI Specification v1.0) & Option B (L0–L2 Missing Primitives + Web Parity)
+
+### 🚀 Major Achievements:
+- **Option A — 28-Part Master Checklist & Formal Spec v1.0 (`COMPLETE_ANDROID_UI_ANATOMY_CHECKLIST.md`, `UNIDESIGN_MASTER_UI_SPECIFICATION_V1.md`, `PLANNING/unidesign_master_ui_spec_v1.json`, `tools/generate_master_ui_spec.py`):**
+  - Expanded master checklist to full 28 parts (`L0–L4`, `Level A/B/C`, Part 26 Deliverables, Part 27 Screen Completeness Matrix, Part 28 strict audit formula) with `663 / 819` verified (`81.0%`).
+  - Generated deterministic `UniDesign Master UI Specification v1.0` (`98` formal spec items `UD-P01-01` .. `UD-P28-01`) with dependencies, deliverables, and verification gates.
+- **Option B — Missing L0–L2 Android Compose & Web SDK Parity (`UniStatePrimitives.kt`, `UniControls.kt`, `UniAreaChartCard.kt`, `DashboardScreen.kt`, `sdk/web/`):**
+  - Added `UniStateKind` (`Empty`, `Offline`, `Error`), custom `Canvas` vector `UniStateIllustration`, and accessible `UniStateCard` with `48.dp` recovery CTA (`DashboardScreen` `SearchResultsPanel` wired).
+  - Added `UniSwitch` (`48.dp` touch target, `Role.Switch`, spring thumb), `UniFilterChip` (`48.dp`, `coralSoft`), and `UniTextField` (focus border `1.dp -> 2.dp`, inline `errorShake`).
+  - Added `UniAreaChartCard` (cubic-bezier `Canvas` chart, touch drag/tap scrub crosshair, `7D`/`30D`/`90D` range tabs, `tnum` KPI, TalkBack semantics) wired into `DashboardScreen.kt` Overview.
+  - Added matching `UniStateCard.ts` & `UniAreaChartCard.ts` in `sdk/web/src/components/` with `UniRenderedMarkup` compliance.
+
+### 🧪 Verification:
+- `python3 tools/generate_master_ui_spec.py` -> `GENERATED_MASTER_SPEC_V1: total=98 items`
+- `cd sdk/web && npx tsc --noEmit && npm test` -> **17/17 passed** (`0` failed, `0` skipped)
+- `python3 tools/validate_design_tokens.py && python3 tools/validate_p7_gate_model.py && pytest -q tools/` -> **PASS**, **14 passed**
+- `./gradlew testDebugUnitTest compileDebugAndroidTestKotlin --no-daemon` -> **BUILD SUCCESSFUL**, `0` `@Suppress` matches
+- `connectedDebugAndroidTest` (`RMX3998 - 16`) -> Compiled cleanly (`65` tests queued); paused because physical `RMX3998` display was asleep & locked (`mDreamingLockscreen=true`).
+
+### 📌 Current State:
+- Option A complete and deterministic; Option B (`UniStateCard`, `UniSwitch`, `UniFilterChip`, `UniTextField`, `UniAreaChartCard`) implemented and unit/Web-verified. Pending live device run on unlocked `RMX3998` to promote the new Option B items from `[IMPLEMENTED]` to `[VERIFIED]`.
+
+### 📝 Next Steps:
+- Unlock `RMX3998` and run `./gradlew connectedDebugAndroidTest :app:installDebug --no-daemon` to verify all `65/65` tests on-device, then promote Option B items to `[VERIFIED]` in `COMPLETE_ANDROID_UI_ANATOMY_CHECKLIST.md`.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-26 — Visual Video QA Pass (`RMX3998` `rmx3998_test_run_v2.mp4`)
+
+### 🚀 Major Achievements:
+- **Video-Driven Visual Bug Fixes (`UniversalAppShell.kt`, `DashboardScreen.kt`, `ExperienceAdaptationPanel.kt`):**
+  - Fixed `NavigationBarItem` label at `1.4x` font scale (`maxLines = 1, softWrap = false`) eliminating mid-word `"Overvi\new"` wrap.
+  - Replaced forced 2-column `Row` in `Workspace sync` (`DashboardScreen.kt`) and `ExperienceAdaptationPanel.kt` (`ActionRows`) with `FlowRow` so `"Simulate error"`, `"Mark synced"`, `"L0 · Stable suggestion"`, `"L1 · Highlight only"`, `"L2 · Focus preview"`, `"L2 · Review preview"`, and `"Accept preview"` render completely without `...` truncation.
+  - Added explicit `scrimColor` on `ModalNavigationDrawer` for crisp modal separation.
+
+### 🧪 Verification:
+- `./gradlew testDebugUnitTest --no-daemon` -> **BUILD SUCCESSFUL** (`31` tasks)
+- `./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.unidesign.showcase.DashboardScreenTest,com.unidesign.showcase.UniComponentsContractTest :app:installDebug --no-daemon` (`RMX3998 - 16`) -> **41/41 passed (`0` skipped, `0` failed)**, APK installed on `RMX3998`.
+- Full `scrcpy` video (`138.3s`, `36 MB` at `rmx3998_test_run_v2.mp4`) inspected frame-by-frame: confirmed zero button truncation in `Workspace sync` & `ExperienceAdaptationPanel`, clean 1-line bottom nav at `1.4x` font scale, and crisp Warm Obsidian Dark Mode (`#141110` / `#261F1C`).
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-26 — Bucket 1 Core Components Complete & RAG/DAG Synced (`73/73` RMX3998 + `19/19` Web SDK)
+
+### 🚀 Major Achievements:
+- **Android Compose Missing Core Components (`UniControls.kt`, `UniDataDisplay.kt`, `UniOverlays.kt`):**
+  - Added `UniCheckbox`, `UniRadioButton`, `UniSlider`, `UniPinKeypad`, `UniDateRangeSelector`, `UniDataTable`, `UniDonutHealthCard`, `UniAvatar`, `UniSelectionDialog`, `UniDropdownMenu`, `UniFilterBottomSheet`, and `UniTooltipCallout`.
+- **Web SDK Parity (`sdk/web/src/components/`):**
+  - Swarm Web engineer implemented `UniDataTable.ts` & `UniDonutHealthCard.ts` with `UniRenderedMarkup` compliance and `19/19` passing tests.
+- **Contract Tests, Checklist, Spec v1.0 & Brain Sync:**
+  - Swarm Android engineer added 8 contract tests in `UniComponentsContractTest.kt` (`0` `@Suppress`).
+  - Re-generated `UNIDESIGN_MASTER_UI_SPECIFICATION_V1.md` + `PLANNING/unidesign_master_ui_spec_v1.json`, synced `UniForge` (`uniforge status`), and sealed UniCortex RAG Brain (`auto_brain_sync.py`).
+
+### 🧪 Verification:
+- `./gradlew testDebugUnitTest connectedDebugAndroidTest :app:installDebug --no-daemon` (`RMX3998 - 16`) -> **73/73 passed (`0` skipped, `0` failed)**.
+- `cd sdk/web && npx tsc --noEmit && npm test` -> **19/19 passed (`0` failed, `0` skipped)**.
+- `python3 tools/validate_design_tokens.py && python3 tools/validate_p7_gate_model.py && pytest -q tools/` -> **PASS**, **14 passed**.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-26 — Bucket 2 Complete (Bundled Inter + Manrope Fonts, Feature Illustrations, Dashed Borders)
+
+### 🚀 Major Achievements:
+- **Bundled Editorial Fonts (`app/src/main/res/font/`, `UniDesignTheme.kt`):**
+  - Bundled `inter_variable.ttf` (UI/body/labels/tnum) and `manrope_variable.ttf` (Display/Headlines) using `FontVariation.Settings` with zero `@Suppress`.
+- **Bucket 2 Illustrations & Borders (`UniStatePrimitives.kt`, `sdk/web/src/components/UniStateCard.ts`):**
+  - Added `UniStateKind.Success`, `UniFeatureIllustration` (`BrandPrism`, `AiAnalytics`, `CloudSync`), and `UniDashedBorderCard`; mirrored `Success` SVG in Web SDK.
+- **Bucket 1 Tail + Bucket 2 Verification:**
+  - Verified `UniTextField`, `UniDropdownMenu`, `UniTooltipCallout`, `UniAvatar`, `UniFeatureIllustration`, `UniDashedBorderCard`, and `UniStateKind.Success` on `RMX3998 - 16`.
+
+### 🧪 Verification:
+- `./gradlew testDebugUnitTest connectedDebugAndroidTest :app:installDebug --no-daemon` (`RMX3998 - 16`) -> **74/74 passed (`0` skipped, `0` failed)**.
+- `python3 tools/validate_design_tokens.py && python3 tools/validate_p7_gate_model.py && pytest -q tools/` -> **PASS**, **14 passed**.
+- `cd sdk/web && npx tsc --noEmit && npm test` -> **20/20 passed (`0` failed, `0` skipped)**.
+- `0` `@Suppress` matches across `app/src/`.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-26 — Bucket 3 Complete (Settings Sub-Screen, Pull-to-Refresh, Hindi/Arabic Strings, Predictive Back & Deep Links)
+
+### 🚀 Major Achievements:
+- **Pull-to-Refresh, Predictive Back & Deep Links (`AndroidManifest.xml`, `MainActivity.kt`, `DashboardScreen.kt`):**
+  - Enabled `android:enableOnBackInvokedCallback="true"` + `BackHandler` in `DashboardScreen.kt` to clear active search or return to Overview cleanly.
+  - Added `unidesign://showcase/*` `<intent-filter>` deep link routing in `MainActivity.kt` + `initialDestinationId` parameter in `DashboardScreen`.
+  - Wrapped destination content in Material 3 `PullToRefreshBox` with refresh feedback.
+- **Settings Panel & Conformance Table (`ShowcaseDestination.System`):**
+  - Added interactive `Showcase preferences` panel (`UniSwitch` for `Reduce motion` and `Preview offline state` triggering live `UniStateCard(UniStateKind.Offline)`) + `UniDataTable` displaying Android (`74/74`), Web SDK (`20/20`), and Python (`14/14`) parity.
+- **Multilingual Support (`values/strings.xml`, `values-hi/strings.xml`, `values-ar/strings.xml`):**
+  - Added localized strings across English, Hindi, and Arabic (`destination_*`, `greeting_morning`, `workspace_ready`, `review_priorities`, `settings_*`).
+
+### 🧪 Verification:
+- `./gradlew testDebugUnitTest connectedDebugAndroidTest :app:installDebug --no-daemon` (`RMX3998 - 16`) -> **75/75 passed (`0` skipped, `0` failed)**, `0` `@Suppress`.
+- `python3 tools/validate_design_tokens.py && python3 tools/validate_p7_gate_model.py && pytest -q tools/` -> **PASS**, **14 passed**.
+- `cd sdk/web && npx tsc --noEmit && npm test` -> **20/20 passed (`0` failed, `0` skipped)**.
+- `git diff --check` -> **PASS**.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-26 — Bucket 4 Partial (Part 21 Performance, Recomposition & Memory Verified on RMX3998; P7.6 Remains HOLD)
+
+### 🚀 Major Achievements:
+- **Performance & Tight-Density Tests (`PerformanceAndJankContractTest.kt`):**
+  - Verified bounded recompositions (`<= 3` delta on chart range switch) and full 5-tab sweep under tight density (`density = 1.5f`, `fontScale = 1.15f`).
+- **Live Hardware Profiling (`docs/p7/performance-baseline-rmx3998.md`):**
+  - Captured real `RMX3998` `dumpsys gfxinfo` (`290` frames, GPU 99th `10ms`, Janky `44 / 15.17%` on debug APK) and `dumpsys meminfo` (`112,692 KB` PSS / `~110.1 MB`).
+  - Verified warm deep links (`unidesign://showcase/system` `435ms`, `overview` `880ms`).
+- **`P7.6-UX-01/02` Governance:** Kept fail-closed on `HOLD` per Founder directive (no simulated human sessions).
+
+### 🧪 Verification:
+- `./gradlew connectedDebugAndroidTest` (`RMX3998 - 16`) -> **77/77 passed (`0` skipped, `0` failed)**, `:app:installDebug` installed.
+- `git diff --check` -> **PASS**.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-26 — UniDesign 2.0 (`INVENT-01..04`) Launched via Swarm + UniForge
+
+### 🚀 Major Achievements:
+- **INVENT-01 — Floating Spatial Pill Dock (`UniversalAppShell.kt`):**
+  - Replaced docked M3 `NavigationBar` on compact screens with a floating `RoundedCornerShape(28.dp)` pill dock with `UniElevation.Raised`, `borderStrong`/`outlineVariant` rim, `PillStiffness`/`PillDampingRatio` spring active capsule, `48dp+` touch targets, and full `SemanticsProperties.Text` + `contentDescription` accessibility parity.
+- **INVENT-02 & INVENT-03 — Bento Asymmetric Overview & Living Intent Stream (`DashboardScreen.kt`, `UniDataDisplay.kt`):**
+  - Upgraded `SummaryCards` to Bento Asymmetric layout (Emphasized hero spotlight + 2-column paired Bento tiles).
+  - Added `UniLivingIntentRow` (vertical timeline connector + `UniAvatar` + `UniStatusBadge` + 48dp quick triage action).
+- **INVENT-04 — Web SDK 2.0 Bento Preview (`sdk/web/`):**
+  - Added `.uni-floating-dock` & full Warm Ivory Light / Warm Obsidian Dark styles in `unidesign.components.css` and wired all 8 Web components in `preview/index.html`.
+
+### 🧪 Verification:
+- `RMX3998 - 16`: `77/78` full suite + `1/1` isolated `dashboard_darkThemeRmx3998_rendersSearchFocusAndHoldConfirm` PASSED (`0` skipped, `0` failed, `0` `@Suppress`); `:app:installDebug` & live `MainActivity` launch verified (`unidesign_2_0_live_rmx3998.png`).
+- `sdk/web`: `npx tsc --noEmit && npm test` -> **20/20 passed**.
+- Python checks: `validate_design_tokens.py` + `validate_p7_gate_model.py` + `pytest -q tools/` -> **PASS / 14 passed**.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-26 — Hardening (Insets + Parts 6/7/10/11 + Spec Sync) & UniRetail P7.4 Auth
+
+### 🚀 Major Achievements:
+- **Screen Studio WindowInsets Verification (`DashboardScreenSnapshotTest.kt`):**
+  - Dispatched real Robolectric `WindowInsets` (`statusBars`, `navigationBars`, `ime`, `displayCutout`) and verified `insets_status: "adapter-declared"` via `unigov screen-render --engine roborazzi` (`visual_score=75.6`).
+- **Missing Part 6/7/10/11 Retail Primitives (`UniRetailKitComponents.kt`):**
+  - Implemented `UniCurrencyInput`, `UniOtpPinInput`, `UniBulkActionToolbar`, and `UniSyncConflictBanner` (`48.dp` targets, `tnum`, TalkBack semantics, `0` `@Suppress`).
+- **Master UI Spec v1.0 Reconciled & P7.4 Written Authorization:**
+  - Regenerated `PLANNING/unidesign_master_ui_spec_v1.json` & `docs/design/UNIDESIGN_MASTER_UI_SPECIFICATION_V1.md` (`VERIFIED: 37`) and recorded `docs/p7/P7.4-AUTH-UNIRETAIL.md`.
+
+### 🧪 Verification:
+- `./gradlew :app:testDebugUnitTest --offline` -> **68/68 PASS** (`0` failed, `0` skipped, `0` `@Suppress`).
+- `pytest -q tools/` -> **14 passed**; `validate_design_tokens.py` & `validate_p7_gate_model.py` -> **PASS**.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-26 — AI Chat & Intelligence UI v2.1 (Phase A1 Compose + Phase A2 Web SDK)
+
+### 🚀 Major Achievements:
+- **Compose AI Chat UI Kit (`app/src/main/java/com/unidesign/showcase/ui/components/UniAiChatKit.kt`):**
+  - Implemented `UniAiHeaderStrip` (`Local Ready` / `Paused (L0)`), `UniAiWelcomeEmptyState` (3 starter prompts), `UniAiToolTraceAccordion`, `UniAiMessageBubble` (`AnnotatedString` bold prose, `tnum` Key-Value rows + Stock Runway badges, clickable `Surface` Evidence pills, `48.dp` Copy/Helpful/Retry actions), `UniAiProposalActionCard` (`UniHoldToConfirmButton` for L2 + Dismiss), `UniAiErrorRetryBanner` (`Offline Summary` / `Retry`), `UniAiComposerDock` (Scan pill + `Modifier.weight(1f)` input + `48.dp` Scan/Mic/Send vector icons + Morphing Active Voice HUD), `UniAiEvidenceModalSheet`, and `UniAiFloatingUndoToast`.
+  - Wired into `DashboardScreen.kt` `Intelligence` destination with Phone vertical stack + Tablet split-pane layout.
+- **Web SDK Parity (`sdk/web/`):**
+  - Added `UniAiMessageBubble` & `UniAiProposalCard` + `.uni-ai-*` Warm Ivory Light / Warm Obsidian Dark CSS classes and live `preview/index.html` demos.
+
+### 🧪 Verification:
+- `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew :app:testDebugUnitTest --offline` -> **BUILD SUCCESSFUL (`44s`), 79/79 tests PASS (`0` failed, `0` skipped, `0` `@Suppress`)**.
+- `cd sdk/web && npx tsc --noEmit && npm test` -> **25/25 PASS (`0` failed, `0` skipped)**.
+
+---
+*Signed by: Shoeb Ahmad*

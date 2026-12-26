@@ -1,0 +1,177 @@
+{
+  "schema_version": "0.1.0",
+  "catalogue_version": "0.1.0",
+  "components": [
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniActionButton",
+      "component_type": "action",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": ["android_compose"],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        { "slot_name": "label", "value_type": "string", "requires_provenance_for_suggestion": true },
+        { "slot_name": "variant", "value_type": "enum", "requires_provenance_for_suggestion": false }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": ["variant", "annotate"],
+        "allowed_variants": ["Primary", "Secondary", "Tertiary", "Destructive"],
+        "allowed_properties": ["variant"],
+        "protected_properties": ["a11y_semantics", "critical_action_visibility", "authorization_affordances"],
+        "reorderable": false,
+        "hideable": false,
+        "max_experience_level": "L1"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniStatusBadge",
+      "component_type": "feedback",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": ["android_compose"],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        { "slot_name": "label", "value_type": "string", "requires_provenance_for_suggestion": true },
+        { "slot_name": "tone", "value_type": "enum", "requires_provenance_for_suggestion": false }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": ["annotate"],
+        "allowed_variants": ["Neutral", "Info", "Success", "Warning", "Danger"],
+        "allowed_properties": ["tone"],
+        "protected_properties": ["a11y_semantics"],
+        "reorderable": false,
+        "hideable": false,
+        "max_experience_level": "L1"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniPanel",
+      "component_type": "container",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": ["android_compose"],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        { "slot_name": "title", "value_type": "string", "requires_provenance_for_suggestion": false }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": ["prioritize", "group", "expand", "collapse", "density", "variant"],
+        "allowed_variants": ["Standard", "Elevated", "Subtle"],
+        "allowed_properties": ["variant", "expanded", "priority_rank"],
+        "protected_properties": ["a11y_semantics", "workflow_object_identity"],
+        "reorderable": true,
+        "hideable": false,
+        "max_experience_level": "L2"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniMetricCard",
+      "component_type": "data_display",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": ["android_compose"],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        { "slot_name": "label", "value_type": "string", "requires_provenance_for_suggestion": false },
+        { "slot_name": "value", "value_type": "string", "requires_provenance_for_suggestion": false }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": ["prioritize", "density", "variant"],
+        "allowed_variants": ["Standard", "Compact", "Emphasized"],
+        "allowed_properties": ["variant", "priority_rank"],
+        "protected_properties": ["a11y_semantics", "workflow_object_identity"],
+        "reorderable": true,
+        "hideable": false,
+        "max_experience_level": "L2"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniAttentionItem",
+      "component_type": "feedback",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": ["android_compose"],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        { "slot_name": "title", "value_type": "string", "requires_provenance_for_suggestion": true },
+        { "slot_name": "urgency", "value_type": "string", "requires_provenance_for_suggestion": true }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": ["prioritize", "annotate", "expand"],
+        "allowed_variants": ["Standard"],
+        "allowed_properties": ["priority_rank"],
+        "protected_properties": ["a11y_semantics", "critical_action_visibility"],
+        "reorderable": true,
+        "hideable": false,
+        "max_experience_level": "L2"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniDataRow",
+      "component_type": "data_display",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": ["android_compose"],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        { "slot_name": "title", "value_type": "string", "requires_provenance_for_suggestion": false },
+        { "slot_name": "status", "value_type": "string", "requires_provenance_for_suggestion": true }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": ["prioritize", "group", "density", "variant"],
+        "allowed_variants": ["Default", "Selectable", "Compact"],
+        "allowed_properties": ["variant", "priority_rank"],
+        "protected_properties": ["a11y_semantics", "user_entered_values", "workflow_object_identity"],
+        "reorderable": true,
+        "hideable": false,
+        "max_experience_level": "L2"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "ContinuitySurface",
+      "component_type": "continuity_surface",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": ["android_compose"],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        { "slot_name": "task_reference", "value_type": "string", "requires_provenance_for_suggestion": false }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": ["prioritize", "expand"],
+        "allowed_variants": ["Focus", "Workbench", "Review"],
+        "allowed_properties": ["variant"],
+        "protected_properties": [
+          "a11y_semantics",
+          "task_reference",
+          "user_entered_draft",
+          "current_progress"
+        ],
+        "reorderable": false,
+        "hideable": false,
+        "max_experience_level": "L2"
+      }
+    }
+  ]
+}

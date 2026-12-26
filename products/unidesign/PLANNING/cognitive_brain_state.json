@@ -1,0 +1,69 @@
+{
+  "project_name": "UniDesign",
+  "project_root": "/media/uniai/UniAi/PROJECTS_MIGRATED/UniDesign",
+  "last_brain_sync_iso": "2026-12-26T03:18:08.549508",
+  "memory_tier_status": {
+    "tier_0_working_memory": "ACTIVE (Subagent mailboxes, scratchpad, reactive context)",
+    "tier_1_symbolic_ast": "SYNCHRONIZED (0 files, 0 LOC, 0 AST symbols, 0 Entities, 0 Composables; stacks=android_kotlin)",
+    "tier_2_episodic_memory": "SYNCHRONIZED (21 chronological dev log milestones)",
+    "tier_3_semantic_graph": "SYNCHRONIZED (HippoRAG 2 PageRank across 1 subprojects)",
+    "tier_4_epistemic_invariants": "ENFORCED (Law-000 Zero-Shortcut & Scope Isolation)"
+  },
+  "monorepo_metrics": {
+    "tech_stacks": [
+      "android_kotlin"
+    ],
+    "active_subprojects_count": 1,
+    "subprojects": [
+      ":app"
+    ],
+    "total_files": 0,
+    "total_lines": 0,
+    "python_files": 0,
+    "kotlin_files": 0,
+    "ast_symbols_count": 0,
+    "entities_count": 0,
+    "composables_count": 0,
+    "latest_milestone": "## \ud83d\udcc5 Date: 2026-12-26 \u2014 UniDesign 2.0 (`INVENT-01..04`) Launched via Swarm + UniForge"
+  },
+  "quality_gates": {
+    "verification_mode": "SYNC_ONLY_NO_TESTS_EXECUTED",
+    "holographic_db_present": true,
+    "unigov_state_db_present": true,
+    "unigov_task_counts": {
+      "BLOCKED": 1,
+      "CANCELLED": 2,
+      "COMPLETED": 47,
+      "PENDING": 1
+    }
+  },
+  "roadmap_execution_status": {
+    "phase_1_p2_hygiene_fixes__token_validati": "COMPLETED",
+    "phase_2_p2_3_1_component_contracts___sem": "COMPLETED",
+    "phase_3_p2_3_1_review_contract_correctio": "COMPLETED",
+    "phase_4_p2_3_1_final_contract_consistenc": "COMPLETED",
+    "phase_5_unidesign_phase_p2_0_p2_9_closur": "COMPLETED",
+    "phase_6_unidesign_phase_p3_0_p3_8_closur": "COMPLETED",
+    "phase_7_unidesign_phase_p3_hardening___f": "COMPLETED",
+    "phase_8_unidesign_phase_p4_0_p4_8_closur": "COMPLETED",
+    "phase_9_unidesign_phase_p5_0_p5_6_closur": "COMPLETED",
+    "phase_10_unidesign_phase_p6_0_p6_6_closur": "COMPLETED",
+    "phase_11_unidesign_dna_v0_3_0__enhanced_c": "COMPLETED",
+    "phase_12_unidesign_dna_v0_3_1___9_9_10_po": "COMPLETED",
+    "phase_13_warm_obsidian_dark_mode___live_c": "COMPLETED",
+    "phase_14_p0_p1_hardening_pass__dark_mode": "COMPLETED",
+    "phase_15_option_a__master_ui_specificatio": "COMPLETED",
+    "phase_16_visual_video_qa_pass___rmx3998": "COMPLETED",
+    "phase_17_bucket_1_core_components_complet": "COMPLETED",
+    "phase_18_bucket_2_complete__bundled_inter": "COMPLETED",
+    "phase_19_bucket_3_complete__settings_sub": "COMPLETED",
+    "phase_20_bucket_4_partial__part_21_perfor": "COMPLETED",
+    "phase_21_unidesign_2_0___invent_01__04": "COMPLETED"
+  },
+  "deliberative_reasoning_gate": {
+    "engine": "UniCortexDeliberativeReasoner v2.0",
+    "system_2_deliberation": "ACTIVE",
+    "self_critique_gate": "ARMED",
+    "ast_localization": "ENABLED"
+  }
+}

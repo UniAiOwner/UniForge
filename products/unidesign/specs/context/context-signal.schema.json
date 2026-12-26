@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unidesign.local/specs/context/context-signal.schema.json",
+  "title": "UniDesign Permitted Context Signal v0.1",
+  "description": "Purpose-limited context signal with provenance, freshness, confidence, sensitivity, and permission basis.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "signal_id",
+    "context_class",
+    "purpose",
+    "source",
+    "observed_at",
+    "expires_at",
+    "confidence",
+    "sensitivity_class",
+    "permission_basis",
+    "value"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.1.0"
+    },
+    "signal_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+    },
+    "context_class": {
+      "type": "string",
+      "enum": [
+        "task",
+        "workflow",
+        "viewport_window",
+        "device_capability",
+        "input_modality",
+        "session_continuity",
+        "host_role_capability",
+        "locale_accessibility",
+        "explicit_preference"
+      ]
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 160
+    },
+    "source": {
+      "type": "string",
+      "enum": ["user_explicit", "platform_system", "host_supplied", "session_inferred"]
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "sensitivity_class": {
+      "type": "string",
+      "enum": ["public_ui", "task_scoped", "host_capability"]
+    },
+    "permission_basis": {
+      "type": "string",
+      "enum": ["user_setting", "platform_api", "host_contract", "session_opt_in"]
+    },
+    "value": {
+      "type": ["string", "number", "boolean", "object"],
+      "additionalProperties": true
+    }
+  }
+}

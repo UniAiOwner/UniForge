@@ -38,4 +38,4 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 addopts = ["--import-mode=importlib"]
-norecursedirs = [".git", ".venv", "venv", "node_modules", "build", "dist", "_uncommitted_wip"]
+norecursedirs = [".git", ".venv", "venv", "node_modules", "build", "dist", "_uncommitted_wip", "products"]

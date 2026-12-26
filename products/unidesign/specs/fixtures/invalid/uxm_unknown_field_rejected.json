@@ -1,0 +1,20 @@
+{
+  "schema_version": "0.1.0",
+  "uxm_id": "uxm-bad-script-01",
+  "precedence_order": [
+    "accessibility_platform",
+    "explicit_user",
+    "host_constraints",
+    "eligible_inferred",
+    "defaults"
+  ],
+  "explicit_preferences": {
+    "pinned_level": "L0",
+    "reduced_motion": true,
+    "font_scale": 1.2,
+    "opt_out_inference": true
+  },
+  "session_choices": {},
+  "inferred_signals": [],
+  "executable_hook": "eval('malicious')"
+}

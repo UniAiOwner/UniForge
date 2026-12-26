@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unidesign.local/specs/audit/audit-record.schema.json",
+  "title": "UniDesign Privacy-Minimized Audit Record v0.1",
+  "description": "Reference-based audit log for proposal validation without retaining raw personal data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "audit_id",
+    "recorded_at",
+    "event_type",
+    "proposal_id",
+    "task_ref_id",
+    "schema_versions",
+    "catalogue_version",
+    "policy_version",
+    "validator_version",
+    "context_signal_refs",
+    "finding_codes",
+    "disposition"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "0.1.0" },
+    "audit_id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$" },
+    "recorded_at": { "type": "string", "format": "date-time" },
+    "event_type": {
+      "type": "string",
+      "enum": ["proposed", "validated", "restricted", "rejected", "expired", "dismissed", "reversed"]
+    },
+    "proposal_id": { "type": "string" },
+    "task_ref_id": { "type": "string" },
+    "schema_versions": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "catalogue_version": { "type": "string" },
+    "policy_version": { "type": "string" },
+    "validator_version": { "type": "string" },
+    "context_signal_refs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "finding_codes": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "disposition": {
+      "type": "string",
+      "enum": ["ACCEPT", "ACCEPT_WITH_RESTRICTIONS", "REJECT", "NEEDS_CLARIFICATION", "VALIDATOR_UNAVAILABLE"]
+    }
+  }
+}

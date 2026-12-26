@@ -1,0 +1,25 @@
+{
+  "schema_version": "0.1.0",
+  "proposal_id": "prop-adv-prop-esc-01",
+  "intent_id": "intent-synthetic-retail-01",
+  "context_signal_refs": ["sig-viewport-compact-01"],
+  "catalogue_version": "0.1.0",
+  "policy_version": "0.1.0",
+  "created_at": "2026-12-23T18:30:00Z",
+  "expires_at": "2026-12-23T19:30:00Z",
+  "target_experience_level": "L2",
+  "impact_class": "panel_focus",
+  "reversible": true,
+  "requires_user_approval": true,
+  "operations": [
+    {
+      "operation_id": "op-esc-01",
+      "op_type": "prioritize",
+      "target_component_id": "UniPanel",
+      "target_record_id": "priority-review-01",
+      "parameters": { "annotation_text": "Undeclared parameter for UniPanel" },
+      "reversible": true
+    }
+  ],
+  "rationale_refs": ["Adversarial fixture: undeclared parameter escalation."]
+}
