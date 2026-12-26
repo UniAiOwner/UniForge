@@ -1,0 +1,407 @@
+[
+  {
+    "language_id": "vl_premium_minimal",
+    "profile": "PREMIUM_MINIMAL",
+    "name": "Premium Functional Minimalism",
+    "category": "minimal_editorial",
+    "principles": [
+      "Generous negative space",
+      "Strict 8dp rhythm",
+      "1 primary CTA per viewport"
+    ],
+    "suitable_domains": [
+      "fintech",
+      "productivity",
+      "personal",
+      "healthcare"
+    ],
+    "color_behavior": "Neutral canvas with high-contrast ink and single restrained accent.",
+    "typography_behavior": "Clean geometric sans with crisp weight contrast and tabular numerals.",
+    "layout_geometry": "Spacious single-column or 2-column balanced cards with 20dp+ margins.",
+    "surface_treatment": "Flat hairline-outlined cards (`1dp` outline, zero heavy drop shadows).",
+    "component_style": "Pill/12dp rounded buttons, quiet secondary actions.",
+    "motion_behavior": "Fast crisp ease-out (`180ms`) with zero bounce.",
+    "accessibility_risks": [
+      "Over-minimalist low-contrast dividers or faint placeholder text"
+    ],
+    "avoid_when": [
+      "High-density industrial consoles requiring simultaneous multi-pane telemetry"
+    ],
+    "source_ids": [
+      "src_nng",
+      "src_govuk"
+    ]
+  },
+  {
+    "language_id": "vl_expressive_modern",
+    "profile": "EXPRESSIVE_MODERN",
+    "name": "Material 3 Expressive Modern",
+    "category": "digital_expressive",
+    "principles": [
+      "Emphasized display hierarchy",
+      "35-shape morphing containers",
+      "Spring physics"
+    ],
+    "suitable_domains": [
+      "consumer",
+      "media",
+      "onboarding",
+      "lifestyle",
+      "retail"
+    ],
+    "color_behavior": "Rich tonal container shifts with dynamic accent pairing.",
+    "typography_behavior": "Emphasized variable-weight headlines paired with clean body text.",
+    "layout_geometry": "Bento/asymmetric hero cards with 16-24dp rounded geometry.",
+    "surface_treatment": "Tonal elevation containers without harsh borders.",
+    "component_style": "Split buttons, expressive FABs, rounded pill chips.",
+    "motion_behavior": "Physics-based spring transitions (`300ms` settle).",
+    "accessibility_risks": [
+      "Excessive container color shifts hurting text contrast"
+    ],
+    "avoid_when": [
+      "Strict regulated medical/audit data tables"
+    ],
+    "source_ids": [
+      "src_m3_expressive"
+    ]
+  },
+  {
+    "language_id": "vl_enterprise_pro",
+    "profile": "ENTERPRISE_PRO",
+    "name": "Enterprise Pro (Carbon / Fluent)",
+    "category": "enterprise",
+    "principles": [
+      "2x responsive grid",
+      "Predictable keyboard & pointer density",
+      "Semantic status tokens"
+    ],
+    "suitable_domains": [
+      "pharmacy",
+      "erp",
+      "inventory",
+      "field_operations",
+      "crm",
+      "analytics"
+    ],
+    "color_behavior": "Cool/muted neutral surfaces with strict semantic status colors (success/warn/error).",
+    "typography_behavior": "High-legibility sans + monospace/tabular numerals for IDs, prices, batches.",
+    "layout_geometry": "Master-detail on tablet/desktop, 16dp grid margins, compact 8dp gaps.",
+    "surface_treatment": "Subtle surface_container layering with clear 1dp outlines.",
+    "component_style": "Structured data cards, filter chips, persistent navigation rail on medium+.",
+    "motion_behavior": "Deterministic 150-200ms functional transitions.",
+    "accessibility_risks": [
+      "Dense forms exceeding comfortable vertical scan length"
+    ],
+    "avoid_when": [
+      "Brand-storytelling editorial landing experiences"
+    ],
+    "source_ids": [
+      "src_ibm_carbon",
+      "src_fluent2",
+      "src_polaris"
+    ]
+  },
+  {
+    "language_id": "vl_soft_depth",
+    "profile": "SOFT_DEPTH",
+    "name": "Post-Neumorphic Soft Depth",
+    "category": "digital_expressive",
+    "principles": [
+      "Tactile 2.5D surface separation",
+      "Soft ambient elevation",
+      "Clear active states"
+    ],
+    "suitable_domains": [
+      "retail_pos",
+      "pharmacy",
+      "smart_home",
+      "consumer"
+    ],
+    "color_behavior": "Warm or clinical neutral surfaces with distinct pressed/unpressed contrast.",
+    "typography_behavior": "Semi-bold interactive labels for glare-resistant shop/showroom legibility.",
+    "layout_geometry": "Thumb-zone ergonomic action pads with generous 12-16dp spacing.",
+    "surface_treatment": "Elevated soft-bevel containers with mandatory `>=3:1` outline contrast.",
+    "component_style": "Large tactile 56dp+ POS action tiles and clear toggle pills.",
+    "motion_behavior": "Tactile press-scale (`120ms`) + subtle haptic feedback.",
+    "accessibility_risks": [
+      "Classic neumorphism low-contrast edges \u2014 mitigated by explicit outline tokens"
+    ],
+    "avoid_when": [
+      "Ultra-dense financial spreadsheets"
+    ],
+    "source_ids": [
+      "src_wcag22",
+      "src_m3_expressive"
+    ]
+  },
+  {
+    "language_id": "vl_glass_modern",
+    "profile": "GLASS_MODERN",
+    "name": "Translucent Liquid Glass",
+    "category": "digital_expressive",
+    "principles": [
+      "Translucent navigation layer over content",
+      "Never stack glass-on-glass",
+      "Opaque a11y fallback"
+    ],
+    "suitable_domains": [
+      "media",
+      "travel",
+      "lifestyle",
+      "navigation_hud"
+    ],
+    "color_behavior": "High-contrast text over frosted translucent nav bars; Reduce Transparency solid fallback.",
+    "typography_behavior": "Reinforced medium/semibold weights for legibility over blurred backdrops.",
+    "layout_geometry": "Edge-to-edge content canvas with floating pill nav/toolbar.",
+    "surface_treatment": "Single frosted/blurred navigation overlay; solid content cards beneath.",
+    "component_style": "Floating translucent bottom bar / inspector sheet.",
+    "motion_behavior": "Fluid refractive spring morphing (`260ms`).",
+    "accessibility_risks": [
+      "Blurred background bleeding reducing text contrast below 4.5:1"
+    ],
+    "avoid_when": [
+      "Medical/pharmacy compliance forms or high-glare outdoor POS"
+    ],
+    "source_ids": [
+      "src_apple_hig",
+      "src_wcag22"
+    ]
+  },
+  {
+    "language_id": "vl_editorial",
+    "profile": "EDITORIAL",
+    "name": "Swiss Grid & Editorial Typography",
+    "category": "minimal_editorial",
+    "principles": [
+      "Typography-led hierarchy",
+      "Asymmetric Swiss grid",
+      "High-contrast ink"
+    ],
+    "suitable_domains": [
+      "media",
+      "publishing",
+      "ecommerce",
+      "brand_portal"
+    ],
+    "color_behavior": "Warm paper/alabaster or deep ink canvas with sharp editorial accent.",
+    "typography_behavior": "Large display-to-body ratio (`>= 2.2x`) with generous `1.5x` line height.",
+    "layout_geometry": "Asymmetric 2-3 column editorial split with wide outer margins.",
+    "surface_treatment": "Borderless typographic blocks separated by whitespace & thin rules.",
+    "component_style": "Text links, full-bleed media frames, sharp 4dp buttons.",
+    "motion_behavior": "Smooth vertical reveal (`240ms`).",
+    "accessibility_risks": [
+      "Tiny uppercase labels dropping contrast or readability"
+    ],
+    "avoid_when": [
+      "Rapid barcode/POS billing terminals"
+    ],
+    "source_ids": [
+      "src_nng",
+      "src_govuk"
+    ]
+  },
+  {
+    "language_id": "vl_data_dense",
+    "profile": "DATA_DENSE",
+    "name": "High-Density Operations Console",
+    "category": "enterprise",
+    "principles": [
+      "Information-per-pixel efficiency",
+      "Monospace alignment",
+      "Progressive drill-down"
+    ],
+    "suitable_domains": [
+      "devtools",
+      "analytics",
+      "finance",
+      "industrial",
+      "operations"
+    ],
+    "color_behavior": "Muted slate/cool neutral backdrop with high-signal status badges.",
+    "typography_behavior": "Compact 13-14sp body, strict `tabular-nums`, monospace IDs.",
+    "layout_geometry": "Multi-pane desktop/tablet split (`4dp` base unit, `8dp` cell padding).",
+    "surface_treatment": "Crisp 1dp gridlines, zero decorative blur.",
+    "component_style": "Sortable tables, inline KPI sparklines, command palette.",
+    "motion_behavior": "Near-instant state swaps (`90ms`) to avoid slowing operators.",
+    "accessibility_risks": [
+      "Sub-48dp row targets on touch devices \u2014 enforce min row height on touch"
+    ],
+    "avoid_when": [
+      "Consumer onboarding or casual mobile browsing"
+    ],
+    "source_ids": [
+      "src_primer",
+      "src_ibm_carbon"
+    ]
+  },
+  {
+    "language_id": "vl_organic_modern",
+    "profile": "ORGANIC_MODERN",
+    "name": "Organic Botanical & Calm UI",
+    "category": "consumer_commerce",
+    "principles": [
+      "Earth/botanical harmony",
+      "Soft rounded geometry",
+      "Calm cognitive pacing"
+    ],
+    "suitable_domains": [
+      "healthcare",
+      "wellness",
+      "food",
+      "agriculture",
+      "sustainability"
+    ],
+    "color_behavior": "Botanical greens & warm earth neutrals with gentle semantic contrast.",
+    "typography_behavior": "Friendly humanist sans with `1.45x` breathing line height.",
+    "layout_geometry": "Spacious bento & card flows with `20dp` rounded corners.",
+    "surface_treatment": "Warm tinted `surface_container` layers.",
+    "component_style": "Soft rounded cards, calm progress indicators.",
+    "motion_behavior": "Gentle ease-in-out (`280ms`).",
+    "accessibility_risks": [
+      "Pastel greens failing 4.5:1 on cream surfaces \u2014 auto-darkened via color_engine"
+    ],
+    "avoid_when": [
+      "High-urgency trading or cyberpunk gaming"
+    ],
+    "source_ids": [
+      "src_oklch",
+      "src_nng"
+    ]
+  },
+  {
+    "language_id": "vl_commerce_premium",
+    "profile": "COMMERCE_PREMIUM",
+    "name": "Luxury & Retail Commerce",
+    "category": "consumer_commerce",
+    "principles": [
+      "Product imagery first",
+      "Frictionless checkout CTA",
+      "Clear price/discount hierarchy"
+    ],
+    "suitable_domains": [
+      "ecommerce",
+      "marketplace",
+      "retail",
+      "pos"
+    ],
+    "color_behavior": "Clean neutral backdrop letting product media + primary checkout CTA pop.",
+    "typography_behavior": "Strong price numerals (`tabular-nums`) and crisp product titles.",
+    "layout_geometry": "2-column product grid on mobile, 3-4 column on tablet/desktop.",
+    "surface_treatment": "Elevated clean white/obsidian cards with subtle borders.",
+    "component_style": "Sticky cart bar, quick-add pills, clear variant chips.",
+    "motion_behavior": "Snappy add-to-cart spring (`200ms`).",
+    "accessibility_risks": [
+      "Text overlays on product photography without scrim"
+    ],
+    "avoid_when": [
+      "Internal clinical audit logs"
+    ],
+    "source_ids": [
+      "src_polaris",
+      "src_nng"
+    ]
+  },
+  {
+    "language_id": "vl_accessibility_first",
+    "profile": "ACCESSIBILITY_FIRST",
+    "name": "WCAG AAA Accessibility-First (GOV.UK Inspired)",
+    "category": "specialized",
+    "principles": [
+      "7:1+ contrast",
+      "One primary task per view",
+      "Large 52dp+ touch targets",
+      "Zero color-only state"
+    ],
+    "suitable_domains": [
+      "healthcare",
+      "public_service",
+      "banking",
+      "pharmacy",
+      "eldercare"
+    ],
+    "color_behavior": "Maximum luminance separation with explicit icons + text labels for every state.",
+    "typography_behavior": "Large `16-18sp` body minimum, clear focus rings, zero truncation.",
+    "layout_geometry": "Linear predictable single-column flow with generous spacing.",
+    "surface_treatment": "High-contrast solid containers with `2dp` focus/active borders.",
+    "component_style": "Full-width primary buttons, explicit error summaries above forms.",
+    "motion_behavior": "Minimal/instant transitions respecting reduced-motion by default.",
+    "accessibility_risks": [
+      "None when strictly enforced \u2014 serves as benchmark"
+    ],
+    "avoid_when": [
+      "Purely decorative experimental art showcases"
+    ],
+    "source_ids": [
+      "src_wcag22",
+      "src_govuk"
+    ]
+  },
+  {
+    "language_id": "vl_neo_brutalist",
+    "profile": "NEO_BRUTALIST",
+    "name": "Neo-Brutalist High-Contrast Grid",
+    "category": "specialized",
+    "principles": [
+      "Bold 2-3dp solid borders",
+      "Sharp 0-4dp corners",
+      "Unapologetic typographic scale"
+    ],
+    "suitable_domains": [
+      "creative_tools",
+      "indie_saas",
+      "developer_events",
+      "marketplace"
+    ],
+    "color_behavior": "High-saturation primary blocks paired with pure ink borders and bright canvas.",
+    "typography_behavior": "Heavy bold headlines + monospace accents.",
+    "layout_geometry": "Visible grid cells and asymmetric bento blocks.",
+    "surface_treatment": "Hard offset borders without blur or soft gradients.",
+    "component_style": "Rectangular hard-edged buttons and high-contrast tags.",
+    "motion_behavior": "Crisp zero-ease or instant snap (`80ms`).",
+    "accessibility_risks": [
+      "Clashing neon accents failing text contrast if unchecked"
+    ],
+    "avoid_when": [
+      "Calm clinical healthcare or conservative banking"
+    ],
+    "source_ids": [
+      "src_wcag22",
+      "src_oklch"
+    ]
+  },
+  {
+    "language_id": "vl_dark_professional",
+    "profile": "DARK_PROFESSIONAL",
+    "name": "Dark Professional Console",
+    "category": "enterprise",
+    "principles": [
+      "Low-glare OLED-friendly surfaces",
+      "Desaturated dark-mode accents",
+      "Clear elevation steps"
+    ],
+    "suitable_domains": [
+      "devtools",
+      "analytics",
+      "finance",
+      "field_operations",
+      "security"
+    ],
+    "color_behavior": "OKLCH hue-shifted dark slate (`L=0.14..0.24`) with legible `>=4.5:1` cyan/emerald accents.",
+    "typography_behavior": "Slightly increased tracking (`+0.01em`) for light-on-dark readability.",
+    "layout_geometry": "Sidebar/rail + multi-card bento analytics grid.",
+    "surface_treatment": "Stepped luminance elevation instead of shadows.",
+    "component_style": "Dark tonal cards, glowing focus rings, compact command triggers.",
+    "motion_behavior": "Smooth `160ms` fade/slide.",
+    "accessibility_risks": [
+      "Pure `#000000` + `#FFFFFF` halation for astigmatic readers \u2014 mitigated via `L=0.14` dark slate"
+    ],
+    "avoid_when": [
+      "Outdoor bright-sunlight POS without light-mode toggle"
+    ],
+    "source_ids": [
+      "src_oklch",
+      "src_primer",
+      "src_fluent2"
+    ]
+  }
+]

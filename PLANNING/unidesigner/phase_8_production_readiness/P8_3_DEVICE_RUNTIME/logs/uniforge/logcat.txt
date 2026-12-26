@@ -1,0 +1,253 @@
+--------- beginning of main
+12-10 00:27:26.659 14136 15497 I os.phonemanager: AssetManager2(0xb400006c277f0e28) locale list changing from [] to [en-GB]
+12-10 00:27:26.667 16768 16768 W libc    : Access denied finding property "qemu.sf.lcd_density"
+12-10 00:27:26.667 16768 16768 W libc    : Access denied finding property "qemu.sf.lcd_density"
+12-10 00:27:26.668 16768 16768 W libc    : Access denied finding property "vendor.display.disable_rounded_corner"
+12-10 00:27:26.679 14136 15497 I os.phonemanager: AssetManager2(0xb400006c277f1128) locale list changing from [] to [en-GB]
+12-10 00:27:26.684  4577  3703 W MediaProvider: isAppCloneUserPair for user 0: false
+12-10 00:27:26.692 16768 16768 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@986c; boundsInParent: Rect(0, 0 - 0, 168); boundsInScreen: Rect(1080, 110 - 1080, 278); boundsInWindow: Rect(1080, 110 - 1080, 278); packageName: com.uniforge.uniforge; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-10 00:27:26.693 16768 16768 W AccessibilityNodeInfoDumper: Fetch time: 21ms
+12-10 00:27:26.694  1549  1549 I BufferQueueProducer: [com.uniforge.uniforge/com.uniforge.uniforge.MainActivity#17011](this:0xb400006ff05152f8,id:-1,api:0,p:-1,c:1549) queueBuffer: fps=1.92 dur=2607.62 max=1994.61 min=16.22
+--------- beginning of system
+12-10 00:27:26.695  2276  3230 V AccessibilityManagerService: onUserStateChangedLocked for user 0 with forceUpdate: false mEnabledServices = [] mCrashedServices = [] hasMagnificationConnection=false
+12-10 00:27:26.696  2276  3230 I AccessibilityManagerService: updateAccessibilityEnabledSettingLocked:false
+12-10 00:27:26.697  2276  3230 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-10 00:27:26.697  2276  3230 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-10 00:27:26.697 26839 26866 I OplusGestureObserver:  onChange uri = content://settings/secure/accessibility_enabled
+12-10 00:27:26.700  2276  2441 I GestureLog_OplusGestureObserver: updateSettings, needRegisterGesture:true, accessibilityEnabled:false, mTalkBackEnable:false, mTouchExplorationState:false, mThreePointersScreenshot:true, mThreePointersAreaScreenshot:true, mThreePointersSplitScreen:true, mThreePointersFlashMemory:true, mThreePointersPreventGame:false, mInGame:false, mSplitScreenEnable:true, mConfineMode:0x0, mSuperPowerEnter: false, mRepeatShowToast: false, mBreathModeOn: false, mUserSetupComplete: true
+12-10 00:27:26.700  2276  3921 D FlexibleTaskController: isFullToFlexibleAnimating: false
+12-10 00:27:26.700  2276  3921 D WindowManager: rotation(ROTATION_0) no changed  displayId = 0, lastOrientation = -1
+12-10 00:27:26.700 31519 31519 I A11yMonitor: (REDACTED) Accessibility state change detected by AccessibilityStateChangeListener: %b
+12-10 00:27:26.701 16768 16768 D AndroidRuntime: Shutting down VM
+12-10 00:27:26.700  2276  2441 D GestureLog_OplusGestureObserver: updateGlobalGestureObserver, gesture = 0x4, threeScreenshotEnable = true, threeAreaScreenshotEnable = true, threeSplitScreenEnable = true, phoneMode = 0 mThreePointersFlashMemory=true
+12-10 00:27:26.702  2276  2441 D GestureLog_OplusMultiGesturePolicy: registerGlobalGesture, return:10000004 has already registered!
+12-10 00:27:26.702 16768 16788 W IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+12-10 00:27:26.703 16768 16786 W IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+12-10 00:27:26.705  2276  2276 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-10 00:27:26.706  2276  2409 D AS.AudioService: uid 10112, callingApp = com.google.uid.shared:10112
+12-10 00:27:26.708 31519 15596 I A11yMonitor: Updating accessibility services baseline [CONTEXT service_id=435 ]
+12-10 00:27:26.714  2797  4201 D Tile.OplusRotationLockTile: refreshState: tile not listening, ignore
+12-10 00:27:26.714  3250  5791 D CommonApp-187-10350: transport layer data is invalid
+12-10 00:27:26.714  3250  5791 D ScorePolicy: handleScoreChanged: []
+12-10 00:27:26.715  3250  5791 D ScorePolicy: handleScoreChanged: []
+12-10 00:27:26.715  3250  5791 D ScorePolicy: handleScoreChanged: []
+12-10 00:27:26.724  2276  3230 D UsageStatsService: User[0] type=3 b=1639076246722 e=1796842646722 cb=1770191403064 ce=1796842644626 disk=0 all=451
+12-10 00:27:26.732  2276  2349 I resRelease: policy type is 1
+12-10 00:27:26.733 15506 15514 I AIUnit-AIUnitProvider: call status = {id: com.oplus.aiunit, product: light, region: export, ver: 16.1.33, auth: true, rod: false, android: 36, OplusOS: 37}
+12-10 00:27:26.734 15506 15514 I AIUnit-AIUnitProvider: processGetDetectData: UnitCheck(oapApi=image_near_dup, callPackageName=com.coloros.phonemanager, method=gdd)
+12-10 00:27:26.734 15506 15514 W AIUnit-UnitConfigManager: queryDetectInfo: unit config not found for image_near_dup
+12-10 00:27:26.736 15506 15514 I AIUnit-AIUnitProvider: call status = {id: com.oplus.aiunit, product: light, region: export, ver: 16.1.33, auth: true, rod: false, android: 36, OplusOS: 37}
+12-10 00:27:26.736 15506 15514 I AIUnit-AIUnitProvider: processGetDetectData: UnitCheck(oapApi=image_near_dup, callPackageName=com.coloros.phonemanager, method=gdd)
+12-10 00:27:26.736 15506 15514 W AIUnit-UnitConfigManager: queryDetectInfo: unit config not found for image_near_dup
+12-10 00:27:26.737 14136 15497 E PhoneManager.SimilarPhotoScanner:  createClient() not support
+12-10 00:27:26.750 14136 15497 I os.phonemanager: AssetManager2(0xb400006c277f1a28) locale list changing from [] to [en-GB]
+12-10 00:27:26.764 14136 15497 I OplusConvertIcon: maskBitmap -- sIconBackground == null
+12-10 00:27:26.766 14136 15497 I MMKV    : MMKV::sync, SyncFlag = 0
+12-10 00:27:27.029  2276  3299 I OplusHansManager : uid=10400, pkg=org.altruist.BajajExperia F enter(), M stay=5
+12-10 00:27:27.032  2276  3299 I OplusHansManager : freeze uid: 10400 org.altruist.BajajExperia pids: [14082, 14261] scene: LcdOn
+12-10 00:27:27.033  2276  4405 I OStatsManager_OplusBatteryStatsManager: updateStateTime: PkgName = org.altruist.BajajExperia, uid = 10400, state to em, mForegroundCnt = 0, isFg = false
+12-10 00:27:27.034  2276  3313 I OplusHansManager : p_BC uid=10400 pkg=org.altruist.BajajExperia
+12-10 00:27:27.034  2276  3313 I OplusBinderProxy: proxyBinder uid: 10400 pkg: org.altruist.BajajExperia proxy: true calling: OFreezer
+12-10 00:27:27.034  2276  3313 I LocationFreezeProc: will freezeLocationProcess for org.altruist.BajajExperia, 10400, true, false
+12-10 00:27:27.034  2276  3313 I LocationFreezeProc: Executing freeze operation for org.altruist.BajajExperia, 10400, true, false
+12-10 00:27:27.034  2276  3313 W LocationFreezeProc: Do nothing for the app is not record!
+12-10 00:27:27.034  2276  3313 I OplusHansManager : p_gps: uid 10400 result false
+12-10 00:27:27.034  2276  3313 W OplusHansManager : Failed to notify phone app uid : not register
+12-10 00:27:27.102 16343 16343 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:2032 android.content.ContextWrapper.startService:865 com.heytap.mcs.biz.statistics.StaticProcessTrackStatusManager.exitCurrentProcess:78 com.heytap.mcs.biz.statistics.StaticProcessTrackStatusManager$1.handleMessage:19 android.os.Handler.dispatchMessage:111 
+12-10 00:27:27.104 16343 16343 I Process : Quit itself,  Pid:16343  StackTrace:com.heytap.mcs.biz.statistics.StaticProcessTrackStatusManager.exitCurrentProcess:114 com.heytap.mcs.biz.statistics.StaticProcessTrackStatusManager$1.handleMessage:19 android.os.Handler.dispatchMessage:111 android.os.Looper.loopOnce:302 android.os.Looper.loop:412 android.app.ActivityThread.main:9992 java.lang.reflect.Method.invoke:-2 com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run:613 com.android.internal.os.ZygoteInit.main:1074 <bottom of call stack> 
+12-10 00:27:27.104 16343 16343 I Process : Sending signal. PID: 16343 SIG: 9
+12-10 00:27:27.105  2276  2562 E WifiDataStall: Ignore this poll. newStats: null txLinkSpeedMbps: 351 rxLinkSpeedMbps: 325 rssi: -56 connectionCapabilities: com.android.server.wifi.WifiNative$ConnectionCapabilities@6c132aa
+12-10 00:27:27.107  2276  2562 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-10 00:27:27.107  2276  2562 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-10 00:27:27.107  2276  2562 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-10 00:27:27.114  1453  1453 D ChargerInfo: getInfo: type: 0x1, update: 1
+12-10 00:27:27.114  1453  1486 D ChargerInfo: chargerInfoUpdateThread: update start
+12-10 00:27:27.115  1453  1486 D ChargerInfo: enableTx: path(/proc/wireless/enable_tx): not exist
+12-10 00:27:27.116  1453  1486 D ChargerInfo: get_ui_charge_icon_type: [0 0] [0 0] 1
+12-10 00:27:27.117  1453  1486 D ChargerInfo: cpaPower:2500 isChargeOnline:1 isSupportRetentionTopic:0
+12-10 00:27:27.117  1453  1486 D vendor.oplus.hardware.charger-V11-service: get_config_path : [, single_, ]
+12-10 00:27:27.118  1453  1486 E vendor.oplus.hardware.charger-V11-service: Could not open config file: /odm/firmware/fastchg/23705/charging_hyper_mode_config.txt
+12-10 00:27:27.118  1453  1486 E ChargerInfo: SingleHyperPath not found
+12-10 00:27:27.118  1453  1486 D ChargerInfo: CarC: path(/sys/class/oplus_chg/battery/gauge_car_c): not exist
+12-10 00:27:27.118  1453  1486 D ChargerInfo: chargerInfoUpdateThread: update end
+12-10 00:27:27.118  1453  1486 D ChargerInfo: chargerInfoUpdateThread: update wait
+12-10 00:27:27.118  1453  1453 D ChargerInfo: enableTx: path(/proc/wireless/enable_tx): not exist
+12-10 00:27:27.118  1453  1453 D ChargerInfo: getInfo: {"Update":{"batteryFcc":4831,"batteryRm":2429,"bddLeakCurr":0,"bmsStatus":0,"bypassChgStatus":0,"chargeTimeRemaining":0,"cpaPower":2,"enableTx":true,"fastCharge":0,"isSupportSpeedCharge":0,"notifyCode":0,"otgOnline":0,"ppsChargePower":0,"ppsCharging":0,"shortCHwStatus":0,"shortIcOtpStatus":0,"uiIconType":0,"uiPower":0,"usbStatus":0,"wlsAdapterPower":0}}
+12-10 00:27:27.119  2276  3230 D OplusWifiService: notifyBatteryInfoChanged: feature not supported
+12-10 00:27:27.121  2276  3176 I ActivityManager: Death received, pid = 16343, processName = com.heytap.mcs.statistics for thread android.os.BinderProxy@1c75e72
+12-10 00:27:27.122  1381  1381 I Zygote  : Process 16343 exited due to signal 9 (Killed)
+12-10 00:27:27.122  2276  2952 I ActivityManager: Process com.heytap.mcs.statistics (pid 16343) has died: vis IMPF
+12-10 00:27:27.123  2276  2952 D OplusAppStartupManager: prevent restart service, pkgName = com.heytap.mcs, scenePriority = -1
+12-10 00:27:27.123  2276  2333 I libprocessgroup: Removed cgroup /sys/fs/cgroup/system/uid_1000/pid_16343
+12-10 00:27:27.123 26830 26830 I ActivityThread: Removing dead content provider:android.content.ContentProviderProxy@6903b24
+12-10 00:27:27.123  2276  2677 D ScorerUtils: isLowTraffic: txTputKBps=15, rxTputKBps=7
+12-10 00:27:27.124  1428  1428 I IPCThreadState: oneway function results for code 2 on binder at 0xb400007b63a709a0 will be dropped but finished with status UNKNOWN_TRANSACTION
+12-10 00:27:27.125  1428  1428 I vendor.mediatek.hardware.mtkpower_applist-service.mediatek: packName: com.heytap.mcs actName: com.heytap.mcs pid: 16343 uid: 1000 state: 3
+12-10 00:27:27.125  1428  1428 I MTK_APPList: [notifyAPPstate] com.heytap.mcs/com.heytap.mcs, pid=16343, uid=1000, state:DEAD, fps:-1, win:0
+12-10 00:27:27.125  1428  1428 I MTK_APPList: [notifyAPPstate] multi_resumed_app_count: 1
+12-10 00:27:27.125  1428  1428 I MTK_APPList: [notifyAPPstate] multi_resumed_app_info[0] com.uniforge.uniforge/com.uniforge.uniforge.MainActivity, pid:16528, fps:-1, isMultiWindow:0
+12-10 00:27:27.125  1428  1428 I MTK_APPList: [getForegroundAPPCount] 1
+12-10 00:27:27.125  1428  1428 I MTK_APPList: [notifyAPPstate] pack:com.heytap.mcs, pid:16343, STATE_DEAD
+12-10 00:27:27.125  1428  1428 I MTK_APPList: [notifyNetdUID] 10350
+12-10 00:27:27.126  2797 31239 I PluginSeedling--Base: SeedlingPluginService-->onStateChange: Bundle[{pkgName=android.uid.system:1000, pid=16343, uid=1000, state=onProcessDied}]
+12-10 00:27:27.126  2797  5241 I PluginSeedling--Origin: PidManger-->diedPkg: android.uid.system:1000
+12-10 00:27:27.126  2797  5241 I PantaCard.SysUi.PantanalClient:  sendKilledPid, pidInfo = PidInfo(hostPidMap={}, umsPidSet=[], extras={diedPkg=android.uid.system:1000})[sdk:v1.2.120-1234567] [SystemUIPlugin|1.5.3-11143a1]
+12-10 00:27:27.126  2276  2677 D OplusWifiPower_TriggerCenter: mComponentCallback: wifistat
+12-10 00:27:27.126  2797  5241 W PantaCard.SysUi.SeedlingSdkInterface:  8 8 gainSeedlingManager no callback invoke failed, since it is not init[sdk:v1.2.120-1234567]
+12-10 00:27:27.126  2797  5241 W PantaCard.SysUi.PantanalClient:  getSeedlingManager failed,entrance = [statusbar,type=8,hostId=20][sdk:v1.2.120-1234567]
+12-10 00:27:27.126  2797  5241 I PantaCard.SysUi.PantanalClient:  sendKilledPid failed, cause seedlingmanger is null.[sdk:v1.2.120-1234567]
+12-10 00:27:27.127 14136 15556 I MMKV    : open fd[273], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.127  1428  1428 I MTK_APPList: [notifyPID] 16528
+12-10 00:27:27.127 14136 15556 I MMKV    : mmap to address [0x7046c5e000], oldPtr [0x0], [/data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f]
+12-10 00:27:27.127 14136 15556 I MMKV    : closing fd[273], /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.127  2276  2569 D ConnectivityService: releasing NetworkRequest [ REQUEST id=48551, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.heytap.mcs UnderlyingNetworks: Null] ] (release request)
+12-10 00:27:27.127 14136 15556 I MMKV    : open fd[273], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f.crc
+12-10 00:27:27.127 14136 15556 I MMKV    : mmap to address [0x7046c20000], oldPtr [0x0], [/data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f.crc]
+12-10 00:27:27.127 14136 15556 I MMKV    : open fd[275], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.127 14136 15556 I MMKV    : closing fd[275], /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.127  2276  2952 E WindowProcessControllerExtImpl: shouldMakeAbnormalActivityFinishing, list may empty, mHasActivities: false
+12-10 00:27:27.127 14136 15556 I MMKV    : loading [9fc31235-f5e9-442c-ae08-50a81bf4c04f] with 0 actual size, file size 4096, InterProcess 0, meta info version:0
+12-10 00:27:27.128 14136 15556 I MMKV    : loaded [9fc31235-f5e9-442c-ae08-50a81bf4c04f] with 0 key-values
+12-10 00:27:27.128 14136 15556 I MMKV    : [9fc31235-f5e9-442c-ae08-50a81bf4c04f] increase sequence to 1, crc 254991137, actualSize 4
+12-10 00:27:27.129 14136 15556 I MMKV    : extending [9fc31235-f5e9-442c-ae08-50a81bf4c04f] file size from 4096 to 8192, incoming size:116, future usage:2090
+12-10 00:27:27.129  2276  3546 W Athena  : athena_optimize: recordTime, mLastDeathTime: 1668338
+12-10 00:27:27.129 14136 15556 I MMKV    : open fd[275], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.129  2276  3546 W Athena  : athena_optimize: recordInterval,  intervalTime: 20
+12-10 00:27:27.129  2276  3546 E Athena  : athena_optimize: pkg: com.heytap.mcs, processName: com.heytap.mcs.statisticsgetPercentage: 8
+12-10 00:27:27.129 14136 15556 I MMKV    : mmap to address [0x7041fde000], oldPtr [0x7046c5e000], [/data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f]
+12-10 00:27:27.129 14136 15556 I MMKV    : closing fd[275], /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.129 14136 15556 I MMKV    : [9fc31235-f5e9-442c-ae08-50a81bf4c04f] increase sequence to 2, crc 2462176499, actualSize 4004
+12-10 00:27:27.129 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:27.130  1453  1453 D ChargerInfo: getInfo: type: 0x1, update: 1
+12-10 00:27:27.131  1453  1486 D ChargerInfo: chargerInfoUpdateThread: update start
+12-10 00:27:27.132  1453  1486 D ChargerInfo: enableTx: path(/proc/wireless/enable_tx): not exist
+12-10 00:27:27.132  5037 13170 D ShellSubscriberWorkerThread: the first 8 bytes empty, and RestData length > 8 
+12-10 00:27:27.132  1453  1486 D ChargerInfo: get_ui_charge_icon_type: [0 0] [0 0] 1
+12-10 00:27:27.133  1453  1486 D ChargerInfo: cpaPower:2500 isChargeOnline:1 isSupportRetentionTopic:0
+12-10 00:27:27.133  1453  1486 D vendor.oplus.hardware.charger-V11-service: get_config_path : [, single_, ]
+12-10 00:27:27.133  1453  1486 E vendor.oplus.hardware.charger-V11-service: Could not open config file: /odm/firmware/fastchg/23705/charging_hyper_mode_config.txt
+12-10 00:27:27.133  1453  1486 E ChargerInfo: SingleHyperPath not found
+12-10 00:27:27.133  1453  1486 D ChargerInfo: CarC: path(/sys/class/oplus_chg/battery/gauge_car_c): not exist
+12-10 00:27:27.134  1453  1486 D ChargerInfo: chargerInfoUpdateThread: update end
+12-10 00:27:27.134  1453  1486 D ChargerInfo: chargerInfoUpdateThread: update wait
+12-10 00:27:27.134  1453  1453 D ChargerInfo: enableTx: path(/proc/wireless/enable_tx): not exist
+12-10 00:27:27.134  1453  1453 D ChargerInfo: getInfo: {"Update":{"batteryFcc":4831,"batteryRm":2429,"bddLeakCurr":0,"bmsStatus":0,"bypassChgStatus":0,"chargeTimeRemaining":0,"cpaPower":2,"enableTx":true,"fastCharge":0,"isSupportSpeedCharge":0,"notifyCode":0,"otgOnline":0,"ppsChargePower":0,"ppsCharging":0,"shortCHwStatus":0,"shortIcOtpStatus":0,"uiIconType":0,"uiPower":0,"usbStatus":0,"wlsAdapterPower":0}}
+12-10 00:27:27.135  2276  3230 D OplusWifiService: notifyBatteryInfoChanged: feature not supported
+12-10 00:27:27.147 14136 15556 I MMKV    : extending [9fc31235-f5e9-442c-ae08-50a81bf4c04f] file size from 8192 to 16384, incoming size:60, future usage:4104
+12-10 00:27:27.147 14136 15556 I MMKV    : open fd[269], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.147 14136 15556 I MMKV    : mmap to address [0x7041fdc000], oldPtr [0x7041fde000], [/data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f]
+12-10 00:27:27.147 14136 15556 I MMKV    : closing fd[269], /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.147 14136 15556 I MMKV    : [9fc31235-f5e9-442c-ae08-50a81bf4c04f] increase sequence to 3, crc 284537119, actualSize 8166
+12-10 00:27:27.147 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:27.150 15846 15846 D ActivityThread: do gfx trim 40 success
+12-10 00:27:27.151 15846 15931 D HWUI    : RenderThread::destroyRenderingContext: this=0xb400006f42c2bb80
+12-10 00:27:27.151 15846 15931 D HWUI    : SkiaOpenGLPipeline::onContextDestroyed: this=0xb400006ed84c3e00
+12-10 00:27:27.152 15846 15931 D HWUI    : SkiaOpenGLPipeline::onContextDestroyed: this=0xb400006f45c92c40
+12-10 00:27:27.152 15846 15931 D HWUI    : EglManager::destroy: mEglDisplay=0xb400006f42ca9900, mEglContext=0xb400006ee8bff480, mCurrentSurface=0x0
+12-10 00:27:27.162 14136 15556 I MMKV    : extending [9fc31235-f5e9-442c-ae08-50a81bf4c04f] file size from 16384 to 32768, incoming size:63, future usage:8308
+12-10 00:27:27.162 14136 15556 I MMKV    : open fd[269], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.163 14136 15556 I MMKV    : mmap to address [0x703bd61000], oldPtr [0x7041fdc000], [/data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f]
+12-10 00:27:27.163 14136 15556 I MMKV    : closing fd[269], /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.163 14136 15556 I MMKV    : [9fc31235-f5e9-442c-ae08-50a81bf4c04f] increase sequence to 4, crc 727904502, actualSize 16359
+12-10 00:27:27.163 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:27.168  2276  2450 V AlarmManager: sending alarm Alarm{ed622c3 type 3 origWhen 1668363616 whenElapsed 1668363616 android} uid 1000 whenElapsed 1668363616 windowLength 0 maxWhenElapsed 1668363616 repeatInterval 0 action null component null tag *job.delay* flags 0x0 procName system_server
+12-10 00:27:27.172 16318 16614 D SessionsDependencies: Dependency to CRASHLYTICS added.
+12-10 00:27:27.175 14136 15556 I MMKV    : extending [9fc31235-f5e9-442c-ae08-50a81bf4c04f] file size from 32768 to 65536, incoming size:77, future usage:16456
+12-10 00:27:27.175 14136 15556 I MMKV    : open fd[269], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.175 14136 15556 I MMKV    : mmap to address [0x703a5b3000], oldPtr [0x703bd61000], [/data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f]
+12-10 00:27:27.175 14136 15556 I MMKV    : closing fd[269], /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.175 14136 15556 I MMKV    : [9fc31235-f5e9-442c-ae08-50a81bf4c04f] increase sequence to 5, crc 4033389422, actualSize 32757
+12-10 00:27:27.175 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:27.176 16318 16614 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+12-10 00:27:27.180 16318 16614 I FirebaseCrashlytics: Initializing Firebase Crashlytics 19.3.0 for com.heytap.market
+12-10 00:27:27.181  4436 17635 I [UAH_CLIENT]: Uah_fetch_dataset enter
+12-10 00:27:27.181  4436 17635 E [UAH_CLIENT]: failed to get resource value
+12-10 00:27:27.183  2276  2430 E OplusDexOptimizeManager: Start app fature is off
+12-10 00:27:27.184 14136 15556 I MMKV    : extending [9fc31235-f5e9-442c-ae08-50a81bf4c04f] file size from 65536 to 131072, incoming size:107, future usage:32964
+12-10 00:27:27.184 14136 15556 I MMKV    : open fd[269], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.184 14136 15556 I MMKV    : mmap to address [0x7016e9e000], oldPtr [0x703a5b3000], [/data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f]
+12-10 00:27:27.184 14136 15556 I MMKV    : closing fd[269], /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.185 14136 15556 I MMKV    : [9fc31235-f5e9-442c-ae08-50a81bf4c04f] increase sequence to 6, crc 308083713, actualSize 65484
+12-10 00:27:27.185 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:27.193  2276  3931 W OplusHansManager : OplusHansFreezeManagerService: [startBackgroundRunning] fail: resultCode = 10002, uid = 10217
+12-10 00:27:27.199 14136 15556 I MMKV    : extending [9fc31235-f5e9-442c-ae08-50a81bf4c04f] file size from 131072 to 262144, incoming size:120, future usage:65600
+12-10 00:27:27.199 14136 15556 I MMKV    : open fd[269], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.200 14136 15556 I MMKV    : mmap to address [0x7011976000], oldPtr [0x7016e9e000], [/data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f]
+12-10 00:27:27.200 14136 15556 I MMKV    : closing fd[269], /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.200 14136 15556 I MMKV    : [9fc31235-f5e9-442c-ae08-50a81bf4c04f] increase sequence to 7, crc 2778312141, actualSize 131025
+12-10 00:27:27.200 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:27.206 16318 16614 D SessionsDependencies: Subscriber CRASHLYTICS registered.
+12-10 00:27:27.214 16318 16799 I DynamiteModule: Considering local module com.google.android.gms.measurement.dynamite:127 and remote module com.google.android.gms.measurement.dynamite:223
+12-10 00:27:27.214 16318 16799 I DynamiteModule: Selected remote version of com.google.android.gms.measurement.dynamite, version >= 223
+12-10 00:27:27.214 16318 16799 V DynamiteModule: Dynamite loader version >= 2, using loadModule2NoCrashUtils
+12-10 00:27:27.222 16318 16799 I m.heytap.market: AssetManager2(0xb400006ee2a30928) locale list changing from [] to [en-GB]
+12-10 00:27:27.224 16318 16799 I m.heytap.market: AssetManager2(0xb400006ee2a30f28) locale list changing from [] to [en-GB]
+12-10 00:27:27.237 14136 15556 I MMKV    : extending [9fc31235-f5e9-442c-ae08-50a81bf4c04f] file size from 262144 to 524288, incoming size:150, future usage:131300
+12-10 00:27:27.237 14136 15556 I MMKV    : open fd[269], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.238 14136 15556 I MMKV    : mmap to address [0x6edea43000], oldPtr [0x7011976000], [/data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f]
+12-10 00:27:27.238 14136 15556 I MMKV    : closing fd[269], /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.239 14136 15556 I MMKV    : [9fc31235-f5e9-442c-ae08-50a81bf4c04f] increase sequence to 8, crc 3169862838, actualSize 262049
+12-10 00:27:27.239 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:27.267 14136 15556 I MMKV    : extending [9fc31235-f5e9-442c-ae08-50a81bf4c04f] file size from 524288 to 1048576, incoming size:319, future usage:263375
+12-10 00:27:27.267 14136 15556 I MMKV    : open fd[269], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.270 14136 15556 I MMKV    : mmap to address [0x6ede9c3000], oldPtr [0x6edea43000], [/data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f]
+12-10 00:27:27.270 14136 15556 I MMKV    : closing fd[269], /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.271 14136 15556 I MMKV    : [9fc31235-f5e9-442c-ae08-50a81bf4c04f] increase sequence to 9, crc 3383288466, actualSize 523989
+12-10 00:27:27.271 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:27.292 16318 16807 I FirebaseCrashlytics: Saved version control info
+12-10 00:27:27.296 31519 16355 I PhenotypeResourceReader: unable to find any Phenotype resource metadata for com.heytap.market
+12-10 00:27:27.304 16318 16614 D FirebaseSessions: Initializing Firebase Sessions SDK.
+12-10 00:27:27.315 16318 16801 E m.heytap.market: No package ID 6c found for resource ID 0x6c0b0013.
+12-10 00:27:27.322 16318 16801 I FA      : App measurement initialized, version: 199009
+12-10 00:27:27.322 16318 16801 I FA      : To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+12-10 00:27:27.322 16318 16801 I FA      : To enable faster debug mode event logging run:
+12-10 00:27:27.322 16318 16801 I FA      :   adb shell setprop debug.firebase.analytics.app com.heytap.market
+12-10 00:27:27.348 16318 16805 D LifecycleServiceBinder: Binding service to application.
+12-10 00:27:27.350  2276  3230 E OplusDexOptimizeManager: Start app fature is off
+12-10 00:27:27.355 16318 16318 D SessionLifecycleService: Service bound to new client on process 16318
+12-10 00:27:27.379 16318 16809 D SessionLifecycleService: App has not yet foregrounded. Using previously stored session.
+12-10 00:27:27.379 16318 16809 D SessionLifecycleService: Client android.os.Messenger@8bffc8b bound at 461370078. Clients: 1
+12-10 00:27:27.383 16318 16318 D SessionLifecycleClient: Connected to SessionLifecycleService. Queue size 0
+12-10 00:27:27.398  2276  3920 E OplusDexOptimizeManager: Start app fature is off
+12-10 00:27:27.398 31519 31547 W OplusExSystemServiceHelper: checkOplusExSystemService intent getComponent is null
+12-10 00:27:27.400 31519 31519 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.measurement.START xflg=0x4 pkg=com.google.android.gms mCallingUid=10234 }
+12-10 00:27:27.400 31519 31519 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.measurement.START xflg=0x4 pkg=com.google.android.gms mCallingUid=10234 }
+12-10 00:27:27.418 31519 16038 D AdvertisingIdClient: AdvertisingIdClient already created.
+12-10 00:27:27.420 31519 16038 I AdvertisingIdClient: shouldSendLog 1666805931
+12-10 00:27:27.420 31519 16038 I AdvertisingIdClient: GetInfoInternal elapse 2ms
+12-10 00:27:27.444 14136 15556 I MMKV    : extending [9fc31235-f5e9-442c-ae08-50a81bf4c04f] file size from 1048576 to 2097152, incoming size:72, future usage:527139
+12-10 00:27:27.444 14136 15556 I MMKV    : open fd[269], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.448 14136 15556 I MMKV    : mmap to address [0x6ede8c3000], oldPtr [0x6ede9c3000], [/data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f]
+12-10 00:27:27.448 14136 15556 I MMKV    : closing fd[269], /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.453 14136 15556 I MMKV    : [9fc31235-f5e9-442c-ae08-50a81bf4c04f] increase sequence to 10, crc 110521479, actualSize 1048568
+12-10 00:27:27.454 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:27.565 16768 16768 W RefBase : RefBase: Explicit destruction, weak count = 0 (in 0x769c7f3a10). Use sp<> to manage this object. Note - if weak count is 0, this leaks mRefs (weakref_impl).
+12-10 00:27:27.572 16768 16768 D RefBase :   #00 pc 000000000008c2e0  /apex/com.android.runtime/lib64/bionic/libc.so (__cxa_finalize+224) (BuildId: 4cf6e860254939889eacd20c5a4dfd94)
+12-10 00:27:27.572 16768 16768 D RefBase :   #01 pc 0000000000091084  /apex/com.android.runtime/lib64/bionic/libc.so (exit+36) (BuildId: 4cf6e860254939889eacd20c5a4dfd94)
+12-10 00:27:27.572 16768 16768 D RefBase :   #02 pc 00000000000848bc  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+124) (BuildId: 4cf6e860254939889eacd20c5a4dfd94)
+12-10 00:27:27.587  1415  1472 I sensors-hal-HfLooper: ambient light  44.000000
+12-10 00:27:27.596  1596  1596 I adbd    : adbd service requested 'shell,v2,TERM=dumb,raw:cat /sdcard/ui_uniforge.xml'
+12-10 00:27:27.634 28519 28587 I APS_ALOG: flushRoutine g_immediateFlush=0 g_pendingCount=0 g_oobCount=0
+12-10 00:27:27.721 15691 15818 E UXDesign--Common: ZipUtils-->changeModFile : java.nio.file.FileSystemException: /data/oplus/uxicons/morph_icons_whitelist.xml: Operation not permitted
+12-10 00:27:27.722 15691 15818 E UXDesign--Common: ZipUtils-->changeModFile : java.nio.file.FileSystemException: /data/oplus/uxicons/choose: Operation not permitted
+12-10 00:27:27.737  1596  1596 I adbd    : adbd service requested 'shell,v2,TERM=dumb,raw:rm -f /sdcard/ui_uniforge.xml'
+12-10 00:27:27.738  3250  5791 D CommonApp-187-10350: transport layer data is invalid
+12-10 00:27:27.738  3250  5791 D ScorePolicy: handleScoreChanged: []
+12-10 00:27:27.738  3250  5791 D ScorePolicy: handleScoreChanged: []
+12-10 00:27:27.738  3250  5791 D ScorePolicy: handleScoreChanged: []
+12-10 00:27:27.770  4577  6518 I MediaProvider: Deleted 0 0 0 0 0 0 1 items on external_primary due to com.android.shell
+12-10 00:27:27.770  4577  4589 W FuseDaemon: Reducing the number of considered missed Gc histogram windows from 136 to 100
+12-10 00:27:27.789  1596  1596 I adbd    : adbd service requested 'shell,v2,TERM=dumb,raw:ps -A'
+12-10 00:27:27.791 15193 15209 W ExternalStorage: unknown method passed to call(): revoke_uri_permission
+12-10 00:27:27.791 14136 15556 I MMKV    : extending [9fc31235-f5e9-442c-ae08-50a81bf4c04f] file size from 2097152 to 4194304, incoming size:28, future usage:1059288
+12-10 00:27:27.791 14136 15556 I MMKV    : open fd[269], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.798 14136 15556 I MMKV    : mmap to address [0x6ede6c3000], oldPtr [0x6ede8c3000], [/data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f]
+12-10 00:27:27.799 14136 15556 I MMKV    : closing fd[269], /data/data/com.coloros.phonemanager/files/mmkv/9fc31235-f5e9-442c-ae08-50a81bf4c04f
+12-10 00:27:27.820 14136 15556 I MMKV    : [9fc31235-f5e9-442c-ae08-50a81bf4c04f] increase sequence to 11, crc 2526475766, actualSize 2097138
+12-10 00:27:27.820 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:27.853  4410 13187 E midasd  : getTotalFlipsFromSf mCurFrameCount: 2884612
+12-10 00:27:27.853  4410 13187 I midasd  : DisplayAgent updateDisplayDevInfo getRenderFps mFps:60 mRenderFps:12 mWidth:1080 mHeight:2400
+12-10 00:27:27.863  1596  1596 I adbd    : adbd service requested 'shell,v2,TERM=dumb:export ANDROID_LOG_TAGS=''; exec logcat '-d' '-t' '250''
+12-10 00:27:27.863  1778  1833 D ULogGuard: Monitoring: 7 threads, 0 requests, 0 time-bombs; 5 guards. ResetFlags = 0x7
+12-10 00:27:27.871  3091  3118 I UxIconDownload_Provider: OnCall method:uxdesign_download_callback, eventId:100, hasData?:true
+12-10 00:27:27.876 15691 15818 D supportUxIcon: themeflag 24051816857617 is supportUxIcon : false

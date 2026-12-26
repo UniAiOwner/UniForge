@@ -1,0 +1,252 @@
+--------- beginning of main
+12-10 00:26:18.425  1453  1453 D ChargerInfo: enableTx: path(/proc/wireless/enable_tx): not exist
+12-10 00:26:18.425  1453  1453 D ChargerInfo: getInfo: {"Update":{"batteryFcc":4831,"batteryRm":2429,"bddLeakCurr":0,"bmsStatus":0,"bypassChgStatus":0,"chargeTimeRemaining":0,"cpaPower":2,"enableTx":true,"fastCharge":0,"isSupportSpeedCharge":0,"notifyCode":0,"otgOnline":0,"ppsChargePower":0,"ppsCharging":0,"shortCHwStatus":0,"shortIcOtpStatus":0,"uiIconType":0,"uiPower":0,"usbStatus":0,"wlsAdapterPower":0}}
+12-10 00:26:18.427 14192 14960 D CloudConfig_stgyHelper: mspVersionCanSupport mspKitVersion : 2040314
+12-10 00:26:18.426  2276  2410 D OplusWifiService: notifyBatteryInfoChanged: feature not supported
+12-10 00:26:18.428 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.430  1453  1453 D ChargerInfo: getInfo: type: 0x1, update: 1
+12-10 00:26:18.430  1453  1486 D ChargerInfo: chargerInfoUpdateThread: update start
+12-10 00:26:18.430 15014 15152 I DRS_LOG_UploadBatchAssembler[DRS-Upload-Rt-1]: [RT] final_supplement previousRound=1 knownAppIds=0 supplementedAppIds=[]
+12-10 00:26:18.431 15014 15152 I DRS_LOG_ChannelTaskRunner[DRS-Upload-Rt-1]: [RT] prepare_empty hadSuccess=false claimMissStop=false allUploaded=false loop=1
+12-10 00:26:18.431  1453  1486 D ChargerInfo: enableTx: path(/proc/wireless/enable_tx): not exist
+12-10 00:26:18.431 15014 15152 I DRS_LOG_ChannelTaskRunner[DRS-Upload-Rt-1]: [RT] task_finish completed=true stopReason=TASK_COMPLETED successApps=0 skippedBatches=0 appErrors=0 envScenario=null allUploaded=false newDataDuringTask=false
+12-10 00:26:18.432  1453  1486 D ChargerInfo: get_ui_charge_icon_type: [0 0] [0 0] 1
+12-10 00:26:18.432  1453  1486 D ChargerInfo: cpaPower:2500 isChargeOnline:1 isSupportRetentionTopic:0
+12-10 00:26:18.433  1453  1486 D vendor.oplus.hardware.charger-V11-service: get_config_path : [, single_, ]
+12-10 00:26:18.433  1453  1486 E vendor.oplus.hardware.charger-V11-service: Could not open config file: /odm/firmware/fastchg/23705/charging_hyper_mode_config.txt
+12-10 00:26:18.433  1453  1486 E ChargerInfo: SingleHyperPath not found
+12-10 00:26:18.433 15014 15055 I DRS_SDK_COMMON_ClientDataBase: obus-sdk SQLite database created/opened successfully, name=com.coloros.phonemanager_push_drs_obus_sqlite
+12-10 00:26:18.433 14136 14136 I cr_CombinedPProvider: #linkNativeInternal() 1
+12-10 00:26:18.433  1453  1486 D ChargerInfo: CarC: path(/sys/class/oplus_chg/battery/gauge_car_c): not exist
+12-10 00:26:18.433  1453  1486 D ChargerInfo: chargerInfoUpdateThread: update end
+12-10 00:26:18.433  1453  1486 D ChargerInfo: chargerInfoUpdateThread: update wait
+12-10 00:26:18.434  1453  1453 D ChargerInfo: enableTx: path(/proc/wireless/enable_tx): not exist
+12-10 00:26:18.434  1453  1453 D ChargerInfo: getInfo: {"Update":{"batteryFcc":4831,"batteryRm":2429,"bddLeakCurr":0,"bmsStatus":0,"bypassChgStatus":0,"chargeTimeRemaining":0,"cpaPower":2,"enableTx":true,"fastCharge":0,"isSupportSpeedCharge":0,"notifyCode":0,"otgOnline":0,"ppsChargePower":0,"ppsCharging":0,"shortCHwStatus":0,"shortIcOtpStatus":0,"uiIconType":0,"uiPower":0,"usbStatus":0,"wlsAdapterPower":0}}
+12-10 00:26:18.435  2276  2866 D OplusWifiService: notifyBatteryInfoChanged: feature not supported
+12-10 00:26:18.442 15130 15130 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-10 00:26:18.442 15130 15130 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-10 00:26:18.445 15130 15130 I ocessService0:0: AssetManager2(0x6f8f1a5428) locale list changing from [] to [en-GB]
+12-10 00:26:18.446 15014 15170 I CloudConfig: tn: 1281-BUSIN
+12-10 00:26:18.446 14192 14960 D CloudConfig_stgyHelper: getSupportKitMode strategyEntity : StrategyEntity(sdkInterval=1800000, strategyMode=1, minSDKVersion=1000, minKitVersion=2014122, validReqPeriod=7200000, maxReqProduct=100, forceKitIfKit=false, backoff=120000, enable=true, defaultLimit=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, productLimits={global-domain_1281=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, compass_2=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, mdp_1291=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, compass_143100=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, 50351=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, mdp_2196=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, compass_20214=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, compass_121100=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, global-domain_1961=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}})
+12-10 00:26:18.446 14192 14960 D CloudConfig_stgyHelper: getSupportKitMode localSdkVersion : 1231
+12-10 00:26:18.447 14192 14960 I NearX.CloudConfig: cloudInit completed
+12-10 00:26:18.447 14192 14836 I CloudConfig: tn: sdk-1291-ruc
+12-10 00:26:18.447 14192 14836 I CloudConfig: ruc 43100 enter
+12-10 00:26:18.448 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.448 14192 14954 I CloudConfig: tn: aw-50351-Track
+12-10 00:26:18.449 14192 14952 I CloudConfig: tn: aw-50351-Track
+12-10 00:26:18.449 14192 14892 I CloudConfig: tn: aw-1291-QuicC
+12-10 00:26:18.451 14192 14836 D CloudConfig_stgyHelper: mspVersionCanSupport mspKitVersion : 2040314
+12-10 00:26:18.453 14192 14836 D CloudConfig_stgyHelper: getSupportKitMode strategyEntity : StrategyEntity(sdkInterval=1800000, strategyMode=1, minSDKVersion=1000, minKitVersion=2014122, validReqPeriod=7200000, maxReqProduct=100, forceKitIfKit=false, backoff=120000, enable=true, defaultLimit=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, productLimits={global-domain_1281=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, compass_2=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, mdp_1291=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, compass_143100=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, 50351=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, mdp_2196=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, compass_20214=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, compass_121100=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, global-domain_1961=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}})
+12-10 00:26:18.453 14192 14836 D CloudConfig_stgyHelper: getSupportKitMode localSdkVersion : 1231
+12-10 00:26:18.454 14192 14836 D CloudConfig_stgyHelper: mspVersionCanSupport mspKitVersion : 2040314
+12-10 00:26:18.455 14192 14954 I CloudConfig: tn: aw-50351-Track, dr: 6ms
+12-10 00:26:18.455 14192 14954 I CloudConfig: tn: aw-50351-Track
+12-10 00:26:18.455 14192 14954 I CloudConfig: tn: aw-50351-Track, dr: 0ms
+12-10 00:26:18.455 14192 14836 D CloudConfig_stgyHelper: getSupportKitMode strategyEntity : StrategyEntity(sdkInterval=1800000, strategyMode=1, minSDKVersion=1000, minKitVersion=2014122, validReqPeriod=7200000, maxReqProduct=100, forceKitIfKit=false, backoff=120000, enable=true, defaultLimit=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, productLimits={global-domain_1281=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, compass_2=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, mdp_1291=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, compass_143100=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, 50351=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, mdp_2196=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, compass_20214=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, compass_121100=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, global-domain_1961=RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}})
+12-10 00:26:18.455 14192 14836 D CloudConfig_stgyHelper: getSupportKitMode localSdkVersion : 1231
+12-10 00:26:18.457 14192 14892 I CloudConfig: tn: aw-1291-QuicC, dr: 7ms
+12-10 00:26:18.457 14192 14892 I CloudConfig: tn: aw-1291-QuicC
+12-10 00:26:18.457 14192 14895 I MSP-LOG-SDK-MspSdk: Sdk has initialized! version:2.0.1.18
+12-10 00:26:18.458 14192 14895 E MSP-LOG-SDK-RateLimitManager: not_allow_invoke because of time_window_not_allow queue = [1796835713375], config = RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, ipcInvokeTimeQueueMapKey = com.heytap.nearx.tangramconfig.kit.client.ICloudCtrlServiceModule?@?compass_143100?@?2?@?com.heytap.market, has already call 1 times in 7200 seconds before
+12-10 00:26:18.459 14192 14952 I CloudConfig: tn: aw-50351-Track, dr: 10ms
+12-10 00:26:18.459 14192 14952 I CloudConfig: tn: aw-50351-Track
+12-10 00:26:18.459 14192 14952 I CloudConfig: tn: aw-50351-Track, dr: 0ms
+12-10 00:26:18.460 14192 14892 I CloudConfig: tn: aw-1291-QuicC, dr: 3ms
+--------- beginning of system
+12-10 00:26:18.462  2276  2866 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 1000. pid: 15085
+12-10 00:26:18.463 14192 14891 I MSP-LOG-SDK-MspSdk: Sdk has initialized! version:2.0.1.18
+12-10 00:26:18.463  1453  1453 D ChargerInfo: getInfo: type: 0x1, update: 1
+12-10 00:26:18.463  1453  1486 D ChargerInfo: chargerInfoUpdateThread: update start
+12-10 00:26:18.464 14136 14150 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-10 00:26:18.464 14192 14891 E MSP-LOG-SDK-RateLimitManager: not_allow_invoke because of time_window_not_allow queue = [1796823352768], config = RateLimitConfig{maxCalls=1, timeWindowSeconds=21600, callIntervalSeconds=0}, ipcInvokeTimeQueueMapKey = com.heytap.nearx.tangramconfig.kit.client.ICloudCtrlServiceModule?@?compass_143100?@?1?@?com.heytap.market, has already call 1 times in 21600 seconds before
+12-10 00:26:18.464  1453  1486 D ChargerInfo: enableTx: path(/proc/wireless/enable_tx): not exist
+12-10 00:26:18.465  1453  1486 D ChargerInfo: get_ui_charge_icon_type: [0 0] [0 0] 1
+12-10 00:26:18.466  1453  1486 D ChargerInfo: cpaPower:2500 isChargeOnline:1 isSupportRetentionTopic:0
+12-10 00:26:18.466  1453  1486 D vendor.oplus.hardware.charger-V11-service: get_config_path : [, single_, ]
+12-10 00:26:18.466  1453  1486 E vendor.oplus.hardware.charger-V11-service: Could not open config file: /odm/firmware/fastchg/23705/charging_hyper_mode_config.txt
+12-10 00:26:18.466  1453  1486 E ChargerInfo: SingleHyperPath not found
+12-10 00:26:18.466  1453  1486 D ChargerInfo: CarC: path(/sys/class/oplus_chg/battery/gauge_car_c): not exist
+12-10 00:26:18.466  1453  1486 D ChargerInfo: chargerInfoUpdateThread: update end
+12-10 00:26:18.466  1453  1486 D ChargerInfo: chargerInfoUpdateThread: update wait
+12-10 00:26:18.466  1453  1453 D ChargerInfo: enableTx: path(/proc/wireless/enable_tx): not exist
+12-10 00:26:18.466  1453  1453 D ChargerInfo: getInfo: {"Update":{"batteryFcc":4831,"batteryRm":2429,"bddLeakCurr":0,"bmsStatus":0,"bypassChgStatus":0,"chargeTimeRemaining":0,"cpaPower":2,"enableTx":true,"fastCharge":0,"isSupportSpeedCharge":0,"notifyCode":0,"otgOnline":0,"ppsChargePower":0,"ppsCharging":0,"shortCHwStatus":0,"shortIcOtpStatus":0,"uiIconType":0,"uiPower":0,"usbStatus":0,"wlsAdapterPower":0}}
+12-10 00:26:18.466 14192 14836 D CloudConfig_stgyHelper: mspVersionCanSupport mspKitVersion : 2040314
+12-10 00:26:18.467  2276  3459 D OplusWifiService: notifyBatteryInfoChanged: feature not supported
+12-10 00:26:18.468 15085 15085 D OplusActivityManager: get AMS extension: android.os.BinderProxy@b7057f8
+12-10 00:26:18.471 14192 14883 I MSP-LOG-SDK-MspSdk: Sdk has initialized! version:2.0.1.18
+12-10 00:26:18.472 14192 14883 E MSP-LOG-SDK-RateLimitManager: not_allow_invoke because of time_window_not_allow queue = [1796835713384], config = RateLimitConfig{maxCalls=1, timeWindowSeconds=7200, callIntervalSeconds=0}, ipcInvokeTimeQueueMapKey = com.heytap.nearx.tangramconfig.kit.client.ICloudCtrlServiceModule?@?compass_143100?@?4?@?com.heytap.market, has already call 1 times in 7200 seconds before
+12-10 00:26:18.474 15130 15130 D ResourcesManagerExtImpl: applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:-1
+12-10 00:26:18.474 15014 15170 I CloudConfig: tn: 1281-BUSIN, dr: 29ms
+12-10 00:26:18.475 14192 14881 I MSP-LOG-SDK-MspSdk: Sdk has initialized! version:2.0.1.18
+12-10 00:26:18.476 14192 14881 E MSP-LOG-SDK-RateLimitManager: not_allow_invoke because of time_window_not_allow queue = [1796823352768], config = RateLimitConfig{maxCalls=1, timeWindowSeconds=21600, callIntervalSeconds=0}, ipcInvokeTimeQueueMapKey = com.heytap.nearx.tangramconfig.kit.client.ICloudCtrlServiceModule?@?compass_143100?@?1?@?com.heytap.market, has already call 1 times in 21600 seconds before
+12-10 00:26:18.476 15130 15130 I cr_WebViewApkApp: version= (812709203) minSdkVersion=29 processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 splits=<none>
+12-10 00:26:18.477 14192 14836 I CloudConfig: ruc 43100 exit
+12-10 00:26:18.477  2276  3459 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 99494. pid: 15130
+12-10 00:26:18.477 14192 14836 I CloudConfig: tn: sdk-1291-ruc, dr: 29ms
+12-10 00:26:18.485  1596  1596 I adbd    : adbd service requested 'shell,v2,TERM=dumb,raw:rm -f /sdcard/ui_uniretail.xml'
+12-10 00:26:18.486 15014 15182 I DRS_SDK_COMMON_ClientDataCacheManager: Starting to recover abnormal status data...
+12-10 00:26:18.488 15014 15182 I DRS_SDK_COMMON_ClientDataCacheManager: Abnormal status data recovery completed: 0 records
+12-10 00:26:18.489 14136 14441 I DigitalAppSDK_1.2.4.ExtraUsageUtils: getActivityEventInfo: totalCounts = 880, usedCounts = 77
+12-10 00:26:18.499  2276  3459 D ConnectivityService: requestNetwork for uid/pid:10128/14996 activeRequest: null callbackRequest: 48538 [NetworkRequest [ REQUEST id=48539, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10128 RequestorUid: 10128 RequestorPkg: com.coloros.phonemanager UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|UNAVAIL|NC
+12-10 00:26:18.499 14136 14136 I cr_AppResProvider: #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-10 00:26:18.499 14136 14136 I cr_PolicyProvider: #notifySettingsAvailable() 0
+12-10 00:26:18.499 14136 14136 I cr_CombinedPProvider: #onSettingsAvailable() 0
+12-10 00:26:18.500 14136 14136 I cr_CombinedPProvider: #flushPolicies()
+12-10 00:26:18.502  2276  2562 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=48539, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10128 RequestorUid: 10128 RequestorPkg: com.coloros.phonemanager UnderlyingNetworks: Null] ]
+12-10 00:26:18.503  2276  2562 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=48539, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10128 RequestorUid: 10128 RequestorPkg: com.coloros.phonemanager UnderlyingNetworks: Null] ]
+12-10 00:26:18.503  2276  2562 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=48539, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10128 RequestorUid: 10128 RequestorPkg: com.coloros.phonemanager UnderlyingNetworks: Null] ]
+12-10 00:26:18.503  2276  2562 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=48539, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10128 RequestorUid: 10128 RequestorPkg: com.coloros.phonemanager UnderlyingNetworks: Null] ]
+12-10 00:26:18.504  2276  2569 D ConnectivityService: NetReassign [48539 : null → 187] [c 0] [a 1] [i 3]
+12-10 00:26:18.504 15130 15130 D OplusActivityManager: get AMS extension: android.os.BinderProxy@e3b0b75
+12-10 00:26:18.506 15130 15130 I cr_ChildProcessService: Creating new ChildProcessService pid=15130
+12-10 00:26:18.508 14996 15083 I DRS_LOG_UploadGateFacade[obus-sdk-init]: addEnvRecoveryListener: total=1
+12-10 00:26:18.508  4577 11506 I MediaProvider: Deleted 0 0 0 0 0 0 1 items on external_primary due to com.android.shell
+12-10 00:26:18.509 14996 15083 I DRS_LOG_ThreadTimer[obus-sdk-init]: PSEUDO first trigger in 44s (random spread), base=5m, config:5min,effective=5m,screen=ON, policy=FixedInterval
+12-10 00:26:18.510 14996 15083 I DRS_LOG_ThreadTimer[obus-sdk-init]: NON_REALTIME first trigger in 3m20s (random spread), base=15m, config:15min(OBUS), policy=FixedInterval
+12-10 00:26:18.510 14996 15083 I DRS_LOG_UploadPipelineV2[obus-sdk-init]: triggerRealtimeOnAppStartup
+12-10 00:26:18.511 14996 15083 I DRS_LOG_GateStateManager[obus-sdk-init]: resetCompensationBudget[Realtime]: budget=2
+12-10 00:26:18.512 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.512 14996 15083 I DRS_LOG_ChannelTaskRunner[obus-sdk-init]: [RT] upload_trigger request=ChannelTaskRequest{channelType=Realtime, triggerReason=APP_STARTUP, requestTimeMs=1796842578512, skipGateCheck=false, scheduledRun=false}
+12-10 00:26:18.514 14996 15083 I DRS_LOG_StandaloneBgFlush[obus-sdk-init]: StandaloneBackgroundFlushMonitor registered
+12-10 00:26:18.514 14996 15083 I DRS_LOG_DrsCore[obus-sdk-init]: DrsCore.init() COMPLETE - DRS Core initialized
+12-10 00:26:18.514 14996 15083 I DRS_LOG_DrsCore[obus-sdk-init]: setForceJsonSerialization: true
+12-10 00:26:18.514 14996 15083 I RemoteTrackApiImplFactory: DrsCore.setForceJsonSerialization: true
+12-10 00:26:18.514 14996 15083 I RemoteTrackApiImplFactory: DrsCore initialized for failover support
+12-10 00:26:18.514 14996 15083 I RemoteTrackApiImplFactory: staticInit COMPLETE
+12-10 00:26:18.516  2276  2410 D ConnectivityService: requestNetwork for uid/pid:10128/14996 activeRequest: null callbackRequest: 48540 [NetworkRequest [ REQUEST id=48541, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10128 RequestorUid: 10128 RequestorPkg: com.coloros.phonemanager UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-10 00:26:18.516 14996 15164 I DRS_LOG_DrsCore[DRS-CommonBg-1]: Loading config from database asynchronously
+12-10 00:26:18.519  2276  2562 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=48541, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10128 RequestorUid: 10128 RequestorPkg: com.coloros.phonemanager UnderlyingNetworks: Null] ]
+12-10 00:26:18.519  2276  2562 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=48541, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10128 RequestorUid: 10128 RequestorPkg: com.coloros.phonemanager UnderlyingNetworks: Null] ]
+12-10 00:26:18.520  2276  2562 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=48541, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10128 RequestorUid: 10128 RequestorPkg: com.coloros.phonemanager UnderlyingNetworks: Null] ]
+12-10 00:26:18.520  2276  2562 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=48541, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10128 RequestorUid: 10128 RequestorPkg: com.coloros.phonemanager UnderlyingNetworks: Null] ]
+12-10 00:26:18.520  2276  2569 D ConnectivityService: NetReassign [48541 : null → 187] [c 0] [a 1] [i 2]
+12-10 00:26:18.522 15014 15179 I DRS_SDK_COMMON_ClientDataCacheManager: HandlerThread cleanup scheduler started, interval: 3600000 ms
+12-10 00:26:18.522 15014 15179 I DRS_SDK_COMMON_ClientDataCacheManager: DataCacheManager initialization completed
+12-10 00:26:18.524 15014 15169 I CloudConfig: tn: 50351-Track
+12-10 00:26:18.528 15014 15127 I DRS_LOG_DrsCore[DRS-CommonBg-1]: Appinfo{com.coloros.phonemanager,17.11.4,17011004}DrsCore{1.0.0}
+12-10 00:26:18.529  2276  2308 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@656dd933 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-10 00:26:18.529 14136 14441 W DigitalAppSDK_1.2.4.ExtraUsageUtils: pairActivityEvent abnormal summary in handleActivityEventMap: lostResumeAfterStopCount=0, lostResumeAfterPauseCount=0, ignoreStopAfterPauseCount=19, samples=
+12-10 00:26:18.530 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.531  2276  2866 D ActivityManager: Async freezing 15130 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-10 00:26:18.532 14136 14441 I DigitalAppSDK_1.2.4.UsageLoadDataUtils: transformSevenUsageData: 20261210, maybeStartTime = 1796841000000, beginTime=1796754600000, endTime=1796842577899
+12-10 00:26:18.532 14136 14441 I DigitalAppSDK_1.2.4.UsageLoadDataUtils: start queryUsageStats: maybeStartTime = 1796841000000, beginTime = 1796754600000, endTime = 1796842577899
+12-10 00:26:18.533 14136 14441 I DigitalAppSDK_1.2.4.UsageTransformManager: queryUsageStats buck:1 begin:20261210 00:00:00 to:20261210 00:26:17 1796841000000 1796842577899 1796841000000
+12-10 00:26:18.534  2276  2866 D UsageStatsService: User[0] type=0 b=1796841000000 e=1796842577899 cb=1796761884671 ce=1796842578527 disk=0 all=48
+12-10 00:26:18.534 15014 15104 I NearX.CloudConfig: cloudInit sdk version : 1240 app name : com.coloros.phonemanager
+12-10 00:26:18.535 15014 15183 I StandaloneDrainGuard: markDrained: appId=OBUS_20092
+12-10 00:26:18.535 15014 15183 I DRS_SDK_COMMON_ClientDataCacheManager: Standalone drain completed, totalCount=0, appId=OBUS_20092
+12-10 00:26:18.537  1596  1596 I adbd    : adbd service requested 'shell,v2,TERM=dumb,raw:ps -A'
+12-10 00:26:18.538 14996 15188 I DRS_LOG_ChannelTaskRunner[DRS-Upload-Rt-1]: [RT] task_start submitMode=NEW_TASK request=ChannelTaskRequest{channelType=Realtime, triggerReason=APP_STARTUP, requestTimeMs=1796842578512, skipGateCheck=false, scheduledRun=false}
+12-10 00:26:18.540  1381  1381 D Zygote  : Forked child process 15193
+12-10 00:26:18.542  2276  2332 I ActivityManager: Start proc 15193:com.android.externalstorage/u0a69 for content provider {com.android.externalstorage/com.android.externalstorage.ExternalStorageProvider}
+12-10 00:26:18.543  2276  2306 I ActivityManager: ProcessObserver broadcast disabled
+12-10 00:26:18.543  2276  4405 I OStatsManager_OplusBatteryStatsManager: updateStateTime: PkgName = com.android.externalstorage, uid = 10069, state to bg, mForegroundCnt = 0, isFg = false
+12-10 00:26:18.543 15085 15190 I MMKV    : <MemoryFile.cpp:101::open> open fd[0x7b], flag 7, /data/user_de/0/com.heytap.mcs/files/mmkv/mmkv_com.heytap.mcs.identifier
+12-10 00:26:18.544 15085 15190 I MMKV    : <MemoryFile.cpp:215::mmap> mmap to address [0x70487c1000], oldPtr [0x0], [/data/user_de/0/com.heytap.mcs/files/mmkv/mmkv_com.heytap.mcs.identifier]
+12-10 00:26:18.544 15085 15190 I MMKV    : <MemoryFile.cpp:101::open> open fd[0x7c], flag 7, /data/user_de/0/com.heytap.mcs/files/mmkv/mmkv_com.heytap.mcs.identifier.crc
+12-10 00:26:18.544 15085 15190 I MMKV    : <MemoryFile.cpp:215::mmap> mmap to address [0x70487c0000], oldPtr [0x0], [/data/user_de/0/com.heytap.mcs/files/mmkv/mmkv_com.heytap.mcs.identifier.crc]
+12-10 00:26:18.544 15085 15190 I MMKV    : <MMKV_IO.cpp:84::loadFromFile> loading [mmkv_com.heytap.mcs.identifier] with 51 actual size, file size 4096, InterProcess 1, meta info version:3
+12-10 00:26:18.544 15085 15190 I MMKV    : <MMKV_IO.cpp:89::loadFromFile> loading [mmkv_com.heytap.mcs.identifier] with crc 760251959 sequence 1 version 3
+12-10 00:26:18.544 15085 15190 I MMKV    : <MMKV_IO.cpp:133::loadFromFile> loaded [mmkv_com.heytap.mcs.identifier] with 1 key-values
+12-10 00:26:18.547 15085 15190 I MMKV    : <MemoryFile.cpp:101::open> open fd[0x7d], flag 7, /data/user_de/0/com.heytap.mcs/files/mmkv/oplus_config_com.heytap.mcs
+12-10 00:26:18.547 15085 15190 I MMKV    : <MemoryFile.cpp:215::mmap> mmap to address [0x7048776000], oldPtr [0x0], [/data/user_de/0/com.heytap.mcs/files/mmkv/oplus_config_com.heytap.mcs]
+12-10 00:26:18.547 15085 15190 I MMKV    : <MemoryFile.cpp:101::open> open fd[0x7e], flag 7, /data/user_de/0/com.heytap.mcs/files/mmkv/oplus_config_com.heytap.mcs.crc
+12-10 00:26:18.547 15085 15190 I MMKV    : <MemoryFile.cpp:215::mmap> mmap to address [0x7048775000], oldPtr [0x0], [/data/user_de/0/com.heytap.mcs/files/mmkv/oplus_config_com.heytap.mcs.crc]
+12-10 00:26:18.547 15085 15190 I MMKV    : <MMKV_IO.cpp:218::loadMetaInfoAndCheck> meta file [oplus_config_com.heytap.mcs] has flag [0]
+12-10 00:26:18.547 15085 15190 I MMKV    : <MMKV_IO.cpp:84::loadFromFile> loading [oplus_config_com.heytap.mcs] with 1320 actual size, file size 4096, InterProcess 1, meta info version:4
+12-10 00:26:18.547 15085 15190 I MMKV    : <MMKV_IO.cpp:89::loadFromFile> loading [oplus_config_com.heytap.mcs] with crc 4155358440 sequence 735 version 4
+12-10 00:26:18.547 15085 15190 I MMKV    : <MMKV_IO.cpp:133::loadFromFile> loaded [oplus_config_com.heytap.mcs] with 11 key-values
+12-10 00:26:18.549 14996 15083 I TrackApiBootstrapper: staticInit READY, cost=682ms
+12-10 00:26:18.551 14996 15083 I DRS_SDK_COMMON_DrsTrackImpl: start init DrsSdk, appId=20092
+12-10 00:26:18.553 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.555 14192 15154 E ActivityThread: Failed to find provider info for com.oplus.metis.scene_service_provider
+12-10 00:26:18.555 14192 15154 E MSP-LOG-SDK-SR2:MetisGpsReader: get metis acquireUnstableContentProviderClient error
+12-10 00:26:18.561 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.564  4393  4458 E horae   : 0: back:33080,frame:31401,front:32082, 25 3, +(5293), 1 ,38373,32000,32434,32132,33900, target_temp:33080, algo:0
+12-10 00:26:18.567 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.568 14136 14552 W PhoneManager.BatteryUsageRepository: will delete data before 1794423377981
+12-10 00:26:18.568 15193 15193 E externalstorage: Unknown bits set in runtime_flags: 0x40000000
+12-10 00:26:18.569 15193 15193 I externalstorage: Using generational CollectorTypeCMC GC.
+12-10 00:26:18.569  2276  2844 D NirvanaManager: enable_bg_limit_level_thermal feature is not supported
+12-10 00:26:18.569 15085 15190 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+12-10 00:26:18.577 15193 15193 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-10 00:26:18.581 15193 15193 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-10 00:26:18.582 14136 14623 I DRSTrackImpl: Event filtered before sdk-comm, appId=20092, group=20092, eventId=grayproduct_sync_rule, duidValid=true
+12-10 00:26:18.582 15193 15193 I OneTrace: Mark active for pid=15193? true
+12-10 00:26:18.582 15193 15193 D cutils-dev: otrace_set_tracing_enabled? true tag:0
+12-10 00:26:18.583 15193 15193 D cutils-dev: properties changed in otrace_seq_number_changed!
+12-10 00:26:18.586 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.586 15014 15161 I CloudConfig: tn: sdk-50351-ruc
+12-10 00:26:18.587 15014 15161 I CloudConfig: ruc 50351 enter
+12-10 00:26:18.588  2276  3459 E OplusDexOptimizeManager: Start app fature is off
+12-10 00:26:18.588  2276  3459 D SplitScreenAppReader: SPLIT_TOUCH support check:com.android.externalstorage = false
+12-10 00:26:18.588  2276  3459 D ActivityTaskManagerServiceExtImpl: preBindApplication record is null
+12-10 00:26:18.589  2276  3459 D RGBNormalizeServer: OplusRGBNormalize feature enabled ? false
+12-10 00:26:18.589  2276  3459 D ResourcesManagerCache: For package com.android.externalstorage we got cacheList [null] appInfoExt is null ? false hasFeature ? false
+12-10 00:26:18.589  2276  3459 D OplusScrollSystemServer: OplusSpringOverScroller configure feature disable, return
+12-10 00:26:18.592 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.595 14136 14441 I DigitalAppSDK_1.2.4.ExtraUsageUtils: getActivityEventInfo: totalCounts = 48, usedCounts = 17
+12-10 00:26:18.595 14136 14441 W DigitalAppSDK_1.2.4.ExtraUsageUtils: pairActivityEvent abnormal summary in handleActivityEventMap: lostResumeAfterStopCount=0, lostResumeAfterPauseCount=0, ignoreStopAfterPauseCount=4, samples=
+12-10 00:26:18.598 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.600 15014 15055 I DRS_SDK_COMMON_SdkRuleManager: init rule manager state, appId=20092, appStateCount=1
+12-10 00:26:18.601 15014 15055 I DRS_SDK_COMMON_SdkRuleManager: schedulePeriodicSync appId=20092, intervalMs=3600000
+12-10 00:26:18.601 15014 15055 I DRS_SDK_COMMON_DrsTrackImpl: DrsSdk init success.
+12-10 00:26:18.602 14136 14631 I DRSTrackImpl: Event filtered before sdk-comm, appId=20092, group=20092, eventId=grayproduct_system_sync_statictis, duidValid=true
+12-10 00:26:18.602 15193 15202 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-10 00:26:18.605 15193 15201 D SurfaceSyncGroup: preCreateSurfaceSyncGroupTimerThread
+12-10 00:26:18.606 15193 15193 D CompactWindowAppManager: initCompactApplicationInfo CompactMode: , NormalMode: 
+12-10 00:26:18.609 15193 15193 V Configuration: Updating configuration, locales updated from [] to [en_GB]
+12-10 00:26:18.609 15014 15055 I DRSTrackImpl: DrsSdk 20092 init success.
+12-10 00:26:18.610 15193 15193 D OplusScrollToTopManager: setIsInWhiteList false
+12-10 00:26:18.610 15014 15078 I LegacyDrainBootstrap: startIfNeeded: not legacy drain executor, skip. current=com.coloros.phonemanager:push, target=com.coloros.phonemanager, appId=20092
+12-10 00:26:18.610 15193 15193 D OplusViewDebugManager: OplusViewDebugManager Constructor android.view.debug.OplusViewDebugManager@c6d0e80 [mHasViewDebugProperty true] [mHasMsgDebugProperty false] [DEBUG false] [EXTRAINFOENABLE false] [LIGHT_OS true]
+12-10 00:26:18.611 15014 15014 I LegacyDrainBootstrap: ensureLifecycleHookRegistered: ok
+12-10 00:26:18.612 15014 15055 I DRS_LOG_UploadGateFacade[obus-sdk-init]: addEnvRecoveryListener: total=2
+12-10 00:26:18.612 15014 15055 I LegacyDrainBootstrap: ensureEnvObserverRegistered: ok (via UploadGateFacade)
+12-10 00:26:18.612 31519 31519 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService mCallingUid=10112 }
+12-10 00:26:18.612 15014 15055 I DRS_LOG_ConfigRetryMgr[obus-sdk-init]: [ConfigRetryMgr.requestConfig] ====== TRIGGER: appId=20092 ======
+12-10 00:26:18.613 15014 15055 I DRS_LOG_ConfigRetryMgr[obus-sdk-init]: [ConfigRetryMgr.requestConfig] submitting first fetch to net executor
+12-10 00:26:18.614 15014 15055 I TrackApiBootstrapper: onAppInitialized appId=20092, flush done
+12-10 00:26:18.615 15014 15126 I DRS_LOG_ConfigRetryMgr[DRS-Net-1]: [doFetchAndScheduleRetry] ====== appId=20092, attemptIndex=0, trigger=SDK_INIT ======
+12-10 00:26:18.615 15014 15126 I DRS_LOG_ConfigRetryMgr[DRS-Net-1]: [doFetchAndScheduleRetry] appId=20092 hasConfig=true
+12-10 00:26:18.616 15014 15126 I DRS_LOG_ConfigRetryMgr[DRS-Net-1]: [doFetchAndScheduleRetry] appId=20092 already has config, stop retry
+12-10 00:26:18.616 15014 15126 I DRS_LOG_ConfigFetchTracker[DRS-Net-1]: onFetchSuccess: appId=20092
+12-10 00:26:18.616 15193 15193 W libc    : Access denied finding property "ro.odm.prev.product.name"
+12-10 00:26:18.616 15193 15193 W libc    : Access denied finding property "ro.vendor.oplus.gundam"
+12-10 00:26:18.618 14996 15083 I DRS_SDK_COMMON_ClientDataBase: obus-sdk SQLite database created/opened successfully, name=com.coloros.phonemanager_widget_drs_obus_sqlite
+12-10 00:26:18.618 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.622 15193 15193 D nativeloader: Configuring clns-shared-9 for other apk /system/priv-app/ExternalStorageProvider/ExternalStorageProvider.apk. target_sdk_version=36, uses_libraries=, library_path=/system/priv-app/ExternalStorageProvider/lib/arm64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.android.externalstorage:/system/priv-app/ExternalStorageProvider:/system/lib64:/system_ext/lib64
+12-10 00:26:18.623  2276  2410 D OplusAppStartupManager: update app data start!
+12-10 00:26:18.624 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.624  2276  2327 D OplusAppStartupManager: update malicious_component_final_list success!
+12-10 00:26:18.626 15193 15193 I externalstorage: AssetManager2(0xb400006f8f1a5428) locale list changing from [] to [en-GB]
+12-10 00:26:18.628 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.629 15193 15193 V GraphicsEnvironment: Currently set values for:
+12-10 00:26:18.629 15193 15193 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-10 00:26:18.629 15193 15193 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-10 00:26:18.629 15193 15193 V GraphicsEnvironment: com.android.externalstorage is not listed in per-application setting
+12-10 00:26:18.629 15193 15193 V GraphicsEnvironment: ANGLE allowlist from config: 
+12-10 00:26:18.629 15193 15193 V GraphicsEnvironment: com.android.externalstorage is not listed in ANGLE allowlist or settings, returning default
+12-10 00:26:18.629 15193 15193 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-10 00:26:18.631 15193 15193 D ResourcesManagerExtImpl: applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:-1
+12-10 00:26:18.632 15014 15169 I CloudConfig: tn: 50351-Track, dr: 107ms
+12-10 00:26:18.633 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.633  1596  1596 I adbd    : adbd service requested 'shell,v2,TERM=dumb:export ANDROID_LOG_TAGS=''; exec logcat '-d' '-t' '250''
+12-10 00:26:18.635 15193 15193 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+12-10 00:26:18.636  2276  2410 D OplusAppStartupManager: update app data start!
+12-10 00:26:18.637 15193 15193 D ExternalStorage: After updating volumes, found 1 active roots
+12-10 00:26:18.637  2276  2327 D OplusAppStartupManager: update malicious_component_final_list_v2 success!
+12-10 00:26:18.637  4410 13187 E midasd  : getTotalFlipsFromSf mCurFrameCount: 2884220
+12-10 00:26:18.637  4410 13187 I midasd  : DisplayAgent updateDisplayDevInfo getRenderFps mFps:60 mRenderFps:18 mWidth:1080 mHeight:2400
+12-10 00:26:18.637 15014 15104 D CloudConfig_stgyHelper: mspVersionCanSupport mspKitVersion : 2040314
+12-10 00:26:18.640 15193 15209 W ExternalStorage: unknown method passed to call(): revoke_uri_permission
+12-10 00:26:18.641  2276  3459 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10069. pid: 15193
+12-10 00:26:18.642 15193 15193 D OplusActivityManager: get AMS extension: android.os.BinderProxy@9022b7b
+12-10 00:26:18.644 14996 15218 E SQLiteLog: (5) statement aborts at 2: [PRAGMA journal_mode=TRUNCATE] database is locked
+12-10 00:26:18.644 14996 15218 W SQLiteConnection: Could not change the database journal mode of '/data/user/0/com.coloros.phonemanager/databases/oplus_statistic_rom_realtime' from 'wal' to 'TRUNCATE' because the database is locked.  This usually means that there are other open connections to the database which prevents the database from enabling or disabling write-ahead logging mode.  Proceeding without changing the journal mode.
+12-10 00:26:18.646 31519 13829 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-10 00:26:18.646 31519 13829 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-10 00:26:18.646 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:26:18.648 14996 15218 I DRS_LOG_RealtimeSQLiteOpenHelper[DRS-DB-Read-2]: PRAGMA configured: tier=MID, cache_size=-8192, mmap_size=8388608, wal_autocheckpoint=8000, journal_size_limit=50331648
+12-10 00:26:18.648 14136 14477 I DRSTrackImpl: Event filtered before sdk-comm, appId=20092, group=20092, eventId=grayproduct_system_sync_statictis, duidValid=true

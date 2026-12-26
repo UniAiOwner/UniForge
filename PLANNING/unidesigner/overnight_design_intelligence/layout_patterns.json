@@ -1,0 +1,102 @@
+[
+  {
+    "layout_id": "lay_spacious_card",
+    "name": "Spacious Single/Two-Pane",
+    "base_unit_dp": 8,
+    "grid_columns_compact": 4,
+    "grid_columns_medium": 8,
+    "grid_columns_expanded": 12,
+    "density": "spacious",
+    "composition_type": "single_column",
+    "card_corner_radius_dp": 16,
+    "horizontal_margin_dp": 20,
+    "item_gap_dp": 16,
+    "source_ids": [
+      "src_nng",
+      "src_govuk"
+    ]
+  },
+  {
+    "layout_id": "lay_bento_grid",
+    "name": "Expressive Bento Grid",
+    "base_unit_dp": 8,
+    "grid_columns_compact": 4,
+    "grid_columns_medium": 8,
+    "grid_columns_expanded": 12,
+    "density": "balanced",
+    "composition_type": "bento_grid",
+    "card_corner_radius_dp": 20,
+    "horizontal_margin_dp": 16,
+    "item_gap_dp": 12,
+    "source_ids": [
+      "src_m3_expressive"
+    ]
+  },
+  {
+    "layout_id": "lay_enterprise_master_detail",
+    "name": "Enterprise Master-Detail",
+    "base_unit_dp": 4,
+    "grid_columns_compact": 4,
+    "grid_columns_medium": 8,
+    "grid_columns_expanded": 12,
+    "density": "compact",
+    "composition_type": "master_detail",
+    "card_corner_radius_dp": 12,
+    "horizontal_margin_dp": 16,
+    "item_gap_dp": 10,
+    "source_ids": [
+      "src_ibm_carbon",
+      "src_fluent2"
+    ]
+  },
+  {
+    "layout_id": "lay_dense_console",
+    "name": "High-Density Telemetry Grid",
+    "base_unit_dp": 4,
+    "grid_columns_compact": 4,
+    "grid_columns_medium": 8,
+    "grid_columns_expanded": 12,
+    "density": "high_density",
+    "composition_type": "dense_table",
+    "card_corner_radius_dp": 8,
+    "horizontal_margin_dp": 12,
+    "item_gap_dp": 8,
+    "source_ids": [
+      "src_primer",
+      "src_ibm_carbon"
+    ]
+  },
+  {
+    "layout_id": "lay_pos_split",
+    "name": "Tactile POS Split Pane",
+    "base_unit_dp": 8,
+    "grid_columns_compact": 4,
+    "grid_columns_medium": 8,
+    "grid_columns_expanded": 12,
+    "density": "balanced",
+    "composition_type": "pos_split",
+    "card_corner_radius_dp": 14,
+    "horizontal_margin_dp": 16,
+    "item_gap_dp": 12,
+    "source_ids": [
+      "src_wcag22",
+      "src_polaris"
+    ]
+  },
+  {
+    "layout_id": "lay_editorial_split",
+    "name": "Asymmetric Editorial Split",
+    "base_unit_dp": 8,
+    "grid_columns_compact": 4,
+    "grid_columns_medium": 8,
+    "grid_columns_expanded": 12,
+    "density": "spacious",
+    "composition_type": "editorial_split",
+    "card_corner_radius_dp": 4,
+    "horizontal_margin_dp": 24,
+    "item_gap_dp": 20,
+    "source_ids": [
+      "src_nng"
+    ]
+  }
+]

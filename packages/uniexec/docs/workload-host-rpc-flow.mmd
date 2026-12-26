@@ -1,0 +1,15 @@
+flowchart TD
+    W["Untrusted Workload"] -->|Framed JSON request| C["Restricted RPC Channel"]
+    C --> G["Host RPC Transport Gateway"]
+    G --> V["Frame + Schema + Size Validation"]
+    V --> S["Host Execution Session"]
+    S --> B["Capability Broker"]
+    B --> R["Registered Action + Scope Resolution"]
+    R --> A["Grant / Actor / Task / Expiry Verification"]
+    A -->|Authorized| H["Trusted Host Handler"]
+    A -->|Denied| D["Bounded Error Response"]
+    H --> L["Audit Ledger"]
+    H --> O["Bounded JSON Result"]
+    O --> C
+    D --> C
+    S -. "Session close / revoke grants" .-> C

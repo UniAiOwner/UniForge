@@ -1,0 +1,22 @@
+{
+  "device_serial": "XGQ8JFZXEITGJ7IB",
+  "device_model": "RMX3998",
+  "android_version": "16",
+  "resolution": "1080x2400",
+  "overall_score": 49.88,
+  "passed": null,
+  "screens": [
+    {
+      "screen_id": "VisualQualityReport",
+      "score": 42.5,
+      "issues_count": 0,
+      "issues": []
+    },
+    {
+      "screen_id": "VisualQualityReport",
+      "score": 57.25,
+      "issues_count": 0,
+      "issues": []
+    }
+  ]
+}

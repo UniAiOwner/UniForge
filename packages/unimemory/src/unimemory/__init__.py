@@ -1,0 +1,81 @@
+"""
+UniMemory: Sovereign Cognitive Memory Substrate
+===============================================
+Authority: UniCortex Cognitive Architecture
+"""
+
+from unimemory.engine import UniMemoryEngine, get_engine
+from unimemory.exceptions import (
+    BeaconSecurityError,
+    DatabaseCorruptionError,
+    DatabaseLockError,
+    DatabaseMigrationError,
+    DatabasePermissionError,
+    DatabaseSchemaError,
+    ProceduralAuthorizationError,
+    RetrievalError,
+    UniMemoryDatabaseError,
+    UniMemoryError,
+    WorkingMemoryCapacityError,
+)
+from unimemory.models import (
+    ChangeImpactReport,
+    DependencyPath,
+    EpisodicEntry,
+    EventProcessingResult,
+    GlobalPatternContribution,
+    GlobalPatternRecord,
+    GlobalSharingPolicy,
+    ImpactDimensionAssessment,
+    ImpactRelationship,
+    MemoryRecallResult,
+    ProjectContext,
+    ProjectContextItem,
+    ProjectKnowledgeItem,
+    SemanticFact,
+    SimulationCycleFinding,
+    SimulationReport,
+    SymbolItem,
+    TraceabilityLinkItem,
+    TraceabilityReport,
+    UpisEventEnvelope,
+    WorkingMemoryItem,
+)
+
+__version__ = "2026.1.0"
+__all__ = [
+    "BeaconSecurityError",
+    "ChangeImpactReport",
+    "DatabaseCorruptionError",
+    "DatabaseLockError",
+    "DatabaseMigrationError",
+    "DatabasePermissionError",
+    "DatabaseSchemaError",
+    "DependencyPath",
+    "EpisodicEntry",
+    "EventProcessingResult",
+    "GlobalPatternContribution",
+    "GlobalPatternRecord",
+    "GlobalSharingPolicy",
+    "ImpactDimensionAssessment",
+    "ImpactRelationship",
+    "MemoryRecallResult",
+    "ProceduralAuthorizationError",
+    "ProjectContext",
+    "ProjectContextItem",
+    "ProjectKnowledgeItem",
+    "RetrievalError",
+    "SemanticFact",
+    "SimulationCycleFinding",
+    "SimulationReport",
+    "SymbolItem",
+    "TraceabilityLinkItem",
+    "TraceabilityReport",
+    "UpisEventEnvelope",
+    "UniMemoryDatabaseError",
+    "UniMemoryEngine",
+    "UniMemoryError",
+    "WorkingMemoryCapacityError",
+    "WorkingMemoryItem",
+    "get_engine",
+]

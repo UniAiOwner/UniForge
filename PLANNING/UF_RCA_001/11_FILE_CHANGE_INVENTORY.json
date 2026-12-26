@@ -1,0 +1,12 @@
+{
+  "campaign_changes": [],
+  "prior_remediation_files": [
+    "packages/unigov/src/unigov/unified_invocation.py",
+    "packages/unigov/src/unigov/progressive_context.py",
+    "packages/uniexec/src/uniexec/platforms/jvm_gradle.py",
+    "packages/unigov/src/unigov/db.py",
+    "packages/unimemory/src/unimemory/db.py",
+    "tests/test_ode019_production_readiness.py"
+  ],
+  "generated_reports_dir": "PLANNING/UF_RCA_001/"
+}

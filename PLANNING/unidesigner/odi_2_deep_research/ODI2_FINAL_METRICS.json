@@ -1,0 +1,48 @@
+{
+  "campaign_id": "UDS-ODI-2-2026-01",
+  "parent_campaign": "UDS-OVERNIGHT-2026-01",
+  "verdict": "ODI_2_CERTIFIED_PASS",
+  "started_at": "2026-12-10T02:38:14+05:30",
+  "hard_deadline": "2026-12-10T10:00:00+05:30",
+  "closed_at": "2026-12-10T10:02:48+05:30",
+  "total_scheduled_iterations": 30,
+  "ledger_checkpoints": 24,
+  "git_head": "528eba5b7baa8e2acaf4cb84124f299af3055801",
+  "git_commits_or_pushes_executed": 0,
+  "protected_hashes_preserved": {
+    "packages/unigov/src/unigov/cli.py": "ff8175e2cba9987acf5a1bf42591a678fbff3afaea53532587d32374f288df93",
+    "packages/unigov/src/unigov/sentinel.py": "ea49993731a74a28441c4641c3c7d535cae706c52c15cf695f7cca0d8692a6ad",
+    "PLANNING/unidesigner/release_checkpoint/P0_P5_COMMIT_CERTIFICATION.md": "ee78fefeced6548cda6b813ba2d0da8eb2289bad29e8396a81b9609baed91e3e"
+  },
+  "research_provenance": {
+    "registered_urls": 140,
+    "inspected_200_ok": 129,
+    "blocked_or_failed_honestly_recorded": 11,
+    "structured_observations_extracted": 129,
+    "sources_with_headings": 93,
+    "sources_with_meta_description": 116,
+    "sources_with_excerpts": 89
+  },
+  "design_intelligence_expansion": {
+    "industry_profiles": 15,
+    "distinct_design_directions": 40,
+    "oklch_palettes_audited": 33,
+    "cvd_wcag_aa_failures": 0,
+    "typography_scales_audited": 4,
+    "form_factors_audited": 7,
+    "diversity_benchmark_industries_passing": 15,
+    "distinct_top1_profiles_across_15_industries": 6
+  },
+  "experiments_and_refinements": {
+    "rendered_experiment_pngs": 50,
+    "initial_24_avg_score": 87.6,
+    "landscape_refined_scores_range": "94.0-97.0",
+    "bounded_refinements_applied": 29
+  },
+  "final_verification": {
+    "pytest_ui_designer_compat": "129 passed in 9.24s (0 failed, 0 skipped)",
+    "ruff_select_F_W": "All checks passed!",
+    "uniforge_doctor_pillars": "17 / 17 PASSED",
+    "monorepo_dag_cycles": 0
+  }
+}

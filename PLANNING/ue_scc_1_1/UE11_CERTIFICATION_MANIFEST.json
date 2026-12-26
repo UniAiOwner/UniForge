@@ -1,0 +1,16 @@
+{
+  "campaign": "UE-SCC-1.1",
+  "base_master_sha": "1402730ca36311162aa9c159283d3905a148ffa0",
+  "branch": "campaign/ue-scc-1.1",
+  "findings_remediated": [
+    "UE11-001", "UE11-002", "UE11-003", "UE11-004", "UE11-005",
+    "UE11-006", "UE11-007", "UE11-008", "UE11-009"
+  ],
+  "verification": {
+    "portable_ci": "178 passed, 18 skipped in 2.21s (UNIEXEC_LIVE_CGROUP_PARENT unset)",
+    "privileged_linux": "196 passed in 5.89s (UNIEXEC_LIVE_CGROUP_PARENT set)",
+    "cross_module_integration": "21 passed in 7.67s",
+    "ruff": "All checks passed!"
+  },
+  "status": "CERTIFIED_PENDING_HUMAN_APPROVAL"
+}

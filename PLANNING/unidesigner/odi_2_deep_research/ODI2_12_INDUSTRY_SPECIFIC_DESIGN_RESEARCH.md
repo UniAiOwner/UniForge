@@ -1,0 +1,5 @@
+# ODI-2 — Real-World Product Studies & Industry Recommendations
+
+- **Inspected Product Studies (`31` canonical URLs):** Stripe, Linear, Notion, Figma, Vercel, GitHub, Slack, Wise, Revolut, Monzo, Airbnb, Shopify, Atlassian, Supabase, Apple, Microsoft, Uber, Spotify, Netflix, Walmart, Salesforce, Adobe, Bloomberg, Tailwind, shadcn/ui, Radix UI, Tremor, DaisyUI, Mantine, Chakra UI.
+- **15 Industry Profiles Encoded:** Pharmacy (`UniMed`), Retail ERP (`UniRetail`), POS, Fintech, Banking, Healthcare, Analytics, DevTools, Project Management, Field Operations (`UniField`), Ecommerce, Media, Publishing, Public Services, Industrial Operations ([ODI2_INDUSTRY_PROFILES.json](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniForge/PLANNING/unidesigner/odi_2_deep_research/ODI2_INDUSTRY_PROFILES.json)).
+- **Key Architectural Takeaway:** For `UniMed` and `UniRetail`, accuracy, tabular GTIN/paise alignment, 48dp–56dp touch bounds, and explicit 5-state resilience (`Loading/Content/Empty/Error/Offline`) strictly outperform decorative glass/gradient effects.

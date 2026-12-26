@@ -1,0 +1,96 @@
+{
+  "typography_scales_count": 4,
+  "form_factors_count": 7,
+  "warnings_count": 0,
+  "warnings": [],
+  "scales": [
+    {
+      "scale_id": "type_clinical_tabular",
+      "keys": [
+        "scale_id",
+        "name",
+        "font_family_primary",
+        "font_family_mono",
+        "display_sp",
+        "headline_sp",
+        "title_sp",
+        "body_sp",
+        "label_sp",
+        "line_height_multiplier",
+        "tabular_numerals",
+        "supports_devanagari_fallback",
+        "suitable_directions"
+      ],
+      "body_sp": 15,
+      "scaled_2x_sp": 30.0,
+      "line_height_ratio": 1.4,
+      "indic_headroom_safe": true
+    },
+    {
+      "scale_id": "type_expressive_editorial",
+      "keys": [
+        "scale_id",
+        "name",
+        "font_family_primary",
+        "font_family_mono",
+        "display_sp",
+        "headline_sp",
+        "title_sp",
+        "body_sp",
+        "label_sp",
+        "line_height_multiplier",
+        "tabular_numerals",
+        "supports_devanagari_fallback",
+        "suitable_directions"
+      ],
+      "body_sp": 16,
+      "scaled_2x_sp": 32.0,
+      "line_height_ratio": 1.4,
+      "indic_headroom_safe": true
+    },
+    {
+      "scale_id": "type_a11y_large",
+      "keys": [
+        "scale_id",
+        "name",
+        "font_family_primary",
+        "font_family_mono",
+        "display_sp",
+        "headline_sp",
+        "title_sp",
+        "body_sp",
+        "label_sp",
+        "line_height_multiplier",
+        "tabular_numerals",
+        "supports_devanagari_fallback",
+        "suitable_directions"
+      ],
+      "body_sp": 17,
+      "scaled_2x_sp": 34.0,
+      "line_height_ratio": 1.4,
+      "indic_headroom_safe": true
+    },
+    {
+      "scale_id": "type_minimal_swiss",
+      "keys": [
+        "scale_id",
+        "name",
+        "font_family_primary",
+        "font_family_mono",
+        "display_sp",
+        "headline_sp",
+        "title_sp",
+        "body_sp",
+        "label_sp",
+        "line_height_multiplier",
+        "tabular_numerals",
+        "supports_devanagari_fallback",
+        "suitable_directions"
+      ],
+      "body_sp": 15,
+      "scaled_2x_sp": 30.0,
+      "line_height_ratio": 1.4,
+      "indic_headroom_safe": true
+    }
+  ]
+}

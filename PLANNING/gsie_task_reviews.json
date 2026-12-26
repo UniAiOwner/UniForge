@@ -1,0 +1,1067 @@
+[
+  {
+    "task_id": "TASK-D3DC24",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-21 \u2014 UniForge Suite Birth & Monorepo Consolidation",
+    "timestamp_iso": "2026-11-21T05:03:17.463334+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-15F05F",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-21 \u2014 1-Phrase Autonomous Activation & Global System Lock",
+    "timestamp_iso": "2026-11-21T05:30:39.606859+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-53BC9B",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-24 \u2014 UniForge Sovereign Services Cross-Pillar Hardening & Z3 Proofs Integration",
+    "timestamp_iso": "2026-11-23T18:36:07.686413+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-335074",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-24 \u2014 UniEvolve: Anti-Rogue Self-Improvement & 3 Hard-Locks Engine",
+    "timestamp_iso": "2026-11-23T18:56:32.506340+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-D8AD26",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-24 \u2014 UniGov 2.0: The Autonomous Sovereign Chief Architect",
+    "timestamp_iso": "2026-11-23T19:18:06.624134+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-AC2B2C",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-26 \u2014 UniForge Public GitHub Release & ASCII Architecture README",
+    "timestamp_iso": "2026-11-26T09:02:15.801327+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-131404",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-26 \u2014 UniForge Genesis (Vision-to-Blueprint & Project Skeleton Engine)",
+    "timestamp_iso": "2026-11-26T10:40:09.275676+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-196466",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-26 \u2014 UniForge 100% Decoupling & Zero-Hardlink Portability Gate",
+    "timestamp_iso": "2026-11-26T10:55:36.512835+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-C327F2",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-26 \u2014 UniForge 100% Decoupling & Zero-Hardlink Portability Gate",
+    "timestamp_iso": "2026-11-27T08:55:49.728854+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-CEB923",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-27 \u2014 UniGov Self-Upgrade (100/100 Health Score)",
+    "timestamp_iso": "2026-11-27T09:18:24.849319+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-9C5707",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-27 \u2014 UniForge Git Sync, Doctor Audit & AST Cache Benchmark",
+    "timestamp_iso": "2026-11-27T12:04:27.646867+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-82856E",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-27 \u2014 15-Dimension Vision/Plan Sync, Ingest Upgrades & Universal Error Telemetry",
+    "timestamp_iso": "2026-11-27T13:08:02.022632+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-1EE7EE",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-27 \u2014 UniForge README.md Redesign",
+    "timestamp_iso": "2026-11-27T13:20:56.962223+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-9D8D8C",
+    "project_name": "UniForge",
+    "milestone_title": "2026-11-27 \u2014 UniForge Researcher (`unigov research` & `uniforge research`)",
+    "timestamp_iso": "2026-11-27T16:59:15.359319+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-964648",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-02 \u2014 Cross-Platform Merge, Dynamic Discovery & Screen Studio v4 Integration",
+    "timestamp_iso": "2026-12-02T09:43:23.314699+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-6B458B",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-04 \u2014 UniForge Wave 1\u20133 Enhancement Execution (9.5 -> 10/10 Readiness)",
+    "timestamp_iso": "2026-12-04T16:35:22.973563+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-39D094",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-05 \u2014 Design + Learning Engine & Research + Invention Engine",
+    "timestamp_iso": "2026-12-04T19:06:47.087779+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-31BB41",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-05 \u2014 Design + Learning Engine & Research + Invention Engine",
+    "timestamp_iso": "2026-12-05T03:00:20.514568+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-D3BE3E",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-05 \u2014 DesignEngine 9.5+ Integration (Global 104-Pattern Bridge + Adaptive 5-State UI)",
+    "timestamp_iso": "2026-12-05T05:34:43.971609+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-C7D391",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-05 \u2014 DesignEngine 9.5+ Integration (Global 104-Pattern Bridge + Adaptive 5-State UI)",
+    "timestamp_iso": "2026-12-05T18:01:42.800260+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-5E38DB",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-07 \u2014 UniGov 2.1 U0 + U1 Formal Closure (UG-001..UG-007, UG-101..UG-108)",
+    "timestamp_iso": "2026-12-07T09:33:19.772777+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-DEC0B8",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-07 \u2014 UniGov 2.1 U2: Five Organs Integration",
+    "timestamp_iso": "2026-12-07T09:43:52.222547+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-085374",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-07 \u2014 UniGov 2.1 U2 Formal Closure + U3 Antigravity MCP Lifecycle Contract",
+    "timestamp_iso": "2026-12-07T10:06:01.624135+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-2ED4BD",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-07 \u2014 UniGov 2.1 U4: Adversarial Security & Release Certification",
+    "timestamp_iso": "2026-12-07T11:03:28.649176+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-E529AF",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-07 \u2014 UniGov 2.1 Residual Risk Remediation (RR-U4-01, RR-U4-02, RR-U4-03, RR-U4-04)",
+    "timestamp_iso": "2026-12-07T11:14:59.615190+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-4082EE",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-09 \u2014 UniReview Phase 2 (`UR-04` Remediation & `UR-05` Certification)",
+    "timestamp_iso": "2026-12-09T11:39:18.068894+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-AC5A8B",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-09 \u2014 20 Core Modules Quality Remediation (`9.76 / 10` UQI)",
+    "timestamp_iso": "2026-12-09T11:57:36.013403+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-45D624",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-09 \u2014 Full-Repo Quality Remediation (`9.43 / 10` Repo UQI, `0` HIGH)",
+    "timestamp_iso": "2026-12-09T12:19:41.799934+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-655526",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-10 \u2014 UniUiDesigner: OriginOS 7 Visual Foundation",
+    "timestamp_iso": "2026-12-10T16:26:07.258974+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-A1F8D9",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-10 \u2014 UniUiDesigner: Remove App-Specific Hardcoding (Domain-Agnostic Engine)",
+    "timestamp_iso": "2026-12-10T16:34:00.259291+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME",
+      "HARDWARE_OS_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-643528",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-10 \u2014 UniUiDesigner OriginOS 7 Tasks 2\u20135 (`O7-T2`..`O7-T5`) Complete",
+    "timestamp_iso": "2026-12-10T16:55:26.470817+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME",
+      "HARDWARE_OS_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-89CC5A",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-10 \u2014 UniUiDesigner `UOD-02`..`UOD-05` Advanced Campaign Complete",
+    "timestamp_iso": "2026-12-10T17:11:24.907747+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME",
+      "HARDWARE_OS_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-2919F4",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-11 \u2014 UniReview Kotlin/Compose Rules, Multi-File CLI, and Firebase Parity Audit",
+    "timestamp_iso": "2026-12-11T06:34:07.518230+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME",
+      "HARDWARE_OS_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-22E429",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-11 \u2014 UF-RAG-01 Unified Evidence Intelligence & Live Code RAG Campaign",
+    "timestamp_iso": "2026-12-12T08:03:48.393471+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME",
+      "HARDWARE_OS_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-96C72D",
+    "project_name": "UniForge-2.0-offline",
+    "milestone_title": "2026-12-20 \u2014 UM-GIF-01 Offline P0\u2013P9 Completion & 11-Pillar Certification",
+    "timestamp_iso": "2026-12-20T10:39:17.138759+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-1DEC75",
+    "project_name": "UniForge-2.0-offline",
+    "milestone_title": "2026-12-20 \u2014 UM-GIF-01 Offline P0\u2013P9 Completion & 11-Pillar Certification",
+    "timestamp_iso": "2026-12-20T10:57:26.698863+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-4A817B",
+    "project_name": "UniForge-2.0-offline",
+    "milestone_title": "2026-12-20 \u2014 Option 2: Deep DEAD_CODE Audit & Self-Awareness Relative-Import Graph Fix",
+    "timestamp_iso": "2026-12-20T16:16:49.417207+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-988378",
+    "project_name": "UniForge-2.0-offline",
+    "milestone_title": "2026-12-20 \u2014 Option 3, Option 2 & Option 4: Live Cgroup v2 Sweep, Pre-Commit/CI Docs Gate & Final `v2.0.0` Seal",
+    "timestamp_iso": "2026-12-20T16:41:48.909071+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-AC35A7",
+    "project_name": "UniForge-2.0-offline",
+    "milestone_title": "2026-12-20 \u2014 System Installation, Holographic Brain Seal & `v2.1.0` Release Tag",
+    "timestamp_iso": "2026-12-20T18:17:19.092484+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "ACCOUNTING_LEDGER_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-99F7F1",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-23 \u2014 Screen Studio End-to-End Qualification, Multi-Module Gradle Fix & UniMemory/UniGov Hardening",
+    "timestamp_iso": "2026-12-23T09:34:07.968299+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-F3543F",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-26 \u2014 UF-OG-ADAPT-01: ObjectGraph (.og) Progressive Knowledge & CLI Integration",
+    "timestamp_iso": "2026-12-25T22:10:34.507943+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "KOTLIN_ARCHITECT_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-F7044E",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-26 \u2014 Clean Seal, DAG Cycle Fix, UniGov Rollup & Scope Freeze (SS-HO-01)",
+    "timestamp_iso": "2026-12-26T05:02:15.541228+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "COMPOSE_DESIGN_PRIME",
+      "HARDWARE_OS_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-B04F76",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-26 \u2014 OG-2.0 Track 1: Compiler Lossless Determinism, Cache & Security Parity",
+    "timestamp_iso": "2026-12-26T05:19:40.241820+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "ACCOUNTING_LEDGER_PRIME",
+      "COMPOSE_DESIGN_PRIME",
+      "HARDWARE_OS_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  },
+  {
+    "task_id": "TASK-5631A7",
+    "project_name": "UniForge",
+    "milestone_title": "2026-12-26 \u2014 UniForge 5-Pass Full Monorepo Certification (/goal)",
+    "timestamp_iso": "2026-12-26T05:55:15.906229+00:00",
+    "verdict": "PASS",
+    "active_primes": [
+      "ACCOUNTING_LEDGER_PRIME",
+      "COMPOSE_DESIGN_PRIME"
+    ],
+    "failures": [],
+    "waste": {
+      "rework_cycles": 0,
+      "avoidable_tool_calls": 0,
+      "fast_screencap_available": true
+    },
+    "weaknesses": [],
+    "opportunities": [
+      "green_device_lab_level3_structural_verification"
+    ],
+    "evidence_sources": [
+      "git_diff"
+    ],
+    "first_pass_success": true
+  }
+]

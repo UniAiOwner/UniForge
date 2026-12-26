@@ -1,0 +1,29 @@
+# 📑 01_Frontline_Happy_Paths.md — Frontline Operator Happy Path Workflows
+**Project:** UniForge  
+**Dimension:** `03_USER_WORKFLOWS_AND_CHAOS`  
+**Architectural Layer:** `LAYER_1_DOMAIN`  
+**Standard Version:** 2026 SOTA Modular Production Specification
+
+---
+
+## 🎯 1. Overview & Objective
+End-to-end customer journeys: new citizen intake, returning citizen instant retrieval, and multi-service order creation.
+
+---
+
+## 🔒 2. Architectural Invariants (Machine-Executable Contracts)
+The following invariant blocks are machine-compiled and enforced by `unigov` during build and commit phases:
+*No automated machine invariants currently active for this section.*
+
+---
+
+## 📝 3. Detailed Specification & Production Implementation Rules
+*(Fill out specific project domain schemas, FSM state tables, or hardware contracts below)*
+
+### Core Invariants:
+1. All changes must pass verified CI/CD gates before merging.
+2. Zero shortcut implementations (Law-000).
+3. Zero silent error suppression.
+
+---
+*Created automatically by UniGov v0.6.0 Modular Scaffolder*

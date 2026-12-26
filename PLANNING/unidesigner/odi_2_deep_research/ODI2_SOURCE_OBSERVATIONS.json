@@ -1,0 +1,2776 @@
+[
+  {
+    "source_id": "odi2-src-001",
+    "category": "official_design_system",
+    "url": "https://m3.material.io/",
+    "title": "Material Design",
+    "http_code": 200,
+    "meta_description": "Material Design 3 - Google's open-source design system, provides comprehensive guidelines, styles, &  components to create user-friendly interfaces.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:06.324147+00:00"
+  },
+  {
+    "source_id": "odi2-src-002",
+    "category": "official_design_system",
+    "url": "https://m3.material.io/styles/typography/overview",
+    "title": "Typography \u2013 Material Design 3",
+    "http_code": 200,
+    "meta_description": "Learn about Material Design typography. This guide covers everything from font styles and hierarchy to line height to create user-friendly text.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:07.023633+00:00"
+  },
+  {
+    "source_id": "odi2-src-003",
+    "category": "official_design_system",
+    "url": "https://m3.material.io/styles/color/system/overview",
+    "title": "Color - Material Design 3 - Create personal color schemes",
+    "http_code": 200,
+    "meta_description": "Create accessible, personal color schemes communicating your product's hierarchy, state, and brand.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:07.726251+00:00"
+  },
+  {
+    "source_id": "odi2-src-004",
+    "category": "official_design_system",
+    "url": "https://m3.material.io/styles/motion/overview/how-it-works",
+    "title": "Motion \u2013 Material Design 3",
+    "http_code": 200,
+    "meta_description": "Use motion to make a UI expressive and easy to use.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:08.405286+00:00"
+  },
+  {
+    "source_id": "odi2-src-006",
+    "category": "official_design_system",
+    "url": "https://fluent2.microsoft.design/",
+    "title": "Home - Fluent 2 Design System",
+    "http_code": 200,
+    "meta_description": "Explore the next evolution of Microsoft\u2019s design system, enabling more seamless collaboration and creativity than ever. Move fluidly from design to development, between apps, and across platforms.",
+    "headings": [
+      "h1: Let the work, ideas, creativity, tasks, imagination and innovation flow.",
+      "h2: Design",
+      "h2: Develop",
+      "h2: Components",
+      "h2: Newsworthy",
+      "h3: A new era of Teams",
+      "h3: Emoji update",
+      "h3: A modern Outlook",
+      "h2: Resources",
+      "h3: A11y \u2013 Focus Order",
+      "h3: A11y \u2013 Color Contrast Checker",
+      "h3: Content Reel"
+    ],
+    "excerpts": [
+      "Find installation guides and tooling tips",
+      "Teams leverages Fluent 2 to boost performance and reduce complexity",
+      "Whatever the moment calls for, there's an emoji for that"
+    ],
+    "observed_at": "2026-12-10T01:18:10.326282+00:00"
+  },
+  {
+    "source_id": "odi2-src-005",
+    "category": "platform_guideline",
+    "url": "https://developer.apple.com/design/human-interface-guidelines/",
+    "title": "Human Interface Guidelines | Apple Developer Documentation",
+    "http_code": 200,
+    "meta_description": "The HIG contains guidance and best practices that can help you design a great experience for any Apple platform.",
+    "headings": [
+      "h1: This page requires JavaScript.",
+      "h2: Automated tools and assistive tools:"
+    ],
+    "excerpts": [
+      "Please turn on JavaScript in your browser and refresh the page to view its content.",
+      "A Markdown version of the page content is available: View Markdown"
+    ],
+    "observed_at": "2026-12-10T01:18:11.469333+00:00"
+  },
+  {
+    "source_id": "odi2-src-022",
+    "category": "platform_guideline",
+    "url": "https://developer.android.com/develop/ui/compose/designsystems/material3",
+    "title": "Material Design 3 in Compose &nbsp;|&nbsp; Jetpack Compose &nbsp;|&nbsp; Android Developers",
+    "http_code": 200,
+    "meta_description": "This document explores how to implement Material Design 3 (M3) in Jetpack Compose applications, covering theming, color schemes, typography, shapes, and accessibility features like dynamic color and tonal elevation.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:12.904668+00:00"
+  },
+  {
+    "source_id": "odi2-src-046",
+    "category": "platform_guideline",
+    "url": "https://developer.android.com/develop/ui/compose/layouts/adaptive/support-different-display-sizes",
+    "title": "Support different display sizes &nbsp;|&nbsp; Jetpack Compose &nbsp;|&nbsp; Android Developers",
+    "http_code": 200,
+    "meta_description": "This document explains how to design responsive and adaptive layouts in Jetpack Compose to support a wide variety of display sizes and form factors, emphasizing the use of window metrics and size classes over physical screen dimensions.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:14.310109+00:00"
+  },
+  {
+    "source_id": "odi2-src-047",
+    "category": "platform_guideline",
+    "url": "https://developer.apple.com/design/",
+    "title": "Design - Apple Developer",
+    "http_code": 200,
+    "meta_description": "Find documentation and resources for designing great apps for Apple platforms.",
+    "headings": [
+      "h2: Explore Get Started",
+      "h2: Stay Updated",
+      "h2: Explore Platforms",
+      "h2: Featured",
+      "h2: Explore Technologies",
+      "h2: Featured",
+      "h2: Explore Community",
+      "h2: Featured",
+      "h2: Explore Documentation",
+      "h2: Release Notes",
+      "h2: Explore Downloads",
+      "h2: Featured"
+    ],
+    "excerpts": [
+      "Get the latest guidance and best practices for creating great experiences for any Apple platform.",
+      "Take advantage of official templates for Figma and Sketch, color guides, and more.",
+      "Build app icons for the new design, and apply real-time dynamic properties and other effects."
+    ],
+    "observed_at": "2026-12-10T01:18:15.419078+00:00"
+  },
+  {
+    "source_id": "odi2-src-076",
+    "category": "platform_guideline",
+    "url": "https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes",
+    "title": "Use window size classes &nbsp;|&nbsp; Jetpack Compose &nbsp;|&nbsp; Android Developers",
+    "http_code": 200,
+    "meta_description": "Window size classes are opinionated viewport breakpoints that help design, develop, and test responsive and adaptive layouts by categorizing available display area into width and height classifications like compact, medium, and expanded.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:17.097260+00:00"
+  },
+  {
+    "source_id": "odi2-src-018",
+    "category": "accessibility_standard",
+    "url": "https://www.w3.org/TR/WCAG22/",
+    "title": "Web Content Accessibility Guidelines (WCAG) 2.2",
+    "http_code": 200,
+    "meta_description": "Web Content Accessibility Guidelines (WCAG) 2.2 covers a wide range of recommendations for making web content more accessible. Following these guidelines will make content more accessible to a wider range of people with disabilities, including accommodations for blindness and low vision, deafness an",
+    "headings": [
+      "h1: Web Content Accessibility Guidelines (WCAG) 2.2",
+      "h2: Abstract",
+      "h2: Status of This Document",
+      "h2: Table of Contents",
+      "h2: Introduction",
+      "h3: Background on WCAG 2",
+      "h3: WCAG 2 Layers of Guidance",
+      "h3: WCAG 2.2 Supporting Documents",
+      "h3: Requirements for WCAG 2.2",
+      "h3: Comparison with WCAG 2.1",
+      "h3: Later Versions of Accessibility Guidelines",
+      "h2: 1. Perceivable"
+    ],
+    "excerpts": [
+      "Copyright \u00a9 2020-2024 World Wide Web Consortium. W3C\u00ae liability, trademark and document use rules apply.",
+      "Web Content Accessibility Guidelines (WCAG) 2.2 covers a wide range of recommendations for making web content more accessible. Following these guidelines will make content more accessible to a wider range of people with disabilities, including accommodations f",
+      "WCAG 2.2 success criteria are written as testable statements that are not technology-specific. Guidance about satisfying the success criteria in specific technologies, as well as general information about interpreting the success criteria, is provided in separ"
+    ],
+    "observed_at": "2026-12-10T01:18:18.856595+00:00"
+  },
+  {
+    "source_id": "odi2-src-043",
+    "category": "accessibility_standard",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html",
+    "title": "Understanding Success Criterion 2.5.8: Target Size (Minimum) | WAI | W3C",
+    "http_code": 200,
+    "meta_description": "",
+    "headings": [
+      "h1: Understanding SC 2.5.8 Target Size (Minimum) (Level AA)",
+      "h2: In Brief",
+      "h2: Success Criterion (SC)",
+      "h2: Intent",
+      "h3: Exceptions",
+      "h3: Size requirement",
+      "h3: Spacing",
+      "h3: User agent control",
+      "h2: Benefits",
+      "h2: Examples",
+      "h2: Related Resources",
+      "h2: Techniques"
+    ],
+    "excerpts": [
+      "Informative explanations, not required to meet WCAG",
+      "The size of the target for pointer inputs is at least 24 by 24 CSS pixels, except when:",
+      "Targets that allow for values to be selected spatially based on position within the target are considered one target for the purpose of the success criterion. Examples include sliders, color pickers displaying a gradient of colors, or editable areas where you "
+    ],
+    "observed_at": "2026-12-10T01:18:19.858579+00:00"
+  },
+  {
+    "source_id": "odi2-src-044",
+    "category": "accessibility_standard",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
+    "title": "Understanding Success Criterion 1.4.3: Contrast (Minimum) | WAI | W3C",
+    "http_code": 200,
+    "meta_description": "",
+    "headings": [
+      "h1: Understanding SC 1.4.3 Contrast (Minimum) (Level AA)",
+      "h2: In Brief",
+      "h2: Success Criterion (SC)",
+      "h2: Intent",
+      "h3: Logos",
+      "h3: Rationale for the Ratios Chosen",
+      "h3: Notes on formula",
+      "h3: Inactive User Interface Components",
+      "h2: Benefits",
+      "h2: Related Resources",
+      "h2: Techniques",
+      "h3: Sufficient Techniques"
+    ],
+    "excerpts": [
+      "Informative explanations, not required to meet WCAG",
+      "The visual presentation of text and images of text has a contrast ratio of at least 4.5:1, except for the following:",
+      "Large-scale text and images of large-scale text have a contrast ratio of at least 3:1;"
+    ],
+    "observed_at": "2026-12-10T01:18:21.087380+00:00"
+  },
+  {
+    "source_id": "odi2-src-084",
+    "category": "accessibility_standard",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+    "title": "Understanding Success Criterion 1.4.10: Reflow | WAI | W3C",
+    "http_code": 200,
+    "meta_description": "",
+    "headings": [
+      "h1: Understanding SC 1.4.10 Reflow (Level AA)",
+      "h2: In Brief",
+      "h2: Success Criterion (SC)",
+      "h2: Intent",
+      "h2: Basic text reflow",
+      "h2: Reflowing websites and web applications",
+      "h3: Adjusting content into a single column",
+      "h3: Content that can benefit from two-dimensional layout for meaning or functionality",
+      "h3: Content that meets exceptions for Reflow",
+      "h2: Why specifically 320px and 256px?",
+      "h3: Acknowledging viewport vs resolution discrepancies",
+      "h3: Not all user agents will support this SC's normative sizing requirements"
+    ],
+    "excerpts": [
+      "Informative explanations, not required to meet WCAG",
+      "Content can be presented without loss of information or functionality, and without requiring scrolling in two dimensions for:",
+      "Except for parts of the content which require two-dimensional layout for usage or meaning."
+    ],
+    "observed_at": "2026-12-10T01:18:22.316300+00:00"
+  },
+  {
+    "source_id": "odi2-src-085",
+    "category": "accessibility_standard",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
+    "title": "Understanding Success Criterion 1.4.11: Non-text Contrast | WAI | W3C",
+    "http_code": 200,
+    "meta_description": "",
+    "headings": [
+      "h1: Understanding SC 1.4.11 Non-text Contrast (Level AA)",
+      "h2: In Brief",
+      "h2: Success Criterion (SC)",
+      "h2: Intent",
+      "h3: User Interface Components",
+      "h3: Graphical Objects",
+      "h3: Testing principles",
+      "h2: Benefits",
+      "h2: Examples",
+      "h3: User Interface Component examples",
+      "h3: Graphical Object examples",
+      "h2: Related Resources"
+    ],
+    "excerpts": [
+      "Informative explanations, not required to meet WCAG",
+      "The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):",
+      "The intent of this success criterion is to ensure that user interface components (i.e., controls) and meaningful graphics are distinguishable by people with moderately low vision. The requirements and rationale are similar to those for large text in 1.4.3 Cont"
+    ],
+    "observed_at": "2026-12-10T01:18:23.330640+00:00"
+  },
+  {
+    "source_id": "odi2-src-019",
+    "category": "ux_research",
+    "url": "https://www.nngroup.com/articles/visual-hierarchy-ux-definition/",
+    "title": "Visual Hierarchy in UX: Definition - NN/G",
+    "http_code": 200,
+    "meta_description": "A clear visual hierarchy guides the eye to the most important elements on the page. It can be created through variations in color and contrast, scale, and grouping.",
+    "headings": [
+      "h3: Live Online",
+      "h3: Self-Paced",
+      "h3: Deciding Between Formats?",
+      "h1: Visual Hierarchy in UX: Definition",
+      "h2: In This Article:",
+      "h2: 1. Color and contrast",
+      "h2: 2. Scale",
+      "h2: 3. Grouping: Proximity and Common Regions",
+      "h2: The Squint Test",
+      "h2: Conclusion",
+      "h3: References",
+      "h2: Related Courses"
+    ],
+    "excerpts": [
+      "Introducing NN/G Membership | Access all self-paced courses for $249 per year | Join by Jan. 26, 2027 |",
+      "Find the training option that fits your learning style.",
+      "Have you ever encountered a webpage that was so busy with various design elements that you had no idea where to even begin to look? If you struggle to find focus on a screen, it\u2019s likely that the layout is missing a clear visual hierarchy."
+    ],
+    "observed_at": "2026-12-10T01:18:25.068084+00:00"
+  },
+  {
+    "source_id": "odi2-src-020",
+    "category": "ux_research",
+    "url": "https://www.nngroup.com/articles/progressive-disclosure/",
+    "title": "Progressive Disclosure - NN/G",
+    "http_code": 200,
+    "meta_description": "Progressive disclosure defers advanced or rarely used features to a secondary screen, making applications easier to learn and less error-prone.",
+    "headings": [
+      "h3: Live Online",
+      "h3: Self-Paced",
+      "h3: Deciding Between Formats?",
+      "h1: Progressive Disclosure",
+      "h2: In This Article:",
+      "h2: Applications vs. Websites",
+      "h2: Benefits of Progressive Disclosure",
+      "h2: Usability Criteria for Progressive Disclosure",
+      "h2: Staged Disclosure: One Step at a Time",
+      "h2: Managing Complexity",
+      "h2: Related Courses",
+      "h2: Related Topics"
+    ],
+    "excerpts": [
+      "Introducing NN/G Membership | Access all self-paced courses for $249 per year | Join by Jan. 26, 2027 |",
+      "Find the training option that fits your learning style.",
+      "Progressive disclosure is one of the best ways to satisfy both of these conflicting requirements. It's a simple, yet powerful idea:"
+    ],
+    "observed_at": "2026-12-10T01:18:25.740756+00:00"
+  },
+  {
+    "source_id": "odi2-src-021",
+    "category": "ux_research",
+    "url": "https://web.dev/articles/accessible-tap-targets",
+    "title": "Accessible tap targets &nbsp;|&nbsp; web.dev",
+    "http_code": 200,
+    "meta_description": "It&#39;s important that interactive elements have enough space around them, when used on a mobile or touchscreen device. This helps everyone, and especially those with motor impairments.",
+    "headings": [
+      "h1: Accessible tap targets Stay organized with collections Save and categorize content based on your preferences.",
+      "h2: Test your touch targets",
+      "h2: Detect touchscreen with media queries",
+      "h3: web.dev",
+      "h3: web.dev",
+      "h3: Contribute",
+      "h3: Related Content",
+      "h3: Follow"
+    ],
+    "excerpts": [
+      "Dave Gash Meggin Kearney Patrick H. Lauke Rachel Andrew Technical Writer Rob Dodson",
+      "When your design is displayed on a mobile device, make sure that interactive elements, such as buttons or links, are large enough and have enough space around them. This makes it easier for users to press without accidentally overlapping onto other elements. T",
+      "A minimum recommended touch target size is around 48 device independent pixels on a site with a properly set mobile viewport. For example, while an icon may only have a width and height of 24px, you can use additional padding to bring the tap target size up to"
+    ],
+    "observed_at": "2026-12-10T01:18:27.251599+00:00"
+  },
+  {
+    "source_id": "odi2-src-024",
+    "category": "ux_research",
+    "url": "https://baymard.com/blog",
+    "title": "Baymard UX Knowledge Hub \u2013 Baymard",
+    "http_code": 200,
+    "meta_description": "Your go-to hub to stay updated on the latest UX research and insights, ecommerce trends, company news and product features, and more.",
+    "headings": [
+      "h1: Baymard UX Knowledge Hub",
+      "h2: UX Blog",
+      "h2: Success Stories",
+      "h2: Free UX Research",
+      "h2: Browse Categories",
+      "h2: From the Blog",
+      "h3: The Baymard Ecommerce UX Awards 2026 - Recognizing the Top 1% of Sites",
+      "h3: UX Tips to Help Reduce Ecommerce Return Rates: Pre-Purchase Best Practices",
+      "h3: Progress Indicators for UI/UX: Definition & Ecommerce Best Practices",
+      "h3: Cart Abandonment Rate: 50 Statistics & Why People Abandon (2026)",
+      "h3: Dark Patterns in UX: The Hidden Cost to Ecommerce Conversion (and the Deceptive Practices to Avoid)",
+      "h3: UX Audit Checklist & Template Framework for Designers"
+    ],
+    "excerpts": [
+      "Will Close, Director of A/B testing at Nike.com",
+      "Michael Tran, Sr. Business Analyst at Sony PlayStation",
+      "Will Close, Director of A/B testing at Nike.com"
+    ],
+    "observed_at": "2026-12-10T01:18:30.356256+00:00"
+  },
+  {
+    "source_id": "odi2-src-049",
+    "category": "ux_research",
+    "url": "https://www.nngroup.com/articles/ten-usability-heuristics/",
+    "title": "10 Usability Heuristics for User Interface Design - NN/G",
+    "http_code": 200,
+    "meta_description": "Jakob Nielsen's 10 principles for interaction design. They are called \"heuristics\" because they are broad rules of thumb and not specific usability guidelines.",
+    "headings": [
+      "h3: Live Online",
+      "h3: Self-Paced",
+      "h3: Deciding Between Formats?",
+      "h1: 10 Usability Heuristics for User Interface Design",
+      "h2: In This Article:",
+      "h2: 1: Visibility of System Status",
+      "h3: Go one step further than definitions.",
+      "h2: 2: Match Between the System and the Real World",
+      "h2: 3: User Control and Freedom",
+      "h2: 4: Consistency and Standards",
+      "h2: 5: Error Prevention",
+      "h2: 6: Recognition Rather than Recall"
+    ],
+    "excerpts": [
+      "Introducing NN/G Membership | Access all self-paced courses for $249 per year | Join by Jan. 26, 2027 |",
+      "Find the training option that fits your learning style.",
+      "April 24, 1994 \u00b7 Last reviewed Jan. 30, 2024 2024-01-30"
+    ],
+    "observed_at": "2026-12-10T01:18:32.113977+00:00"
+  },
+  {
+    "source_id": "odi2-src-023",
+    "category": "color_science",
+    "url": "https://bottosson.github.io/posts/oklab/",
+    "title": "A perceptual color space for image processing",
+    "http_code": 200,
+    "meta_description": "From personal project to industry standard Introduction added in 2025 When introduced Oklab in 2020, I never expected it to reach as far as...",
+    "headings": [
+      "h1: From personal project to industry standard",
+      "h1: A perceptual color space for image processing",
+      "h1: The Oklab color space",
+      "h3: Implementation",
+      "h1: Motivation and derivation of Oklab",
+      "h3: What about existing models?",
+      "h3: How Oklab was derived",
+      "h3: Comparison with other color spaces",
+      "h2: Conclusion"
+    ],
+    "excerpts": [
+      "When introduced Oklab in 2020, I never expected it to reach as far as it has. In a few years Oklab has, among other things, found its way into:",
+      "I developed Oklab in my free time and the results are freely available and open source. Want to support my work? Here are some options:",
+      "Below you find the original blog post introducing Oklab, from 2020."
+    ],
+    "observed_at": "2026-12-10T01:18:32.803400+00:00"
+  },
+  {
+    "source_id": "odi2-src-051",
+    "category": "color_science",
+    "url": "https://evilmartians.com/chronicles/oklch-in-css-why-quit-rgb-hsl",
+    "title": "OKLCH in CSS: why we moved from RGB and HSL\u2014Martian Chronicles, Evil Martians\u2019 team blog",
+    "http_code": 200,
+    "meta_description": "CSS Color Module 4 adds oklch(), and we gain P3 wide-gamut support, boost code readability, and improve developer-designer communication.",
+    "headings": [
+      "h1: OKLCH in CSS: why we moved from RGB and HSL",
+      "h2: Topics",
+      "h2: Translations",
+      "h2: The extremely short version",
+      "h2: Exploring the OKLCH ecosystem and its tools",
+      "h2: OK, OKLCH: a color picker made to help think perceptively",
+      "h2: How CSS colors have changed",
+      "h3: CSS Colors Module 4",
+      "h3: P3 colors",
+      "h3: CSS native color manipulations",
+      "h2: Comparing OKLCH with other CSS color formats",
+      "h2: Better dynamic themes in Tailwind with OKLCH color magic"
+    ],
+    "excerpts": [
+      "Author of PostCSS and Autoprefixer, Principal Frontend Engineer",
+      "The new CSS Color 4 specification has added the new oklch() notation for declaring colors. In this post, we explain why this is important for design systems and color palettes.",
+      "oklch() is a new way to define CSS colors. In oklch(L C H) or oklch(L C H / a), each item corresponds as follows:"
+    ],
+    "observed_at": "2026-12-10T01:18:33.953741+00:00"
+  },
+  {
+    "source_id": "odi2-src-118",
+    "category": "color_science",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/oklch",
+    "title": "oklch() CSS function - CSS | MDN",
+    "http_code": 200,
+    "meta_description": "The oklch() functional notation expresses a given color in the Oklab color space. oklch() is the cylindrical form of oklab(), using the same L axis, but with polar Chroma (C) and Hue (h) coordinates.",
+    "headings": [
+      "h1: oklch() CSS function",
+      "h2: In this article",
+      "h2: Syntax",
+      "h3: Values",
+      "h2: Formal syntax",
+      "h2: Examples",
+      "h3: Adjusting the brightness of a color",
+      "h3: Adjusting color intensity via chroma",
+      "h3: Hues in OkLCh",
+      "h3: Adjusting the alpha value of a color",
+      "h3: Using relative colors with oklch()",
+      "h2: Specifications"
+    ],
+    "excerpts": [
+      "This feature is well established and works across many devices and browser versions. It\u2019s been available across browsers since May 2023.",
+      "* Some parts of this feature may have varying levels of support.",
+      "The oklch() functional notation expresses a given color in the Oklab color space. oklch() is the cylindrical form of oklab(), using the same L axis, but with polar Chroma (C) and Hue (h) coordinates."
+    ],
+    "observed_at": "2026-12-10T01:18:36.262626+00:00"
+  },
+  {
+    "source_id": "odi2-src-119",
+    "category": "color_science",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/color-mix",
+    "title": "color-mix() CSS function - CSS | MDN",
+    "http_code": 200,
+    "meta_description": "The color-mix() functional notation takes one or more <color> values and returns the result of mixing them in a given colorspace by a given amount.",
+    "headings": [
+      "h1: color-mix() CSS function",
+      "h2: In this article",
+      "h2: Syntax",
+      "h3: Parameters",
+      "h3: Return value",
+      "h2: Description",
+      "h3: Choosing a color space",
+      "h3: Color interpolation method",
+      "h3: Default color space and interpolation method",
+      "h3: Color percentages",
+      "h2: Formal syntax",
+      "h2: Examples"
+    ],
+    "excerpts": [
+      "This feature is well established and works across many devices and browser versions. It\u2019s been available across browsers since May 2023.",
+      "* Some parts of this feature may have varying levels of support.",
+      "The color-mix() functional notation takes one or more <color> values and returns the result of mixing them in a given colorspace by a given amount."
+    ],
+    "observed_at": "2026-12-10T01:18:38.529921+00:00"
+  },
+  {
+    "source_id": "odi2-src-120",
+    "category": "color_science",
+    "url": "https://www.w3.org/TR/css-color-4/",
+    "title": "CSS Color Module Level 4",
+    "http_code": 200,
+    "meta_description": "",
+    "headings": [
+      "h1: CSS Color Module Level 4",
+      "h2: Abstract",
+      "h2: Status of this document",
+      "h2: Table of Contents",
+      "h2: 1. Introduction",
+      "h3: 1.1. Value Definitions",
+      "h2: 2. Color Terminology",
+      "h2: 3. Applying Color in CSS",
+      "h3: 3.1. Accessibility and Conveying Information By Color",
+      "h3: 3.2. Foreground Color: the color property",
+      "h3: 3.3. Transparency: the opacity property",
+      "h3: 3.4. Color Space of Tagged Images"
+    ],
+    "excerpts": [
+      "W3C Candidate Recommendation Draft, 7 December 2026",
+      "Copyright \u00a9 2026 World Wide Web Consortium. W3C\u00ae liability, trademark and permissive document license rules apply.",
+      "This specification describes CSS <color> values, and properties for foreground color and group opacity. It also describes how colors are interpolated, and how to gamut map colors."
+    ],
+    "observed_at": "2026-12-10T01:18:38.907606+00:00"
+  },
+  {
+    "source_id": "odi2-src-026",
+    "category": "product_pattern",
+    "url": "https://stripe.com/in",
+    "title": "Stripe | Financial Infrastructure to Grow Your Revenue",
+    "http_code": 200,
+    "meta_description": "Stripe is a financial services platform that helps all types of businesses accept payments, build flexible billing models and manage money movement.",
+    "headings": [
+      "h1: Financial infrastructure to grow your revenue. Accept payments, offer financial services and implement custom revenue models \u2013 from your fir",
+      "h1: Financial infrastructure to grow your revenue. Accept payments, offer financial services and implement custom revenue models \u2013 from your fir",
+      "h2: Flexible solutions for every business model.",
+      "h3: Accept and optimise payments globally \u2013 online, in person and through agents",
+      "h3: Enable any billing model",
+      "h3: Stop fraud without stopping growth",
+      "h3: Create a card issuing programme",
+      "h3: Access borderless money movement with stablecoins and crypto",
+      "h3: Embed payments in your platform",
+      "h2: The backbone of global commerce"
+    ],
+    "excerpts": [
+      "Grow your business with a comprehensive set of payments and financial tools\u2060 \u2013 designed to work individually or together.",
+      "Grow your business with the most comprehensive set of payments and financial tools.",
+      "See what's next for global commerce at Sessions 2027."
+    ],
+    "observed_at": "2026-12-10T01:18:39.768631+00:00"
+  },
+  {
+    "source_id": "odi2-src-027",
+    "category": "product_pattern",
+    "url": "https://docs.stripe.com/",
+    "title": "Stripe Documentation",
+    "http_code": 200,
+    "meta_description": "Explore our guides and examples to integrate Stripe.",
+    "headings": [
+      "h1: Documentation",
+      "h2: Payments",
+      "h2: Revenue",
+      "h2: Developers",
+      "h2: Try it out",
+      "h2: Browse by product"
+    ],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:41.434078+00:00"
+  },
+  {
+    "source_id": "odi2-src-028",
+    "category": "product_pattern",
+    "url": "https://linear.app/",
+    "title": "Linear \u2013 The system for product development",
+    "http_code": 200,
+    "meta_description": "Linear is the product development system for teams and agents. Bring customers, plans, code, and reviews together in one purpose-built system.",
+    "headings": [
+      "h1: Where your team plans, builds, and reviews software",
+      "h3: Trip summary"
+    ],
+    "excerpts": [
+      "Improvements to the trip summary card whole en-route",
+      "The trip summary is the last thing a rider sees, and right now it\u2019s the screen that sends the most people to support. They can\u2019t tell why the fare changed, the receipt crawls on a bad connection, and there\u2019s no obvious way to flag a problem.",
+      "We want riders to close the app knowing exactly what they paid for. First up: a clear fare breakdown and receipts that work offline. After that, reporting an issue straight from the trip."
+    ],
+    "observed_at": "2026-12-10T01:18:42.733920+00:00"
+  },
+  {
+    "source_id": "odi2-src-029",
+    "category": "product_pattern",
+    "url": "https://www.notion.com/product",
+    "title": "A shared brain for your team and agents | Notion",
+    "http_code": 200,
+    "meta_description": "Notion is where your company\u2019s knowledge and context lives so your team and agents can get more done, faster.",
+    "headings": [
+      "h1: A shared brain for your team and agents.",
+      "h2: It all starts with an idea\u2026",
+      "h2: Notion knows what your agents don\u2019t.",
+      "h3: Bring all your context together",
+      "h3: Make any agent smarter",
+      "h3: More control, lower cost",
+      "h2: All your context, in one place.",
+      "h3: Know what everyone knows",
+      "h3: Do the work once",
+      "h3: Have more \u201caha!\u201d moments",
+      "h2: The smartest teams already work this way."
+    ],
+    "excerpts": [
+      "Notion turns your team\u2019s knowledge into the context your AI is missing.",
+      "With docs, projects, meetings, and tools together, your team and agents work off the same info.",
+      "ChatGPT, Claude, Cursor\u2026 they all share your context. Switch agents without starting over."
+    ],
+    "observed_at": "2026-12-10T01:18:44.242254+00:00"
+  },
+  {
+    "source_id": "odi2-src-030",
+    "category": "product_pattern",
+    "url": "https://www.figma.com/design-systems/",
+    "title": "Online Design System Software For Teams | Figma",
+    "http_code": 200,
+    "meta_description": "Design, manage, and deploy your design system components with collaboration and control at scale with Figma. Get started building design systems today.",
+    "headings": [
+      "h2: What you can do in figma",
+      "h2: Explore all products",
+      "h2: Additional product resources",
+      "h2: Use cases",
+      "h2: Roles",
+      "h2: Organizations",
+      "h2: Get started",
+      "h2: Learn",
+      "h1: The source of truth for design systems"
+    ],
+    "excerpts": [
+      "AI workflows for imagery, video, audio, and more",
+      "Stories about how products take shape\u2014and shape our world",
+      "Figma makes it easy to build, edit, and maintain your systems, so teams design and build from a shared foundation."
+    ],
+    "observed_at": "2026-12-10T01:18:46.470714+00:00"
+  },
+  {
+    "source_id": "odi2-src-042",
+    "category": "typography_standard",
+    "url": "https://fonts.google.com/knowledge",
+    "title": "Fonts Knowledge - Google Fonts",
+    "http_code": 200,
+    "meta_description": "Making the web more beautiful, fast, and open through great typography",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:47.236677+00:00"
+  },
+  {
+    "source_id": "odi2-src-110",
+    "category": "typography_standard",
+    "url": "https://fonts.google.com/knowledge/choosing_type/pairing_typefaces",
+    "title": null,
+    "http_code": 200,
+    "meta_description": "Once we\u2019ve spent all that time and effort choosing a primary typeface for our project, we get to do it all over again for a secondary typeface.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:47.987551+00:00"
+  },
+  {
+    "source_id": "odi2-src-115",
+    "category": "typography_standard",
+    "url": "https://fonts.google.com/knowledge/using_type",
+    "title": null,
+    "http_code": 200,
+    "meta_description": "When you have a typeface, how can you use it with purpose? Equip yourself with the tools and processes needed to most meaningfully work with type, from setting appropriate measures and considered line heights, to working with web fonts and implementing variable fonts.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:48.670998+00:00"
+  },
+  {
+    "source_id": "odi2-src-116",
+    "category": "typography_standard",
+    "url": "https://fonts.google.com/knowledge/glossary",
+    "title": null,
+    "http_code": 200,
+    "meta_description": "Making the web more beautiful, fast, and open through great typography",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:49.335314+00:00"
+  },
+  {
+    "source_id": "odi2-src-117",
+    "category": "typography_standard",
+    "url": "https://fonts.google.com/knowledge/glossary",
+    "title": null,
+    "http_code": 200,
+    "meta_description": "Making the web more beautiful, fast, and open through great typography",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T01:18:49.974293+00:00"
+  },
+  {
+    "source_id": "odi2-src-126",
+    "category": "frontend_engineering",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout",
+    "title": "CSS grid layout - CSS | MDN",
+    "http_code": 200,
+    "meta_description": "The CSS grid layout module excels at dividing a page into major regions or defining the relationship in terms of size, position, and layering between parts of a control built from HTML primitives.",
+    "headings": [
+      "h1: CSS grid layout",
+      "h2: In this article",
+      "h2: Grid layout in action",
+      "h2: Reference",
+      "h3: Properties",
+      "h3: Functions",
+      "h3: Data types and values",
+      "h3: Terms and glossary definitions",
+      "h2: Guides",
+      "h2: Related features",
+      "h2: Specifications",
+      "h2: See also"
+    ],
+    "excerpts": [
+      "The CSS grid layout module excels at dividing a page into major regions or defining the relationship in terms of size, position, and layering between parts of a control built from HTML primitives.",
+      "Like tables, grid layout enables an author to align elements into columns and rows. However, many more layouts are either possible or easier with CSS grid than they were with tables. For example, a grid container's child elements could position themselves so t",
+      "The example shows a three-column track grid with new rows created at a minimum of 100 pixels and a maximum of auto. Items have been placed onto the grid using line-based placement."
+    ],
+    "observed_at": "2026-12-10T01:18:52.188767+00:00"
+  },
+  {
+    "source_id": "odi2-src-127",
+    "category": "frontend_engineering",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Flexible_box_layout",
+    "title": "CSS flexible box layout - CSS | MDN",
+    "http_code": 200,
+    "meta_description": "The CSS flexible box layout module defines a CSS box model optimized for user interface design, and the layout of items in one dimension. In the flex layout model, the children of a flex container can be laid out in any direction, and can \"flex\" their sizes, either growing to fill unused space or sh",
+    "headings": [
+      "h1: CSS flexible box layout",
+      "h2: In this article",
+      "h2: Flexible box layout in action",
+      "h2: Reference",
+      "h3: Properties",
+      "h3: Glossary terms",
+      "h2: Guides",
+      "h2: Related concepts",
+      "h2: Specifications",
+      "h2: See also",
+      "h2: Help improve MDN"
+    ],
+    "excerpts": [
+      "The CSS flexible box layout module defines a CSS box model optimized for user interface design, and the layout of items in one dimension. In the flex layout model, the children of a flex container can be laid out in any direction, and can \"flex\" their sizes, e",
+      "In the following example, a container has been set to display: flex, which means that the three child items become flex items. The value of justify-content has been set to space-between in order to space the items out evenly on the main axis. An equal amount o",
+      "How Flexbox relates to other layout methods and other CSS specifications."
+    ],
+    "observed_at": "2026-12-10T01:18:54.145828+00:00"
+  },
+  {
+    "source_id": "odi2-src-128",
+    "category": "frontend_engineering",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion",
+    "title": "prefers-reduced-motion CSS media feature - CSS | MDN",
+    "http_code": 200,
+    "meta_description": "The prefers-reduced-motion CSS media feature is used to detect if a user has enabled a setting on their device to minimize the amount of non-essential motion. The setting is used to convey to the browser on the device that the user prefers an interface that removes, reduces, or replaces motion-based",
+    "headings": [
+      "h1: prefers-reduced-motion CSS media feature",
+      "h2: In this article",
+      "h2: Syntax",
+      "h2: User preferences",
+      "h2: Examples",
+      "h3: Toning down the animation scaling",
+      "h2: Specifications",
+      "h2: Browser compatibility",
+      "h2: See also",
+      "h2: Help improve MDN"
+    ],
+    "excerpts": [
+      "This feature is well established and works across many devices and browser versions. It\u2019s been available across browsers since January 2020.",
+      "Warning: An embedded example at the bottom of this page has a scaling movement that may be problematic for some readers. Readers with vestibular motion disorders may wish to enable the reduce motion feature on their device before viewing the animation.",
+      "The prefers-reduced-motion CSS media feature is used to detect if a user has enabled a setting on their device to minimize the amount of non-essential motion. The setting is used to convey to the browser on the device that the user prefers an interface that re"
+    ],
+    "observed_at": "2026-12-10T01:18:54.636964+00:00"
+  },
+  {
+    "source_id": "odi2-src-129",
+    "category": "frontend_engineering",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-contrast",
+    "title": "prefers-contrast CSS media feature - CSS | MDN",
+    "http_code": 200,
+    "meta_description": "The prefers-contrast CSS media feature is used to detect whether the user has requested the web content to be presented with a lower or higher contrast.",
+    "headings": [
+      "h1: prefers-contrast CSS media feature",
+      "h2: In this article",
+      "h2: Syntax",
+      "h2: User preferences",
+      "h2: Examples",
+      "h3: HTML",
+      "h3: Result",
+      "h2: Specifications",
+      "h2: Browser compatibility",
+      "h2: See also",
+      "h2: Help improve MDN"
+    ],
+    "excerpts": [
+      "This feature is well established and works across many devices and browser versions. It\u2019s been available across browsers since May 2022.",
+      "The prefers-contrast CSS media feature is used to detect whether the user has requested the web content to be presented with a lower or higher contrast.",
+      "Indicates that the user has made no preference known to the system. This keyword value evaluates as false in the Boolean context."
+    ],
+    "observed_at": "2026-12-10T01:18:56.828704+00:00"
+  },
+  {
+    "source_id": "odi2-src-130",
+    "category": "frontend_engineering",
+    "url": "https://motion.dev/",
+    "title": "Motion (prev Framer Motion): JavaScript &amp; React animation library",
+    "http_code": 200,
+    "meta_description": "Motion (prev Framer Motion) is a fast, production-grade animation library for React, JavaScript and Vue. Build smooth UI animations at a tiny footprint.",
+    "headings": [
+      "h1: The animation library loved by humans and agents alike.",
+      "h2: Small APIs.Expressive interfaces.",
+      "h3: Layout animations",
+      "h3: Gesture animations",
+      "h3: Scroll animations",
+      "h3: Spring animations",
+      "h3: Hardware acceleration",
+      "h3: Exit animations",
+      "h3: Small by default",
+      "h2: Motion+ unlocks the full animation workflow.",
+      "h3: Premium Motion UI components",
+      "h3: Access the full vault"
+    ],
+    "excerpts": [
+      "Motion is deployed and sponsoredby the best teams in the industry",
+      "Layout, scroll, gestures, 3D, and hardware acceleration for React, Vue and JavaScript.",
+      "Free and open source. Previously Framer Motion."
+    ],
+    "observed_at": "2026-12-10T01:18:57.568535+00:00"
+  },
+  {
+    "source_id": "odi2-src-007",
+    "category": "official_design_system",
+    "url": "https://www.carbondesignsystem.com/",
+    "title": "Home | Carbon Design System",
+    "http_code": 200,
+    "meta_description": "Carbon is IBM\u2019s open source design system for products and digital experiences. With the IBM Design Language as its foundation, the system consists of working code, design tools and resources, human interface guidelines, and a vibrant community of contributors.",
+    "headings": [
+      "h1: Let\u2019s maketogetherLet\u2019s make together",
+      "h2: Carbon MCP",
+      "h2: Building experiences",
+      "h2: The next evolution of Carbon"
+    ],
+    "excerpts": [
+      "Carbon is IBM\u2019s enterprise-ready, open-source design system, shaped by the IBM Design Language. Get started, and make with us.",
+      "Connect AI applications directly to the design system with real-time access to components, tokens, icons, guidance, and code. Generate more consistent, Carbon-compliant experiences with accurate knowledge and best practices.",
+      "Pre-built, reusable assets that enable teams to build consistent digital experiences faster."
+    ],
+    "observed_at": "2026-12-10T02:32:49.163587+00:00"
+  },
+  {
+    "source_id": "odi2-src-008",
+    "category": "official_design_system",
+    "url": "https://www.carbondesignsystem.com/building-blocks/foundations/spacing/overview",
+    "title": "Spacing | Carbon Design System",
+    "http_code": 200,
+    "meta_description": "Carbon\u2019s spacing system provides a consistent approach to layout design, helping create clear, functional, and cohesive user experiences.",
+    "headings": [
+      "h1: Spacing",
+      "h2: Introduction",
+      "h2: Spacing",
+      "h3: Spacing scale",
+      "h3: Applying spacing",
+      "h3: Other spacing options",
+      "h2: Stacking",
+      "h2: Designing with space",
+      "h3: Creating relationships",
+      "h3: Creating hierarchy",
+      "h3: White space"
+    ],
+    "excerpts": [
+      "Carbon\u2019s spacing system provides a consistent approach to layout design, helping create clear, functional, and cohesive user experiences.",
+      "Spacing is the negative area between elements and components. It is commonly controlled in code with margin and padding. Carbon offers several methods such as tokens and layout components to make implementing spacing in product easier and more consistent.",
+      "The Carbon spacing scale complements the 2x Grid and typography scale by using multiples of two, four, and eight. It includes both small increments needed to create appropriate spatial relationships for detail-level designs as well as larger increments used to"
+    ],
+    "observed_at": "2026-12-10T02:32:50.140678+00:00"
+  },
+  {
+    "source_id": "odi2-src-009",
+    "category": "official_design_system",
+    "url": "https://shopify.dev/docs/api/polaris",
+    "title": "Polaris references",
+    "http_code": 200,
+    "meta_description": "Explore API references for App Home, Admin, Checkout, Customer accounts, and POS.",
+    "headings": [
+      "h3: Core concepts",
+      "h3: Dev tools",
+      "h3: App data and logic",
+      "h3: Polaris",
+      "h3: Storefronts",
+      "h3: App management",
+      "h3: Additional APIs",
+      "h1: Polaris references",
+      "h2: Anchor to App HomeApp Home",
+      "h2: Anchor to Extensions in other surfacesExtensions in other surfaces",
+      "h2: Anchor to Analytics in your appAnalytics in your app",
+      "h3: Updates"
+    ],
+    "excerpts": [
+      "Shopify apps can appear across multiple surfaces in the Shopify platform. Each surface has its own set of available APIs and components. For an overview of all surfaces and how to build apps for them, see Build apps for Shopify.",
+      "All app surfaces use Polaris, Shopify's unified UI framework built on web components, to deliver a consistent experience across the platform.",
+      "Learn more about using web components, including layouts, icons, how to handle events, and more."
+    ],
+    "observed_at": "2026-12-10T02:32:51.972157+00:00"
+  },
+  {
+    "source_id": "odi2-src-010",
+    "category": "official_design_system",
+    "url": "https://atlassian.design/",
+    "title": "Atlassian Design",
+    "http_code": 200,
+    "meta_description": "Explore Atlassian Design to build beautiful experiences using our design system, and stay up to date with the latest news.",
+    "headings": [
+      "h1: Better teamwork by design.",
+      "h3: Protobox: Our Home-Grown AI Prototyping Tool",
+      "h3: AI Leadership Summit 2026",
+      "h3: The Post-Pixel Designer",
+      "h3: Atlassian's motion system: creating meaning in the space between actions",
+      "h3: Story Factory: How one mega bento led to an all-new AI studio for marketing",
+      "h3: The Craft of Design Technology",
+      "h3: Charlie Sutton on why Design is the differentiator in AI"
+    ],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:32:53.923722+00:00"
+  },
+  {
+    "source_id": "odi2-src-011",
+    "category": "official_design_system",
+    "url": "https://spectrum.adobe.com/",
+    "title": "Start with Spectrum",
+    "http_code": 200,
+    "meta_description": "Spectrum is the system behind Adobe\u2019s experiences, a shared language for turning ideas into products. It brings structure and connection across every product, creating the space to explore, create, and evolve.",
+    "headings": [
+      "h1: Start with Spectrum",
+      "h2: One system, built for every platform",
+      "h2: Build with Spectrum",
+      "h1: Explore components in context"
+    ],
+    "excerpts": [
+      "Spectrum is the system behind Adobe experiences, a shared language for turning ideas into products. It brings structure and connection across our products, creating the space to explore, create, and evolve.",
+      "Spectrum remains one connected system, now organized by the language each product team builds with. Dedicated areas for React and Web Components are available in beta, with iOS, Android, and additional platforms coming soon, giving teams the flexibility to wor",
+      "Spectrum goes beyond components. Use the foundations, tokens, patterns, and guidance behind the system to build experiences that are consistent, flexible, and ready to scale. Whether you\u2019re using a Spectrum component or building something custom, Spectrum give"
+    ],
+    "observed_at": "2026-12-10T02:32:54.302482+00:00"
+  },
+  {
+    "source_id": "odi2-src-012",
+    "category": "official_design_system",
+    "url": "https://www.lightningdesignsystem.com/2e1ef8501",
+    "title": "Lightning Design System 2",
+    "http_code": 200,
+    "meta_description": "Lightning Design System 2 \u00b7 Design system documentation, made with zeroheight",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:32:56.275492+00:00"
+  },
+  {
+    "source_id": "odi2-src-013",
+    "category": "official_design_system",
+    "url": "https://primer.style/",
+    "title": "Primer",
+    "http_code": 200,
+    "meta_description": "The Design System for GitHub",
+    "headings": [
+      "h1: Primer",
+      "h2: Build UI at GitHub with Primer Product UI",
+      "h2: Create for GitHub using the Brand toolkit",
+      "h2: Design digital marketing experiences with Primer Brand UI",
+      "h2: Shared Foundations",
+      "h3: Accessibility",
+      "h3: Octicons",
+      "h3: Primitives",
+      "h2: Design at GitHub",
+      "h3: The blog",
+      "h3: About us"
+    ],
+    "excerpts": [
+      "Get started with creating accessible interfaces for GitHub.",
+      "Octicons are a set of SVG icons built by GitHub for GitHub.",
+      "Primer\u2019s design tokens for color, spacing, and typography."
+    ],
+    "observed_at": "2026-12-10T02:32:59.076153+00:00"
+  },
+  {
+    "source_id": "odi2-src-014",
+    "category": "official_design_system",
+    "url": "https://ant.design/",
+    "title": "Ant Design - The world&#x27;s second most popular React UI framework",
+    "http_code": 200,
+    "meta_description": "An enterprise-class UI design language and React UI library with a set of high-quality React components, one of best React UI library for enterprises",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:32:59.746916+00:00"
+  },
+  {
+    "source_id": "odi2-src-016",
+    "category": "official_design_system",
+    "url": "https://design-system.service.gov.uk/",
+    "title": "Home \u2013 GOV.UK Design System",
+    "http_code": 200,
+    "meta_description": "Design your service using GOV.UK styles, components and patterns",
+    "headings": [
+      "h2: Cookies on GOV.UK Design System",
+      "h3: Setup guides",
+      "h3: How to guides",
+      "h3: Page structure",
+      "h3: Typography",
+      "h3: Visual elements",
+      "h3: Ask users for\u2026",
+      "h3: Help users to\u2026",
+      "h3: Pages",
+      "h3: What we\u2019re working on",
+      "h3: Ways to get involved",
+      "h3: How we work"
+    ],
+    "excerpts": [
+      "We\u2019d like to use analytics cookies so we can understand how you use the Design System and make improvements.",
+      "We also use essential cookies to remember if you\u2019ve accepted analytics cookies.",
+      "You\u2019ve accepted analytics cookies. You can change your cookie settings at any time."
+    ],
+    "observed_at": "2026-12-10T02:33:00.329048+00:00"
+  },
+  {
+    "source_id": "odi2-src-017",
+    "category": "official_design_system",
+    "url": "https://designsystem.digital.gov/",
+    "title": "USWDS: The United States Web Design System | U.S. Web Design System (USWDS)",
+    "http_code": 200,
+    "meta_description": "USWDS makes it easier to build accessible, mobile-friendly government websites.",
+    "headings": [
+      "h1: The design system for the federal government.",
+      "h2: Components",
+      "h2: Patterns",
+      "h2: Design tokens",
+      "h2: Utilities",
+      "h2: Sites built with USWDS",
+      "h2: Become part of the community",
+      "h3: Have an idea or an issue?",
+      "h3: Engage with the community",
+      "h3: Subscribe to our newsletter",
+      "h3: Get support"
+    ],
+    "excerpts": [
+      "An official website of the United States government",
+      "Official websites use .govA .gov website belongs to an official government organization in the United States.",
+      "Secure .gov websites use HTTPSA lock ( ) or https:// means you\u2019ve safely connected to the .gov website. Share sensitive information only on official, secure websites."
+    ],
+    "observed_at": "2026-12-10T02:33:01.978379+00:00"
+  },
+  {
+    "source_id": "odi2-src-025",
+    "category": "official_design_system",
+    "url": "https://tailwindcss.com/docs/colors",
+    "title": "Colors - Core concepts - Tailwind CSS",
+    "http_code": 200,
+    "meta_description": "Using and customizing the color palette in Tailwind CSS projects.",
+    "headings": [
+      "h3: Getting started",
+      "h3: Core concepts",
+      "h3: Base styles",
+      "h3: Layout",
+      "h3: Flexbox & Grid",
+      "h3: Spacing",
+      "h3: Sizing",
+      "h3: Typography",
+      "h3: Backgrounds",
+      "h3: Borders",
+      "h3: Effects",
+      "h3: Filters"
+    ],
+    "excerpts": [
+      "Using and customizing the color palette in Tailwind CSS projects.",
+      "Tailwind CSS includes a vast, beautiful color palette out of the box, carefully crafted by expert designers and suitable for a wide range of different design styles."
+    ],
+    "observed_at": "2026-12-10T02:33:02.518567+00:00"
+  },
+  {
+    "source_id": "odi2-src-031",
+    "category": "product_pattern",
+    "url": "https://vercel.com/design",
+    "title": "",
+    "http_code": 200,
+    "meta_description": "Vercel has brought together some of the most talented creatives on the web to craft world-class websites.",
+    "headings": [
+      "h1: Meet our team of 247 x 56designers,engineers, and researchers.",
+      "h2: Resources that we take care of and work with.",
+      "h2: We speak 11 languages and live in 11 countries.",
+      "h3: Mery Kaftar",
+      "h3: Rauno Freiberg",
+      "h3: Evil Rabbit",
+      "h3: Timo Lins",
+      "h3: Henry Heffernan",
+      "h3: James Clements",
+      "h3: Zahra Jabini",
+      "h3: wits",
+      "h3: Daniel Linthwaite"
+    ],
+    "excerpts": [
+      "Vercel has brought together some of the most talented creatives on the web to craft world-class websites.",
+      "We design systems and systemize designs. Imbuing our work with care and craft as stewards of the Vercel Brand and Geist Design System.",
+      "Download official Vercel logos and brand assets."
+    ],
+    "observed_at": "2026-12-10T02:33:03.212385+00:00"
+  },
+  {
+    "source_id": "odi2-src-032",
+    "category": "product_pattern",
+    "url": "https://github.com/features",
+    "title": "GitHub Features \u00b7 GitHub",
+    "http_code": 200,
+    "meta_description": "Get the right tools for the job. Automate your CI/CD and DevOps workflow with GitHub Actions, build securely, manage teams and projects, and review code in one place.",
+    "headings": [
+      "h2: Navigation Menu",
+      "h1: The tools you need to build what you want",
+      "h2: Plan",
+      "h3: Issues",
+      "h3: Projects",
+      "h3: Charts and insights"
+    ],
+    "excerpts": [
+      "Turn ideas into roadmap items your team can act on.",
+      "Capture requests, prioritize work, and track progress through delivery.",
+      "Plan and track work in flexible tables and boards connected to your code."
+    ],
+    "observed_at": "2026-12-10T02:33:04.047862+00:00"
+  },
+  {
+    "source_id": "odi2-src-033",
+    "category": "product_pattern",
+    "url": "https://slack.com/intl/en-in/features",
+    "title": "Slack features: Team collaboration tools | Slack",
+    "http_code": 200,
+    "meta_description": "Explore AI integration, workflow automation and task management for teams. Discover collaboration features and project tools that streamline how you work",
+    "headings": [
+      "h2: Slack features",
+      "h1: One operating system for your entire workday.",
+      "h2: Collaboration",
+      "h2: Project management",
+      "h2: Integrations",
+      "h2: Intelligence",
+      "h2: Explore more about working in Slack",
+      "h3: What is Slack? Meet the operating system for work",
+      "h3: Why cutting-edge companies use Slack",
+      "h3: Businesses of all sizes are working faster and smarter with Slack AI",
+      "h3: Take an interactive tour of Slack",
+      "h3: What is Slack? Meet the operating system for work"
+    ],
+    "excerpts": [
+      "All the features of Slack work together so you can too.",
+      "Bring people, projects, knowledge and culture under one roof.",
+      "Move work forwards faster by aligning on priorities and managing to-dos, all in Slack."
+    ],
+    "observed_at": "2026-12-10T02:33:04.789552+00:00"
+  },
+  {
+    "source_id": "odi2-src-034",
+    "category": "product_pattern",
+    "url": "https://wise.com/",
+    "title": "Wise: The international account | Money without borders | Wise India",
+    "http_code": 200,
+    "meta_description": "150+ countries, 40 currencies, one account. Save when you send, spend and manage your money internationally.",
+    "headings": [
+      "h1: Send and spend money worldwide",
+      "h2: Take Control of your money",
+      "h3: Winner of Best Cross-Border Fintech 2025",
+      "h3: Regulated by the Reserve Bank of India",
+      "h3: 24/7 customer support",
+      "h2: save on your travels abroad",
+      "h3: Get the mid-market exchange rate every time",
+      "h3: 40+ currencies, 160+ countries",
+      "h2: Make your transfer count",
+      "h3: Pay international education costs",
+      "h3: Make travelling simple",
+      "h3: Support with medical bills"
+    ],
+    "excerpts": [
+      "The international account for sending, spending and converting money like a local.",
+      "The only account your start-up or scale-up needs to thrive internationally.",
+      "Where banks, financial institutions and enterprises can plug into our network."
+    ],
+    "observed_at": "2026-12-10T02:33:05.690363+00:00"
+  },
+  {
+    "source_id": "odi2-src-036",
+    "category": "product_pattern",
+    "url": "https://monzo.com/",
+    "title": "Monzo | Open a Free Account",
+    "http_code": 200,
+    "meta_description": "Your salary sorted into Pots. Your spare change turned into savings. Your money, doing what it should with Monzo.",
+    "headings": [
+      "h1: Spend your money on life, not your life on money",
+      "h2: Get the most out of Monzo",
+      "h3: Current accounts",
+      "h3: Savings",
+      "h3: Credit",
+      "h3: Investments",
+      "h3: Pensions",
+      "h3: Homeownership",
+      "h2: Quit the app juggling act",
+      "h3: Sort your salary",
+      "h3: Put bills in their place",
+      "h3: Round up your spare change"
+    ],
+    "excerpts": [
+      "It all starts with our personal current account",
+      "Upgrade your personal account from \u00a33 a month",
+      "Put your money to work with flexible ways to save."
+    ],
+    "observed_at": "2026-12-10T02:33:06.076762+00:00"
+  },
+  {
+    "source_id": "odi2-src-037",
+    "category": "product_pattern",
+    "url": "https://www.airbnb.com/",
+    "title": "Redirecting to www.airbnb.co.in",
+    "http_code": 200,
+    "meta_description": "",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:33:12.656492+00:00"
+  },
+  {
+    "source_id": "odi2-src-038",
+    "category": "product_pattern",
+    "url": "https://www.shopify.com/",
+    "title": "Shopify: The All-in-One Commerce Platform for Businesses - Shopify",
+    "http_code": 200,
+    "meta_description": "Try Shopify free. Build or grow your business fast with AI. Get more than ecommerce software with tools to manage every part of your business.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:33:12.926663+00:00"
+  },
+  {
+    "source_id": "odi2-src-039",
+    "category": "product_pattern",
+    "url": "https://www.atlassian.com/software/jira",
+    "title": "Jira | Project Management for the AI Era | Atlassian",
+    "http_code": 200,
+    "meta_description": "Jira brings teams together to reach the next level of productivity with AI agents that orchestrate, plan, and track projects at scale.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:33:13.795532+00:00"
+  },
+  {
+    "source_id": "odi2-src-040",
+    "category": "product_pattern",
+    "url": "https://ui.shadcn.com/",
+    "title": "shadcn/ui - The Foundation for your Design System",
+    "http_code": 200,
+    "meta_description": "Composable, accessible components with thoughtful defaults. Build your own component library with code you can customize, extend, and make your own.",
+    "headings": [
+      "h1: The Foundation for your Design System"
+    ],
+    "excerpts": [
+      "Composable, accessible components with thoughtful defaults. Build your own component library with code you can customize, extend, and make your own."
+    ],
+    "observed_at": "2026-12-10T02:33:14.210584+00:00"
+  },
+  {
+    "source_id": "odi2-src-041",
+    "category": "product_pattern",
+    "url": "https://www.radix-ui.com/",
+    "title": "Radix UI",
+    "http_code": 200,
+    "meta_description": "Components, icons, and colors for building high\u2011quality, accessible UI. Free and open-source.",
+    "headings": [
+      "h1: Start buildingyour app now",
+      "h1: Start buildingyour app now",
+      "h3: Your team",
+      "h3: Notifications",
+      "h3: Pricing",
+      "h3: Sign up",
+      "h3: Your company card",
+      "h3: Invoice paid",
+      "h3: Invoice #3463",
+      "h3: Financial performance",
+      "h3: Recent activity",
+      "h3: To-do"
+    ],
+    "excerpts": [
+      "An open source component library optimized for fast development, easy maintenance, and accessibility. Just import and go\u2014no configuration required.",
+      "Receive notifications when someone comments on your documents or mentions you.",
+      "Receive notifications when there is activity related to your favorited items."
+    ],
+    "observed_at": "2026-12-10T02:33:15.260788+00:00"
+  },
+  {
+    "source_id": "odi2-src-050",
+    "category": "ux_research",
+    "url": "https://www.nngroup.com/articles/error-message-guidelines/",
+    "title": "Error-Message Guidelines - NN/G",
+    "http_code": 200,
+    "meta_description": "Design effective error messages by ensuring they are highly visible, provide constructive communication, and respect user effort.",
+    "headings": [
+      "h3: Live Online",
+      "h3: Self-Paced",
+      "h3: Deciding Between Formats?",
+      "h1: Error-Message Guidelines",
+      "h2: In This Article:",
+      "h2: Visibility Guidelines",
+      "h2: Communication Guidelines",
+      "h2: Efficiency Guidelines",
+      "h2: Mitigate Failure with Novelty in Dire Situations"
+    ],
+    "excerpts": [
+      "Introducing NN/G Membership | Access all self-paced courses for $249 per year | Join by Jan. 26, 2027 |",
+      "Find the training option that fits your learning style.",
+      "Over 30 years ago, Jakob Nielsen created 10 Usability Heuristics as general guidelines for designing digital products. These heuristics equally apply today as they did back then. Usability heuristic #9 emphasizes the importance of good error-message design: \"H"
+    ],
+    "observed_at": "2026-12-10T02:33:17.079777+00:00"
+  },
+  {
+    "source_id": "odi2-src-052",
+    "category": "product_pattern",
+    "url": "https://www.awwwards.com/",
+    "title": "Awwwards - Website Awards - Best Web Design Trends",
+    "http_code": 200,
+    "meta_description": "Awwwards are the Website Awards that recognize and promote the talent and effort of the best developers, designers and web agencies in the world.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:33:22.328986+00:00"
+  },
+  {
+    "source_id": "odi2-src-053",
+    "category": "product_pattern",
+    "url": "https://dribbble.com/",
+    "title": "",
+    "http_code": 202,
+    "meta_description": "",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:33:23.001017+00:00"
+  },
+  {
+    "source_id": "odi2-src-054",
+    "category": "product_pattern",
+    "url": "https://mobbin.com/",
+    "title": "Mobbin \u2014 UI &amp; UX design inspiration for mobile &amp; web apps",
+    "http_code": 200,
+    "meta_description": "Save hours of UI & UX research with our library of over 600,000 fully searchable mobile & web app screenshots.",
+    "headings": [
+      "h1: Whereteamsand agentsfinddesignsthat work."
+    ],
+    "excerpts": [
+      "The design reference library for apps and sites. Over 600,000 shipped screens, new every week."
+    ],
+    "observed_at": "2026-12-10T02:33:23.386445+00:00"
+  },
+  {
+    "source_id": "odi2-src-055",
+    "category": "product_pattern",
+    "url": "https://land-book.com/",
+    "title": "Landbook - website design inspiration gallery",
+    "http_code": 200,
+    "meta_description": "Find the best hand-picked website design inspiration. We're a curated website design gallery for Creatives, updated daily.",
+    "headings": [
+      "h1: Landbook - website design inspiration gallery"
+    ],
+    "excerpts": [
+      "Find the best hand-picked website design inspiration. We're a curated website design gallery for Creatives, updated daily."
+    ],
+    "observed_at": "2026-12-10T02:33:24.440954+00:00"
+  },
+  {
+    "source_id": "odi2-src-058",
+    "category": "official_design_system",
+    "url": "https://m3.material.io/foundations/interaction/gestures",
+    "title": "Gestures \u2013 Material Design 3",
+    "http_code": 200,
+    "meta_description": "Gestures let users interact with screen elements using touch",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:33:25.220463+00:00"
+  },
+  {
+    "source_id": "odi2-src-059",
+    "category": "official_design_system",
+    "url": "https://m3.material.io/components/navigation-rail/overview",
+    "title": "Navigation rail \u2013 Material Design 3",
+    "http_code": 200,
+    "meta_description": "Navigation rails let people switch between UI views on mid-sized devices. They can contain 3-7 destinations plus an optional FAB.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:33:26.178315+00:00"
+  },
+  {
+    "source_id": "odi2-src-060",
+    "category": "official_design_system",
+    "url": "https://m3.material.io/components/navigation-bar/overview",
+    "title": "Navigation bar \u2013 Material Design 3",
+    "http_code": 200,
+    "meta_description": "Navigation bars let people switch between UI views on smaller devices. They\u2019re a common navigation component on handheld screens.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:33:26.873558+00:00"
+  },
+  {
+    "source_id": "odi2-src-061",
+    "category": "official_design_system",
+    "url": "https://m3.material.io/components/cards/overview",
+    "title": "Cards \u2013 Material Design 3",
+    "http_code": 200,
+    "meta_description": "Cards display content and actions about a single subject. Explore three types: elevated, filled and outlined.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:33:27.540720+00:00"
+  },
+  {
+    "source_id": "odi2-src-062",
+    "category": "official_design_system",
+    "url": "https://m3.material.io/components/dialogs/overview",
+    "title": "Dialogs \u2013 Material Design 3",
+    "http_code": 200,
+    "meta_description": "Dialogs provide important prompts in a user flow. Use dialogs to make sure users act on information",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:33:28.217107+00:00"
+  },
+  {
+    "source_id": "odi2-src-063",
+    "category": "official_design_system",
+    "url": "https://www.carbondesignsystem.com/building-blocks/foundations/typography/overview",
+    "title": "Typography | Carbon Design System",
+    "http_code": 200,
+    "meta_description": "Carbon\u2019s typography system uses IBM Plex with carefully designed scales, styles, and weights to create hierarchy, organize information, and guide users.",
+    "headings": [
+      "h1: Typography",
+      "h2: Type tokens and sets",
+      "h3: Productive and expressive type sets",
+      "h2: Typeface: IBM Plex",
+      "h3: Sans-serif font stack",
+      "h3: Serif font stack",
+      "h3: Mono font stack",
+      "h2: Scale",
+      "h2: Style",
+      "h3: Weights",
+      "h3: Italic",
+      "h2: Type color"
+    ],
+    "excerpts": [
+      "Carbon\u2019s typography system uses IBM Plex with carefully designed scales, styles, and weights to create hierarchy, organize information, and guide users.",
+      "Carbon uses type tokens across two type sets to manage typography. Type tokens are pre-set configurations of typographic elements such as font size, weight, or leading (line height) that are specifically calibrated for use alongside IBM Plex in product. Select",
+      "The productive type set is primarily used within product spaces, where users benefit from a more condensed treatment of content to maintain focus on tasks. The productive styles work together to support the hierarchy of information and set user expectations. O"
+    ],
+    "observed_at": "2026-12-10T02:33:29.735514+00:00"
+  },
+  {
+    "source_id": "odi2-src-064",
+    "category": "official_design_system",
+    "url": "https://www.carbondesignsystem.com/building-blocks/foundations/color/overview",
+    "title": "Color | Carbon Design System",
+    "http_code": 200,
+    "meta_description": "IBM Carbon color guidance helps teams create consistent, engaging, and accessible user interfaces across digital products and experiences.",
+    "headings": [
+      "h1: Color",
+      "h2: Overview",
+      "h2: Introduction",
+      "h2: Color anatomy",
+      "h3: Layering model",
+      "h2: Implementing color",
+      "h2: Themes",
+      "h3: Global background colors",
+      "h3: Light themes",
+      "h3: Dark themes",
+      "h3: High contrast moments",
+      "h2: Tokens"
+    ],
+    "excerpts": [
+      "IBM Carbon color guidance helps teams create consistent, engaging, and accessible user interfaces across digital products and experiences.",
+      "Application of the color palette brings a unified and recognizable consistency to IBM\u2019s array of digital products and interfaces. This consistency is grounded in a set of well-defined rules about how to work with the Carbon component library in the context of ",
+      "Carbon\u2019s default themes are derived from the IBM Design Language color palette. The neutral gray family is dominant in the default themes, making use of subtle shifts in value to organize content into distinct zones."
+    ],
+    "observed_at": "2026-12-10T02:33:31.043017+00:00"
+  },
+  {
+    "source_id": "odi2-src-065",
+    "category": "official_design_system",
+    "url": "https://www.carbondesignsystem.com/building-blocks/foundations/2x-grid/overview",
+    "title": "2x Grid | Carbon Design System",
+    "http_code": 200,
+    "meta_description": "The IBM Design 2x Grid provides the geometric foundation for typography, layouts, icons, and illustrations, ensuring structure and consistency.",
+    "headings": [
+      "h1: 2x Grid",
+      "h2: Overview",
+      "h2: Mini unit",
+      "h2: 2x Grid fundamentals",
+      "h3: Columns and Rows",
+      "h3: Margins",
+      "h3: Padding",
+      "h3: Gutters",
+      "h3: Breakpoints",
+      "h2: Grid behaviors",
+      "h3: Fluid columns",
+      "h3: Fixed boxes"
+    ],
+    "excerpts": [
+      "The IBM Design 2x Grid provides the geometric foundation for typography, layouts, icons, and illustrations, ensuring structure and consistency.",
+      "The basic unit of 2x Grid geometry is the 8-pixel square mini unit. Multiples of mini units compose the dimensions of columns, rows, boxes, along with their margins and padding. The mini unit adapts to your content while maintaining a consistent visual rhythm.",
+      "At breakpoint boundaries, mini units divide the screen into a fixed master grid, and multiples of mini units map to fluid grid column widths and row heights. Fixed boxes are sized in mini units, as are the fixed dimension of hybrid boxes."
+    ],
+    "observed_at": "2026-12-10T02:33:33.024739+00:00"
+  },
+  {
+    "source_id": "odi2-src-066",
+    "category": "official_design_system",
+    "url": "https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines",
+    "title": "Data table | Carbon Design System",
+    "http_code": 200,
+    "meta_description": "Data tables organize and display data efficiently, with customizable functionality to meet user and product needs.",
+    "headings": [
+      "h1: Data table",
+      "h2: Live Demo",
+      "h2: Overview",
+      "h3: When to use",
+      "h3: When not to use",
+      "h3: Variants",
+      "h2: Formatting",
+      "h3: Anatomy",
+      "h3: Sizing",
+      "h3: Placement",
+      "h2: Content",
+      "h3: Main elements"
+    ],
+    "excerpts": [
+      "Data tables are used to organize and display data efficiently. The data table component allows for customization with additional functionality, as needed by your product\u2019s users.",
+      "Data table with AI label is now stable. This addition changes the visual appearance of the component and introduces an AI explainability feature when AI is present in the component. See the AI presence section for more details.",
+      "This live demo contains only a preview of functionality and styles available for this component. View the full demo on Storybook for additional information such as its version, controls, and API documentation."
+    ],
+    "observed_at": "2026-12-10T02:33:34.432393+00:00"
+  },
+  {
+    "source_id": "odi2-src-067",
+    "category": "official_design_system",
+    "url": "https://shopify.dev/docs/api/polaris",
+    "title": "Polaris references",
+    "http_code": 200,
+    "meta_description": "Explore API references for App Home, Admin, Checkout, Customer accounts, and POS.",
+    "headings": [
+      "h3: Core concepts",
+      "h3: Dev tools",
+      "h3: App data and logic",
+      "h3: Polaris",
+      "h3: Storefronts",
+      "h3: App management",
+      "h3: Additional APIs",
+      "h1: Polaris references",
+      "h2: Anchor to App HomeApp Home",
+      "h2: Anchor to Extensions in other surfacesExtensions in other surfaces",
+      "h2: Anchor to Analytics in your appAnalytics in your app",
+      "h3: Updates"
+    ],
+    "excerpts": [
+      "Shopify apps can appear across multiple surfaces in the Shopify platform. Each surface has its own set of available APIs and components. For an overview of all surfaces and how to build apps for them, see Build apps for Shopify.",
+      "All app surfaces use Polaris, Shopify's unified UI framework built on web components, to deliver a consistent experience across the platform.",
+      "Learn more about using web components, including layouts, icons, how to handle events, and more."
+    ],
+    "observed_at": "2026-12-10T02:33:36.022725+00:00"
+  },
+  {
+    "source_id": "odi2-src-068",
+    "category": "official_design_system",
+    "url": "https://shopify.dev/docs/api/polaris",
+    "title": "Polaris references",
+    "http_code": 200,
+    "meta_description": "Explore API references for App Home, Admin, Checkout, Customer accounts, and POS.",
+    "headings": [
+      "h3: Core concepts",
+      "h3: Dev tools",
+      "h3: App data and logic",
+      "h3: Polaris",
+      "h3: Storefronts",
+      "h3: App management",
+      "h3: Additional APIs",
+      "h1: Polaris references",
+      "h2: Anchor to App HomeApp Home",
+      "h2: Anchor to Extensions in other surfacesExtensions in other surfaces",
+      "h2: Anchor to Analytics in your appAnalytics in your app",
+      "h3: Updates"
+    ],
+    "excerpts": [
+      "Shopify apps can appear across multiple surfaces in the Shopify platform. Each surface has its own set of available APIs and components. For an overview of all surfaces and how to build apps for them, see Build apps for Shopify.",
+      "All app surfaces use Polaris, Shopify's unified UI framework built on web components, to deliver a consistent experience across the platform.",
+      "Learn more about using web components, including layouts, icons, how to handle events, and more."
+    ],
+    "observed_at": "2026-12-10T02:33:37.820513+00:00"
+  },
+  {
+    "source_id": "odi2-src-069",
+    "category": "official_design_system",
+    "url": "https://shopify.dev/docs/api/polaris",
+    "title": "Polaris references",
+    "http_code": 200,
+    "meta_description": "Explore API references for App Home, Admin, Checkout, Customer accounts, and POS.",
+    "headings": [
+      "h3: Core concepts",
+      "h3: Dev tools",
+      "h3: App data and logic",
+      "h3: Polaris",
+      "h3: Storefronts",
+      "h3: App management",
+      "h3: Additional APIs",
+      "h1: Polaris references",
+      "h2: Anchor to App HomeApp Home",
+      "h2: Anchor to Extensions in other surfacesExtensions in other surfaces",
+      "h2: Anchor to Analytics in your appAnalytics in your app",
+      "h3: Updates"
+    ],
+    "excerpts": [
+      "Shopify apps can appear across multiple surfaces in the Shopify platform. Each surface has its own set of available APIs and components. For an overview of all surfaces and how to build apps for them, see Build apps for Shopify.",
+      "All app surfaces use Polaris, Shopify's unified UI framework built on web components, to deliver a consistent experience across the platform.",
+      "Learn more about using web components, including layouts, icons, how to handle events, and more."
+    ],
+    "observed_at": "2026-12-10T02:33:39.654899+00:00"
+  },
+  {
+    "source_id": "odi2-src-070",
+    "category": "official_design_system",
+    "url": "https://primer.style/product/primitives/color/",
+    "title": "Color | Primer",
+    "http_code": 200,
+    "meta_description": "An overview of all available color CSS variables",
+    "headings": [
+      "h2: Product UI navigation",
+      "h3: Getting Started",
+      "h3: Primitives",
+      "h3: UI Patterns",
+      "h3: Scenario Patterns",
+      "h3: Components",
+      "h3: Internal Components",
+      "h3: React Hooks",
+      "h3: CSS Utilities",
+      "h3: Contribute",
+      "h1: Color",
+      "h2: Foundational"
+    ],
+    "excerpts": [
+      "An overview of all available color CSS variables",
+      "This page only shows colors in the site's active theme (\u201clight\u201d or \u201cdark\u201d).",
+      "Use the Primitives Storybook to see colors in all themes."
+    ],
+    "observed_at": "2026-12-10T02:33:41.859563+00:00"
+  },
+  {
+    "source_id": "odi2-src-071",
+    "category": "official_design_system",
+    "url": "https://primer.style/product/getting-started/foundations/typography/",
+    "title": "Typography | Primer",
+    "http_code": 200,
+    "meta_description": "Text sizes, weights and font families used across GitHub.",
+    "headings": [
+      "h2: Product UI navigation",
+      "h3: Getting Started",
+      "h3: Primitives",
+      "h3: UI Patterns",
+      "h3: Scenario Patterns",
+      "h3: Components",
+      "h3: Internal Components",
+      "h3: React Hooks",
+      "h3: CSS Utilities",
+      "h3: Contribute",
+      "h1: Typography",
+      "h2: Typographic styles"
+    ],
+    "excerpts": [
+      "Text sizes, weights and font families used across GitHub.",
+      "Looking for Primer's color design tokens? See the typography primitives page.",
+      "Typography design tokens use rem units for a more accessible browser zoom experience. Additionally, line height values are unitless and vary per style, making them align to the 4px grid. Each style is opinionated, as reflected in the \u201cshorthand\u201d tokens which c"
+    ],
+    "observed_at": "2026-12-10T02:33:43.946614+00:00"
+  },
+  {
+    "source_id": "odi2-src-073",
+    "category": "official_design_system",
+    "url": "https://design-system.service.gov.uk/styles/colour/",
+    "title": "Colour \u2013 GOV.UK Design System",
+    "http_code": 200,
+    "meta_description": "Always use the GOV.UK colour palette",
+    "headings": [
+      "h2: Cookies on GOV.UK Design System",
+      "h3: Setup guides",
+      "h3: How to guides",
+      "h3: Page structure",
+      "h3: Typography",
+      "h3: Visual elements",
+      "h3: Ask users for\u2026",
+      "h3: Help users to\u2026",
+      "h3: Pages",
+      "h3: What we\u2019re working on",
+      "h3: Ways to get involved",
+      "h3: How we work"
+    ],
+    "excerpts": [
+      "We\u2019d like to use analytics cookies so we can understand how you use the Design System and make improvements.",
+      "We also use essential cookies to remember if you\u2019ve accepted analytics cookies.",
+      "You\u2019ve accepted analytics cookies. You can change your cookie settings at any time."
+    ],
+    "observed_at": "2026-12-10T02:47:49.016876+00:00"
+  },
+  {
+    "source_id": "odi2-src-074",
+    "category": "official_design_system",
+    "url": "https://design-system.service.gov.uk/components/error-summary/",
+    "title": "Error summary \u2013 GOV.UK Design System",
+    "http_code": 200,
+    "meta_description": "Use an error summary when there is a validation error",
+    "headings": [
+      "h2: Cookies on GOV.UK Design System",
+      "h3: Setup guides",
+      "h3: How to guides",
+      "h3: Page structure",
+      "h3: Typography",
+      "h3: Visual elements",
+      "h3: Ask users for\u2026",
+      "h3: Help users to\u2026",
+      "h3: Pages",
+      "h3: What we\u2019re working on",
+      "h3: Ways to get involved",
+      "h3: How we work"
+    ],
+    "excerpts": [
+      "We\u2019d like to use analytics cookies so we can understand how you use the Design System and make improvements.",
+      "We also use essential cookies to remember if you\u2019ve accepted analytics cookies.",
+      "You\u2019ve accepted analytics cookies. You can change your cookie settings at any time."
+    ],
+    "observed_at": "2026-12-10T02:47:50.026334+00:00"
+  },
+  {
+    "source_id": "odi2-src-075",
+    "category": "official_design_system",
+    "url": "https://designsystem.digital.gov/design-tokens/color/overview/",
+    "title": "Using color | U.S. Web Design System (USWDS)",
+    "http_code": 200,
+    "meta_description": "USWDS makes it easier to build accessible, mobile-friendly government websites.",
+    "headings": [
+      "h1: Using color",
+      "h2: Introduction",
+      "h3: Color, color family, and grade",
+      "h2: Color and accessibility",
+      "h3: Accessible color pairings",
+      "h3: Magic number",
+      "h3: Color, contrast, and readability",
+      "h2: USWDS color wheels",
+      "h2: General color guidance",
+      "h2: Further reading",
+      "h2: Tools",
+      "h2: Latest updates"
+    ],
+    "excerpts": [
+      "An official website of the United States government",
+      "Official websites use .govA .gov website belongs to an official government organization in the United States.",
+      "Secure .gov websites use HTTPSA lock ( ) or https:// means you\u2019ve safely connected to the .gov website. Share sensitive information only on official, secure websites."
+    ],
+    "observed_at": "2026-12-10T02:47:52.213375+00:00"
+  },
+  {
+    "source_id": "odi2-src-077",
+    "category": "platform_guideline",
+    "url": "https://developer.android.com/develop/ui/compose/accessibility",
+    "title": "Accessibility in Jetpack Compose &nbsp;|&nbsp; Android Developers",
+    "http_code": 200,
+    "meta_description": "This document discusses how to develop Android applications with accessibility in mind using Jetpack Compose, focusing on making UIs usable for everyone by leveraging Compose&#39;s declarative APIs and tools.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:47:53.603601+00:00"
+  },
+  {
+    "source_id": "odi2-src-078",
+    "category": "platform_guideline",
+    "url": "https://developer.android.com/develop/ui/compose/animation/introduction",
+    "title": "Animations in Compose &nbsp;|&nbsp; Jetpack Compose &nbsp;|&nbsp; Android Developers",
+    "http_code": 200,
+    "meta_description": "Animations in Compose are easy to use, and provide great interactions in your apps.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:47:54.876345+00:00"
+  },
+  {
+    "source_id": "odi2-src-079",
+    "category": "platform_guideline",
+    "url": "https://developer.android.com/guide/navigation",
+    "title": "Navigation &nbsp;|&nbsp; App architecture &nbsp;|&nbsp; Android Developers",
+    "http_code": 200,
+    "meta_description": "Use the Navigation component in Android Jetpack to implement navigation in your app.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:47:56.041261+00:00"
+  },
+  {
+    "source_id": "odi2-src-080",
+    "category": "platform_guideline",
+    "url": "https://developer.apple.com/design/human-interface-guidelines/typography",
+    "title": "Typography | Apple Developer Documentation",
+    "http_code": 200,
+    "meta_description": "Your typographic choices can help you display legible text, convey an information hierarchy, communicate important content, and express your brand or style.",
+    "headings": [
+      "h1: This page requires JavaScript.",
+      "h2: Automated tools and assistive tools:"
+    ],
+    "excerpts": [
+      "Please turn on JavaScript in your browser and refresh the page to view its content.",
+      "A Markdown version of the page content is available: View Markdown"
+    ],
+    "observed_at": "2026-12-10T02:47:56.336880+00:00"
+  },
+  {
+    "source_id": "odi2-src-081",
+    "category": "platform_guideline",
+    "url": "https://developer.apple.com/design/human-interface-guidelines/color",
+    "title": "Color | Apple Developer Documentation",
+    "http_code": 200,
+    "meta_description": "Judicious use of color can enhance communication, evoke your brand, provide visual continuity, communicate status and feedback, and help people understand information.",
+    "headings": [
+      "h1: This page requires JavaScript.",
+      "h2: Automated tools and assistive tools:"
+    ],
+    "excerpts": [
+      "Please turn on JavaScript in your browser and refresh the page to view its content.",
+      "A Markdown version of the page content is available: View Markdown"
+    ],
+    "observed_at": "2026-12-10T02:47:56.593310+00:00"
+  },
+  {
+    "source_id": "odi2-src-082",
+    "category": "platform_guideline",
+    "url": "https://developer.apple.com/design/human-interface-guidelines/layout",
+    "title": "Layout | Apple Developer Documentation",
+    "http_code": 200,
+    "meta_description": "A consistent layout that adapts across display sizes, orientations, and multitasking configurations helps people understand and enjoy your app or game on all their devices.",
+    "headings": [
+      "h1: This page requires JavaScript.",
+      "h2: Automated tools and assistive tools:"
+    ],
+    "excerpts": [
+      "Please turn on JavaScript in your browser and refresh the page to view its content.",
+      "A Markdown version of the page content is available: View Markdown"
+    ],
+    "observed_at": "2026-12-10T02:47:56.842757+00:00"
+  },
+  {
+    "source_id": "odi2-src-083",
+    "category": "platform_guideline",
+    "url": "https://developer.apple.com/design/human-interface-guidelines/motion",
+    "title": "Motion | Apple Developer Documentation",
+    "http_code": 200,
+    "meta_description": "Beautiful, fluid motions bring the interface to life, conveying status, providing feedback and instruction, and enriching the visual experience of your app or game.",
+    "headings": [
+      "h1: This page requires JavaScript.",
+      "h2: Automated tools and assistive tools:"
+    ],
+    "excerpts": [
+      "Please turn on JavaScript in your browser and refresh the page to view its content.",
+      "A Markdown version of the page content is available: View Markdown"
+    ],
+    "observed_at": "2026-12-10T02:47:57.937533+00:00"
+  },
+  {
+    "source_id": "odi2-src-086",
+    "category": "accessibility_standard",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html",
+    "title": "Understanding Success Criterion 2.4.13: Focus Appearance | WAI | W3C",
+    "http_code": 200,
+    "meta_description": "",
+    "headings": [
+      "h1: Understanding SC 2.4.13 Focus Appearance (Level AAA)",
+      "h2: In Brief",
+      "h2: Success Criterion (SC)",
+      "h2: Intent",
+      "h3: Minimum area",
+      "h3: Change of contrast",
+      "h3: Relationship with Non-text Contrast",
+      "h3: Component keyboard focus",
+      "h3: Exceptions",
+      "h2: Benefits",
+      "h2: Examples",
+      "h2: Related Resources"
+    ],
+    "excerpts": [
+      "Informative explanations, not required to meet WCAG",
+      "When the keyboard focus indicator is visible, an area of the focus indicator meets all the following:",
+      "What is perceived as the user interface component or sub-component (to determine the perimeter) depends on its visual presentation. The visual presentation includes the component's visible content, border, and component-specific background. It does not include"
+    ],
+    "observed_at": "2026-12-10T02:47:58.290361+00:00"
+  },
+  {
+    "source_id": "odi2-src-087",
+    "category": "accessibility_standard",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html",
+    "title": "Understanding Success Criterion 2.5.7: Dragging Movements | WAI | W3C",
+    "http_code": 200,
+    "meta_description": "",
+    "headings": [
+      "h1: Understanding SC 2.5.7 Dragging Movements (Level AA)",
+      "h2: In Brief",
+      "h2: Success Criterion (SC)",
+      "h2: Intent",
+      "h3: Relationship to keyboard accessibility requirements",
+      "h3: Distinguishing dragging movements from path-based pointer gestures",
+      "h3: Alternatives for dragging movements on the same page",
+      "h2: Benefits",
+      "h2: Examples",
+      "h2: Techniques",
+      "h3: Sufficient Techniques",
+      "h3: Failures"
+    ],
+    "excerpts": [
+      "Informative explanations, not required to meet WCAG",
+      "All functionality that uses a dragging movement for operation can be achieved by a single pointer without dragging, unless dragging is essential or the functionality is determined by the user agent and not modified by the author.",
+      "This requirement applies to web content that interprets pointer actions (i.e., this does not apply to actions that are required to operate the user agent or assistive technology)."
+    ],
+    "observed_at": "2026-12-10T02:47:58.555802+00:00"
+  },
+  {
+    "source_id": "odi2-src-088",
+    "category": "ux_research",
+    "url": "https://www.nngroup.com/articles/cards-component/",
+    "title": "Cards: UI-Component Definition - NN/G",
+    "http_code": 200,
+    "meta_description": "A \u201ccard\u201d is a UI design pattern that groups related information in a flexible-size container visually resembling a playing card.",
+    "headings": [
+      "h3: Live Online",
+      "h3: Self-Paced",
+      "h3: Deciding Between Formats?",
+      "h1: Cards: UI-Component Definition",
+      "h2: In This Article:",
+      "h2: UI Cards vs. Hypertext Card Model",
+      "h2: Principle of Common Regions Creates Visual Groups",
+      "h2: When Cards Are Useful"
+    ],
+    "excerpts": [
+      "Introducing NN/G Membership | Access all self-paced courses for $249 per year | Join by Jan. 26, 2027 |",
+      "Find the training option that fits your learning style.",
+      "In recent years, we\u2019ve seen a lot of interest towards creating modular UI patterns that work well across a variety of screens and window sizes. One such new UI component is the card \u2014 a snapshot-like display intended to encourage users to click or tap to view "
+    ],
+    "observed_at": "2026-12-10T02:48:00.521629+00:00"
+  },
+  {
+    "source_id": "odi2-src-089",
+    "category": "ux_research",
+    "url": "https://www.nngroup.com/articles/data-tables/",
+    "title": "Data Tables: Four Major User Tasks - NN/G",
+    "http_code": 200,
+    "meta_description": "Table design should support four common user tasks: find records that fit specific criteria, compare data, view/edit/add a single row\u2019s data, and take actions on records.",
+    "headings": [
+      "h3: Live Online",
+      "h3: Self-Paced",
+      "h3: Deciding Between Formats?",
+      "h1: Data Tables: Four Major User Tasks",
+      "h2: In This Article:",
+      "h2: Tables vs. Cards or Modules for Data Presentation",
+      "h2: Main User Tasks in Tables",
+      "h3: Find Record(s) that Fit Specific Criteria",
+      "h3: Compare Data",
+      "h3: 1. Locating Relevant Info",
+      "h3: 2. Making Information Adjacent for Comparison",
+      "h3: View, Edit, or Add a Single Row"
+    ],
+    "excerpts": [
+      "Introducing NN/G Membership | Access all self-paced courses for $249 per year | Join by Jan. 26, 2027 |",
+      "Find the training option that fits your learning style.",
+      "If you have lots of data, there\u2019s a strong likelihood that you will end up displaying it in a table. Tables are present in many workplace applications precisely because they are a compact way of showing a large multivariate dataset. However, big tables present"
+    ],
+    "observed_at": "2026-12-10T02:48:02.404997+00:00"
+  },
+  {
+    "source_id": "odi2-src-090",
+    "category": "ux_research",
+    "url": "https://www.nngroup.com/articles/empty-state-interface-design/",
+    "title": "Designing Empty States in Complex Applications: 3 Guidelines - NN/G",
+    "http_code": 200,
+    "meta_description": "Empty states provide opportunities for designers to communicate system status, increase learnability of the system, and deliver direct pathways for key tasks. This article provides guidance for designing empty-state dialogues for content-less containers.",
+    "headings": [
+      "h3: Live Online",
+      "h3: Self-Paced",
+      "h3: Deciding Between Formats?",
+      "h1: Designing Empty States in Complex Applications: 3 Guidelines",
+      "h2: In This Article:",
+      "h2: Use Empty States to Communicate System Status",
+      "h2: Use Empty States to Provide Learning Cues",
+      "h2: Use Empty States to Provide Direct Pathways for Key Tasks"
+    ],
+    "excerpts": [
+      "Introducing NN/G Membership | Access all self-paced courses for $249 per year | Join by Jan. 26, 2027 |",
+      "Find the training option that fits your learning style.",
+      "At times, users will encounter empty states within an application: containers, screens, or panels for which content does not yet exist or otherwise cannot be displayed."
+    ],
+    "observed_at": "2026-12-10T02:48:03.689623+00:00"
+  },
+  {
+    "source_id": "odi2-src-091",
+    "category": "ux_research",
+    "url": "https://www.nngroup.com/articles/skeuomorphism/",
+    "title": "Skeuomorphism - NN/G",
+    "http_code": 200,
+    "meta_description": "Skeuomorphism involves designing digital interfaces that imitate physical elements, reducing the learning curve for unfamiliar interactions.",
+    "headings": [
+      "h3: Live Online",
+      "h3: Self-Paced",
+      "h3: Deciding Between Formats?",
+      "h1: Skeuomorphism",
+      "h2: In This Article:",
+      "h2: Definition of Skeuomorphism",
+      "h2: Skeuomorphism as a Functional Learning Aid",
+      "h2: \u200b\u200bSkeuomorphism as a Visual-Design Trend",
+      "h3: Cyclical Nature of Design Trends",
+      "h3: Conclusion",
+      "h2: Related Courses",
+      "h2: Related Topics"
+    ],
+    "excerpts": [
+      "Introducing NN/G Membership | Access all self-paced courses for $249 per year | Join by Jan. 26, 2027 |",
+      "Find the training option that fits your learning style.",
+      "Design trends are constantly changing and influencing the way we interact with technology. One such trend from the past is skeuomorphism. While it has since been criticized for its excesses, it brought a sense of familiarity from the physical world into the di"
+    ],
+    "observed_at": "2026-12-10T02:48:04.836090+00:00"
+  },
+  {
+    "source_id": "odi2-src-092",
+    "category": "ux_research",
+    "url": "https://web.dev/articles/prefers-reduced-motion",
+    "title": "prefers-reduced-motion: Sometimes less movement is more &nbsp;|&nbsp; Articles &nbsp;|&nbsp; web.dev",
+    "http_code": 200,
+    "meta_description": "The prefers-reduced-motion media query detects whether the user has requested that the system minimize the amount of animation or motion it uses. This is for users who either require or prefer minimized animations; for example people with vestibular disorders often prefer animations to be kept to a ",
+    "headings": [
+      "h1: prefers-reduced-motion: Sometimes less movement is more Stay organized with collections Save and categorize content based on your preference",
+      "h2: Too much motion in real life and on the web",
+      "h2: Animation on the web",
+      "h2: Motion-triggered vestibular spectrum disorder",
+      "h2: Remove motion on operating systems",
+      "h2: Remove motion on the web",
+      "h2: Working with the media query from CSS and JavaScript contexts",
+      "h2: Working with the media query from <picture> contexts",
+      "h2: Discover the user's preferences at request time",
+      "h2: Demo",
+      "h2: Conclusions",
+      "h2: (Bonus) Forcing reduced motion on all websites"
+    ],
+    "excerpts": [
+      "The prefers-reduced-motion media query detects whether the user has requested the operating system to minimize the amount of animation or motion it uses.",
+      "Not everyone likes decorative animations or transitions, and some users outright experience motion sickness when faced with parallax scrolling, zooming effects, and more. The user preference media query prefers-reduced-motion lets you design a motion-reduced v",
+      "The other day, I was ice skating with my kids. It was a lovely day, the sun was shining, and the ice rink was crammed with people \u26f8. The only issue with that: I don't cope with crowds well. With so many moving targets, I fail to focus on anything, and end up l"
+    ],
+    "observed_at": "2026-12-10T02:48:05.979232+00:00"
+  },
+  {
+    "source_id": "odi2-src-093",
+    "category": "ux_research",
+    "url": "https://web.dev/learn/design/typography",
+    "title": "Typography &nbsp;|&nbsp; web.dev",
+    "http_code": 200,
+    "meta_description": "&#39;Make your text legible and beautiful, no matter where it appears.&#39;",
+    "headings": [
+      "h1: Typography Stay organized with collections Save and categorize content based on your preferences.",
+      "h2: Text size",
+      "h2: Scaling text",
+      "h2: Clamping text",
+      "h2: Line length",
+      "h2: Line height",
+      "h2: Combinations and scale",
+      "h2: Web fonts",
+      "h2: Font loading",
+      "h2: Variable fonts",
+      "h3: Check your understanding",
+      "h3: web.dev"
+    ],
+    "excerpts": [
+      "If you don't specify any styles for your text, browsers will apply their own default styles. These are called User Agent stylesheets, and may vary from browser to browser. Users can set their own preferences for displaying text too.",
+      "If you don't specify a line length, browsers will wrap lines of text at the edge of the screen. So text on the web is responsive by default\u2014it flows to fit the user's viewport.",
+      "But just because text fits on a screen doesn't mean it's comfortable to read. Good typography is all about presenting your text in an appropriate way. There's more to typography than choosing suitable fonts to use. You need to consider the user's preferences, "
+    ],
+    "observed_at": "2026-12-10T02:48:06.972952+00:00"
+  },
+  {
+    "source_id": "odi2-src-095",
+    "category": "ux_research",
+    "url": "https://web.dev/learn/design/responsive-images",
+    "title": "Responsive images &nbsp;|&nbsp; web.dev",
+    "http_code": 200,
+    "meta_description": "Give your visitors the most appropriate images for their devices and screens.",
+    "headings": [
+      "h1: Responsive images Stay organized with collections Save and categorize content based on your preferences.",
+      "h2: Constrain your images",
+      "h2: Deliver your images",
+      "h3: Hints for sizing",
+      "h3: Hints for loading",
+      "h3: Fetch Priority",
+      "h3: Hints for preloading",
+      "h2: Responsive images with srcset",
+      "h3: Width descriptor",
+      "h3: Sizes",
+      "h3: Pixel density descriptor",
+      "h2: Presentational images"
+    ],
+    "excerpts": [
+      "Text on the web automatically wraps at the edge of the screen so that it doesn't overflow. Images, on the other hand, have an intrinsic size. If an image is wider than the screen, the image overflows and the user has to scroll horizontally to see all of it.",
+      "Fortunately, CSS gives you tools to stop this from happening.",
+      "In your style sheet, you can use max-inline-size to declare that images can never be rendered at a size wider than their containing element."
+    ],
+    "observed_at": "2026-12-10T02:48:08.393493+00:00"
+  },
+  {
+    "source_id": "odi2-src-096",
+    "category": "product_pattern",
+    "url": "https://www.apple.com/",
+    "title": "Apple",
+    "http_code": 200,
+    "meta_description": "Discover the innovative world of Apple and shop everything iPhone, iPad, Apple Watch, Mac, and Apple TV, plus explore accessories, entertainment, and expert device support.",
+    "headings": [
+      "h1: Apple",
+      "h2: Gifts they\u2019ll love.",
+      "h2: iPhone",
+      "h2: Apple HomeView",
+      "h3: iPad",
+      "h3: AirPods Pro 3",
+      "h3: Apple Watch Series 12",
+      "h3: iPad Air",
+      "h3: Apple Upgrade",
+      "h3: Apple Card",
+      "h2: Endless entertainment."
+    ],
+    "excerpts": [
+      "Meet the most powerful iPhone lineup ever.",
+      "Now with the speed of the A16 chip and double the starting storage.",
+      "The world\u2019s best in-ear Active Noise Cancellation."
+    ],
+    "observed_at": "2026-12-10T02:48:08.925908+00:00"
+  },
+  {
+    "source_id": "odi2-src-097",
+    "category": "product_pattern",
+    "url": "https://microsoft.design/",
+    "title": "Microsoft Design",
+    "http_code": 200,
+    "meta_description": "We are Microsoft Design, a global UX community bringing you behind the design & research.",
+    "headings": [
+      "h1: Microsoft Design",
+      "h2: AA gglloobbaall UUXX ccoommmmuunniittyy bbrriinnggiinngg yyoouu bbeehhiinndd tthhee ddeessiiggnn && rreesseeaarrcchh..",
+      "h2: Latest posts",
+      "h3: Frontier research: Redesigning a UX research organization for the AI era",
+      "h3: The art of playing a supporting role",
+      "h3: Designing Michelangelus",
+      "h3: Faster, not lighter: Living with AI brain fry",
+      "h3: Fluency and experience: How UX researchers across career stages are experiencing AI",
+      "h3: Real enough? Synthetic users, synthetic data, and the limits of simulation"
+    ],
+    "excerpts": [
+      "The future of UX research will not arrive all at once. We need to build it.",
+      "How character, motion, and expression help people stay oriented and in control",
+      "Inside the making of a contemporary serif font inspired by one of history\u2019s most influential visionaries."
+    ],
+    "observed_at": "2026-12-10T02:48:09.407810+00:00"
+  },
+  {
+    "source_id": "odi2-src-099",
+    "category": "product_pattern",
+    "url": "https://open.spotify.com/",
+    "title": "Spotify - Web Player: Listen to Music, Podcasts, and Audiobooks Online",
+    "http_code": 200,
+    "meta_description": "Spotify is a digital music service that gives you access to millions of songs, podcasts, and audiobooks. Listen to your favorites online now.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:48:09.965605+00:00"
+  },
+  {
+    "source_id": "odi2-src-100",
+    "category": "product_pattern",
+    "url": "https://www.netflix.com/in/",
+    "title": "Netflix India \u2013 Watch Shows Online, Watch Movies Online",
+    "http_code": 200,
+    "meta_description": "Watch Netflix movies & shows online or stream right to your smart TV, game console, PC, Mac, mobile, tablet and more.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:48:11.779116+00:00"
+  },
+  {
+    "source_id": "odi2-src-101",
+    "category": "product_pattern",
+    "url": "https://www.walmart.com/",
+    "title": "Walmart | Save Money. Live better.",
+    "http_code": 200,
+    "meta_description": "Shop Walmart.com today for Every Day Low Prices. Join Walmart+ for unlimited free delivery from your store & free shipping with no order minimum. Start your free 30-day trial now!",
+    "headings": [
+      "h1: Walmart | Save Money. Live better."
+    ],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:48:12.193195+00:00"
+  },
+  {
+    "source_id": "odi2-src-102",
+    "category": "product_pattern",
+    "url": "https://www.salesforce.com/in/?ir=1&bc=OTH",
+    "title": "Salesforce: The #1 AI CRM | Salesforce IN",
+    "http_code": 200,
+    "meta_description": "Salesforce is the #1 AI CRM, helping companies connect with customers in a whole new way \u2014 uniting the data, apps, and agents that run the business.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:48:12.714235+00:00"
+  },
+  {
+    "source_id": "odi2-src-105",
+    "category": "product_pattern",
+    "url": "https://tailwindcss.com/docs/theme",
+    "title": "Theme variables - Core concepts - Tailwind CSS",
+    "http_code": 200,
+    "meta_description": "Using utility classes as an API for your design tokens.",
+    "headings": [
+      "h3: Getting started",
+      "h3: Core concepts",
+      "h3: Base styles",
+      "h3: Layout",
+      "h3: Flexbox & Grid",
+      "h3: Spacing",
+      "h3: Sizing",
+      "h3: Typography",
+      "h3: Backgrounds",
+      "h3: Borders",
+      "h3: Effects",
+      "h3: Filters"
+    ],
+    "excerpts": [
+      "Using utility classes as an API for your design tokens.",
+      "Tailwind is a framework for building custom designs, and different designs need different typography, colors, shadows, breakpoints, and more.",
+      "These low-level design decisions are often called design tokens, and in Tailwind projects you store those values in theme variables."
+    ],
+    "observed_at": "2026-12-10T02:48:13.246618+00:00"
+  },
+  {
+    "source_id": "odi2-src-106",
+    "category": "product_pattern",
+    "url": "https://www.tremor.so/",
+    "title": "Tremor \u2013 Copy-and-Paste Tailwind CSS UI Components for Charts and Dashboards",
+    "http_code": 200,
+    "meta_description": "Open-source, accessible React UI components styled with Tailwind CSS to build charts and dashboards.",
+    "headings": [
+      "h1: React components to build charts and dashboardsReact components to build dashboards",
+      "h3: Portfolio Value",
+      "h3: Online payments",
+      "h2: Tremor Blocks & Templates",
+      "h3: Dashboard Template",
+      "h3: SaaS Marketing Website",
+      "h3: Report Pages",
+      "h3: SaaS Template",
+      "h3: One-Pager Website",
+      "h3: Dashboard Template",
+      "h2: Customer voices on X (formely twitter)",
+      "h2: Get started in seconds"
+    ],
+    "excerpts": [
+      "35+ fully open-source, accessible components for dashboards and charts. Built with React, Tailwind CSS and Radix UI.35+ fully open-source, accessible components for dashboards and charts. Built with React, Tailwind CSS and Radix UI.",
+      "Beautiful defaults, and simple props for every component",
+      "We already pushed the pixels so that you can focus on data. Customize quickly, spend less time on design."
+    ],
+    "observed_at": "2026-12-10T02:48:14.515370+00:00"
+  },
+  {
+    "source_id": "odi2-src-107",
+    "category": "product_pattern",
+    "url": "https://daisyui.com/docs/themes/",
+    "title": "daisyUI themes for Tailwind CSS \u2014 daisyUI Tailwind CSS Component UI Library",
+    "http_code": 200,
+    "meta_description": "How to enable, customize, and manage daisyUI themes in Tailwind CSS.",
+    "headings": [
+      "h1: daisyUI themes for Tailwind CSS",
+      "h2: Enable a built-in theme",
+      "h2: List of themes",
+      "h2: Enable all themes",
+      "h2: Disable a theme",
+      "h2: How to use a theme only for a section of a page?",
+      "h2: How to add a new custom theme?",
+      "h2: How to customize an existing theme?",
+      "h2: How to add custom styles for a specific theme?",
+      "h2: How to apply Tailwind's 'dark:' selector for specific themes",
+      "h2: Official daisyUI Code Generator MCP server",
+      "h2: Generate daisyUI code with any LLM"
+    ],
+    "excerpts": [
+      "How to enable, customize, and manage daisyUI themes in Tailwind CSS.",
+      "daisyUI comes with 35 built-in themes for Tailwind CSS.They instantly transform your website's look and save you from designing a color system from scratch.You can also create your own custom themes or customize built-in themes.",
+      "You can manage themes by adding brackets in front of @plugin \"daisyui\" in your CSS file."
+    ],
+    "observed_at": "2026-12-10T02:48:15.699255+00:00"
+  },
+  {
+    "source_id": "odi2-src-108",
+    "category": "product_pattern",
+    "url": "https://mantine.dev/theming/colors/",
+    "title": "Colors | Mantine",
+    "http_code": 200,
+    "meta_description": "React components and hooks library with native dark theme support and focus on usability, accessibility and developer experience",
+    "headings": [
+      "h1: Colors",
+      "h2: Adding extra colors",
+      "h2: Virtual colors",
+      "h2: colorsTuple",
+      "h2: Supported color formats",
+      "h2: primaryColor",
+      "h2: primaryShade",
+      "h2: Color prop",
+      "h2: Colors index reference",
+      "h2: Difference between color and c props"
+    ],
+    "excerpts": [
+      "Mantine uses open-color in the default theme with some additions. Each color has 10 shades.",
+      "Colors are exposed on the theme object as an array of strings. You can access a color shade by color name and index (0-9); colors with a larger index are darker:",
+      "Colors are also exposed as CSS variables:"
+    ],
+    "observed_at": "2026-12-10T02:48:16.941196+00:00"
+  },
+  {
+    "source_id": "odi2-src-109",
+    "category": "product_pattern",
+    "url": "https://chakra-ui.com/docs/theming/colors",
+    "title": "Colors | Chakra UI",
+    "http_code": 200,
+    "meta_description": "The list of available color tokens",
+    "headings": [
+      "h1: Colors",
+      "h2: Semantic Tokens",
+      "h2: background",
+      "h2: border",
+      "h2: text",
+      "h2: gray",
+      "h2: pink",
+      "h2: purple",
+      "h2: cyan"
+    ],
+    "excerpts": [
+      "Build faster with Premium Chakra UI Components \ud83d\udc8e",
+      "Chakra UI supports these semantic tokens out of the box."
+    ],
+    "observed_at": "2026-12-10T02:48:17.887244+00:00"
+  },
+  {
+    "source_id": "odi2-src-111",
+    "category": "accessibility_standard",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html",
+    "title": "Understanding Success Criterion 1.4.6: Contrast (Enhanced) | WAI | W3C",
+    "http_code": 200,
+    "meta_description": "",
+    "headings": [
+      "h1: Understanding SC 1.4.6 Contrast (Enhanced) (Level AAA)",
+      "h2: In Brief",
+      "h2: Success Criterion (SC)",
+      "h2: Intent",
+      "h3: Logos",
+      "h3: Rationale for the Ratios Chosen",
+      "h3: Notes on formula",
+      "h3: Inactive User Interface Components",
+      "h2: Benefits",
+      "h2: Related Resources",
+      "h2: Techniques",
+      "h3: Sufficient Techniques"
+    ],
+    "excerpts": [
+      "Informative explanations, not required to meet WCAG",
+      "The visual presentation of text and images of text has a contrast ratio of at least 7:1, except for the following:",
+      "Large-scale text and images of large-scale text have a contrast ratio of at least 4.5:1;"
+    ],
+    "observed_at": "2026-12-10T02:48:18.455306+00:00"
+  },
+  {
+    "source_id": "odi2-src-112",
+    "category": "accessibility_standard",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html",
+    "title": "Understanding Success Criterion 2.4.11: Focus Not Obscured (Minimum) | WAI | W3C",
+    "http_code": 200,
+    "meta_description": "",
+    "headings": [
+      "h1: Understanding SC 2.4.11 Focus Not Obscured (Minimum) (Level AA)",
+      "h2: In Brief",
+      "h2: Success Criterion (SC)",
+      "h2: Intent",
+      "h3: User-movable content",
+      "h3: User-opened content",
+      "h3: Modal dialogs",
+      "h2: Benefits",
+      "h2: Examples",
+      "h2: Related Resources",
+      "h2: Techniques",
+      "h3: Sufficient Techniques"
+    ],
+    "excerpts": [
+      "Informative explanations, not required to meet WCAG",
+      "When a user interface component receives keyboard focus, the component is not entirely hidden due to author-created content.",
+      "Where content in a configurable interface can be repositioned by the user, then only the initial positions of user-movable content are considered for testing and conformance of this success criterion."
+    ],
+    "observed_at": "2026-12-10T02:48:18.704609+00:00"
+  },
+  {
+    "source_id": "odi2-src-113",
+    "category": "accessibility_standard",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html",
+    "title": "Understanding Success Criterion 3.3.8: Accessible Authentication (Minimum) | WAI | W3C",
+    "http_code": 200,
+    "meta_description": "",
+    "headings": [
+      "h1: Understanding SC 3.3.8 Accessible Authentication (Minimum) (Level AA)",
+      "h2: In Brief",
+      "h2: Success Criterion (SC)",
+      "h2: Intent",
+      "h3: Cognitive Function Tests",
+      "h3: Login forms",
+      "h3: Copy and paste",
+      "h3: Two-factor authentication systems (verification codes)",
+      "h3: Object Recognition",
+      "h3: Personal Content",
+      "h3: Hiding characters",
+      "h3: Other types of cognitive tests"
+    ],
+    "excerpts": [
+      "Informative explanations, not required to meet WCAG",
+      "A cognitive function test (such as remembering a password or solving a puzzle) is not required for any step in an authentication process unless that step provides at least one of the following:",
+      "\"Object recognition\" and \"Personal content\" may be represented by images, video, or audio."
+    ],
+    "observed_at": "2026-12-10T02:48:18.992697+00:00"
+  },
+  {
+    "source_id": "odi2-src-114",
+    "category": "accessibility_standard",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html",
+    "title": "Understanding Success Criterion 3.2.6: Consistent Help | WAI | W3C",
+    "http_code": 200,
+    "meta_description": "",
+    "headings": [
+      "h1: Understanding SC 3.2.6 Consistent Help (Level A)",
+      "h2: In Brief",
+      "h2: Success Criterion (SC)",
+      "h3: Errata",
+      "h2: Intent",
+      "h3: Limitations and Exceptions",
+      "h3: Help Mechanisms",
+      "h3: Support for people with cognitive and learning disabilities",
+      "h2: Benefits",
+      "h2: Examples",
+      "h2: Related Resources",
+      "h2: Techniques"
+    ],
+    "excerpts": [
+      "Informative explanations, not required to meet WCAG",
+      "If a web page contains any of the following help mechanisms, and those mechanisms are repeated on multiple web pages within a set of web pages, they occur in the same order relative to other page content, unless a change is initiated by the user:",
+      "Help mechanisms may be provided directly on the page, or may be provided via a direct link to a different page containing the information."
+    ],
+    "observed_at": "2026-12-10T02:48:19.258839+00:00"
+  },
+  {
+    "source_id": "odi2-src-121",
+    "category": "ux_research",
+    "url": "https://web.dev/learn/accessibility/color-contrast",
+    "title": "Color and contrast &nbsp;|&nbsp; web.dev",
+    "http_code": 200,
+    "meta_description": "Build accessible color palettes with appropriate contrast.",
+    "headings": [
+      "h1: Color and contrast Stay organized with collections Save and categorize content based on your preferences.",
+      "h2: Perceive color",
+      "h2: Measure color contrast",
+      "h3: Deuteranopia",
+      "h3: Protanopia",
+      "h3: Achromatopsia or Monochromatism",
+      "h3: Calculate color contrast",
+      "h2: Using color",
+      "h2: Color-focused media queries",
+      "h3: Prefers color scheme",
+      "h3: Prefers contrast",
+      "h3: Layer media queries"
+    ],
+    "excerpts": [
+      "Have you ever tried to read text on a screen and found it difficult to read due to the color scheme or struggled to see the screen in a very bright or low-light environment? Or maybe you are someone with a more permanent color vision issue, like the estimated ",
+      "As a designer or developer, you need to understand how people perceive color and contrast, whether temporary, situationally, or permanently. This helps you best support their visual needs.",
+      "This module will introduce you to some accessible color and contrast fundamentals."
+    ],
+    "observed_at": "2026-12-10T02:48:20.284404+00:00"
+  },
+  {
+    "source_id": "odi2-src-122",
+    "category": "ux_research",
+    "url": "https://web.dev/learn/accessibility/typography",
+    "title": "Typography &nbsp;|&nbsp; web.dev",
+    "http_code": 200,
+    "meta_description": "Pick the right typefaces, font sizes, and structure your copy with an accessible layout.",
+    "headings": [
+      "h1: Typography Stay organized with collections Save and categorize content based on your preferences.",
+      "h2: Typeface",
+      "h3: Choose common typefaces",
+      "h3: Letter characteristics and kerning",
+      "h3: Font size and typographic styling",
+      "h2: Structure and layout",
+      "h3: Spacing",
+      "h3: Content alignment",
+      "h3: Best practices for structure and layout",
+      "h2: Accessible typography takeaways",
+      "h3: web.dev",
+      "h3: web.dev"
+    ],
+    "excerpts": [
+      "Creating and designing accessible content is more than just choosing an easy-to-read font. Even with accessible font families, people with low vision, cognitive, language, and learning disabilities may struggle to process the text due to other elements such as",
+      "This module looks at basic design considerations to make your content more inclusive and reach even more people.",
+      "A major factor that can strongly impact copy accessibility is the typeface. Your choice of typeface and style can make or break any page design."
+    ],
+    "observed_at": "2026-12-10T02:48:21.481555+00:00"
+  },
+  {
+    "source_id": "odi2-src-123",
+    "category": "ux_research",
+    "url": "https://web.dev/learn/accessibility/focus",
+    "title": "Keyboard focus &nbsp;|&nbsp; web.dev",
+    "http_code": 200,
+    "meta_description": "Understand and enhance keyboard navigation order and style.",
+    "headings": [
+      "h1: Keyboard focus Stay organized with collections Save and categorize content based on your preferences.",
+      "h2: Focus order",
+      "h3: Tabindex",
+      "h3: Skip links",
+      "h2: Focus indicator",
+      "h3: Browser default styling",
+      "h3: Custom styles",
+      "h3: web.dev",
+      "h3: web.dev",
+      "h3: Contribute",
+      "h3: Related Content",
+      "h3: Follow"
+    ],
+    "excerpts": [
+      "Many people use a keyboard\u2014or software or hardware that mimics the functionality of a keyboard, such as a switch device\u2014as their primary means of navigation. This may be due to personal preference, efficiency, or broken hardware.",
+      "People with temporary physical limitations, such as sprained wrist or fine motor disabilities like carpal tunnel, may choose to use a keyboard to navigate. Low-vision or blind users may use a keyboard for navigation combined with their magnification or screen ",
+      "Some people without disabilities may also choose to navigate using a keyboard."
+    ],
+    "observed_at": "2026-12-10T02:48:22.569283+00:00"
+  },
+  {
+    "source_id": "odi2-src-124",
+    "category": "ux_research",
+    "url": "https://web.dev/articles/prefers-color-scheme",
+    "title": "prefers-color-scheme: Hello darkness, my old friend &nbsp;|&nbsp; Articles &nbsp;|&nbsp; web.dev",
+    "http_code": 200,
+    "meta_description": "Many devices now support an operating system wide dark mode or dark theme experience. This post explains how dark mode can be supported on web pages, lists best practices, and introduces a custom element named dark-mode-toggle that allows web developers to offer users a way to override their operati",
+    "headings": [
+      "h1: prefers-color-scheme: Hello darkness, my old friend Stay organized with collections Save and categorize content based on your preferences.",
+      "h2: Introduction",
+      "h3: Dark mode before Dark Mode",
+      "h3: Why dark mode",
+      "h2: Activating dark mode in the operating system",
+      "h2: The prefers-color-scheme media query",
+      "h2: Supporting dark mode",
+      "h3: Finding out if dark mode is supported by the browser",
+      "h3: Learning about a user's preferences at request time",
+      "h3: Dark mode in practice",
+      "h3: Loading strategy",
+      "h3: Stylesheet architecture"
+    ],
+    "excerpts": [
+      "Overhyped or necessity? Learn everything about dark mode and how to support it to the benefit of your users!",
+      "We have gone full circle with dark mode. In the dawn of personal computing, dark mode wasn't a matter of choice, but a matter of fact: Monochrome CRT computer monitors worked by firing electron beams on a phosphorescent screen and the phosphor used in early CR",
+      "The subsequently introduced Color CRTs displayed multiple colors through the use of red, green, and blue phosphors. They created white by activating all three phosphors simultaneously. With the advent of more sophisticated WYSIWYG desktop publishing, the idea "
+    ],
+    "observed_at": "2026-12-10T02:48:23.666783+00:00"
+  },
+  {
+    "source_id": "odi2-src-125",
+    "category": "product_pattern",
+    "url": "https://supabase.com/",
+    "title": "Supabase | The Postgres Development Platform",
+    "http_code": 200,
+    "meta_description": "Build production-grade applications with a Postgres database, Authentication, instant APIs, Realtime, Functions, Storage and Vector embeddings. Start for free.",
+    "headings": [
+      "h1: Build in a weekendScale to millions",
+      "h2: Postgres Database",
+      "h2: Authentication",
+      "h2: Edge Functions",
+      "h2: Storage",
+      "h2: Realtime",
+      "h2: Vector",
+      "h2: Data APIs"
+    ],
+    "excerpts": [
+      "Durable Message Queues with guaranteed delivery",
+      "Start your project with a Postgres database. Add Authentication, Data APIs, Edge Functions, Realtime Data, Storage, and Vector embeddings.",
+      "Every project is a full Postgres database, the world's most trusted relational database."
+    ],
+    "observed_at": "2026-12-10T02:48:24.148885+00:00"
+  },
+  {
+    "source_id": "odi2-src-131",
+    "category": "frontend_engineering",
+    "url": "https://github.com/tailwindlabs/tailwindcss-typography",
+    "title": "GitHub - tailwindlabs/tailwindcss-typography: Beautiful typographic defaults for HTML you don&#39;t control. \u00b7 GitHub",
+    "http_code": 200,
+    "meta_description": "Beautiful typographic defaults for HTML you don't control. - tailwindlabs/tailwindcss-typography",
+    "headings": [
+      "h2: Navigation Menu",
+      "h2: Repository navigation"
+    ],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:48:25.152871+00:00"
+  },
+  {
+    "source_id": "odi2-src-132",
+    "category": "frontend_engineering",
+    "url": "https://atlassian.design/foundations/tokens/design-tokens",
+    "title": "Overview - Design tokens - Atlassian Design",
+    "http_code": 200,
+    "meta_description": "Design tokens are a single source of truth to name and store design decisions for Atlassian app experiences.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:48:25.561838+00:00"
+  },
+  {
+    "source_id": "odi2-src-133",
+    "category": "frontend_engineering",
+    "url": "https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview",
+    "title": "Motion | Carbon Design System",
+    "http_code": 200,
+    "meta_description": "Carbon motion brings digital experiences to life, guides users through interactions, and provides consistent movement and timing across experiences.",
+    "headings": [
+      "h1: Motion",
+      "h2: Overview",
+      "h2: Carbon in motion",
+      "h2: Style",
+      "h3: Productive motion",
+      "h3: Expressive motion",
+      "h2: Easing",
+      "h3: Standard easing",
+      "h3: Exit easing",
+      "h3: Summary on easing",
+      "h2: Duration",
+      "h3: Duration tokens"
+    ],
+    "excerpts": [
+      "Carbon motion brings digital experiences to life, guides users through interactions, and provides consistent movement and timing across experiences.",
+      "Carbon components have motion built in for microinteractions. However, the motion design of the overarching UI \u2014 that is, how the components interact with each other and enter and exit the page itself \u2014 is up to each product team to implement. Use this guidanc",
+      "Carbon recognizes different types of moments in users\u2019 experience and offers two styles of motion\u2014productive motion, and expressive motion. The motion curves are designed to reflect the duality of man and machine."
+    ],
+    "observed_at": "2026-12-10T02:48:27.199072+00:00"
+  },
+  {
+    "source_id": "odi2-src-134",
+    "category": "frontend_engineering",
+    "url": "https://spectrum.adobe.com/page/color-system/",
+    "title": "Colors",
+    "http_code": 200,
+    "meta_description": "Spectrum\u2019s color system is used for all colored components, text, and icons, for both semantic and non-semantic usage. We also use colors in our data ...",
+    "headings": [
+      "h1: Colors",
+      "h2: Principles",
+      "h3: Accessible",
+      "h3: Scalable",
+      "h3: Purposeful",
+      "h2: What color does",
+      "h2: Application of brand color",
+      "h3: Brand colors may differ from Spectrum colors",
+      "h3: Key colors (shown in hue)",
+      "h2: Color backgrounds",
+      "h3: Solid color background with black or white",
+      "h3: Two-tone color pairing"
+    ],
+    "excerpts": [
+      "Spectrum\u2019s color system is used for all colored components, text, and icons, for both semantic and non-semantic usage. We also use colors in our data visualization color palettes.",
+      "Spectrum colors are purposefully chosen and combined with one another to create accessible experiences that work for all users across different products, devices, and settings.",
+      "Spectrum uses structured relationships between colors, grays, themes, and contrast ratios so it can work consistently across Adobe\u2019s many apps, surfaces, and modes."
+    ],
+    "observed_at": "2026-12-10T02:48:27.449508+00:00"
+  },
+  {
+    "source_id": "odi2-src-135",
+    "category": "frontend_engineering",
+    "url": "https://developer.android.com/develop/ui/compose/designsystems/custom",
+    "title": "Custom design systems in Compose &nbsp;|&nbsp; Jetpack Compose &nbsp;|&nbsp; Android Developers",
+    "http_code": 200,
+    "meta_description": "Learn how to create custom design systems in Jetpack Compose, offering various approaches from extending MaterialTheme to building entirely custom themes with unique styling and components.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:48:29.245546+00:00"
+  },
+  {
+    "source_id": "odi2-src-136",
+    "category": "frontend_engineering",
+    "url": "https://developer.android.com/develop/ui/compose/layouts/basics",
+    "title": "Compose layout basics &nbsp;|&nbsp; Jetpack Compose &nbsp;|&nbsp; Android Developers",
+    "http_code": 200,
+    "meta_description": "This document introduces the fundamental concepts and components for arranging UI elements in Jetpack Compose, emphasizing its performance benefits and flexibility in creating custom layouts.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:48:30.435175+00:00"
+  },
+  {
+    "source_id": "odi2-src-137",
+    "category": "frontend_engineering",
+    "url": "https://developer.android.com/develop/ui/compose/touch-input/pointer-input/understand-gestures",
+    "title": "Understand gestures &nbsp;|&nbsp; Jetpack Compose &nbsp;|&nbsp; Android Developers",
+    "http_code": 200,
+    "meta_description": "This document explains key terms like pointers, pointer events, and gestures, and details the different abstraction levels available for gesture handling in Android Compose, along with event consumption and propagation.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:48:31.661070+00:00"
+  },
+  {
+    "source_id": "odi2-src-138",
+    "category": "frontend_engineering",
+    "url": "https://www.radix-ui.com/primitives/docs/overview/accessibility",
+    "title": "Accessibility \u2013 Radix Primitives",
+    "http_code": 200,
+    "meta_description": "Radix Primitives follow the WAI-ARIA authoring practices guidelines and are tested in a wide selection of modern browsers and commonly used assistive technologies.",
+    "headings": [
+      "h1: Accessibility",
+      "h2: WAI-ARIA",
+      "h2: Accessible Labels",
+      "h2: Keyboard Navigation",
+      "h2: Focus Management"
+    ],
+    "excerpts": [
+      "Radix Primitives follow the WAI-ARIA authoring practices guidelines and are tested in a wide selection of modern browsers and commonly used assistive technologies.",
+      "We take care of many of the difficult implementation details related to accessibility, including aria and role attributes, focus management, and keyboard navigation. That means that users should be able to use our components as-is in most contexts and rely on ",
+      "WAI-ARIA, published and maintained by the W3C, specifies the semantics for many common UI patterns that show up in Radix Primitives. This is designed to provide meaning for controls that aren't built using elements provided by the browser. For example, if you "
+    ],
+    "observed_at": "2026-12-10T02:48:32.976908+00:00"
+  },
+  {
+    "source_id": "odi2-src-139",
+    "category": "frontend_engineering",
+    "url": "https://ui.shadcn.com/docs/theming",
+    "title": "Theming - shadcn/ui",
+    "http_code": 200,
+    "meta_description": "Using CSS variables and theme tokens.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:48:33.757831+00:00"
+  },
+  {
+    "source_id": "odi2-src-140",
+    "category": "frontend_engineering",
+    "url": "https://m3.material.io/styles/elevation/overview",
+    "title": "Elevation \u2013 Material Design 3",
+    "http_code": 200,
+    "meta_description": "Elevation is the relative distance between two surfaces along the z-axis.",
+    "headings": [],
+    "excerpts": [],
+    "observed_at": "2026-12-10T02:48:34.475052+00:00"
+  }
+]

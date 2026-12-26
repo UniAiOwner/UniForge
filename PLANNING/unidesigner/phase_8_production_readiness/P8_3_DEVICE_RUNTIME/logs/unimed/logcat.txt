@@ -1,0 +1,252 @@
+--------- beginning of main
+12-10 00:27:02.086 16170 16170 D cutils-dev: properties changed in otrace_seq_number_changed!
+12-10 00:27:02.090 14136 15497 I os.phonemanager: AssetManager2(0xb400006c276e8b28) locale list changing from [] to [en-GB]
+--------- beginning of system
+12-10 00:27:02.091  2276  3920 E OplusDexOptimizeManager: Start app fature is off
+12-10 00:27:02.091  2276  3920 E OplusDexOptimizeManager: Start app fature is off
+12-10 00:27:02.091  2276  3920 E OplusDexOptimizeManager: Start app fature is off
+12-10 00:27:02.091  2276  3920 E OplusDexOptimizeManager: Start app fature is off
+12-10 00:27:02.091  2276  3920 E OplusDexOptimizeManager: Start app fature is off
+12-10 00:27:02.091  2276  3920 E OplusDexOptimizeManager: Start app fature is off
+12-10 00:27:02.091  2276  3920 E OplusDexOptimizeManager: Start app fature is off
+12-10 00:27:02.091 27196 27259 I DRS_LOG_DrsSdkTrackProvider[218]: [#298] insert ok, path=track, bodyLen=973, callingPid=14136, callingPkg=com.coloros.phonemanager, reqId=79da3564-f9d5-41b2-8044-ddc37c338afa, costMs=1
+12-10 00:27:02.092  2276  3920 D SplitScreenAppReader: SPLIT_TOUCH support check:com.oplus.securityguard = false
+12-10 00:27:02.092  2276  3920 D ActivityTaskManagerServiceExtImpl: preBindApplication record is null
+12-10 00:27:02.093  2276  3920 D RGBNormalizeServer: OplusRGBNormalize feature enabled ? false
+12-10 00:27:02.093  2276  3920 D ResourcesManagerCache: For package com.oplus.securityguard we got cacheList [null] appInfoExt is null ? false hasFeature ? false
+12-10 00:27:02.093  2276  3920 D OplusScrollSystemServer: OplusSpringOverScroller configure feature disable, return
+12-10 00:27:02.094 27196 16144 I DRS_LOG_DbIngestStep[606]: ingest_success line=nr appId=20092 size=1 inserted=1
+12-10 00:27:02.098  2276  3920 D ActivityManager: Async freezing 16170 com.oplus.securityguard
+12-10 00:27:02.098  2276  3920 I ActivityManager: Killing 13147:com.google.android.projection.gearhead:provider/u0a95 (adj 975): empty #25
+12-10 00:27:02.104 16170 16187 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-10 00:27:02.108 14136 15497 I os.phonemanager: AssetManager2(0xb400006c276e9728) locale list changing from [] to [en-GB]
+12-10 00:27:02.108 14407 14407 D ActivityThread: do gfx trim 40 success
+12-10 00:27:02.109 16170 16170 D CompactWindowAppManager: initCompactApplicationInfo CompactMode: , NormalMode: 
+12-10 00:27:02.112 16170 16170 V Configuration: Updating configuration, locales updated from [] to [en_GB]
+12-10 00:27:02.113 16170 16170 D OplusScrollToTopManager: setIsInWhiteList false
+12-10 00:27:02.114 16170 16170 D OplusViewDebugManager: OplusViewDebugManager Constructor android.view.debug.OplusViewDebugManager@c6d0e80 [mHasViewDebugProperty true] [mHasMsgDebugProperty false] [DEBUG false] [EXTRAINFOENABLE false] [LIGHT_OS true]
+12-10 00:27:02.119 14136 15497 I os.phonemanager: AssetManager2(0xb400006c276e9a28) locale list changing from [] to [en-GB]
+12-10 00:27:02.122 14407 14455 D HWUI    : RenderThread::destroyRenderingContext: this=0xb400006f42c2bb80
+12-10 00:27:02.122 14407 14455 D HWUI    : SkiaOpenGLPipeline::onContextDestroyed: this=0xb400006f5003ac80
+12-10 00:27:02.122 16170 16170 W libc    : Access denied finding property "ro.odm.prev.product.name"
+12-10 00:27:02.123 16170 16170 W libc    : Access denied finding property "ro.vendor.oplus.gundam"
+12-10 00:27:02.123 14407 14455 D HWUI    : EglManager::destroy: mEglDisplay=0xb400006f42ca9900, mEglContext=0xb400006ed927b700, mCurrentSurface=0x0
+12-10 00:27:02.133 16170 16170 D nativeloader: Configuring clns-9 for other apk /system/system_ext/framework/vendor.oplus.hardware.cryptoeng-V1.0-java.jar. target_sdk_version=37, uses_libraries=ALL, library_path=/product/priv-app/SecurityGuard/lib/arm64:/product/priv-app/SecurityGuard/SecurityGuard.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.oplus.securityguard
+12-10 00:27:02.133 16170 16170 D nativeloader: Extending system_exposed_libraries: libapuwareapusys.mtk.so:libapuwareapusys_v2.mtk.so:libapuwarexrp.mtk.so:libapuwarexrp_v2.mtk.so:libapuwareutils.mtk.so:libapuwareutils_v2.mtk.so:libapuwarehmp.mtk.so:libapuwareaiste.mtk.so:libneuron_graph_delegate.mtk.so:libneuronusdk_adapter.mtk.so:libtflite_mtk.mtk.so:libarmnn_ndk.mtk.so:libcmdl_ndk.mtk.so:libnir_neon_driver_ndk.mtk.so:libmvpu_runtime.mtk.so:libmvpu_runtime_pub.mtk.so:libmvpu_engine_pub.mtk.so:libmvpu_pattern_pub.mtk.so:libmvpuop_mtk_cv.mtk.so:libmvpuop_mtk_nn.mtk.so:libmvpu_runtime_25.mtk.so:libmvpu_runtime_25_pub.mtk.so:libmvpu_engine_25_pub.mtk.so:libmvpu_pattern_25_pub.mtk.so:libmvpuop25_mtk_cv.mtk.so:libmvpuop25_mtk_nn.mtk.so:libmvpu_config.mtk.so:libmvpu_engine_30.mtk.so:libmvpu_pattern_30.mtk.so:libmvpu_cic_ci_compiler_30.mtk.so:libmvpu_runtime_30.mtk.so:libmvpu_clc_30_mvpu_debuginfo.mtk.so:libmvpu_clc_30_mvpu_elf.mtk.so:libmvpu_clc_30_mvpu_utility.mtk.so:libneuronservice_adapter.mtk.so:libneuron_sys_util.mtk.so:libmvpuop30_mtk_nn.mtk.so:libneuron
+12-10 00:27:02.134  1596  1596 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-10 00:27:02.134  2276  3920 I ActivityManager: Death received, pid = 13147, processName = com.google.android.projection.gearhead:provider for thread android.os.BinderProxy@26ac635
+12-10 00:27:02.135  2276  2333 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10095/pid_13147
+12-10 00:27:02.136  1381  1381 I Zygote  : Process 13147 exited due to signal 9 (Killed)
+12-10 00:27:02.138  3250  5791 D CommonApp-187-10349: transport layer data is invalid
+12-10 00:27:02.138  3250  5791 D ScorePolicy: handleScoreChanged: []
+12-10 00:27:02.138  3250  5791 D ScorePolicy: handleScoreChanged: []
+12-10 00:27:02.138  3250  5791 D ScorePolicy: handleScoreChanged: []
+12-10 00:27:02.141  1428  1428 I IPCThreadState: oneway function results for code 2 on binder at 0xb400007b63a709a0 will be dropped but finished with status UNKNOWN_TRANSACTION
+12-10 00:27:02.141  1428  1428 I vendor.mediatek.hardware.mtkpower_applist-service.mediatek: packName: com.google.android.projection.gearhead actName: com.google.android.projection.gearhead pid: 13147 uid: 10095 state: 3
+12-10 00:27:02.141  1428  1428 I MTK_APPList: [notifyAPPstate] com.google.android.projection.gearhead/com.google.android.projection.gearhead, pid=13147, uid=10095, state:DEAD, fps:-1, win:0
+12-10 00:27:02.141  1428  1428 I MTK_APPList: [notifyAPPstate] multi_resumed_app_count: 1
+12-10 00:27:02.141  1428  1428 I MTK_APPList: [notifyAPPstate] multi_resumed_app_info[0] com.uniforge.unimed/com.uniforge.unimed.MainActivity, pid:15846, fps:-1, isMultiWindow:0
+12-10 00:27:02.141  1428  1428 I MTK_APPList: [getForegroundAPPCount] 1
+12-10 00:27:02.141  1428  1428 I MTK_APPList: [notifyAPPstate] pack:com.google.android.projection.gearhead, pid:13147, STATE_DEAD
+12-10 00:27:02.141  1428  1428 I MTK_APPList: [notifyNetdUID] 10349
+12-10 00:27:02.142  2276  2442 D ActivityManager: reportOneUidFrozenStateChanged uid 10095 frozen = false
+12-10 00:27:02.143  2276  4405 I OStatsManager_OplusBatteryStatsManager: updateStateTime: PkgName = com.google.android.projection.gearhead, uid = 10095, state to em, mForegroundCnt = 0, isFg = false
+12-10 00:27:02.144  2276  2923 E WindowProcessControllerExtImpl: shouldMakeAbnormalActivityFinishing, list may empty, mHasActivities: false
+12-10 00:27:02.145  1428  1428 I MTK_APPList: [notifyPID] 15846
+12-10 00:27:02.145  2797  9717 I PluginSeedling--Base: SeedlingPluginService-->onStateChange: Bundle[{pkgName=com.google.android.projection.gearhead:10095, pid=13147, uid=10095, state=onProcessDied}]
+12-10 00:27:02.146  3250  5992 D ActivityAdapter: ugc uid gone, uid=10095
+12-10 00:27:02.146  2276  3546 W Athena  : athena_optimize: recordTime, mLastDeathTime: 1666839
+12-10 00:27:02.146  2276  3546 W Athena  : athena_optimize: recordInterval,  intervalTime: 1023
+12-10 00:27:02.146  2276  3546 E Athena  : athena_optimize: pkg: com.google.android.projection.gearhead, processName: com.google.android.projection.gearhead:providergetPercentage: 7
+12-10 00:27:02.147  2797  5241 I PluginSeedling--Origin: PidManger-->diedPkg: com.google.android.projection.gearhead:10095
+12-10 00:27:02.147  2797  5241 I PantaCard.SysUi.PantanalClient:  sendKilledPid, pidInfo = PidInfo(hostPidMap={}, umsPidSet=[], extras={diedPkg=com.google.android.projection.gearhead:10095})[sdk:v1.2.120-1234567] [SystemUIPlugin|1.5.3-11143a1]
+12-10 00:27:02.147  2797  5241 W PantaCard.SysUi.SeedlingSdkInterface:  8 8 gainSeedlingManager no callback invoke failed, since it is not init[sdk:v1.2.120-1234567]
+12-10 00:27:02.147  2797  5241 W PantaCard.SysUi.PantanalClient:  getSeedlingManager failed,entrance = [statusbar,type=8,hostId=20][sdk:v1.2.120-1234567]
+12-10 00:27:02.147  2797  5241 I PantaCard.SysUi.PantanalClient:  sendKilledPid failed, cause seedlingmanger is null.[sdk:v1.2.120-1234567]
+12-10 00:27:02.147 16170 16170 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libapexsupport.so:libavf.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-aarch64-android.so:libclang_rt.asan-arm-android.so:libclang_rt.hwasan-aarch64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvendorsupport.so:libvndksupport.so:libvulkan.so
+12-10 00:27:02.148 16170 16170 D nativeloader: Configuring product-clns-10 for unbundled product apk /product/priv-app/SecurityGuard/SecurityGuard.apk. target_sdk_version=37, uses_libraries=, library_path=/product/priv-app/SecurityGuard/lib/arm64:/product/priv-app/SecurityGuard/SecurityGuard.apk!/lib/arm64-v8a:/product/lib64:/system/product/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.oplus.securityguard:/product/lib64:/system/product/lib64
+12-10 00:27:02.151 16170 16170 D nativeloader: InitVndkspLibrariesProduct: VNDK is deprecated with product
+12-10 00:27:02.154  2276  3931 D UsageStatsService: User[0] type=3 b=1639076222153 e=1796842622153 cb=1770191403064 ce=1796842622043 disk=0 all=450
+12-10 00:27:02.155 16170 16170 I s.securityguard: AssetManager2(0xb400006f8f1a5428) locale list changing from [] to [en-GB]
+12-10 00:27:02.164 15506 15514 I AIUnit-AIUnitProvider: call status = {id: com.oplus.aiunit, product: light, region: export, ver: 16.1.33, auth: true, rod: false, android: 36, OplusOS: 37}
+12-10 00:27:02.165 15506 15514 I AIUnit-AIUnitProvider: processGetDetectData: UnitCheck(oapApi=image_near_dup, callPackageName=com.coloros.phonemanager, method=gdd)
+12-10 00:27:02.165 15506 15514 W AIUnit-UnitConfigManager: queryDetectInfo: unit config not found for image_near_dup
+12-10 00:27:02.167 15506 15514 I AIUnit-AIUnitProvider: call status = {id: com.oplus.aiunit, product: light, region: export, ver: 16.1.33, auth: true, rod: false, android: 36, OplusOS: 37}
+12-10 00:27:02.167 15506 15514 I AIUnit-AIUnitProvider: processGetDetectData: UnitCheck(oapApi=image_near_dup, callPackageName=com.coloros.phonemanager, method=gdd)
+12-10 00:27:02.167 15506 15514 W AIUnit-UnitConfigManager: queryDetectInfo: unit config not found for image_near_dup
+12-10 00:27:02.168 16170 16170 V GraphicsEnvironment: Currently set values for:
+12-10 00:27:02.168 16170 16170 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-10 00:27:02.168 16170 16170 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-10 00:27:02.168 16170 16170 V GraphicsEnvironment: com.oplus.securityguard is not listed in per-application setting
+12-10 00:27:02.168 16170 16170 V GraphicsEnvironment: ANGLE allowlist from config: 
+12-10 00:27:02.168 16170 16170 V GraphicsEnvironment: com.oplus.securityguard is not listed in ANGLE allowlist or settings, returning default
+12-10 00:27:02.168 14136 15497 E PhoneManager.SimilarPhotoScanner:  createClient() not support
+12-10 00:27:02.168 16170 16170 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-10 00:27:02.171 16170 16170 D ResourcesManagerExtImpl: applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:-1
+12-10 00:27:02.175 16170 16170 I SecurityEventProvider: onCreate()
+12-10 00:27:02.175 16170 16170 D SG.FraudAppDetectScopeManager: [initRegister]
+12-10 00:27:02.176 16170 16170 D SecurityGuardDatabase: buildDatabase
+12-10 00:27:02.181 14136 15497 I os.phonemanager: AssetManager2(0xb400006e93393328) locale list changing from [] to [en-GB]
+12-10 00:27:02.184 16170 16170 D nativeloader: Load /product/priv-app/SecurityGuard/SecurityGuard.apk!/lib/arm64-v8a/libsqlcipher.so using class loader ns product-clns-10 (caller=/product/priv-app/SecurityGuard/SecurityGuard.apk): ok
+12-10 00:27:02.190 16170 16170 D DBEncryptUtil: [encrypt] db file [securityguard.db] is exist, start encrypt 
+12-10 00:27:02.190  3331  3727 I AppScanStats: BLE_SCAN_RESULT_RECEIVED[3]reportBleScanResults=1200
+12-10 00:27:02.196 14136 15497 I OplusConvertIcon: maskBitmap -- sIconBackground == null
+12-10 00:27:02.198 14136 15497 I MMKV    : MMKV::sync, SyncFlag = 0
+12-10 00:27:02.208  2276  2569 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 00:27:02.209  2276  2569 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 00:27:02.209 16170 16170 I DBEncryptUtil: [encrypt] db file [securityguard.db] encrypt fail: file is not a database: , while compiling: select count(*) from sqlite_master;
+12-10 00:27:02.209  2276  2569 D InetDiagMessage: Destroyed live tcp sockets for uids={10400} in 3ms
+12-10 00:27:02.210  2276  2569 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 00:27:02.211  2276  2569 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 00:27:02.211  2276  2569 D InetDiagMessage: Destroyed live tcp sockets for uids={20400} in 2ms
+12-10 00:27:02.225 16170 16192 D DBEncryptUtil: [encrypt] db file [securityguard.db] is exist, start encrypt 
+12-10 00:27:02.225 16170 16170 I Sgs::TrackUtil: [DCS] initDcsSdk start appCode=130400 catPassed=true
+12-10 00:27:02.227 16170 16192 I DBEncryptUtil: [encrypt] db file [securityguard.db] encrypt fail: file is not a database: , while compiling: select count(*) from sqlite_master;
+12-10 00:27:02.227 16170 16192 D SecurityEventProvider: call [notifyFraudAppChanged]
+12-10 00:27:02.228 16170 16170 I Sgs::TrackUtil: [DCS] initDcsSdk done appCode=130400
+12-10 00:27:02.229 16170 16192 D OppoUsbEnvironmentSys: getVolumes: sInternalSdDir=/storage/emulated/0
+12-10 00:27:02.230 16170 16192 D OppoUsbEnvironmentSys: update: hasPerm WRITE_MEDIA_STORAGE=false, contextApp=com.oplus.securityguard.SecurityGuardApplication@c834d74
+12-10 00:27:02.230 16170 16192 D OppoUsbEnvironmentSys: update: registerListener sStorageListener
+12-10 00:27:02.231 16170 16192 D SG.VolumeEnvironment: getSDAvailableSize() freeSize: 40749580288, availableSize: 40199827456
+12-10 00:27:02.232 16170 16170 D nativeloader: Load /product/priv-app/SecurityGuard/SecurityGuard.apk!/lib/arm64-v8a/libsecheck.so using class loader ns product-clns-10 (caller=/product/priv-app/SecurityGuard/SecurityGuard.apk): ok
+12-10 00:27:02.240 16170 16192 D SecurityEventProvider: callNotifyFraudAppChangedMethod add or update pkg
+12-10 00:27:02.242 16170 16170 I Sgs::TimeUtil: savedDate = 2026-12-10,currentDate =2026-12-10
+12-10 00:27:02.254 16170 16170 V Sgs::SdkHelper: init start .cold_all:1
+12-10 00:27:02.255 16170 16170 V Sgs::SharedPreferencesUtil: putColdInfo value:2
+12-10 00:27:02.257  2276  3359 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10292. pid: 16170
+12-10 00:27:02.258 16170 16202 I SG.VolumeEnvironment: isUserUnlocked() isUnlock: true
+12-10 00:27:02.258 16170 16202 I SG.VolumeEnvironment: isUserUnlocked() isUnlock: true
+12-10 00:27:02.258 16170 16202 I SG.SecurityGuardApplication: runDeferredInit
+12-10 00:27:02.259 16170 16170 D OplusActivityManager: get AMS extension: android.os.BinderProxy@8d7de5e
+12-10 00:27:02.268  8081  8081 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.media.swcodec' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-10 00:27:02.286  8081  8081 W Finsky  : [2] STU: Failed to get storage stats for package 'com.android.profiling' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-10 00:27:02.352  8081  8081 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.adbd' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-10 00:27:02.371  8081  8081 W Finsky  : [2] STU: Failed to get storage stats for package 'com.android.i18n' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-10 00:27:02.384  8081  8081 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.conscrypt' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-10 00:27:02.398  6968  6968 D IHansComunication: HANS sendMessageToKernel: threadId = 507091987520, netLinkSetup = 1, type = FROZEN_TRANS, targetUid = 10400, pkgCmd = PKG_CMD_MAX
+12-10 00:27:02.406  8081  8081 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.neuralnetworks' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-10 00:27:02.421  8081  8081 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.ipsec' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-10 00:27:02.441  8081  8081 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.ondevicepersonalization' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-10 00:27:02.456  8081  8081 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.healthfitness' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-10 00:27:02.514  8081  8081 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.extservices' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-10 00:27:02.528 15704 16205 D ProfileInstaller: Installing profile for com.coloros.securepay
+12-10 00:27:02.576 14136 15556 I MMKV    : open fd[618], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.576 14136 15556 I MMKV    : mmap to address [0x703685b000], oldPtr [0x0], [/data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7]
+12-10 00:27:02.576 14136 15556 I MMKV    : closing fd[618], /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.576 14136 15556 I MMKV    : open fd[618], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7.crc
+12-10 00:27:02.577 14136 15556 I MMKV    : mmap to address [0x70367a2000], oldPtr [0x0], [/data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7.crc]
+12-10 00:27:02.577 14136 15556 I MMKV    : open fd[619], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.577 14136 15556 I MMKV    : closing fd[619], /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.577 14136 15556 I MMKV    : loading [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] with 0 actual size, file size 4096, InterProcess 0, meta info version:0
+12-10 00:27:02.577 14136 15556 I MMKV    : loaded [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] with 0 key-values
+12-10 00:27:02.577 14136 15556 I MMKV    : [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] increase sequence to 1, crc 207427723, actualSize 4
+12-10 00:27:02.578 14136 15556 I MMKV    : extending [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] file size from 4096 to 8192, incoming size:116, future usage:2090
+12-10 00:27:02.579 14136 15556 I MMKV    : open fd[619], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.579 14136 15556 I MMKV    : mmap to address [0x70367a0000], oldPtr [0x703685b000], [/data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7]
+12-10 00:27:02.579 14136 15556 I MMKV    : closing fd[619], /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.579 14136 15556 I MMKV    : [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] increase sequence to 2, crc 2993606823, actualSize 4004
+12-10 00:27:02.579 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:02.583 14136 15556 I MMKV    : extending [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] file size from 8192 to 16384, incoming size:60, future usage:4104
+12-10 00:27:02.583 14136 15556 I MMKV    : open fd[619], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.583 14136 15556 I MMKV    : mmap to address [0x703679e000], oldPtr [0x70367a0000], [/data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7]
+12-10 00:27:02.583 14136 15556 I MMKV    : closing fd[619], /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.583 14136 15556 I MMKV    : [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] increase sequence to 3, crc 2132797891, actualSize 8166
+12-10 00:27:02.583 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:02.587 14136 15556 I MMKV    : extending [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] file size from 16384 to 32768, incoming size:63, future usage:8308
+12-10 00:27:02.587 14136 15556 I MMKV    : open fd[619], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.588 14136 15556 I MMKV    : mmap to address [0x70366de000], oldPtr [0x703679e000], [/data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7]
+12-10 00:27:02.588 14136 15556 I MMKV    : closing fd[619], /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.588 14136 15556 I MMKV    : [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] increase sequence to 4, crc 1550633145, actualSize 16359
+12-10 00:27:02.588 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:02.595 14136 15556 I MMKV    : extending [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] file size from 32768 to 65536, incoming size:77, future usage:16456
+12-10 00:27:02.595 14136 15556 I MMKV    : open fd[619], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.595 16102 16102 W RefBase : RefBase: Explicit destruction, weak count = 0 (in 0x7c8b1eca10). Use sp<> to manage this object. Note - if weak count is 0, this leaks mRefs (weakref_impl).
+12-10 00:27:02.598 14136 15556 I MMKV    : mmap to address [0x7023803000], oldPtr [0x70366de000], [/data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7]
+12-10 00:27:02.598 14136 15556 I MMKV    : closing fd[619], /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.598 14136 15556 I MMKV    : [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] increase sequence to 5, crc 3202886885, actualSize 32757
+12-10 00:27:02.598 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:02.602 16102 16102 D RefBase :   #00 pc 000000000008c2e0  /apex/com.android.runtime/lib64/bionic/libc.so (__cxa_finalize+224) (BuildId: 4cf6e860254939889eacd20c5a4dfd94)
+12-10 00:27:02.602 16102 16102 D RefBase :   #01 pc 0000000000091084  /apex/com.android.runtime/lib64/bionic/libc.so (exit+36) (BuildId: 4cf6e860254939889eacd20c5a4dfd94)
+12-10 00:27:02.602 16102 16102 D RefBase :   #02 pc 00000000000848bc  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+124) (BuildId: 4cf6e860254939889eacd20c5a4dfd94)
+12-10 00:27:02.607 14136 15556 I MMKV    : extending [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] file size from 65536 to 131072, incoming size:107, future usage:32964
+12-10 00:27:02.607 14136 15556 I MMKV    : open fd[619], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.608 14136 15556 I MMKV    : mmap to address [0x700f5e4000], oldPtr [0x7023803000], [/data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7]
+12-10 00:27:02.608 14136 15556 I MMKV    : closing fd[619], /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.608 14136 15556 I MMKV    : [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] increase sequence to 6, crc 1267423665, actualSize 65484
+12-10 00:27:02.608 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:02.614  8081  8081 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.os.statsd' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-10 00:27:02.621  1596  1596 I adbd    : adbd service requested 'shell,v2,TERM=dumb,raw:cat /sdcard/ui_unimed.xml'
+12-10 00:27:02.621 14136 15556 I MMKV    : extending [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] file size from 131072 to 262144, incoming size:120, future usage:65600
+12-10 00:27:02.622 14136 15556 I MMKV    : open fd[619], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.622 14136 15556 I MMKV    : mmap to address [0x6f8ec57000], oldPtr [0x700f5e4000], [/data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7]
+12-10 00:27:02.622 14136 15556 I MMKV    : closing fd[619], /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.623 14136 15556 I MMKV    : [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] increase sequence to 7, crc 1549098887, actualSize 131025
+12-10 00:27:02.623 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:02.628 28519 28587 W OPLUS_LOG_LOAD: ==LOGS PROG INFO, prog(com.oplus.camera) ==
+12-10 00:27:02.628 28519 28587 I APS_ALOG: flushRoutine g_immediateFlush=0 g_pendingCount=0 g_oobCount=0
+12-10 00:27:02.644 14136 15556 I MMKV    : extending [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] file size from 262144 to 524288, incoming size:150, future usage:131300
+12-10 00:27:02.644 14136 15556 I MMKV    : open fd[269], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.645 14136 15556 I MMKV    : mmap to address [0x6edcd5b000], oldPtr [0x6f8ec57000], [/data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7]
+12-10 00:27:02.646 14136 15556 I MMKV    : closing fd[269], /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.646 14136 15556 I MMKV    : [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] increase sequence to 8, crc 864436472, actualSize 262049
+12-10 00:27:02.646 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:02.674 14136 15556 I MMKV    : extending [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] file size from 524288 to 1048576, incoming size:319, future usage:263375
+12-10 00:27:02.674 14136 15556 I MMKV    : open fd[269], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.676 14136 15556 I MMKV    : mmap to address [0x6ecb091000], oldPtr [0x6edcd5b000], [/data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7]
+12-10 00:27:02.676 14136 15556 I MMKV    : closing fd[269], /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.677 14136 15556 I MMKV    : [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] increase sequence to 9, crc 2982876221, actualSize 523989
+12-10 00:27:02.677 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:02.687  8081  8081 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.scheduling' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-10 00:27:02.719  8081  8081 I Finsky  : [2] App states replicator found 72 unowned apps
+12-10 00:27:02.721  1596  1596 I adbd    : adbd service requested 'shell,v2,TERM=dumb,raw:rm -f /sdcard/ui_unimed.xml'
+12-10 00:27:02.738  8081  8131 I Finsky  : [235] Completed 0 account content syncs with 0 successful.
+12-10 00:27:02.738  8081  8081 I Finsky  : [2] [ContentSync] Installation state replication succeeded.
+12-10 00:27:02.738  8081  8081 I Finsky  : [2] SCH: jobFinished: 12-1. TimeElapsed: 6236ms.
+12-10 00:27:02.738  8081  8081 I Finsky  : [2] WM::SCH: Logging work end for 12-1
+12-10 00:27:02.748  8081  8081 I Finsky  : [2] SCH: Job 37-933 starting
+12-10 00:27:02.748  8081  8081 I Finsky  : [2] WM::SCH: Logging work start for 37-933
+12-10 00:27:02.749  8081  8081 I Finsky  : [2] Received an install/uninstall event for package com.uniforge.unimed
+12-10 00:27:02.752  8081  8081 I Finsky  : [2] SCH: jobFinished: 37-933. TimeElapsed: 3ms.
+12-10 00:27:02.752  8081  8081 I Finsky  : [2] WM::SCH: Logging work end for 37-933
+12-10 00:27:02.753  8081  8137 I Finsky  : [239] Not an active Cubes user. Ignoring package install/uninstall event.
+12-10 00:27:02.758  4577  2253 I MediaProvider: Deleted 0 0 0 0 0 0 1 items on external_primary due to com.android.shell
+12-10 00:27:02.761  8081  8136 I Finsky  : [238] SCH: Scheduling phonesky job Id: 1-1337, CT: 1796820482561, Constraints: [{ L: 42994129, D: 86194129, C: CHARGING_NONE, I: IDLE_NONE, N: NET_ANY, B: BATTERY_ANY }]
+12-10 00:27:02.761  8081  8136 I Finsky  : [238] SCH: Scheduling phonesky job Id: 34-1838, CT: 1796820485335, Constraints: [{ L: 604800000, D: 2463272363, C: CHARGING_NONE, I: IDLE_NONE, N: NET_ANY, B: BATTERY_ANY }]
+12-10 00:27:02.761  8081  8136 I Finsky  : [238] SCH: Scheduling phonesky job Id: 34-1846, CT: 1796820485338, Constraints: [{ L: 604800000, D: 2549436521, C: CHARGING_NONE, I: IDLE_NONE, N: NET_ANY, B: BATTERY_ANY }]
+12-10 00:27:02.761  8081  8136 I Finsky  : [238] SCH: Scheduling phonesky job Id: 34-1855, CT: 1796820485344, Constraints: [{ L: 36585923, D: 1332585923, C: CHARGING_NONE, I: IDLE_NONE, N: NET_ANY, B: BATTERY_ANY }]
+12-10 00:27:02.766  8081  8137 I Finsky  : [239] SCH: Scheduling 1 system job(s)
+12-10 00:27:02.766  8081  8137 I Finsky  : [239] SCH: Scheduling system job Id: 9747, L: 14448501, D: 64053924, C: false, I: false, N: 1
+12-10 00:27:02.771  2276  2442 D ActivityManager: reportOneUidFrozenStateChanged uid 10069 frozen = false
+12-10 00:27:02.772  2276  2409 D ActivityManager: sync unfroze 15193 com.android.externalstorage for 7
+12-10 00:27:02.775 15193 15209 W ExternalStorage: unknown method passed to call(): revoke_uri_permission
+12-10 00:27:02.775  1596  1596 I adbd    : adbd service requested 'shell,v2,TERM=dumb,raw:ps -A'
+12-10 00:27:02.777  8081  8131 I Finsky  : [235] SCH: Scheduling phonesky job Id: 26-1414141414, CT: 1796820483467, Constraints: [{ L: 32441001, D: 33341001, C: CHARGING_NONE, I: IDLE_NONE, N: NET_NONE, B: BATTERY_ANY }]
+12-10 00:27:02.777  8081 15675 I Finsky  : [324] SCH: job service finished with id 9739.
+12-10 00:27:02.781  8081  8137 I Finsky  : [239] SCH: Scheduling 1 system job(s)
+12-10 00:27:02.782  8081  8137 W JobInfo : Job 'com.android.vending/com.google.android.finsky.scheduler.process.mainimpl.PhoneskyJobServiceMain#9751' has a deadline with no functional constraints. The deadline won't improve job execution latency. Consider removing the deadline.
+12-10 00:27:02.782  8081  8137 I Finsky  : [239] SCH: Scheduling system job Id: 9751, L: 10301687, D: 11201687, C: false, I: false, N: 0
+12-10 00:27:02.782  2276  3931 W JobInfo : Job 'com.android.vending/com.google.android.finsky.scheduler.process.mainimpl.PhoneskyJobServiceMain#9751' has a deadline with no functional constraints. The deadline won't improve job execution latency. Consider removing the deadline.
+12-10 00:27:02.791  8081 15675 I Finsky  : [324] SCH: job service finished with id 9737.
+12-10 00:27:02.797  2276  2409 D ActivityManager: Async freezing 8081 com.android.vending
+12-10 00:27:02.798  8081  8081 I Finsky  : [2] Memory trim requested to level 40
+12-10 00:27:02.798  8081  8081 I Finsky  : [2] Flushing in-memory image cache
+12-10 00:27:02.800 14136 15556 I MMKV    : extending [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] file size from 1048576 to 2097152, incoming size:72, future usage:527139
+12-10 00:27:02.800 14136 15556 I MMKV    : open fd[269], flag 0x7, /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.804 14136 15556 I MMKV    : mmap to address [0x6ecaf91000], oldPtr [0x6ecb091000], [/data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7]
+12-10 00:27:02.804 14136 15556 I MMKV    : closing fd[269], /data/data/com.coloros.phonemanager/files/mmkv/b5791992-c5c1-4f33-9d7d-0bed839fa8e7
+12-10 00:27:02.808 14136 15556 I MMKV    : [b5791992-c5c1-4f33-9d7d-0bed839fa8e7] increase sequence to 10, crc 1271362765, actualSize 1048568
+12-10 00:27:02.808 14136 15556 I MMKV    : MMKV::sync, SyncFlag = 1
+12-10 00:27:02.825 31573 31671 D COSA->GameServiceSyncUtil: [m] sync config to GMS
+12-10 00:27:02.830 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:27:02.835 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:27:02.840 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:27:02.845 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:27:02.849 15691 16220 D ProfileInstaller: Installing profile for com.oplus.uxdesign
+12-10 00:27:02.850 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:27:02.854  1596  1596 I adbd    : adbd service requested 'shell,v2,TERM=dumb:export ANDROID_LOG_TAGS=''; exec logcat '-d' '-t' '250''
+12-10 00:27:02.855 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:27:02.859 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:27:02.864 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:27:02.870 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:27:02.874 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null
+12-10 00:27:02.879 31573 31671 E AppFeatureProviderUtils: getString: getStringForFeature return null

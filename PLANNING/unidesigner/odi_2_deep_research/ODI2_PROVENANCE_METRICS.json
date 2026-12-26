@@ -1,0 +1,55 @@
+{
+  "registered_urls": 140,
+  "inspected_200_ok": 129,
+  "structured_observations_ok": 129,
+  "sources_with_headings": 93,
+  "sources_with_meta_description": 116,
+  "sources_with_excerpts": 89,
+  "by_category_inspected": {
+    "official_design_system": 33,
+    "platform_guideline": 12,
+    "accessibility_standard": 11,
+    "ux_research": 17,
+    "color_science": 5,
+    "product_pattern": 31,
+    "typography_standard": 5,
+    "frontend_engineering": 15
+  },
+  "adversarial_engine_probes": [
+    {
+      "probe": "empty",
+      "count": 5,
+      "top_profile": "ACCESSIBILITY_FIRST",
+      "distinct_profiles_in_top5": 5,
+      "top_score": null
+    },
+    {
+      "probe": "hybrid_pos_pharmacy",
+      "count": 5,
+      "top_profile": "ACCESSIBILITY_FIRST",
+      "distinct_profiles_in_top5": 5,
+      "top_score": null
+    },
+    {
+      "probe": "high_glare_field",
+      "count": 5,
+      "top_profile": "ACCESSIBILITY_FIRST",
+      "distinct_profiles_in_top5": 5,
+      "top_score": null
+    },
+    {
+      "probe": "dark_cyber_telemetry",
+      "count": 5,
+      "top_profile": "DARK_PROFESSIONAL",
+      "distinct_profiles_in_top5": 5,
+      "top_score": null
+    },
+    {
+      "probe": "unicode_indic",
+      "count": 5,
+      "top_profile": "ACCESSIBILITY_FIRST",
+      "distinct_profiles_in_top5": 5,
+      "top_score": null
+    }
+  ]
+}

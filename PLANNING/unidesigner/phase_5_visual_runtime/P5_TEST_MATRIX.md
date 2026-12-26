@@ -1,0 +1,9 @@
+# P5 Test Matrix
+
+| Command | Passed | Failed | Skipped | Warnings | Exit Code |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `python -m pytest tests/ui_designer/ -q` | 70 | 0 | 0 | 0 | 0 |
+| `python -m pytest tests/test_design_engine.py tests/ui_designer/ tests/test_genesis.py tests/test_cli_smoke.py -q` | 82 | 0 | 0 | 0 | 0 |
+| `ruff check src/uniforge/ui_designer tests/ui_designer` | All checks passed | 0 | 0 | 0 | 0 |
+| `uniforge ui verify environment --json` | Verified | 0 | 0 | 0 | 0 |
+| `python -c "from uniforge.doctor import check_dependency_dag; r = check_dependency_dag(); assert r['passed']"` | 9 packages, 0 cycles | 0 | 0 | 0 | 0 |

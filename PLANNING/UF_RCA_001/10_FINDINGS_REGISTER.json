@@ -1,0 +1,20 @@
+[
+  {
+    "id": "RISK-02",
+    "severity": "HIGH",
+    "status": "RISK_02_PARTIALLY_MITIGATED",
+    "detail": "ext4 0o700/0o600 migration helper verified; same-UID isolation still requires dedicated OS UID."
+  },
+  {
+    "id": "SEC-02",
+    "severity": "HIGH",
+    "status": "CARRIED_WITH_AUTHORIZATION_REQUIRED",
+    "detail": "6 production callers still set allow_unverified_for_testing=True despite 14/14 live cgroup tests passing."
+  },
+  {
+    "id": "CG-FALLBACK",
+    "severity": "LOW",
+    "status": "CARRIED",
+    "detail": "JvmGradleBubblewrapRunner skips systemd-run if systemd-run binary is absent."
+  }
+]

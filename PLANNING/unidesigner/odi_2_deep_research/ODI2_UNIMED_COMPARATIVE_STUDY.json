@@ -1,0 +1,56 @@
+[
+  {
+    "direction": "ENTERPRISE_PRO",
+    "composition": "master_detail",
+    "density": "compact",
+    "primary_hex": "#006C5B",
+    "contrast": 6.37,
+    "visual_score": 97.0,
+    "findings": 1
+  },
+  {
+    "direction": "PREMIUM_MINIMAL",
+    "composition": "single_column",
+    "density": "spacious",
+    "primary_hex": "#625646",
+    "contrast": 7.15,
+    "visual_score": 97.0,
+    "findings": 1
+  },
+  {
+    "direction": "EXPRESSIVE_MODERN",
+    "composition": "bento_grid",
+    "density": "balanced",
+    "primary_hex": "#444DA4",
+    "contrast": 7.39,
+    "visual_score": 97.0,
+    "findings": 1
+  },
+  {
+    "direction": "EDITORIAL",
+    "composition": "editorial_split",
+    "density": "spacious",
+    "primary_hex": "#7E4921",
+    "contrast": 7.34,
+    "visual_score": 97.0,
+    "findings": 1
+  },
+  {
+    "direction": "SOFT_DEPTH",
+    "composition": "pos_split",
+    "density": "balanced",
+    "primary_hex": "#006095",
+    "contrast": 6.76,
+    "visual_score": 97.0,
+    "findings": 1
+  },
+  {
+    "direction": "ACCESSIBILITY_FIRST",
+    "composition": "single_column",
+    "density": "spacious",
+    "primary_hex": "#53595D",
+    "contrast": 7.11,
+    "visual_score": 97.0,
+    "findings": 1
+  }
+]

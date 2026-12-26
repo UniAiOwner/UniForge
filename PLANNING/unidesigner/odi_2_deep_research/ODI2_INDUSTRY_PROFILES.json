@@ -1,0 +1,362 @@
+[
+  {
+    "industry_id": "pharmacy",
+    "name": "Pharmacy Management",
+    "typical_users": [
+      "Pharmacist",
+      "Dispenser"
+    ],
+    "core_workflows": [
+      "GS1 Scan",
+      "Batch Expiry",
+      "Billing"
+    ],
+    "recommended_density": "compact",
+    "error_risks": [
+      "Wrong batch/expiry dispensed"
+    ],
+    "recommended_directions": [
+      "ENTERPRISE_PRO",
+      "ACCESSIBILITY_FIRST"
+    ],
+    "key_rules": [
+      "Tabular GTIN/batch codes",
+      "High-contrast expiry alerts"
+    ]
+  },
+  {
+    "industry_id": "retail_erp",
+    "name": "Retail ERP",
+    "typical_users": [
+      "Store Owner",
+      "Accountant"
+    ],
+    "core_workflows": [
+      "Stock In",
+      "Purchase Bill",
+      "GST Reports"
+    ],
+    "recommended_density": "compact",
+    "error_risks": [
+      "Invoice total misread"
+    ],
+    "recommended_directions": [
+      "ENTERPRISE_PRO",
+      "DATA_DENSE"
+    ],
+    "key_rules": [
+      "Integer Paise tabular alignment"
+    ]
+  },
+  {
+    "industry_id": "pos",
+    "name": "Point of Sale",
+    "typical_users": [
+      "Cashier",
+      "Floor Staff"
+    ],
+    "core_workflows": [
+      "Barcode Scan",
+      "Cart",
+      "Split Payment"
+    ],
+    "recommended_density": "balanced",
+    "error_risks": [
+      "Mis-tapped tender button"
+    ],
+    "recommended_directions": [
+      "SOFT_DEPTH",
+      "COMMERCE_PREMIUM"
+    ],
+    "key_rules": [
+      "56dp+ thumb-zone CTA tiles"
+    ]
+  },
+  {
+    "industry_id": "fintech",
+    "name": "Fintech",
+    "typical_users": [
+      "Consumer",
+      "Trader"
+    ],
+    "core_workflows": [
+      "Transfers",
+      "Portfolio",
+      "Statements"
+    ],
+    "recommended_density": "balanced",
+    "error_risks": [
+      "Unclear fee/amount"
+    ],
+    "recommended_directions": [
+      "PREMIUM_MINIMAL",
+      "DARK_PROFESSIONAL"
+    ],
+    "key_rules": [
+      "Strict tabular currency & confirmation dialog"
+    ]
+  },
+  {
+    "industry_id": "banking",
+    "name": "Banking",
+    "typical_users": [
+      "Retail Customer",
+      "Auditor"
+    ],
+    "core_workflows": [
+      "Account Summary",
+      "Bill Pay",
+      "KYC"
+    ],
+    "recommended_density": "spacious",
+    "error_risks": [
+      "Phishing/accidental transfer"
+    ],
+    "recommended_directions": [
+      "ACCESSIBILITY_FIRST",
+      "PREMIUM_MINIMAL"
+    ],
+    "key_rules": [
+      "7:1 contrast & explicit step confirmation"
+    ]
+  },
+  {
+    "industry_id": "healthcare",
+    "name": "Healthcare",
+    "typical_users": [
+      "Clinician",
+      "Patient"
+    ],
+    "core_workflows": [
+      "Vitals",
+      "Appointments",
+      "Prescriptions"
+    ],
+    "recommended_density": "balanced",
+    "error_risks": [
+      "Missed abnormal lab value"
+    ],
+    "recommended_directions": [
+      "ORGANIC_MODERN",
+      "ACCESSIBILITY_FIRST"
+    ],
+    "key_rules": [
+      "Icon+text status (never color-only)"
+    ]
+  },
+  {
+    "industry_id": "analytics",
+    "name": "Analytics",
+    "typical_users": [
+      "Analyst",
+      "Executive"
+    ],
+    "core_workflows": [
+      "KPIs",
+      "Cohorts",
+      "Drill-down"
+    ],
+    "recommended_density": "high_density",
+    "error_risks": [
+      "Misleading chart scale"
+    ],
+    "recommended_directions": [
+      "DATA_DENSE",
+      "EXPRESSIVE_MODERN"
+    ],
+    "key_rules": [
+      "Progressive drill-down & zero-baseline charts"
+    ]
+  },
+  {
+    "industry_id": "devtools",
+    "name": "Developer Tools",
+    "typical_users": [
+      "Software Engineer",
+      "SRE"
+    ],
+    "core_workflows": [
+      "Logs",
+      "Builds",
+      "Command Palette"
+    ],
+    "recommended_density": "high_density",
+    "error_risks": [
+      "Destructive prod action"
+    ],
+    "recommended_directions": [
+      "DARK_PROFESSIONAL",
+      "DATA_DENSE"
+    ],
+    "key_rules": [
+      "Keyboard-first Cmd+K & monospace alignment"
+    ]
+  },
+  {
+    "industry_id": "project_management",
+    "name": "Project Management",
+    "typical_users": [
+      "PM",
+      "Team Lead"
+    ],
+    "core_workflows": [
+      "Kanban",
+      "Sprints",
+      "Timeline"
+    ],
+    "recommended_density": "balanced",
+    "error_risks": [
+      "Lost task status"
+    ],
+    "recommended_directions": [
+      "EXPRESSIVE_MODERN",
+      "ENTERPRISE_PRO"
+    ],
+    "key_rules": [
+      "Clear status badges & drag/keyboard parity"
+    ]
+  },
+  {
+    "industry_id": "field_operations",
+    "name": "Field Operations",
+    "typical_users": [
+      "Field Tech",
+      "Dispatcher"
+    ],
+    "core_workflows": [
+      "Task List",
+      "Offline Sync",
+      "Check-in"
+    ],
+    "recommended_density": "balanced",
+    "error_risks": [
+      "Outdoor glare & offline data loss"
+    ],
+    "recommended_directions": [
+      "ENTERPRISE_PRO",
+      "DARK_PROFESSIONAL"
+    ],
+    "key_rules": [
+      "Offline banner + high-glare contrast"
+    ]
+  },
+  {
+    "industry_id": "ecommerce",
+    "name": "Ecommerce",
+    "typical_users": [
+      "Shopper",
+      "Merchandiser"
+    ],
+    "core_workflows": [
+      "Catalog",
+      "Product Detail",
+      "Checkout"
+    ],
+    "recommended_density": "spacious",
+    "error_risks": [
+      "Hidden shipping/cart friction"
+    ],
+    "recommended_directions": [
+      "COMMERCE_PREMIUM",
+      "EDITORIAL"
+    ],
+    "key_rules": [
+      "Sticky cart CTA & clear price hierarchy"
+    ]
+  },
+  {
+    "industry_id": "media",
+    "name": "Media & Streaming",
+    "typical_users": [
+      "Viewer",
+      "Listener"
+    ],
+    "core_workflows": [
+      "Browse",
+      "Player",
+      "Playlists"
+    ],
+    "recommended_density": "spacious",
+    "error_risks": [
+      "Text unreadable over artwork"
+    ],
+    "recommended_directions": [
+      "GLASS_MODERN",
+      "EXPRESSIVE_MODERN"
+    ],
+    "key_rules": [
+      "Scrims behind media titles + Reduce Transparency fallback"
+    ]
+  },
+  {
+    "industry_id": "publishing",
+    "name": "Publishing & Editorial",
+    "typical_users": [
+      "Reader",
+      "Editor"
+    ],
+    "core_workflows": [
+      "Long-form Read",
+      "Archive",
+      "Search"
+    ],
+    "recommended_density": "spacious",
+    "error_risks": [
+      "Line length > 75ch"
+    ],
+    "recommended_directions": [
+      "EDITORIAL",
+      "PREMIUM_MINIMAL"
+    ],
+    "key_rules": [
+      "Optimal 60-70ch measure & 1.5x line height"
+    ]
+  },
+  {
+    "industry_id": "public_services",
+    "name": "Public Services",
+    "typical_users": [
+      "Citizen",
+      "Caseworker"
+    ],
+    "core_workflows": [
+      "Applications",
+      "Status",
+      "Forms"
+    ],
+    "recommended_density": "spacious",
+    "error_risks": [
+      "Form abandonment"
+    ],
+    "recommended_directions": [
+      "ACCESSIBILITY_FIRST",
+      "PREMIUM_MINIMAL"
+    ],
+    "key_rules": [
+      "GOV.UK one-thing-per-page & explicit error summary"
+    ]
+  },
+  {
+    "industry_id": "industrial",
+    "name": "Industrial Operations",
+    "typical_users": [
+      "Plant Operator"
+    ],
+    "core_workflows": [
+      "Telemetry",
+      "Alarms",
+      "Overrides"
+    ],
+    "recommended_density": "high_density",
+    "error_risks": [
+      "Missed critical alarm"
+    ],
+    "recommended_directions": [
+      "DATA_DENSE",
+      "ACCESSIBILITY_FIRST"
+    ],
+    "key_rules": [
+      "64dp glove-friendly emergency targets"
+    ]
+  }
+]

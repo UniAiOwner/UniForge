@@ -1,0 +1,138 @@
+name: UniForge Monorepo CI
+
+on:
+  push:
+    branches:
+      - master
+      - main
+      - "feat/**"
+      - feature/uniexec-2.0-rewrite
+  pull_request:
+    branches:
+      - master
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  monorepo-tests:
+    runs-on: ubuntu-latest
+    env:
+      NO_COLOR: "1"
+      TERM: dumb
+      UNICORTEX_BRAIN_MEMORY_DB: /tmp/ci_brain_memory.db
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install monorepo packages and test tools
+        run: |
+          python -m pip install --upgrade pip
+          pkg_args=()
+          for pkg in packages/*; do
+            if [ -f "$pkg/pyproject.toml" ]; then
+              pkg_args+=(-e "$pkg")
+            fi
+          done
+          python -m pip install "${pkg_args[@]}" -e ".[all]" pytest ruff
+
+      - name: Architecture & Dependency DAG Gate
+        run: |
+          python - <<'PY'
+          from uniforge.doctor import check_dependency_dag, check_packages_integrity
+          pkg_res = check_packages_integrity()
+          print("PKG_CHECK:", pkg_res)
+          assert pkg_res["passed"], pkg_res
+          dag_res = check_dependency_dag()
+          print("DAG_CHECK:", dag_res)
+          assert dag_res["passed"], dag_res
+          PY
+
+      - name: Ruff Critical Syntax & Undefined-Name Gate
+        run: python -m ruff check --select E9,F63,F7,F82 src/ packages/
+
+      - name: Hierarchical README & Link Integrity Gate
+        run: uniforge evolve docs --repo . --strict
+
+      - name: Enable Bubblewrap sandbox & delegated cgroup v2 (Ubuntu 24.04)
+        run: |
+          if ! command -v bwrap >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap
+          fi
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          EXTRA_MOUNTS=""
+          if [ -d /lib64 ]; then
+            EXTRA_MOUNTS="--ro-bind /lib64 /lib64"
+          fi
+          bwrap --unshare-all --ro-bind /usr /usr --ro-bind /lib /lib $EXTRA_MOUNTS --clearenv /usr/bin/true
+          bwrap --unshare-user --uid 65534 --gid 65534 --ro-bind /usr /usr --ro-bind /lib /lib $EXTRA_MOUNTS --clearenv /usr/bin/true
+          if [ -d /sys/fs/cgroup ]; then
+            sudo mkdir -p /sys/fs/cgroup/uniexec-ci/runner /sys/fs/cgroup/uniexec-ci/workloads
+            echo "+cpu +memory +pids" | sudo tee /sys/fs/cgroup/uniexec-ci/cgroup.subtree_control >/dev/null || true
+            echo "+cpu +memory +pids" | sudo tee /sys/fs/cgroup/uniexec-ci/workloads/cgroup.subtree_control >/dev/null || true
+            sudo chown -R "$(id -u):$(id -g)" /sys/fs/cgroup/uniexec-ci
+          fi
+
+      - name: Run root test suite
+        run: |
+          if [ -d /sys/fs/cgroup/uniexec-ci/runner ]; then
+            echo $$ | sudo tee /sys/fs/cgroup/uniexec-ci/runner/cgroup.procs >/dev/null
+            export UNIEXEC_CGROUP_PARENT=/sys/fs/cgroup/uniexec-ci/workloads
+          fi
+          python -m pytest tests/ -q
+
+      - name: Run all package test suites
+        run: |
+          set -euo pipefail
+          for pkg_dir in packages/*/; do
+            pkg="$(basename "$pkg_dir")"
+            [ -f "${pkg_dir}pyproject.toml" ] || continue
+            if [ "$pkg" = "unibus" ]; then
+              echo "=== Testing $pkg (strict warning gate) ==="
+              (cd "$pkg_dir" && python -m pytest -q -W error::pytest.PytestUnraisableExceptionWarning -W error::ResourceWarning)
+            else
+              echo "=== Testing $pkg ==="
+              (cd "$pkg_dir" && python -m pytest -q)
+            fi
+          done
+
+  unimemory-package:
+    runs-on: ubuntu-latest
+    env:
+      NO_COLOR: "1"
+      TERM: dumb
+      UNICORTEX_BRAIN_MEMORY_DB: /tmp/ci_unimemory_brain.db
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install UniMemory and test tools
+        run: |
+          python -m pip install --upgrade pip
+          pkg_args=()
+          for pkg in packages/*; do
+            if [ -f "$pkg/pyproject.toml" ]; then
+              pkg_args+=(-e "$pkg")
+            fi
+          done
+          python -m pip install "${pkg_args[@]}" -e ".[all]" pytest ruff
+
+      - name: Ruff UniMemory critical syntax and undefined-name gate
+        run: python -m ruff check --select E9,F63,F7,F82 packages/unimemory
+
+      # Package-wide critical Ruff checks above remain mandatory. A full style-only
+      # sweep currently flags legacy UPIS/UniMemory files unrelated to this feature;
+      # do not make those historical formatting issues block correctness tests.
+      # GIF-specific formatting cleanup will be added as files are normalized.
+      - name: Run UniMemory test suite
+        run: python -m pytest packages/unimemory/tests -q
+

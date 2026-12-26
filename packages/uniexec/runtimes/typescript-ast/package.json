@@ -1,0 +1,9 @@
+{
+  "name": "uniexec-typescript-ast",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "typescript": "5.8.3"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "campaign_id": "UF-RCA-001",
+  "branch": "feat/uf-mote-adapt-01-phase1",
+  "head_sha": "e28efcb6d29e8433dacf7aff35642a7f3e764b73",
+  "python_version": "3.14.10",
+  "os_kernel": "Linux-7.1.5-76070105-generic-x86_64-with-glibc2.39",
+  "bwrap_version": "bubblewrap 0.11.0",
+  "systemd_version": "systemd 255 (255.4-1ubuntu8.15pop0~1778766128~24.04~85b5073)",
+  "cgroup_fs": "cgroup2fs",
+  "seccomp_proc_status": "0",
+  "modified_count": 39,
+  "untracked_count": 63
+}
