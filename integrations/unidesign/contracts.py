@@ -28,6 +28,58 @@ class UniDesignTypographyRole(BaseModel):
     weight: int = Field(ge=100, le=900)
 
 
+class UniDesignComponentDataSlot(BaseModel):
+    """Data slot declaration in p2_component_catalogue.json."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    slot_name: str
+    value_type: str
+    requires_provenance_for_suggestion: bool
+
+
+class UniDesignComponentCapability(BaseModel):
+    """Capability envelope for a registered UniDesign component."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: str
+    allowed_dimensions: List[str]
+    allowed_variants: List[str] = Field(min_length=1)
+    allowed_properties: List[str]
+    protected_properties: List[str]
+    reorderable: bool
+    hideable: bool
+    max_experience_level: str
+
+
+class UniDesignCatalogueComponent(BaseModel):
+    """Component entry in products/unidesign/specs/catalogue/p2_component_catalogue.json."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: str
+    component_id: str
+    component_type: str
+    semantic_version: str
+    contract_version: str
+    platform_support: List[str] = Field(min_length=1)
+    lifecycle_status: str
+    shared_conformance_evidenced: bool
+    data_slots: List[UniDesignComponentDataSlot] = Field(default_factory=list)
+    capability: UniDesignComponentCapability
+
+
+class UniDesignComponentCatalogue(BaseModel):
+    """Canonical representation of products/unidesign/specs/catalogue/p2_component_catalogue.json."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: str
+    catalogue_version: str
+    components: List[UniDesignCatalogueComponent] = Field(min_length=1)
+
+
 class UniDesignTokenRegistry(BaseModel):
     """Canonical representation of products/unidesign/design/tokens/unidesign.tokens.json."""
 

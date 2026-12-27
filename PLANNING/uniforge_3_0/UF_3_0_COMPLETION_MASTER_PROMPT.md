@@ -81,13 +81,13 @@ You are completing the end-to-end engineering of UniForge 3.0 inside `/media/uni
   - **Verify:** `pytest -q packages/unitie/tests/` -> **Pass criteria:** `>= 6` test cases pass, `0` failed.
 
 ### Stage 3 — UniDesign Product CI & Cross-Platform Qualification
-- [ ] **T3.1 Verify `products/unidesign/sdk/web`:**
+- [x] **T3.1 Verify `products/unidesign/sdk/web`:**
   - **Work (`W3-A`):** Run `npm ci` (never committing `node_modules/`), TypeScript typecheck, and Node tests.
   - **Verify:** `cd products/unidesign/sdk/web && npm ci --ignore-scripts && npx tsc --noEmit && npm test` -> **Pass criteria:** `exit 0` (or report `BLOCKED` if offline npm registry unreachable).
 - [ ] **T3.2 Verify `products/unidesign` Android Build & Roborazzi:**
   - **Work (`W3-B`):** Run isolated Gradle unit tests & Roborazzi check using `ANDROID_SDK_ROOT=/home/uniai/Android/Sdk` (and `JAVA_HOME` if needed; never commit `local.properties`, `.gradle/`, `.kotlin/`, `build/`).
   - **Verify:** `cd products/unidesign && ANDROID_SDK_ROOT=/home/uniai/Android/Sdk ./gradlew :app:testDebugUnitTest verifyRoborazziDebug --console=plain` -> **Pass criteria:** `BUILD SUCCESSFUL` (or report `BLOCKED` with exact Gradle error if offline/SDK constraint blocks).
-- [ ] **T3.3 Extend `integrations/unidesign` & Cross-Platform Codegen Conformance:**
+- [x] **T3.3 Extend `integrations/unidesign` & Cross-Platform Codegen Conformance:**
   - **Work (`W3-C`):** Expand `tests/test_unidesign_integration.py` for token parity + `packages/ui_designer/` conformance, and verify `products/unidesign/tools` (`generate_shared_contracts.py`, `p3/p5/p6`) matches `unidesign.tokens.json`.
   - **Verify:** `pytest -q tests/test_unidesign_integration.py && PYTHONPATH="products/unidesign/tools" pytest -q products/unidesign/tools` -> **Pass criteria:** `0` failed.
 

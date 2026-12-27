@@ -6,7 +6,10 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from ui_designer.core.intelligence_models import ComponentSpec
+from ui_designer.core.models import TargetPlatform
 from ui_designer.design_system.color_engine import contrast_ratio
+from ui_designer.design_system.component_registry import ComponentRegistry
 from ui_designer.design_system.dtcg_codec import (
     DTCGDocument,
     compile_dtcg_to_compose_kotlin,
@@ -16,6 +19,7 @@ from ui_designer.design_system.dtcg_codec import (
 from integrations.unidesign.contracts import (
     ContrastVerificationResult,
     UniDesignBridgeReport,
+    UniDesignComponentCatalogue,
     UniDesignTokenRegistry,
 )
 
@@ -23,6 +27,24 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TOKENS_PATH = (
     REPO_ROOT / "products" / "unidesign" / "design" / "tokens" / "unidesign.tokens.json"
 )
+DEFAULT_CATALOGUE_PATH = (
+    REPO_ROOT / "products" / "unidesign" / "specs" / "catalogue" / "p2_component_catalogue.json"
+)
+
+_COMPONENT_TYPE_MAP: Dict[str, str] = {
+    "action": "atom",
+    "feedback": "atom",
+    "data_display": "molecule",
+    "container": "organism",
+    "continuity_surface": "organism",
+}
+
+_PLATFORM_MAP: Dict[str, TargetPlatform] = {
+    "android_compose": TargetPlatform.ANDROID,
+    "web_react": TargetPlatform.WEB,
+    "desktop": TargetPlatform.DESKTOP,
+    "cli": TargetPlatform.CLI,
+}
 
 
 def load_unidesign_tokens(path: Optional[Path] = None) -> UniDesignTokenRegistry:
@@ -32,6 +54,72 @@ def load_unidesign_tokens(path: Optional[Path] = None) -> UniDesignTokenRegistry
         raise FileNotFoundError(f"UniDesign token registry not found: {target}")
     raw = json.loads(target.read_text(encoding="utf-8"))
     return UniDesignTokenRegistry.model_validate(raw)
+
+
+def load_unidesign_catalogue(path: Optional[Path] = None) -> UniDesignComponentCatalogue:
+    """Load and validate UniDesign's canonical P2 component catalogue JSON."""
+    target = path or DEFAULT_CATALOGUE_PATH
+    if not target.is_file():
+        raise FileNotFoundError(f"UniDesign component catalogue not found: {target}")
+    raw = json.loads(target.read_text(encoding="utf-8"))
+    return UniDesignComponentCatalogue.model_validate(raw)
+
+
+def to_ui_designer_component_specs(
+    catalogue: UniDesignComponentCatalogue,
+) -> List[ComponentSpec]:
+    """Convert UniDesign catalogue entries into ui_designer ComponentSpec contracts."""
+    specs: List[ComponentSpec] = []
+    for comp in catalogue.components:
+        mapped_type = _COMPONENT_TYPE_MAP.get(comp.component_type)
+        if mapped_type is None:
+            raise ValueError(
+                f"Unsupported UniDesign component_type '{comp.component_type}' for '{comp.component_id}'"
+            )
+        platforms = []
+        for platform_name in comp.platform_support:
+            mapped_platform = _PLATFORM_MAP.get(platform_name)
+            if mapped_platform is None:
+                raise ValueError(
+                    f"Unsupported platform '{platform_name}' for '{comp.component_id}'"
+                )
+            platforms.append(mapped_platform)
+
+        states = ["default", "disabled"]
+        if "expand" in comp.capability.allowed_dimensions:
+            states.append("expanded")
+
+        specs.append(
+            ComponentSpec(
+                component_id=comp.component_id,
+                component_type=mapped_type,
+                token_refs={
+                    "surface": "color.light.surface",
+                    "primary": "color.light.primary",
+                    "text": "color.light.text",
+                    "border": "color.light.border",
+                    "radius": "dimension.radius.md",
+                    "spacing": "dimension.spacing.md",
+                },
+                variants=list(comp.capability.allowed_variants),
+                states=states,
+                min_touch_target_dp=48,
+                platforms=platforms,
+                version=comp.semantic_version,
+            )
+        )
+    return specs
+
+
+def build_ui_designer_component_registry(
+    catalogue: Optional[UniDesignComponentCatalogue] = None,
+) -> ComponentRegistry:
+    """Register all UniDesign catalogue components into a ui_designer ComponentRegistry."""
+    resolved_catalogue = catalogue or load_unidesign_catalogue()
+    registry = ComponentRegistry(seed_defaults=False)
+    for spec in to_ui_designer_component_specs(resolved_catalogue):
+        registry.register(spec)
+    return registry
 
 
 def to_dtcg_dict(registry: UniDesignTokenRegistry) -> Dict[str, Any]:
@@ -123,11 +211,26 @@ def verify_contrast_pairs(
 class UniDesignBridge:
     """Facade bridging products/unidesign tokens with packages/ui_designer."""
 
-    def __init__(self, tokens_path: Optional[Path] = None) -> None:
+    def __init__(
+        self,
+        tokens_path: Optional[Path] = None,
+        catalogue_path: Optional[Path] = None,
+    ) -> None:
         self.tokens_path = tokens_path or DEFAULT_TOKENS_PATH
+        self.catalogue_path = catalogue_path or DEFAULT_CATALOGUE_PATH
 
     def load(self) -> UniDesignTokenRegistry:
         return load_unidesign_tokens(self.tokens_path)
+
+    def load_catalogue(self) -> UniDesignComponentCatalogue:
+        return load_unidesign_catalogue(self.catalogue_path)
+
+    def validate_component_conformance(self) -> List[str]:
+        """Validate catalogue components against ui_designer ComponentRegistry and DTCG tokens."""
+        tokens = self.load()
+        catalogue = self.load_catalogue()
+        registry = build_ui_designer_component_registry(catalogue)
+        return registry.validate_against_tokens(to_dtcg_dict(tokens))
 
     def to_dtcg(self) -> DTCGDocument:
         return to_dtcg_document(self.load())
