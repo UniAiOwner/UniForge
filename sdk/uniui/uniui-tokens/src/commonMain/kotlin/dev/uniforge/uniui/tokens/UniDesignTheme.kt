@@ -172,14 +172,6 @@ private val DarkScheme = darkColorScheme(
     onError = UniColors.OnErrorDark
 )
 
-private val UniShapes = Shapes(
-    extraSmall = RoundedCornerShape(UniDimensions.RadiusXs),
-    small = RoundedCornerShape(UniDimensions.RadiusSm),
-    medium = RoundedCornerShape(UniDimensions.RadiusMd),
-    large = RoundedCornerShape(UniDimensions.RadiusLg),
-    extraLarge = RoundedCornerShape(UniDimensions.RadiusXl)
-)
-
 /** Semantic layout tokens mirrored by the canonical JSON registry. */
 object UniDimensions {
     val Unit = 4.dp
@@ -310,16 +302,54 @@ fun UniDesignTheme(
     style: UniStyleContract = defaultUniStyleContract(darkTheme),
     content: @Composable () -> Unit
 ) {
-    val semanticColors = if (darkTheme) DarkUniSemanticColors else LightUniSemanticColors
+    val dynamicColorScheme = remember(darkTheme, style) {
+        val base = if (darkTheme) DarkScheme else LightScheme
+        base.copy(
+            primary = style.colors.primary,
+            onPrimary = style.colors.onPrimary,
+            background = style.colors.surfaceContainer,
+            onBackground = style.colors.onSurface,
+            surface = style.colors.surface,
+            onSurface = style.colors.onSurface,
+            surfaceVariant = style.colors.surfaceContainer,
+            surfaceContainer = style.colors.surfaceContainer,
+            outline = style.colors.outline,
+            outlineVariant = style.colors.outline,
+            error = style.colors.error,
+        )
+    }
+    val dynamicShapes = remember(darkTheme, style) {
+        val cardRadiusDp = style.surfacePhysics.cardRadiusDp.coerceAtLeast(0)
+        Shapes(
+            extraSmall = RoundedCornerShape((cardRadiusDp / 4).dp),
+            small = RoundedCornerShape((cardRadiusDp / 2).dp),
+            medium = RoundedCornerShape(((cardRadiusDp * 3) / 4).dp),
+            large = RoundedCornerShape(cardRadiusDp.dp),
+            extraLarge = RoundedCornerShape(if (cardRadiusDp == 0) 0.dp else (cardRadiusDp + 8).dp),
+        )
+    }
+    val dynamicSemanticColors = remember(darkTheme, style) {
+        val base = if (darkTheme) DarkUniSemanticColors else LightUniSemanticColors
+        base.copy(
+            success = style.colors.success,
+            warning = style.colors.warning,
+            danger = style.colors.error,
+            neutral = style.colors.surfaceContainer,
+            onNeutral = style.colors.onSurface,
+            surfaceRaised = style.colors.surface,
+            borderStrong = style.colors.outline,
+            isDark = darkTheme,
+        )
+    }
     val typography = uniTypography()
     CompositionLocalProvider(
-        LocalUniSemanticColors provides semanticColors,
+        LocalUniSemanticColors provides dynamicSemanticColors,
         LocalUniStyle provides style,
     ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkScheme else LightScheme,
+            colorScheme = dynamicColorScheme,
             typography = typography,
-            shapes = UniShapes,
+            shapes = dynamicShapes,
             content = content
         )
     }

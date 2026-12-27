@@ -12,6 +12,7 @@ from uniforge.cli import app
 from ui_designer import UniUiDesigner
 from ui_designer.android.ir import AndroidTargetConfig, ProjectMode
 from ui_designer.core.models import LayerStatus, TargetPlatform
+from ui_designer.design_intelligence.style_gate import ProjectStyleContract, save_style_lock
 
 
 def test_p5_three_target_apps_honest_unverified_and_unimed_camera_scrutiny(tmp_path: Path) -> None:
@@ -32,6 +33,7 @@ def test_p5_three_target_apps_honest_unverified_and_unimed_camera_scrutiny(tmp_p
             application_id=f"com.uniforge.{name.lower()}",
         )
         designer.generate_android(bundle, ds, out_dir, cfg)
+        save_style_lock(out_dir, ProjectStyleContract(project_name=name))
         rep = designer.verify_android_runtime(bundle.contracts[0], out_dir)
 
         assert rep.build_gate.status.value in {"BUILD_PASS", "BUILD_BLOCKED_TOOLING", "BUILD_NOT_APPLICABLE"}

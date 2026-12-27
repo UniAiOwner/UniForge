@@ -41,6 +41,7 @@ from ui_designer.core.application_contract import ApplicationContract
 from ui_designer.core.contracts import validate_udc
 from ui_designer.core.intelligence_models import DesignSystemSpec, UDCBundle
 from ui_designer.core.models import LayerId, LayerStatus
+from ui_designer.design_intelligence.style_gate import ProjectStyleContract
 from ui_designer.design_system.token_engine import TokenEngine
 from ui_designer.verification.layer_audit import LayerAuditEngine
 from ui_designer.visual_qa.reference_free_inspector import check_law_acc_001_kotlin
@@ -94,6 +95,7 @@ class AndroidComposeCompiler:
         bundle: UDCBundle,
         design_system: DesignSystemSpec,
         config: Optional[AndroidTargetConfig] = None,
+        style_contract: Optional[ProjectStyleContract] = None,
     ) -> AndroidProjectIR:
         """Normalize UDCBundle + DesignSystemSpec into a validated AndroidProjectIR."""
         cfg = config or AndroidTargetConfig(
@@ -116,7 +118,7 @@ class AndroidComposeCompiler:
 
         enforce_compiler_bounds(len(bundle.screens), len(design_system.components))
 
-        theme_ir = self.theme_gen.build_ir(design_system, pkg)
+        theme_ir = self.theme_gen.build_ir(design_system, pkg, style_contract=style_contract)
         comp_irs = self.comp_compiler.build_ir(design_system.components)
         first_contract = bundle.contracts[0]
         nav_spec = self.nav_compiler.compile_spec(
@@ -202,6 +204,7 @@ class AndroidComposeCompiler:
         bundle: UDCBundle,
         design_system: DesignSystemSpec,
         config: Optional[AndroidTargetConfig] = None,
+        style_contract: Optional[ProjectStyleContract] = None,
     ) -> AndroidCompilationResult:
         """Compile UDCBundle + DesignSystemSpec into deterministic Android source artifacts (in-memory)."""
         cfg = config or AndroidTargetConfig(
@@ -226,12 +229,12 @@ class AndroidComposeCompiler:
                 ],
             )
 
-        ir = self.build_ir(bundle, design_system, cfg)
+        ir = self.build_ir(bundle, design_system, cfg, style_contract=style_contract)
         app_pascal = to_pascal_identifier(ir.project_name)
         java_base = f"app/src/main/java/{ir.package_name.replace('.', '/')}"
         artifacts: List[GeneratedSourceArtifact] = []
 
-        for rel, content in self.theme_gen.emit_files(ir.theme, app_pascal):
+        for rel, content in self.theme_gen.emit_files(ir.theme, app_pascal, style_contract=style_contract):
             artifacts.append(_artifact(f"{java_base}/{rel}", content, "theme_generator"))
 
         for rel, content in self.comp_compiler.emit_files(ir.package_name, ir.components):
@@ -306,11 +309,12 @@ class AndroidComposeCompiler:
         output_path: Path,
         config: Optional[AndroidTargetConfig] = None,
         *,
+        style_contract: Optional[ProjectStyleContract] = None,
         force: bool = False,
         dry_run: bool = False,
     ) -> AndroidCompilationResult:
         """Compile, write safely (unless dry_run), and run AndroidEngine + P2 static audit."""
-        result = self.compile(bundle, design_system, config)
+        result = self.compile(bundle, design_system, config, style_contract=style_contract)
         if result.status in {CompilationStatus.REQUIRES_INPUT, CompilationStatus.FAILED, CompilationStatus.UNSUPPORTED}:
             return result
         if dry_run:

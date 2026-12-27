@@ -30,10 +30,10 @@ class ScreenGenerator:
                 f"                is {state_cls}.Offline -> OfflineStateView(pendingCount = state.pendingCount)\n"
                 if use_shared_feedback_views
                 else (
-                    f"                is {state_cls}.Offline -> SummaryCard(\n"
+                    f"                is {state_cls}.Offline -> UniStateCard(\n"
+                    "                    kind = UniStateKind.Offline,\n"
                     '                    title = "Offline Mode",\n'
-                    '                    valueText = "${state.pendingCount} pending",\n'
-                    '                    subtitle = "Changes are queued locally.",\n'
+                    '                    description = "${state.pendingCount} pending. Changes are queued locally.",\n'
                     "                )\n"
                 )
             )
@@ -49,10 +49,10 @@ class ScreenGenerator:
             '                title = { Text("Confirm Action") },\n'
             '                text = { Text("Please confirm this sensitive operation.") },\n'
             "                confirmButton = {\n"
-            '                    PrimaryButton(label = "Confirm", onClick = { showConfirmDialog = false; onEvent(event) })\n'
+            '                    UniActionButton(label = "Confirm", onClick = { showConfirmDialog = false; onEvent(event) })\n'
             "                },\n"
             "                dismissButton = {\n"
-            '                    PrimaryButton(label = "Cancel", onClick = { showConfirmDialog = false })\n'
+            '                    UniActionButton(label = "Cancel", onClick = { showConfirmDialog = false }, variant = UniActionVariant.Secondary)\n'
             "                },\n"
             "            )\n"
             "        }\n"
@@ -69,7 +69,7 @@ class ScreenGenerator:
         scanner_import = f"import {package_name}.camera.CameraScannerPane\n" if has_camera_scanner else ""
         scanner_state_decl = "    var showScanner by remember { mutableStateOf(false) }\n" if has_camera_scanner else ""
         scanner_button = (
-            '                    PrimaryButton(label = "Scan GS1 Barcode", onClick = { showScanner = true })\n'
+            '                    UniActionButton(label = "Scan GS1 Barcode", onClick = { showScanner = true })\n'
             if has_camera_scanner
             else ""
         )
@@ -96,6 +96,7 @@ class ScreenGenerator:
                 "import androidx.compose.foundation.layout.fillMaxWidth",
                 "import androidx.compose.foundation.layout.imePadding",
                 "import androidx.compose.foundation.rememberScrollState",
+                "import androidx.compose.foundation.shape.RoundedCornerShape",
                 "import androidx.compose.foundation.verticalScroll",
                 "import androidx.compose.material3.CircularProgressIndicator",
                 "import androidx.compose.material3.MaterialTheme",
@@ -111,10 +112,10 @@ class ScreenGenerator:
                 "import androidx.compose.ui.Modifier",
                 "import androidx.compose.ui.semantics.heading",
                 "import androidx.compose.ui.semantics.semantics",
-                f"import {package_name}.adaptive.AdaptiveLayoutScaffold",
-                f"import {package_name}.components.PrimaryButton",
-                f"import {package_name}.components.SummaryCard",
-                f"import {package_name}.components.TextInput",
+                "import androidx.compose.ui.unit.dp",
+                "import dev.uniforge.uniui.components.UniActionButton",
+                "import dev.uniforge.uniui.components.UniActionVariant",
+                "import dev.uniforge.uniui.components.UniPanel",
                 *(
                     [
                         f"import {package_name}.components.EmptyStateView",
@@ -125,8 +126,16 @@ class ScreenGenerator:
                         f"import {package_name}.components.SearchField",
                     ]
                     if use_shared_feedback_views
-                    else []
+                    else [
+                        "import dev.uniforge.uniui.components.UniStateCard",
+                        "import dev.uniforge.uniui.components.UniStateKind",
+                        "import dev.uniforge.uniui.components.UniTextField",
+                    ]
                 ),
+                "import dev.uniforge.uniui.tokens.LocalUniStyle",
+                "import dev.uniforge.uniui.tokens.UniSurfaceTier",
+                "import dev.uniforge.uniui.tokens.platformSurfaceEffect",
+                f"import {package_name}.adaptive.AdaptiveLayoutScaffold",
                 f"import {package_name}.design.DesignSpacing",
                 f"import {package_name}.state.{event_cls}",
                 f"import {package_name}.state.{holder_cls}",
@@ -154,71 +163,87 @@ class ScreenGenerator:
                 "    onNavigate: (String) -> Unit = {},",
                 "    modifier: Modifier = Modifier,",
                 ") {",
-                "    var query by remember { mutableStateOf(\"\") }",
-                confirm_state_decl.rstrip("\n"),
-                scanner_state_decl.rstrip("\n"),
-                f'    AdaptiveLayoutScaffold(modifier = modifier.imePadding(), supportingPane = {{ SummaryCard(title = "{safe_title} Detail", valueText = "{safe_purpose}") }}) {{ _ ->',
-                "        Column(",
-                "            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),",
-                "            verticalArrangement = Arrangement.spacedBy(DesignSpacing.md),",
-                "        ) {",
-                f'            Text(text = "{safe_title}", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics {{ heading() }})',
-                f'            Text(text = "{safe_purpose}", style = MaterialTheme.typography.bodyMedium)',
-                "            when (val state = uiState) {",
-                (
-                    f"                is {state_cls}.Loading -> LoadingStateView()"
-                    if use_shared_feedback_views
-                    else f"                is {state_cls}.Loading -> CircularProgressIndicator()"
-                ),
-                f"                is {state_cls}.Content -> {{",
-                '                    SummaryCard(title = "Status", valueText = state.summary)',
-                (
-                    '                    SearchField(query = query, onQueryChange = { query = it }, placeholder = "Search or enter")'
-                    if use_shared_feedback_views
-                    else '                    TextInput(value = query, onValueChange = { query = it }, label = "Input")'
-                ),
-                *[
-                    f'                    EntityListItem(title = "{escape_xml_text(item).replace(chr(34), "")}")'
-                    for item in (demo_items or [])
-                ],
-                "                    PrimaryButton(",
-                '                        label = "Continue",',
-                f"                        onClick = {{ {'showConfirmDialog = true' if screen.state_ir.requires_confirm_dialog else f'onEvent({event_cls}.PrimaryAction(query))'} }},",
-                "                    )",
-                *[
-                    f'                    PrimaryButton(label = "{escape_xml_text(lbl)}", onClick = {{ onNavigate("{tgt}") }}, variant = {package_name}.components.PrimaryButtonVariant.TONAL)'
-                    for lbl, tgt in (navigation_actions or [])
-                ],
-                *(
-                    [
-                        f'                    PrimaryButton(label = "Simulate Empty", onClick = {{ onEvent({event_cls}.MarkEmpty("No records matched")) }}, variant = {package_name}.components.PrimaryButtonVariant.TONAL)',
-                        f'                    PrimaryButton(label = "Simulate Error", onClick = {{ onEvent({event_cls}.ReportError("Preview error state")) }}, variant = {package_name}.components.PrimaryButtonVariant.TONAL)',
-                    ]
-                    if use_shared_feedback_views
-                    else []
-                ),
-                scanner_button.rstrip("\n"),
-                scanner_pane_ui.rstrip("\n"),
-                "                }",
-                f"                is {state_cls}.Empty -> {{",
-                (
-                    f'                    EmptyStateView(message = state.message, onRefresh = {{ onEvent({event_cls}.PrimaryAction("Ready")) }})'
-                    if use_shared_feedback_views
-                    else (
-                        '                    SummaryCard(title = "Empty", valueText = state.message)\n'
-                        f'                    PrimaryButton(label = "Refresh", onClick = {{ onEvent({event_cls}.Refresh) }})'
-                    )
-                ),
-                "                }",
-                f"                is {state_cls}.Error -> {{",
-                (
-                    f'                    ErrorStateView(message = state.message, onRetry = {{ onEvent({event_cls}.PrimaryAction("Recovered")) }})'
-                    if use_shared_feedback_views
-                    else (
-                        '                    SummaryCard(title = "Error", valueText = state.message)\n'
-                        f'                    PrimaryButton(label = "Retry", onClick = {{ onEvent({event_cls}.Retry) }})'
-                    )
-                ),
+                '    var query by remember { mutableStateOf("") }',
+                "    val uniStyle = LocalUniStyle.current",
+                "    val cardShape = RoundedCornerShape(uniStyle.surfacePhysics.cardRadiusDp.dp)",
+    confirm_state_decl.rstrip("\n"),
+    scanner_state_decl.rstrip("\n"),
+    f'    AdaptiveLayoutScaffold(modifier = modifier.imePadding(), supportingPane = {{ UniPanel(title = "{safe_title} Detail", supportingText = "{safe_purpose}") {{}} }}) {{ _ ->',
+        "        Column(",
+        "            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),",
+        "            verticalArrangement = Arrangement.spacedBy(DesignSpacing.md),",
+        "        ) {",
+        f'            Text(text = "{safe_title}", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics {{ heading() }})',
+        f'            Text(text = "{safe_purpose}", style = MaterialTheme.typography.bodyMedium)',
+        "            when (val state = uiState) {",
+        (
+            f"                is {state_cls}.Loading -> LoadingStateView()"
+            if use_shared_feedback_views
+            else f"                is {state_cls}.Loading -> CircularProgressIndicator()"
+        ),
+        f"                is {state_cls}.Content -> {{",
+        '                    UniPanel(',
+        '                        title = "Status",',
+        '                        supportingText = state.summary,',
+        '                        modifier = Modifier.platformSurfaceEffect(tier = UniSurfaceTier.L1_CARD, shape = cardShape, style = uniStyle),',
+        '                    ) {}',
+        (
+            '                    SearchField(query = query, onQueryChange = { query = it }, placeholder = "Search or enter")'
+            if use_shared_feedback_views
+            else '                    UniTextField(value = query, onValueChange = { query = it }, label = "Input")'
+        ),
+        *[
+            f'                    EntityListItem(title = "{escape_xml_text(item).replace(chr(34), "")}")'
+            for item in (demo_items or [])
+        ],
+        "                    UniActionButton(",
+        '                        label = "Continue",',
+        f"                        onClick = {{ {'showConfirmDialog = true' if screen.state_ir.requires_confirm_dialog else f'onEvent({event_cls}.PrimaryAction(query))'} }},",
+        "                    )",
+        *[
+            f'                    UniActionButton(label = "{escape_xml_text(lbl)}", onClick = {{ onNavigate("{tgt}") }}, variant = UniActionVariant.Secondary)'
+            for lbl, tgt in (navigation_actions or [])
+        ],
+        *(
+            [
+                f'                    UniActionButton(label = "Simulate Empty", onClick = {{ onEvent({event_cls}.MarkEmpty("No records matched")) }}, variant = UniActionVariant.Secondary)',
+                f'                    UniActionButton(label = "Simulate Error", onClick = {{ onEvent({event_cls}.ReportError("Preview error state")) }}, variant = UniActionVariant.Secondary)',
+            ]
+            if use_shared_feedback_views
+            else []
+        ),
+        scanner_button.rstrip("\n"),
+        scanner_pane_ui.rstrip("\n"),
+        "                }",
+        f"                is {state_cls}.Empty -> {{",
+        (
+            f'                    EmptyStateView(message = state.message, onRefresh = {{ onEvent({event_cls}.PrimaryAction("Ready")) }})'
+            if use_shared_feedback_views
+            else (
+                '                    UniStateCard(\n'
+                '                        kind = UniStateKind.Empty,\n'
+                '                        title = "Empty",\n'
+                '                        description = state.message,\n'
+                '                        primaryActionLabel = "Refresh",\n'
+                f'                        onPrimaryAction = {{ onEvent({event_cls}.Refresh) }},\n'
+                '                    )'
+            )
+        ),
+        "                }",
+        f"                is {state_cls}.Error -> {{",
+        (
+            f'                    ErrorStateView(message = state.message, onRetry = {{ onEvent({event_cls}.PrimaryAction("Recovered")) }})'
+            if use_shared_feedback_views
+            else (
+                '                    UniStateCard(\n'
+                '                        kind = UniStateKind.Error,\n'
+                '                        title = "Error",\n'
+                '                        description = state.message,\n'
+                '                        primaryActionLabel = "Retry",\n'
+                f'                        onPrimaryAction = {{ onEvent({event_cls}.Retry) }},\n'
+                '                    )'
+            )
+        ),
                 "                }",
                 offline_branch.rstrip("\n"),
                 "            }",

@@ -31,9 +31,10 @@ class NavigationCompiler:
             raise ValueError(f"Entry route '{topology.entry_route}' is missing from routes")
 
         contract_routes = {c.navigation.route for c in contracts if c.navigation is not None}
-        for r in routes:
-            if contract_routes and r not in contract_routes:
-                raise ValueError(f"Orphan navigation route '{r}' has no matching screen contract")
+        if not (len(routes) == 1 and len(contracts) <= 1):
+            for r in routes:
+                if contract_routes and r not in contract_routes:
+                    raise ValueError(f"Orphan navigation route '{r}' has no matching screen contract")
 
         deep_links: List[Dict[str, str]] = []
         for c in contracts:
@@ -52,8 +53,9 @@ class NavigationCompiler:
             container = "bottom_bar"
 
         route_entries = []
+        single_screen = len(routes) == 1 and len(contracts) == 1
         for c in contracts:
-            r = c.navigation.route if c.navigation else c.contract_id
+            r = routes[0] if single_screen else (c.navigation.route if c.navigation else c.contract_id)
             route_entries.append(
                 {
                     "screen_id": c.contract_id.split(".")[-2] if "." in c.contract_id else c.contract_id,
@@ -89,7 +91,8 @@ class NavigationCompiler:
         comp_lines = []
         for idx, item in enumerate(routes):
             route = item["route"]
-            const_name = f"ROUTE_{idx}_{re.sub(r'[^A-Za-z0-9]+', '_', route).upper().strip('_')}"
+            slug = re.sub(r'[^A-Za-z0-9]+', '_', route).upper().strip('_') or 'ROOT'
+            const_name = f"ROUTE_{idx}_{slug}"
             screen_fn = screen_symbols.get(route, f"Screen{idx}Route")
             const_lines.append(f'    const val {const_name} = "{route}"')
             comp_lines.append(f'        composable("{route}") {{ {screen_fn}(onNavigate = onNavigate) }}')

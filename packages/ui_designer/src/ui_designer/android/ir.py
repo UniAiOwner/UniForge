@@ -36,11 +36,11 @@ class AndroidTargetConfig(BaseModel):
     package_name: Optional[StrictStr] = None
     application_id: Optional[StrictStr] = None
     min_sdk: StrictInt = Field(default=26, ge=21, le=35)
-    target_sdk: StrictInt = Field(default=35, ge=26, le=36)
-    compile_sdk: StrictInt = Field(default=35, ge=26, le=36)
-    kotlin_version: StrictStr = "2.0.21"
-    agp_version: StrictStr = "8.7.2"
-    compose_bom_version: StrictStr = "2024.10.01"
+    target_sdk: StrictInt = Field(default=36, ge=26, le=36)
+    compile_sdk: StrictInt = Field(default=36, ge=26, le=36)
+    kotlin_version: StrictStr = "2.2.20"
+    agp_version: StrictStr = "8.13.2"
+    compose_bom_version: StrictStr = "2025.10.01"
 
 
 class CompilationDiagnostic(BaseModel):
@@ -155,8 +155,8 @@ class AndroidShellIR(BaseModel):
     sensitive_flag_secure: bool = False
     permissions: List[str] = Field(default_factory=list)
     min_sdk: int = 26
-    target_sdk: int = 35
-    compile_sdk: int = 35
+    target_sdk: int = 36
+    compile_sdk: int = 36
 
 
 class AndroidScreenIR(BaseModel):

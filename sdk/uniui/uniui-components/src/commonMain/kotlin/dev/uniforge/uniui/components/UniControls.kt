@@ -63,9 +63,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.uniforge.uniui.tokens.LocalUniStyle
 import dev.uniforge.uniui.tokens.UniTheme
 import dev.uniforge.uniui.tokens.UniDimensions
 import dev.uniforge.uniui.tokens.UniMotion
+import dev.uniforge.uniui.tokens.UniSurfaceTier
+import dev.uniforge.uniui.tokens.platformSurfaceEffect
 
 /**
  * Tactile spring-animated switch with 48dp minimum touch target and Role.Switch semantics.
@@ -79,30 +82,34 @@ fun UniSwitch(
     enabled: Boolean = true,
     reducedMotion: Boolean = false
 ) {
-    val semantic = UniTheme.semanticColors
+    val style = LocalUniStyle.current
+    val minDp = style.surfacePhysics.minTouchTargetDp.coerceAtLeast(48).dp
+    val rowShape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp)
+    val trackShape = if (style.surfacePhysics.cardRadiusDp == 0) RoundedCornerShape(0.dp) else CircleShape
+    val borderWidth = style.surfacePhysics.borderStrokeDp.coerceAtLeast(0f).dp
     val compactScale = LocalDensity.current.fontScale < 1.4f
     val trackColor by animateColorAsState(
         targetValue = when {
-            !enabled -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            checked -> MaterialTheme.colorScheme.primary
-            else -> if (semantic.isDark) semantic.borderStrong else MaterialTheme.colorScheme.outlineVariant
+            !enabled -> style.colors.surfaceContainer.copy(alpha = 0.5f)
+            checked -> style.colors.primary
+            else -> style.colors.surfaceContainer
         },
-        animationSpec = tween(durationMillis = if (reducedMotion) 0 else UniMotion.StandardMs),
+        animationSpec = tween(durationMillis = if (reducedMotion) 0 else style.motion.reducedMotionMs),
         label = "uniSwitchTrack"
     )
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 22.dp else 4.dp,
         animationSpec = if (reducedMotion) tween(0) else spring(
-            stiffness = UniMotion.PillStiffness,
-            dampingRatio = UniMotion.PillDampingRatio
+            stiffness = style.motion.springStiffness,
+            dampingRatio = style.motion.springDampingRatio
         ),
         label = "uniSwitchThumb"
     )
 
     Row(
         modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(UniDimensions.RadiusMd))
+            .defaultMinSize(minHeight = minDp)
+            .clip(rowShape)
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -118,7 +125,7 @@ fun UniSwitch(
             modifier = Modifier.weight(1f, fill = false),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
-            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (enabled) style.colors.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = if (compactScale) 1 else 3,
             softWrap = !compactScale,
             overflow = TextOverflow.Ellipsis
@@ -127,16 +134,23 @@ fun UniSwitch(
             modifier = Modifier
                 .width(48.dp)
                 .height(28.dp)
-                .clip(CircleShape)
-                .background(trackColor),
+                .clip(trackShape)
+                .background(trackColor)
+                .then(
+                    if (borderWidth > 0.dp) {
+                        Modifier.border(borderWidth, style.colors.outline, trackShape)
+                    } else {
+                        Modifier
+                    }
+                ),
             contentAlignment = Alignment.CenterStart
         ) {
             Box(
                 modifier = Modifier
                     .offset(x = thumbOffset)
                     .size(22.dp)
-                    .clip(CircleShape)
-                    .background(if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.surface)
+                    .clip(trackShape)
+                    .background(if (checked) style.colors.onPrimary else style.colors.surface)
             )
         }
     }
@@ -153,23 +167,26 @@ fun UniFilterChip(
     modifier: Modifier = Modifier,
     countBadge: Int? = null
 ) {
-    val semantic = UniTheme.semanticColors
+    val style = LocalUniStyle.current
+    val minDp = style.surfacePhysics.minTouchTargetDp.coerceAtLeast(48).dp
+    val chipShape = if (style.surfacePhysics.cardRadiusDp == 0) RoundedCornerShape(0.dp) else CircleShape
+    val borderWidth = style.surfacePhysics.borderStrokeDp.coerceAtLeast(1f).dp
     val compactScale = LocalDensity.current.fontScale < 1.4f
-    val containerColor = if (selected) semantic.coralSoft else Color.Transparent
-    val contentColor = if (selected) semantic.onCoralSoft else MaterialTheme.colorScheme.onSurfaceVariant
-    val borderColor = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant
+    val containerColor = if (selected) style.colors.primary.copy(alpha = 0.14f) else style.colors.surface
+    val contentColor = if (selected) style.colors.primary else style.colors.onSurface
+    val borderColor = if (selected) style.colors.primary else style.colors.outline
 
     Surface(
         modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(CircleShape)
+            .defaultMinSize(minHeight = minDp)
+            .clip(chipShape)
             .clickable(role = Role.Checkbox, onClick = onClick)
             .semantics {
                 contentDescription = if (selected) "$label, selected" else label
             },
-        shape = CircleShape,
+        shape = chipShape,
         color = containerColor,
-        border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor)
+        border = BorderStroke(if (selected) borderWidth + 0.5.dp else borderWidth, borderColor)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = UniDimensions.SpaceMd, vertical = UniDimensions.SpaceSm),
@@ -223,18 +240,21 @@ fun UniTextField(
     imeAction: ImeAction = ImeAction.Done,
     onImeAction: () -> Unit = {}
 ) {
-    val semantic = UniTheme.semanticColors
+    val style = LocalUniStyle.current
+    val minDp = style.surfacePhysics.minTouchTargetDp.coerceAtLeast(48).dp
+    val fieldShape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp)
+    val baseBorder = style.surfacePhysics.borderStrokeDp.coerceAtLeast(1f).dp
     var focused by remember { mutableStateOf(false) }
     val isError = !errorText.isNullOrBlank()
     val borderWidth by animateDpAsState(
-        targetValue = if (focused || isError) 2.dp else 1.dp,
-        animationSpec = tween(UniMotion.ShortMs),
+        targetValue = if (focused || isError) baseBorder + 1.dp else baseBorder,
+        animationSpec = tween(style.motion.reducedMotionMs),
         label = "uniTextFieldBorderWidth"
     )
     val borderColor = when {
-        isError -> semantic.rose
-        focused -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.outlineVariant
+        isError -> style.colors.error
+        focused -> style.colors.primary
+        else -> style.colors.outline
     }
 
     Column(
@@ -247,15 +267,14 @@ fun UniTextField(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = if (isError) semantic.rose else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (isError) style.colors.error else MaterialTheme.colorScheme.onSurfaceVariant
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 48.dp)
-                .clip(RoundedCornerShape(UniDimensions.RadiusMd))
-                .background(if (semantic.isDark) semantic.surfaceRaised else MaterialTheme.colorScheme.surface)
-                .border(borderWidth, borderColor, RoundedCornerShape(UniDimensions.RadiusMd))
+                .defaultMinSize(minHeight = minDp)
+                .platformSurfaceEffect(tier = UniSurfaceTier.L1_CARD, shape = fieldShape, style = style)
+                .border(borderWidth, borderColor, fieldShape)
                 .padding(horizontal = UniDimensions.SpaceMd, vertical = UniDimensions.SpaceSm),
             contentAlignment = Alignment.CenterStart
         ) {
@@ -275,9 +294,9 @@ fun UniTextField(
                     .onFocusChanged { focused = it.isFocused },
                 singleLine = singleLine,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = style.colors.onSurface
                 ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                cursorBrush = SolidColor(style.colors.primary),
                 keyboardOptions = KeyboardOptions(imeAction = imeAction),
                 keyboardActions = KeyboardActions(
                     onDone = { onImeAction() },
@@ -290,7 +309,7 @@ fun UniTextField(
             Text(
                 text = supportMessage,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (isError) semantic.rose else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (isError) style.colors.error else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

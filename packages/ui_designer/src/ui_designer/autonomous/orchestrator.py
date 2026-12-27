@@ -36,7 +36,12 @@ from ui_designer.autonomous.verification import AutonomousVerificationEngine
 from ui_designer.autonomous.visual_feedback import VisualFeedbackController
 from ui_designer.core.models import AuditSeverity
 from ui_designer.design_intelligence.style_gate import ProjectStyleContract, load_style_lock
+from ui_designer.intelligence.pattern_sanitizer import PatternSanitizer
 from ui_designer.verification.models import BuildGateStatus
+from ui_designer.visual_qa.reference_free_inspector import (
+    inspect_layout_bounds,
+    write_ui_qa_proof,
+)
 
 _RUN_STATE_FILE = ".uniforge_engineering_run.json"
 logger = logging.getLogger(__name__)
@@ -360,8 +365,57 @@ class AutonomousEngineeringOrchestrator:
         # Stage 5: Visual Feedback Loop (P11)
         if "WI-05-VISUAL" not in completed_ids or run.visual_feedback is None:
             self._append_event(run, EngineeringExecutionState.VISUAL_ANALYSIS, "VISUAL_LOOP_STARTED", "Running P11 visual feedback.")
+            kotlin_sources = [
+                p.read_text(encoding="utf-8", errors="ignore")
+                for p in sorted(ws.rglob("*.kt"))[:200]
+                if p.is_file()
+            ]
+            budget_no_blur = (
+                effective_style is not None and effective_style.a11y_floor == "budget_no_blur"
+            )
+            qa_report = inspect_layout_bounds(
+                (),
+                kotlin_sources=kotlin_sources,
+                budget_no_blur=budget_no_blur,
+            )
+            sanitized = PatternSanitizer.sanitize_and_score(
+                plan.application_contract.app_name,
+                plan.application_contract.start_screen_id,
+                " ".join(s.name for s in plan.application_contract.screens),
+            )
+            if not sanitized.sanitization_verified:
+                qa_report.passed = False
+                qa_report.violations.extend(
+                    f"PATTERN_SANITIZER_LEAK: {f}" for f in sanitized.leak_findings
+                )
+            artifact_sha256 = hashlib.sha256(
+                "|".join(
+                    f"{a.relative_path}:{a.sha256}"
+                    for a in sorted(run.source_manifest.artifacts, key=lambda x: x.relative_path)
+                ).encode("utf-8")
+            ).hexdigest()
+            write_ui_qa_proof(
+                ws,
+                style_pack_id=(
+                    effective_style.style_pack_id.value
+                    if effective_style is not None
+                    else "pack_m3_expressive"
+                ),
+                report=qa_report,
+                gates={
+                    "pattern_sanitizer": "PASS" if sanitized.sanitization_verified else "BLOCKED",
+                    "law_acc_001": "PASS" if qa_report.currency_float_violations == 0 else "BLOCKED",
+                    "reference_free_qa": "PASS" if qa_report.passed else "BLOCKED",
+                },
+                artifact_sha256=artifact_sha256,
+            )
             vfb: VisualFeedbackResult = self.visual_controller.run_feedback_loop(
-                ws, plan, autonomy_level=run.autonomy_level
+                ws,
+                plan,
+                autonomy_level=run.autonomy_level,
+                kotlin_sources=kotlin_sources,
+                budget_no_blur=budget_no_blur,
+                expected_artifact_sha256=artifact_sha256,
             )
             run.visual_feedback = vfb
             self._mark_work_item(plan, "WI-05-VISUAL", "COMPLETED")

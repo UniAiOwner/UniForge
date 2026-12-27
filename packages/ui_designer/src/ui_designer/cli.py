@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+import inspect
 import json
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, Optional
 
 import typer
 from rich.console import Console
@@ -33,7 +35,14 @@ from ui_designer.cli_ops import (
 )
 from ui_designer.core.contracts import load_contract_file
 from ui_designer.core.designer import UniUiDesigner
-from ui_designer.core.intelligence_models import ResearchSource, RichProductContext, TrustTier, UDCBundle
+from ui_designer.core.intelligence_models import (
+    NavigationTopology,
+    ResearchSource,
+    RichProductContext,
+    ScreenComposition,
+    TrustTier,
+    UDCBundle,
+)
 from ui_designer.core.models import LayerId, LayerStatus
 from ui_designer.intelligence.research import LocalOnlyResearchProvider
 
@@ -503,7 +512,12 @@ def ui_scaffold_cmd(
         StyleSchemaMismatchError,
         load_style_lock,
     )
-    from ui_designer.visual_qa.reference_free_inspector import check_law_acc_001_kotlin
+    from ui_designer.intelligence.pattern_sanitizer import PatternSanitizer
+    from ui_designer.visual_qa.reference_free_inspector import (
+        check_law_acc_001_kotlin,
+        inspect_layout_bounds,
+        write_ui_qa_proof,
+    )
     from ui_designer.web.compiler import WebTypeScriptCompiler
 
     root = Path(repo).resolve()
@@ -545,13 +559,40 @@ def ui_scaffold_cmd(
                 offline_first=udc.product_context.offline_first,
             )
             ds = designer.generate_design_system(ctx, style_contract=style_contract)
-            bundle = designer.compose(ctx, ds).model_copy(update={"contracts": [udc]})
+            composed = designer.compose(ctx, ds)
+            entry_route = udc.navigation.route if udc.navigation and udc.navigation.route else "home"
+            screen_id = entry_route.strip("/").replace("/", "_") or "home"
+            single_nav = NavigationTopology(
+                entry_route=entry_route,
+                container="single_screen",
+                routes=[entry_route],
+                edges=[],
+                predictive_back=udc.navigation.predictive_back if udc.navigation else True,
+            )
+            single_screen = ScreenComposition(
+                screen_id=screen_id,
+                route=entry_route,
+                title=udc.product_context.project_name,
+                purpose=f"{udc.product_context.domain} workspace",
+                component_ids=[c.id for c in udc.components] or [c.component_id for c in ds.components],
+                state_contracts=composed.screens[0].state_contracts if composed.screens else [],
+            )
+            bundle = composed.model_copy(
+                update={
+                    "navigation": single_nav,
+                    "screens": [single_screen],
+                    "contracts": [udc],
+                }
+            )
     except (OSError, ValueError, RuntimeError) as exc:
         console.print(f"[bold red]✘ Invalid contract/bundle:[/bold red] {exc}")
         raise typer.Exit(code=2) from exc
 
     out_root = Path(output).resolve() if output is not None else (root / "generated-ui")
     acc_violations: list[str] = []
+    kotlin_sources: list[str] = []
+    web_diagnostics: list[str] = []
+    artifact_digest_parts: list[str] = []
     android_status: Optional[str] = None
     web_status: Optional[str] = None
     failed = False
@@ -561,10 +602,15 @@ def ui_scaffold_cmd(
         app_default = application_id or pkg_default
         cfg = AndroidTargetConfig(mode=ProjectMode.NEW, package_name=pkg_default, application_id=app_default)
         android_out = (out_root / "android") if norm_platform == "dual" else out_root
-        ares = designer.generate_android(bundle, ds, android_out, cfg, dry_run=dry_run)
+        gen_kwargs: Dict[str, Any] = {"dry_run": dry_run}
+        if "style_contract" in inspect.signature(designer.generate_android).parameters:
+            gen_kwargs["style_contract"] = style_contract
+        ares = designer.generate_android(bundle, ds, android_out, cfg, **gen_kwargs)
         android_status = ares.status.value
         for art in ares.artifacts:
+            artifact_digest_parts.append(f"android:{art.rel_path}:{hashlib.sha256(art.content.encode('utf-8')).hexdigest()}")
             if art.rel_path.endswith(".kt"):
+                kotlin_sources.append(art.content)
                 acc_violations.extend(check_law_acc_001_kotlin(art.content))
         if ares.status == CompilationStatus.FAILED:
             failed = True
@@ -578,12 +624,51 @@ def ui_scaffold_cmd(
             output_dir=web_out,
         )
         web_status = wres.status
+        web_diagnostics.extend(wres.diagnostics)
         acc_violations.extend(wres.diagnostics)
+        for rel_path, content in wres.artifacts.items():
+            artifact_digest_parts.append(f"web:{rel_path}:{hashlib.sha256(content.encode('utf-8')).hexdigest()}")
         if wres.status == "FAILED":
             failed = True
 
     if acc_violations:
         failed = True
+
+    qa_report = inspect_layout_bounds(
+        (),
+        kotlin_sources=kotlin_sources,
+        budget_no_blur=(style_contract.a11y_floor == "budget_no_blur"),
+    )
+    sanitized = PatternSanitizer.sanitize_and_score(
+        bundle.bundle_id,
+        bundle.project_name,
+        bundle.model_dump_json(),
+    )
+    if not sanitized.sanitization_verified:
+        qa_report.passed = False
+        qa_report.violations.extend(f"PATTERN_SANITIZER_LEAK: {f}" for f in sanitized.leak_findings)
+    if web_diagnostics:
+        qa_report.passed = False
+        qa_report.violations.extend(f"WEB_COMPILER_DIAGNOSTIC: {d}" for d in web_diagnostics)
+    if failed:
+        qa_report.passed = False
+
+    qa_verdict = "PASS" if (qa_report.passed and not failed) else "BLOCKED"
+    if not dry_run:
+        artifact_sha256 = hashlib.sha256(
+            "\n".join(sorted(artifact_digest_parts)).encode("utf-8")
+        ).hexdigest()
+        write_ui_qa_proof(
+            root,
+            style_pack_id=style_contract.style_pack_id.value,
+            report=qa_report,
+            gates={
+                "pattern_sanitizer": "PASS" if sanitized.sanitization_verified else "BLOCKED",
+                "law_acc_001": "PASS" if (qa_report.currency_float_violations == 0 and not web_diagnostics) else "BLOCKED",
+                "reference_free_qa": qa_verdict,
+            },
+            artifact_sha256=artifact_sha256,
+        )
 
     payload = {
         "style_pack_id": style_contract.style_pack_id.value,
@@ -591,19 +676,21 @@ def ui_scaffold_cmd(
         "android_status": android_status,
         "web_status": web_status,
         "law_acc_001_violations": acc_violations,
+        "qa_verdict": qa_verdict,
         "dry_run": dry_run,
         "output_dir": str(out_root),
     }
     if json_out:
         typer.echo(json.dumps(payload, indent=2))
     else:
-        status_label = "FAILED" if failed else "SUCCESS"
+        status_label = "FAILED" if (failed or qa_verdict != "PASS") else "SUCCESS"
         console.print(
-            f"[bold {'red' if failed else 'green'}]✓ Scaffold {status_label}:[/bold {'red' if failed else 'green'}] "
-            f"style={style_contract.style_pack_id.value}, platform={norm_platform}, acc_violations={len(acc_violations)}"
+            f"[bold {'red' if (failed or qa_verdict != 'PASS') else 'green'}]✓ Scaffold {status_label}:[/bold {'red' if (failed or qa_verdict != 'PASS') else 'green'}] "
+            f"style={style_contract.style_pack_id.value}, platform={norm_platform}, "
+            f"qa_verdict={qa_verdict}, acc_violations={len(acc_violations)}"
         )
 
-    if failed:
+    if failed or qa_verdict != "PASS":
         raise typer.Exit(code=1)
 
 

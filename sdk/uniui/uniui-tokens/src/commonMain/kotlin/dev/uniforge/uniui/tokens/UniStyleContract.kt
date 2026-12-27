@@ -81,7 +81,7 @@ data class UniStyleContract(
 )
 
 val LocalUniStyle = staticCompositionLocalOf<UniStyleContract> {
-    error("UniStyleContract not provided. Wrap UI in UniTheme(style = GeneratedUniStylePack).")
+    error("UniStyleContract not provided. Wrap UI in UniDesignTheme(style = GeneratedUniStyleContract).")
 }
 
 /**

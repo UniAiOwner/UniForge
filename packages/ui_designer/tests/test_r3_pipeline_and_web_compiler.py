@@ -192,3 +192,131 @@ def test_r3_web_ast_and_typescript_compiler_enforces_law_acc_001(
     bad_ts = "const totalAmount = parseFloat('12.34');\nconst price = 10.50;\n"
     viols = check_law_acc_001_typescript(bad_ts)
     assert len(viols) >= 2
+
+
+def test_r3_cli_scaffold_single_udc_builds_single_screen_and_writes_qa_proof(
+    tmp_path: Path,
+    style_lock_fixture: tuple[Path, ProjectStyleContract],
+) -> None:
+    designer = UniUiDesigner()
+    analysis = designer.analyze("Retail POS billing with GST invoices", project_name="SingleScreenPos")
+    single_udc = analysis["udc_bundle"].contracts[0]
+    udc_file = tmp_path / "single_udc.json"
+    udc_file.write_text(single_udc.model_dump_json(indent=2), encoding="utf-8")
+
+    locked_repo, _ = style_lock_fixture
+    out_dir = tmp_path / "single_out"
+    runner = CliRunner()
+    with patch.object(
+        WebTypeScriptCompiler,
+        "compile",
+        wraps=WebTypeScriptCompiler().compile,
+    ) as spy_compile:
+        res = runner.invoke(
+            ui_app,
+            [
+                "scaffold",
+                "--repo",
+                str(locked_repo),
+                "--contract",
+                str(udc_file),
+                "--output",
+                str(out_dir),
+                "--platform",
+                "web",
+                "--json",
+            ],
+        )
+    assert res.exit_code == 0, res.stdout
+    payload = json.loads(res.stdout)
+    assert payload["qa_verdict"] == "PASS"
+
+    compiled_bundle = spy_compile.call_args[0][0]
+    assert compiled_bundle.navigation.container == "single_screen"
+    assert len(compiled_bundle.navigation.routes) == 1
+    assert compiled_bundle.navigation.edges == []
+    assert len(compiled_bundle.screens) == 1
+
+    proof = json.loads((locked_repo / ".unigov" / "ui_qa_proof.json").read_text(encoding="utf-8"))
+    assert proof["verdict"] == "PASS"
+    assert proof["status"] == "PASS"
+
+
+def test_r3_cli_scaffold_qa_failure_writes_blocked_proof_and_exits_1(
+    tmp_path: Path,
+    style_lock_fixture: tuple[Path, ProjectStyleContract],
+) -> None:
+    from ui_designer.web.compiler import WebCompilationResult
+
+    designer = UniUiDesigner()
+    analysis = designer.analyze("Retail POS billing", project_name="BlockedScaffold")
+    bundle = analysis["udc_bundle"]
+    ds = analysis["design_system"]
+    bundle_file = tmp_path / "bundle.json"
+    bundle_file.write_text(bundle.model_dump_json(indent=2), encoding="utf-8")
+
+    locked_repo, style_contract = style_lock_fixture
+    ast_tree = build_uniui_ast(bundle, ds, style_contract=style_contract)
+    out_dir = tmp_path / "blocked_out"
+    runner = CliRunner()
+    with patch.object(
+        WebTypeScriptCompiler,
+        "compile",
+        return_value=WebCompilationResult(
+            compilation_id="comp-blocked",
+            status="FAILED",
+            project_name="BlockedScaffold",
+            style_pack_id=style_contract.style_pack_id.value,
+            ast=ast_tree,
+            diagnostics=["LAW-ACC-001: float currency in generated TS"],
+            artifacts={},
+        ),
+    ):
+        res = runner.invoke(
+            ui_app,
+            [
+                "scaffold",
+                "--repo",
+                str(locked_repo),
+                "--contract",
+                str(bundle_file),
+                "--output",
+                str(out_dir),
+                "--platform",
+                "web",
+                "--json",
+            ],
+        )
+    assert res.exit_code == 1
+    payload = json.loads(res.stdout)
+    assert payload["qa_verdict"] == "BLOCKED"
+    proof = json.loads((locked_repo / ".unigov" / "ui_qa_proof.json").read_text(encoding="utf-8"))
+    assert proof["verdict"] == "BLOCKED"
+
+
+def test_r3_fail_closed_defaults_p5_and_visual_feedback(tmp_path: Path) -> None:
+    from ui_designer.autonomous.models import AutonomyLevel
+    from ui_designer.autonomous.visual_feedback import VisualFeedbackController
+    from ui_designer.verification.orchestrator import P5RuntimeOrchestrator
+
+    designer = UniUiDesigner()
+    analysis = designer.analyze("Retail POS billing", project_name="FailClosedDefault")
+    contract = analysis["udc_bundle"].contracts[0]
+
+    with pytest.raises(StyleLockMissingError):
+        P5RuntimeOrchestrator().verify(contract, tmp_path / "no_lock_p5")
+
+    plan = designer.plan_application_from_brief(
+        ApplicationBrief(
+            app_name="FailClosedDefault",
+            package_name="com.uniforge.failcloseddefault",
+            purpose="Retail POS",
+            screen_names=["Home"],
+        )
+    )
+    with pytest.raises(StyleLockMissingError):
+        VisualFeedbackController().run_feedback_loop(
+            tmp_path / "no_lock_vfb",
+            plan,
+            autonomy_level=AutonomyLevel.LEVEL_2_GENERATE,
+        )

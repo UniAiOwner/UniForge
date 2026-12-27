@@ -21,6 +21,7 @@ from ui_designer.autonomous import (
     topological_sort_work_items,
 )
 from ui_designer.core.designer import UniUiDesigner
+from ui_designer.design_intelligence.style_gate import ProjectStyleContract, save_style_lock
 
 
 def _sample_brief() -> ApplicationBrief:
@@ -106,6 +107,7 @@ def test_orchestrator_autonomy_levels_cancel_resume_and_idempotency(tmp_path: Pa
     assert plan_run.source_manifest is None
 
     full_ws = tmp_path / "full_ws"
+    save_style_lock(full_ws, ProjectStyleContract(project_name=brief.app_name))
     r1 = designer.run_autonomous_engineering(brief, full_ws, autonomy_level=AutonomyLevel.LEVEL_4_CERTIFY)
     assert r1.state == EngineeringExecutionState.COMPLETED_WITH_WARNINGS
     assert r1.certification is not None

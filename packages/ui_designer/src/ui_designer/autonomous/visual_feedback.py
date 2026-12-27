@@ -133,7 +133,7 @@ class VisualFeedbackController:
         autonomy_level: AutonomyLevel,
         use_real_device: bool = False,
         adb_serial: Optional[str] = None,
-        require_qa_proof: bool = False,
+        require_qa_proof: bool = True,
         semantic_boxes: Optional[Sequence[SemanticBox]] = None,
         kotlin_sources: Sequence[str] = (),
         budget_no_blur: bool = False,

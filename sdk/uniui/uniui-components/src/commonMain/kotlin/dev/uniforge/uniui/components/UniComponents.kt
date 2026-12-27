@@ -91,7 +91,9 @@ import dev.uniforge.uniui.tokens.UniCompositionMode
 import dev.uniforge.uniui.tokens.UniDimensions
 import dev.uniforge.uniui.tokens.UniElevation
 import dev.uniforge.uniui.tokens.UniMotion
+import dev.uniforge.uniui.tokens.UniSurfaceTier
 import dev.uniforge.uniui.tokens.UniTheme
+import dev.uniforge.uniui.tokens.platformSurfaceEffect
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -243,25 +245,40 @@ fun UniActionButton(
     loading: Boolean = false,
     icon: (@Composable () -> Unit)? = null
 ) {
+    val style = LocalUniStyle.current
+    val minDp = style.surfacePhysics.minTouchTargetDp.coerceAtLeast(48).dp
+    val shape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp)
+    val borderWidth = style.surfacePhysics.borderStrokeDp.coerceAtLeast(0f).dp
     val colors = when (variant) {
-        UniActionVariant.Primary -> ButtonDefaults.buttonColors()
-        UniActionVariant.Secondary -> ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        UniActionVariant.Primary -> ButtonDefaults.buttonColors(
+            containerColor = style.colors.primary,
+            contentColor = style.colors.onPrimary
         )
-        UniActionVariant.Tertiary -> ButtonDefaults.textButtonColors()
+        UniActionVariant.Secondary -> ButtonDefaults.buttonColors(
+            containerColor = style.colors.surfaceContainer,
+            contentColor = style.colors.onSurface
+        )
+        UniActionVariant.Tertiary -> ButtonDefaults.textButtonColors(
+            contentColor = style.colors.primary
+        )
         UniActionVariant.Destructive -> ButtonDefaults.buttonColors(
-            containerColor = UniTheme.semanticColors.danger,
+            containerColor = style.colors.error,
             contentColor = UniTheme.semanticColors.onDanger
         )
     }
+    val border = if (variant != UniActionVariant.Tertiary && borderWidth > 0.dp) {
+        BorderStroke(borderWidth, style.colors.outline)
+    } else {
+        null
+    }
     Button(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = 48.dp)
+        modifier = modifier.defaultMinSize(minWidth = minDp, minHeight = minDp)
             .semantics { if (loading) stateDescription = "Loading" },
         enabled = enabled && !loading,
-        shape = MaterialTheme.shapes.medium,
-        colors = colors
+        shape = shape,
+        colors = colors,
+        border = border
     ) {
         if (loading) {
             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -291,12 +308,21 @@ fun UniIconActionButton(
     loading: Boolean = false,
     icon: @Composable () -> Unit
 ) {
+    val style = LocalUniStyle.current
+    val minDp = style.surfacePhysics.minTouchTargetDp.coerceAtLeast(48).dp
+    val shape = if (style.surfacePhysics.cardRadiusDp == 0) RoundedCornerShape(0.dp) else CircleShape
+    val borderWidth = style.surfacePhysics.borderStrokeDp.coerceAtLeast(0f).dp
     Button(
         onClick = onClick,
-        modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+        modifier = modifier.sizeIn(minWidth = minDp, minHeight = minDp)
             .semantics { this.contentDescription = contentDescription; if (loading) stateDescription = "Loading" },
         enabled = enabled && !loading,
-        shape = CircleShape,
+        shape = shape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = style.colors.primary,
+            contentColor = style.colors.onPrimary
+        ),
+        border = if (borderWidth > 0.dp) BorderStroke(borderWidth, style.colors.outline) else null,
         contentPadding = ButtonDefaults.ContentPadding
     ) {
         if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else icon()
@@ -394,29 +420,27 @@ fun UniPanel(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
+    val style = LocalUniStyle.current
     val semantic = UniTheme.semanticColors
     val isDarkElevated = variant == UniPanelVariant.Elevated && semantic.isDark
     val interactive = variant == UniPanelVariant.Interactive && onClick != null
-    val shape = MaterialTheme.shapes.large
-    val surfaceModifier = if (interactive) {
-        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick!!)
-    } else modifier.fillMaxWidth()
-    val elevation = when (variant) {
-        UniPanelVariant.Standard, UniPanelVariant.Contextual -> UniElevation.None
-        UniPanelVariant.Elevated, UniPanelVariant.Interactive -> UniElevation.Low
+    val minDp = style.surfacePhysics.minTouchTargetDp.coerceAtLeast(48).dp
+    val shape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp)
+    val tier = when (variant) {
+        UniPanelVariant.Contextual -> UniSurfaceTier.L0_CANVAS
+        UniPanelVariant.Elevated -> UniSurfaceTier.L2_HERO
+        UniPanelVariant.Standard, UniPanelVariant.Interactive -> UniSurfaceTier.L1_CARD
     }
-    val containerColor = when {
-        variant == UniPanelVariant.Contextual -> MaterialTheme.colorScheme.surfaceVariant
-        isDarkElevated -> semantic.surfaceRaised
-        else -> MaterialTheme.colorScheme.surface
-    }
-    val borderColor = if (isDarkElevated) semantic.borderStrong else MaterialTheme.colorScheme.outlineVariant
+    val surfaceModifier = modifier
+        .fillMaxWidth()
+        .then(if (interactive) Modifier.defaultMinSize(minHeight = minDp).clickable(role = Role.Button, onClick = onClick!!) else Modifier)
+        .platformSurfaceEffect(tier = tier, shape = shape, style = style)
     val innerGlowModifier = if (isDarkElevated) {
         Modifier.drawWithCache {
             val glowRadius = size.maxDimension * 0.78f
             val emberGlow = Brush.radialGradient(
                 colors = listOf(
-                    UniColors.PrimaryDark.copy(alpha = 0.08f),
+                    style.colors.primary.copy(alpha = 0.08f),
                     semantic.atmosphericPeach.copy(alpha = 0.14f),
                     Color.Transparent
                 ),
@@ -426,7 +450,7 @@ fun UniPanel(
             val rimBrush = Brush.horizontalGradient(
                 colors = listOf(
                     Color.Transparent,
-                    UniColors.PrimaryDark.copy(alpha = 0.18f),
+                    style.colors.primary.copy(alpha = 0.18f),
                     Color.Transparent
                 )
             )
@@ -446,9 +470,9 @@ fun UniPanel(
     Card(
         modifier = surfaceModifier,
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = BorderStroke(1.dp, borderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        border = null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             Modifier.fillMaxWidth().then(innerGlowModifier).padding(UniDimensions.SpaceLg),
@@ -498,13 +522,15 @@ fun UniMetricCard(
     value: String,
     supporting: String,
     modifier: Modifier = Modifier,
-    accent: Color = UniColors.Primary,
+    accent: Color = LocalUniStyle.current.colors.primary,
     semanticLabel: String = "$label KPI",
     unit: String? = null,
     state: UniMetricState = UniMetricState.Ready,
     variant: UniMetricCardVariant = UniMetricCardVariant.Standard,
     glyph: UniMetricGlyph? = null
 ) {
+    val style = LocalUniStyle.current
+    val glyphShape = RoundedCornerShape((style.surfacePhysics.cardRadiusDp / 3).coerceAtLeast(0).dp)
     UniPanel(
         title = label,
         modifier = modifier.semantics(mergeDescendants = true) {},
@@ -513,7 +539,7 @@ fun UniMetricCard(
             {
                 Surface(
                     modifier = Modifier.size(24.dp),
-                    shape = RoundedCornerShape(7.dp),
+                    shape = glyphShape,
                     color = accent.copy(alpha = 0.13f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -671,21 +697,30 @@ fun UniDataRow(
     value: String,
     status: String,
     modifier: Modifier = Modifier,
-    statusTint: Color = UniColors.Success,
+    statusTint: Color = LocalUniStyle.current.colors.success,
     variant: UniDataRowVariant = UniDataRowVariant.Standard,
     selected: Boolean = false,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null
 ) {
+    val style = LocalUniStyle.current
+    val minDp = style.surfacePhysics.minTouchTargetDp.coerceAtLeast(48).dp
+    val shape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp)
     val interactive = variant == UniDataRowVariant.Selectable || variant == UniDataRowVariant.Actionable
+    val baseModifier = modifier
+        .fillMaxWidth()
+        .platformSurfaceEffect(tier = UniSurfaceTier.L1_CARD, shape = shape, style = style)
     val rowModifier = if (interactive && onClick != null) {
-        modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-    } else modifier.fillMaxWidth()
+        baseModifier.heightIn(min = minDp).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+    } else baseModifier
     Row(
         modifier = rowModifier.semantics(mergeDescendants = true) {
             contentDescription = "$title. $supportingText. $value. $status."
             if (variant == UniDataRowVariant.Selectable) this.selected = selected
-        }.padding(vertical = if (variant == UniDataRowVariant.Compact) UniDimensions.SpaceXs else UniDimensions.SpaceSm),
+        }.padding(
+            horizontal = UniDimensions.SpaceMd,
+            vertical = if (variant == UniDataRowVariant.Compact) UniDimensions.SpaceXs else UniDimensions.SpaceSm
+        ),
         horizontalArrangement = Arrangement.spacedBy(UniDimensions.SpaceMd),
         verticalAlignment = Alignment.CenterVertically
     ) {
