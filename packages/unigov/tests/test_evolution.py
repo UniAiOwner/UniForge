@@ -232,6 +232,7 @@ def test_explicit_approval_and_rollback_parity(tmp_path: Path):
         proposal.proposal_id,
         human_approved_by="shoeb_ahmad",
         assurance_evidence_id="ev-evo-test-1",
+        require_runner_receipt=False,
     )
     assert success is True
     assert target.read_text(encoding="utf-8") == candidate_code

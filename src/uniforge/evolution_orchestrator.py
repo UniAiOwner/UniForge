@@ -26,6 +26,7 @@ from univerify.assurance_gate import (
     AssuranceGateResult,
     EvidenceAssuranceGate,
     EvidenceItem,
+    EvidenceKind,
 )
 
 from uniforge.uf_bm_runner import (
@@ -279,6 +280,7 @@ class EvolutionOrchestrator:
             eval_result.proposal.proposal_id,
             human_approved_by=human_approved_by,
             assurance_evidence_id=ev_id,
+            require_runner_receipt=not allow_synthetic_unverified,
         )
         updated = self.engine.ledger.get_proposal(eval_result.proposal.proposal_id) or eval_result.proposal
         new_result = eval_result.model_copy(
@@ -377,14 +379,31 @@ class EvolutionOrchestrator:
             pass_rate=stat_report.metrics["pass_rate"].candidate_median,
             test_pass_count=max(1, len(c_pts)),
         )
+        effective_evidence = list(evidence_items)
+        effective_rev = expected_revision_id
+        if not effective_evidence and stat_report.runner_execution_id and stat_report.source_tag == "UF_BM_SUITE_RUNNER":
+            import hashlib as _hashlib
+
+            cand_rev = _hashlib.sha256(candidate_content.encode("utf-8")).hexdigest()[:12]
+            effective_rev = effective_rev or cand_rev
+            effective_evidence = [
+                EvidenceItem(
+                    evidence_id=stat_report.runner_execution_id,
+                    kind=EvidenceKind.INDEPENDENTLY_VERIFIED,
+                    revision_id=effective_rev,
+                    source="uf_bm_runner",
+                    summary=f"UFBMSuiteRunner paired evaluation ({stat_report.n_trials} trials, promote_allowed={stat_report.promote_allowed})",
+                )
+            ]
+
         res = self.propose_and_evaluate(
             target_file=target_file,
             candidate_content=candidate_content,
             baseline_metrics=base_m,
             candidate_metrics=cand_m,
             target_metric=target_metric,
-            evidence_items=evidence_items,
-            expected_revision_id=expected_revision_id,
+            evidence_items=effective_evidence,
+            expected_revision_id=effective_rev,
         )
         if res.proposal.status == EvolutionStatus.PENDING_APPROVAL and stat_report.runner_execution_id:
             self.engine.ledger.record_runner_receipt(

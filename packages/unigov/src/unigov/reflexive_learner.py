@@ -136,6 +136,86 @@ class CandidateInvariantRule(BaseModel):
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
+class FaultTarget(BaseModel):
+    """Ranked fault localization target fusing Ochiai, decay salience, and blast-radius damping."""
+
+    rule_id: str
+    error_signature: str
+    file_path: str
+    ochiai_score: float
+    decay_salience: float
+    blast_radius: int = 0
+    target_score: float
+    episode_count: int
+    remediation_hint: str = ""
+
+
+def rank_fault_targets(
+    episodes: List[ErrorEpisode],
+    *,
+    module_profiles: Optional[Dict[str, Dict[str, Any]]] = None,
+    pass_counts_by_file: Optional[Dict[str, int]] = None,
+    min_score: float = 0.35,
+    now: Optional[datetime] = None,
+) -> List[FaultTarget]:
+    """Rank fault targets using Ochiai similarity, decay salience, and blast-radius damping."""
+    if not episodes:
+        return []
+    profiles = module_profiles or {}
+    passes = pass_counts_by_file or {}
+
+    by_sig_file: Dict[Tuple[str, str], List[ErrorEpisode]] = {}
+    total_by_file: Dict[str, int] = {}
+    for ep in episodes:
+        fp = ep.file_path.strip().replace("\\", "/")
+        if not fp:
+            continue
+        by_sig_file.setdefault((ep.error_signature, fp), []).append(ep)
+        total_by_file[fp] = total_by_file.get(fp, 0) + 1
+
+    total_eps = len(episodes)
+    targets: List[FaultTarget] = []
+    for (sig, fp), group in by_sig_file.items():
+        prof = profiles.get(fp, {})
+        if bool(prof.get("is_immutable_kernel", False)):
+            continue
+        blast = int(prof.get("transitive_blast_radius", 0))
+        has_tests = bool(prof.get("has_tests", True))
+        if blast >= 3 and not has_tests:
+            continue
+
+        e_f = len(group)
+        n_f = max(0, total_eps - e_f)
+        e_p = max(0, int(passes.get(fp, 0)))
+        denom = math.sqrt((e_f + n_f) * (e_f + e_p) + 1e-9)
+        ochiai = e_f / denom if denom > 0.0 else 0.0
+
+        salience = compute_decay_salience(group, now=now)
+        norm_salience = 1.0 - math.exp(-salience / 2.0)
+        damping = 1.0 / (1.0 + 0.25 * math.log1p(max(0, blast)))
+        score = round((0.6 * ochiai + 0.4 * norm_salience) * damping, 6)
+        if score < min_score:
+            continue
+
+        first = group[0]
+        targets.append(
+            FaultTarget(
+                rule_id=f"INV-AUTO-{sig.upper()}",
+                error_signature=sig,
+                file_path=fp,
+                ochiai_score=round(ochiai, 6),
+                decay_salience=salience,
+                blast_radius=blast,
+                target_score=score,
+                episode_count=e_f,
+                remediation_hint=f"Prevent recurring {first.category.value}: {first.error_message[:60]}",
+            )
+        )
+
+    targets.sort(key=lambda t: (-t.target_score, -t.decay_salience, -t.episode_count, t.file_path))
+    return targets
+
+
 class ReflexiveLearner:
     """
     Learns from past developer errors to autonomously synthesize preventive invariant rules.

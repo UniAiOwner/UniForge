@@ -13,7 +13,7 @@ from unigov.evolution import (
     EvolutionStatus,
     SandboxEvolutionEngine,
 )
-from unigov.reflexive_learner import ErrorCategory, ReflexiveLearner
+from unigov.reflexive_learner import ErrorCategory, ReflexiveLearner, rank_fault_targets
 from unigov.uf3_contracts import TaskLifecycleMachine, TaskState
 from uniskill.learning_telemetry import (
     SkillOutcomeType,
@@ -28,7 +28,14 @@ from uniskill.skill_qualification import (
 )
 from univerify.assurance_gate import EvidenceItem, EvidenceKind
 
-from uniforge.candidate_proposer import BoundedCandidateProposer, TrustRegionBudget
+from uniforge.candidate_proposer import (
+    BoundedCandidateProposer,
+    TrustRegionBudget,
+    _parse_and_apply_unified_patch,
+    check_generalization_gap,
+    compute_complexity_report,
+    compute_mdl_loss,
+)
 from uniforge.evolution_orchestrator import EvolutionOrchestrator, UFBMMetrics
 from uniforge.learning_pipeline import SkillLearningPipeline
 from uniforge.plan_learner import learn_from_plans_and_logs, rank_lessons_bm25_rrf, DistilledLesson
@@ -159,7 +166,12 @@ def test_nc4_multi_hunk_snapshot_and_fail_closed_rollback(tmp_path: Path) -> Non
     prop.assurance_passed = True
     prop.assurance_evidence_id = "ev-multi-1"
     engine.ledger.record_proposal(prop)
-    ok, _ = engine.approve_and_apply(prop.proposal_id, human_approved_by="shoeb", assurance_evidence_id="ev-multi-1")
+    ok, _ = engine.approve_and_apply(
+        prop.proposal_id,
+        human_approved_by="shoeb",
+        assurance_evidence_id="ev-multi-1",
+        require_runner_receipt=False,
+    )
     assert ok is True
     assert target.read_text(encoding="utf-8") == cand
 
@@ -252,3 +264,128 @@ def test_trust_region_candidate_proposer_budget(tmp_path: Path) -> None:
     assert len(cands) >= 1
     assert "import json" not in cands[0][2]
     assert "import os" not in cands[0][2]
+
+
+def test_gap1_ochiai_fault_ranking_and_blast_radius_damping(tmp_path: Path) -> None:
+    """Gap 1: Ochiai + Decay + Blast-Radius demotes immutable/untested high-blast modules."""
+    rl = ReflexiveLearner(storage_dir=tmp_path / "learning")
+    for i in range(4):
+        rl.record_failure(ErrorCategory.TYPE_ERROR, "src/target_mod.py", f"TypeError bad arg line {i}")
+    rl.record_failure(ErrorCategory.TYPE_ERROR, "src/locked_mod.py", "TypeError locked")
+    rl.record_failure(ErrorCategory.TYPE_ERROR, "src/untested_hub.py", "TypeError hub")
+
+    profiles = {
+        "src/locked_mod.py": {"is_immutable_kernel": True, "transitive_blast_radius": 0, "has_tests": True},
+        "src/untested_hub.py": {"is_immutable_kernel": False, "transitive_blast_radius": 5, "has_tests": False},
+        "src/target_mod.py": {"is_immutable_kernel": False, "transitive_blast_radius": 1, "has_tests": True},
+    }
+    ranked = rank_fault_targets(rl.episodes, module_profiles=profiles)
+    assert len(ranked) == 1
+    assert ranked[0].file_path == "src/target_mod.py"
+
+
+def test_gap1_appsec_differential_ast_patch_and_mdl_controls(tmp_path: Path) -> None:
+    """Gap 1 AppSec & Scientific controls: differential AST, patch validation, Goodhart gap, MDL tie-breaker."""
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    target = repo / "src" / "calc.py"
+    baseline_src = (
+        "from pathlib import Path\n\n"
+        "def compute(a: int, b: int) -> int:\n"
+        "    assert a >= 0\n"
+        "    return a + b\n"
+    )
+    target.write_text(baseline_src, encoding="utf-8")
+
+    # Pre-existing Path import in baseline is allowed if candidate only fixes return value
+    clean_cand = baseline_src.replace("return a + b", "return a + b + 1")
+    ok_diff, viols_diff = AntiRogueSentinel.inspect_differential_ast_safety(baseline_src, clean_cand)
+    assert ok_diff is True, viols_diff
+
+    # Newly added getattr / __subclasses__ is blocked
+    gadget_cand = baseline_src.replace("return a + b", "return getattr(a, '__subclasses__', lambda: 0)()")
+    ok_gadget, _ = AntiRogueSentinel.inspect_differential_ast_safety(baseline_src, gadget_cand)
+    assert ok_gadget is False
+
+    # Silent behavior deletion blocked
+    gutted_cand = baseline_src.replace("    assert a >= 0\n    return a + b", "    return 0")
+    _, comp_viols = compute_complexity_report(baseline_src, gutted_cand, budget=TrustRegionBudget())
+    assert any("ASSERTION_DELETION" in v for v in comp_viols)
+
+    # Small-file (<40 AST nodes) 1-line fix is NOT falsely rejected by D_AST floor
+    _, small_viols = compute_complexity_report(baseline_src, clean_cand, budget=TrustRegionBudget())
+    assert not any("AST_DIVERGENCE_EXCEEDED" in v for v in small_viols)
+
+    # Trojan Bidi rejected
+    proposer = BoundedCandidateProposer(repo)
+    bidi_res = proposer.propose_from_candidate("src/calc.py", candidate_content=clean_cand + "# \u202e\n")
+    assert bidi_res["proposed"] is False
+    assert any("TROJAN" in r for r in bidi_res["reasons"])
+
+    # Multi-file or header-spoofed unified patch rejected
+    bad_patch = "--- a/src/other.py\n+++ b/src/other.py\n@@ -1,1 +1,1 @@\n-x\n+y\n"
+    with pytest.raises(ValueError, match="does not match"):
+        _parse_and_apply_unified_patch(repo, bad_patch, expected_target="src/calc.py")
+
+    # Goodhart overfitting rejected; MDL Occam tie-breaker prefers smaller diff
+    gap_ok, _ = check_generalization_gap(dev_pass_rate=1.0, holdout_pass_rate=0.0, baseline_holdout_pass_rate=0.5)
+    assert gap_ok is False
+    loss_small = compute_mdl_loss(pass_rate=1.0, latency_ms=10.0, baseline_latency_ms=10.0, ast_divergence=0.02, changed_lines=2)
+    loss_large = compute_mdl_loss(pass_rate=1.0, latency_ms=10.0, baseline_latency_ms=10.0, ast_divergence=0.18, changed_lines=20)
+    assert loss_small < loss_large
+
+
+def test_gap1_external_patch_funnel_bwrap_receipt_and_rollback(tmp_path: Path) -> None:
+    """Gap 1 E2E: Valid external patch -> bwrap + UFBMSuiteRunner DB receipt -> human approve -> rollback."""
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    target = repo / "src" / "auth.py"
+    orig_code = "def verify_auth(token: str) -> bool:\n    # unused line 1\n    # unused line 2\n    return bool(token)\n"
+    cand_code = "def verify_auth(token: str) -> bool:\n    return bool(token.strip())\n"
+    target.write_text(orig_code, encoding="utf-8")
+
+    import difflib as _difflib
+    patch_text = "".join(
+        _difflib.unified_diff(
+            orig_code.splitlines(keepends=True),
+            cand_code.splitlines(keepends=True),
+            fromfile="a/src/auth.py",
+            tofile="b/src/auth.py",
+        )
+    )
+    patch_path = repo / "fix.patch"
+    patch_path.write_text(patch_text, encoding="utf-8")
+
+    proposer = BoundedCandidateProposer(repo)
+    res = proposer.propose_from_candidate(patch_file="fix.patch", n_trials=10)
+    assert len(res["proposals"]) == 1
+    p_info = res["proposals"][0]
+    assert p_info["proposal_id"].startswith("evo-")
+
+    # Live file remains untouched before human approval
+    assert target.read_text(encoding="utf-8") == orig_code
+
+    # If runner receipt is missing, unconditional require_runner_receipt=True blocks approve_and_apply
+    prop = proposer.orchestrator.engine.ledger.get_proposal(p_info["proposal_id"])
+    assert prop is not None
+    if prop.status == EvolutionStatus.PENDING_APPROVAL:
+        assert prop.runner_execution_id is not None
+        ok_llm, _ = proposer.orchestrator.engine.approve_and_apply(
+            prop.proposal_id,
+            human_approved_by="claude",
+            assurance_evidence_id=prop.assurance_evidence_id or "",
+        )
+        assert ok_llm is False
+
+        ok_human, msg_human = proposer.orchestrator.engine.approve_and_apply(
+            prop.proposal_id,
+            human_approved_by="shoeb",
+            assurance_evidence_id=prop.assurance_evidence_id or "",
+            require_runner_receipt=True,
+        )
+        assert ok_human is True, msg_human
+        assert target.read_text(encoding="utf-8") == cand_code
+
+        rb_ok, _ = proposer.orchestrator.engine.rollback(prop.proposal_id, actor="shoeb")
+        assert rb_ok is True
+        assert hashlib.sha256(target.read_bytes()).hexdigest() == prop.original_sha256

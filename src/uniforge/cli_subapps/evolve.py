@@ -162,20 +162,45 @@ def evolve_show_cmd(
 
 @evolve_app.command("propose")
 def evolve_propose_cmd(
-    target: Path = typer.Option(..., "--target", "-t", help="Target .py file to synthesize a bounded candidate for"),
+    target: Optional[Path] = typer.Option(None, "--target", "-t", help="Target .py file (optional when --patch-file is given)"),
+    candidate_file: Optional[Path] = typer.Option(None, "--candidate-file", help="Path to external candidate .py file"),
+    patch_file: Optional[Path] = typer.Option(None, "--patch-file", help="Path to single-file unified diff (.patch/.diff)"),
     metric: Optional[str] = typer.Option(None, "--metric", "-m", help="Optional EvolutionTarget override"),
+    n_trials: int = typer.Option(10, "--n-trials", min=10, help="Paired UF-BM holdout trials (N >= 10)"),
+    profile: str = typer.Option("ci", "--profile", help="UF-BM evaluation profile"),
     repo: Path = typer.Option(Path("."), "--repo", "-r", help="Repository root"),
     json_out: bool = typer.Option(False, "--json", help="Emit structured JSON proposal report"),
 ) -> None:
-    """Synthesize a trust-region-bounded candidate and evaluate via paired UF-BM."""
+    """Synthesize or funnel a trust-region-bounded candidate and evaluate via paired UF-BM."""
     from unigov.evolution import EvolutionTarget
     from uniforge.candidate_proposer import BoundedCandidateProposer
 
+    if candidate_file is not None and patch_file is not None:
+        _console.print("[bold red]✗ Pass either --candidate-file or --patch-file, not both.[/bold red]")
+        raise typer.Exit(code=1)
+    if target is None and patch_file is None:
+        _console.print("[bold red]✗ --target is required unless --patch-file provides the target path.[/bold red]")
+        raise typer.Exit(code=1)
+
+    proposer = BoundedCandidateProposer(repo.resolve())
     target_metric = EvolutionTarget(metric.upper()) if metric else None
-    report = BoundedCandidateProposer(repo.resolve()).propose_for_target(
-        target,
-        target_metric=target_metric,
-    )
+    if candidate_file is not None or patch_file is not None:
+        report = proposer.propose_from_candidate(
+            target,
+            candidate_file=candidate_file,
+            patch_file=patch_file,
+            target_metric=target_metric or EvolutionTarget.INVARIANT_STRENGTHENING,
+            n_trials=n_trials,
+            profile=profile,
+        )
+    else:
+        report = proposer.propose_for_target(
+            target,  # type: ignore[arg-type]
+            target_metric=target_metric,
+            n_trials=n_trials,
+            profile=profile,
+        )
+
     if json_out:
         typer.echo(_json.dumps(report, indent=2))
         return
@@ -190,6 +215,50 @@ def evolve_propose_cmd(
     )
     for item in report.get("proposals", []):
         _console.print(f"  - {item.get('strategy')}: {item.get('status')} (id={item.get('proposal_id')})")
+
+
+@evolve_app.command("propose-clusters")
+def evolve_propose_clusters_cmd(
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Repository root"),
+    recurrence_threshold: int = typer.Option(2, "--recurrence", min=1, help="Min episode recurrence"),
+    min_salience: Optional[float] = typer.Option(None, "--min-salience", help="Minimum decay salience"),
+    max_targets: int = typer.Option(1, "--max-targets", min=1, max=3, help="Top ranked targets to propose"),
+    n_trials: int = typer.Option(10, "--n-trials", min=10, help="Paired UF-BM holdout trials (N >= 10)"),
+    profile: str = typer.Option("ci", "--profile", help="UF-BM evaluation profile"),
+    json_out: bool = typer.Option(False, "--json", help="Emit structured JSON report"),
+) -> None:
+    """Rank failing modules via Ochiai + Decay + Blast-Radius and run candidate funnel."""
+    from uniforge.candidate_proposer import BoundedCandidateProposer
+
+    report = BoundedCandidateProposer(repo.resolve()).propose_from_clusters(
+        recurrence_threshold=recurrence_threshold,
+        min_salience=min_salience,
+        max_targets=max_targets,
+        n_trials=n_trials,
+        profile=profile,
+    )
+    if json_out:
+        typer.echo(_json.dumps(report, indent=2))
+        return
+    ranked = report.get("ranked_targets", [])
+    if not ranked:
+        _console.print("[dim]No actionable non-immutable fault clusters found.[/dim]")
+        return
+    table = Table(title="Ochiai + Decay + Blast-Radius Fault Targets")
+    table.add_column("Rule ID", style="cyan")
+    table.add_column("Target File")
+    table.add_column("Ochiai", justify="right")
+    table.add_column("Salience", justify="right")
+    table.add_column("Score", justify="right", style="green")
+    for t in ranked:
+        table.add_row(
+            t["rule_id"],
+            t["file_path"],
+            f"{t['ochiai_score']:.3f}",
+            f"{t['decay_salience']:.2f}",
+            f"{t['target_score']:.3f}",
+        )
+    _console.print(table)
 
 
 @evolve_app.command("learn-plans")

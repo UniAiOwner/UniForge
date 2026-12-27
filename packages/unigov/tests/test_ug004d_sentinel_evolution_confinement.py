@@ -161,6 +161,7 @@ def test_evolution_restore_traversal_and_root_identity_change_abort(tmp_path: Pa
         prop.proposal_id,
         human_approved_by="shoeb_ahmad",
         assurance_evidence_id="ev-confinement-1",
+        require_runner_receipt=False,
     )
     assert ok is True
     assert "int(a + b)" in target.read_text(encoding="utf-8")
@@ -199,6 +200,7 @@ def test_evolution_restore_traversal_and_root_identity_change_abort(tmp_path: Pa
         prop2.proposal_id,
         human_approved_by="shoeb_ahmad",
         assurance_evidence_id="ev-confinement-2",
+        require_runner_receipt=False,
     )
     assert ok2 is False
     assert "Workspace root identity changed" in msg2

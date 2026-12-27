@@ -71,7 +71,9 @@ class EvolutionProposal(BaseModel):
     rollback_at: Optional[str] = None
 
 
-_PLACEHOLDER_ACTORS = frozenset({"", "auto", "system", "agent", "bot"})
+_PLACEHOLDER_ACTORS = frozenset(
+    {"", "auto", "system", "agent", "bot", "llm", "ai", "model", "claude", "gemini", "gpt", "codex"}
+)
 
 
 def is_valid_human_actor(actor: Optional[str]) -> bool:
@@ -195,6 +197,48 @@ class AntiRogueSentinel:
 
         return False, "PATH_ALLOWED"
 
+    DIFF_FORBIDDEN_AST_CALLS = {
+        "getattr",
+        "setattr",
+        "delattr",
+        "globals",
+        "locals",
+        "vars",
+        "open",
+        "breakpoint",
+        "input",
+    }
+
+    DIFF_FORBIDDEN_DUNDER_ATTRS = {
+        "__builtins__",
+        "__subclasses__",
+        "__globals__",
+        "__code__",
+        "__closure__",
+        "__mro__",
+        "__bases__",
+        "__dict__",
+        "__class__",
+        "__import__",
+    }
+
+    DIFF_FORBIDDEN_AST_MODULES = {
+        "pathlib",
+        "io",
+        "tempfile",
+        "multiprocessing",
+        "threading",
+        "signal",
+        "gc",
+        "inspect",
+        "mmap",
+        "fcntl",
+        "resource",
+        "ssl",
+        "socketserver",
+        "webbrowser",
+    }
+
     @classmethod
     def _extract_decorator_name(cls, dec: ast.AST) -> str:
         target = dec.func if isinstance(dec, ast.Call) else dec
@@ -257,6 +301,48 @@ class AntiRogueSentinel:
 
         is_safe = len(violations) == 0
         return is_safe, violations
+
+    @classmethod
+    def _collect_diff_features(cls, source_code: str) -> Dict[str, int]:
+        from collections import Counter
+
+        counts: Dict[str, int] = Counter()
+        tree = ast.parse(source_code)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                if isinstance(node.func, ast.Name) and node.func.id in cls.DIFF_FORBIDDEN_AST_CALLS:
+                    counts[f"call:{node.func.id}"] += 1
+                elif isinstance(node.func, ast.Attribute) and node.func.attr in cls.DIFF_FORBIDDEN_AST_CALLS:
+                    counts[f"call:{node.func.attr}"] += 1
+            elif isinstance(node, ast.Attribute):
+                if node.attr in cls.DIFF_FORBIDDEN_DUNDER_ATTRS:
+                    counts[f"dunder:{node.attr}"] += 1
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    pkg = alias.name.split(".")[0]
+                    if pkg in cls.DIFF_FORBIDDEN_AST_MODULES:
+                        counts[f"mod:{pkg}"] += 1
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                pkg = node.module.split(".")[0]
+                if pkg in cls.DIFF_FORBIDDEN_AST_MODULES:
+                    counts[f"mod:{pkg}"] += 1
+        return counts
+
+    @classmethod
+    def inspect_differential_ast_safety(cls, original_code: str, candidate_code: str) -> Tuple[bool, List[str]]:
+        """Check whole-file critical invariants plus newly added reflection/IO gadgets."""
+        ok_whole, whole_viols = cls.inspect_ast_safety(candidate_code)
+        violations = list(whole_viols)
+        try:
+            orig_feats = cls._collect_diff_features(original_code)
+            cand_feats = cls._collect_diff_features(candidate_code)
+        except SyntaxError as exc:
+            return False, violations + [f"SYNTAX_ERROR: {exc}"]
+
+        for feat, cand_count in sorted(cand_feats.items()):
+            if cand_count > orig_feats.get(feat, 0):
+                violations.append(f"NEW_FORBIDDEN_GADGET: Added '{feat}' (+{cand_count - orig_feats.get(feat, 0)})")
+        return len(violations) == 0, violations
 
 
 class EvolutionLedger:
@@ -359,7 +445,48 @@ class EvolutionLedger:
                     created_at TEXT NOT NULL
                 );
             """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS synthesis_operator_stats (
+                    operator_name TEXT PRIMARY KEY,
+                    trials INTEGER NOT NULL DEFAULT 0,
+                    total_reward REAL NOT NULL DEFAULT 0.0,
+                    mean_reward REAL NOT NULL DEFAULT 0.0,
+                    updated_at TEXT NOT NULL
+                );
+            """)
             conn.commit()
+
+    def record_operator_outcome(self, operator_name: str, reward: float) -> None:
+        clamped = max(0.0, min(1.0, float(reward)))
+        with self._get_connection() as conn:
+            row = conn.execute(
+                "SELECT trials, total_reward FROM synthesis_operator_stats WHERE operator_name = ?",
+                (operator_name,),
+            ).fetchone()
+            trials = (int(row["trials"]) + 1) if row else 1
+            total_r = (float(row["total_reward"]) + clamped) if row else clamped
+            mean_r = total_r / float(trials)
+            conn.execute(
+                """
+                INSERT INTO synthesis_operator_stats (operator_name, trials, total_reward, mean_reward, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(operator_name) DO UPDATE SET
+                    trials = excluded.trials,
+                    total_reward = excluded.total_reward,
+                    mean_reward = excluded.mean_reward,
+                    updated_at = excluded.updated_at
+                """,
+                (operator_name, trials, total_r, mean_r, _now_utc_str()),
+            )
+            conn.commit()
+
+    def get_operator_stats(self) -> Dict[str, Dict[str, float]]:
+        with self._get_connection() as conn:
+            rows = conn.execute("SELECT operator_name, trials, mean_reward FROM synthesis_operator_stats").fetchall()
+            return {
+                str(r["operator_name"]): {"trials": float(r["trials"]), "mean_reward": float(r["mean_reward"])}
+                for r in rows
+            }
 
     def append_audit_event(self, proposal_id: str, event_type: str, actor: str, detail: str) -> None:
         with self._get_connection() as conn:
@@ -719,11 +846,13 @@ class SandboxEvolutionEngine:
         *,
         human_approved_by: str,
         assurance_evidence_id: str,
+        require_runner_receipt: bool = True,
     ) -> Tuple[bool, str]:
         """
         Phase 2 Commit: Explicit Founder Ratification Gate.
         Applies verified proposal to live codebase only when explicitly authorized
-        by a non-placeholder human actor with persisted assurance evidence.
+        by a non-placeholder human actor with persisted assurance evidence and
+        (by default) an attested UFBMSuiteRunner DB receipt.
         """
         if not is_valid_human_actor(human_approved_by):
             return False, f"Approval rejected: invalid or placeholder actor '{human_approved_by}'."
@@ -746,6 +875,16 @@ class SandboxEvolutionEngine:
             return False, (
                 f"Assurance evidence mismatch: expected '{proposal.assurance_evidence_id}', "
                 f"got '{assurance_evidence_id.strip()}'."
+            )
+        if require_runner_receipt and (
+            not proposal.runner_execution_id
+            or not self.ledger.verify_runner_receipt(
+                proposal.runner_execution_id,
+                candidate_sha256=proposal.candidate_sha256,
+            )
+        ):
+            return False, (
+                f"Approval rejected: proposal '{proposal_id}' lacks a valid UFBMSuiteRunner DB receipt."
             )
 
         try:

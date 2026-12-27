@@ -6842,3 +6842,28 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-27 — Gap 1: Mathematically Grounded Candidate Funnel & Fault-Guided Synthesis
+
+### 🚀 Major Achievements:
+- **Fault Localization (`packages/unigov/src/unigov/reflexive_learner.py`)**:
+  - Added `FaultTarget` and `rank_fault_targets()` combining Ochiai similarity, 14-day Exponential Decay Salience, and `transitive_blast_radius` damping (`TargetScore`, demoting immutable/untested high-blast files).
+- **Candidate Funnel, UCT & MDL Ranking (`src/uniforge/candidate_proposer.py`)**:
+  - Added persistent UCT bandit (`synthesis_operator_stats` in `.unigov/evolution.db`), normalized MDL Occam's Razor loss $\mathcal{L}(h)$ + `zlib` AST tie-breaker, multiset AST divergence $D_{\text{AST}} \le 0.20$ with `40`-node floor, Dev vs. Holdout generalization gap gate ($\le 0.05$), silent behavior deletion guard, strict 1-file unified patch parser, `O_RDONLY | O_NOFOLLOW` + `stat.S_ISREG` + Trojan Bidi/NUL confinement, and full-namespace `bwrap` (`strict_bwrap=True` for external candidates).
+  - Implemented `propose_from_candidate()` and `propose_from_clusters()` sharing `_stage_and_evaluate_candidates()`.
+- **Governance & Orchestrator Hardening (`evolution.py`, `evolution_orchestrator.py`, `evolve.py`)**:
+  - Added `AntiRogueSentinel.inspect_differential_ast_safety()` (newly added reflection/IO gadgets blocked without breaking baseline imports), unconditional `require_runner_receipt=True` default in `approve_and_apply()`, expanded placeholder/LLM actor blocklist, `EvidenceItem` construction from `stat_report` in `propose_and_evaluate_paired()`, and CLI `evolve propose --candidate-file/--patch-file` + `evolve propose-clusters`.
+
+### 🧪 Verification:
+- `ruff check --select F,E9,E7,E4` across all 6 touched files: **All checks passed**.
+- `pytest` across `tests/test_stage_s1_self_evolution.py`, `packages/unigov/tests/test_evolution.py`, `packages/unigov/tests/test_ug004d_sentinel_evolution_confinement.py`, `tests/test_uf3_evolution_e2e.py`, `tests/test_self_learning_v2.py`, `tests/test_pillar_gates.py`: **39 passed in 10.15s**.
+- Live CLI smoke: `uniforge evolve propose-clusters --repo . --json` executed cleanly.
+
+### 📌 Current State:
+- Gap 1 (Candidate Funnel & Fault-Guided Synthesis) is complete, verified, and pushed to `main`.
+
+### 📝 Next Steps:
+- Accumulate real multi-day task telemetry across active projects (`UniRetail`, `UniMed`, `UniForge 3.0`) via `uniforge verify` and `uniforge evolve telemetry`.
+
+---
+*Signed by: Shoeb Ahmad*
