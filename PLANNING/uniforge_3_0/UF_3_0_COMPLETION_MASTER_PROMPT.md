@@ -111,7 +111,7 @@ You are completing the end-to-end engineering of UniForge 3.0 inside `/media/uni
   - **Verify:** `pytest -q tests/test_uf3_evolution_e2e.py` -> **Pass criteria:** candidate beats baseline before promotion and rolls back cleanly on degradation (`0` failed).
 
 ### Stage 6 — Final Certification, Sync & Push
-- [ ] **T6.1 Full Gate Sweep (Zero Failures Allowed):**
+- [x] **T6.1 Full Gate Sweep (Zero Failures Allowed):**
   - **Verify:**
     1. `python3 -m uniforge.cli test` -> `0` failures across ALL `11/11` packages + root `tests/`
     2. `PYTHONPATH="products/unidesign/tools" pytest -q products/unidesign/tools` -> `0` failures
@@ -119,5 +119,5 @@ You are completing the end-to-end engineering of UniForge 3.0 inside `/media/uni
     4. `uniforge doctor` -> `20/20 PASS`, `0` cycles
     5. `uniforge evolve docs --strict` -> `PASS`, `0` missing READMEs, `0` broken links
     6. `uniforge evolve awareness --no-persist` -> `0` Tarjan SCC cycles AND `Untested High-Blast (>=3): 0`
-- [ ] **T6.2 Logs, Brain Sync & GitHub Push:**
+- [x] **T6.2 Logs, Brain Sync & GitHub Push:**
   - **Work:** Append dated evidence to `dev_logs.txt`, update `walkthrough.md`, run `python3 ~/.agents/skills/agentic-memory-and-cognitive-engine/scripts/auto_brain_sync.py "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0"`, verify `git status` has zero untracked `.db`/`node_modules`/build dirs, commit, and push to `origin/main` (`https://github.com/UniAiOwner/UniForge-3.0.git`).
