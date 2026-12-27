@@ -18,16 +18,23 @@ except ImportError:
 class SandboxPocVerifier:
     """Executes finding reproduction PoCs inside an isolated Bubblewrap sandbox."""
 
-    def __init__(self, timeout_seconds: int = 10):
+    def __init__(self, timeout_seconds: int = 10, *, state_dir: str | None = None):
         self.timeout_seconds = timeout_seconds
-        self._engine = (
-            build_default_compat_engine(
-                allow_unverified_for_testing=False,
-                trust_mode="VERIFIED_LOCAL",
-            )
-            if UNIEXEC_AVAILABLE
-            else None
-        )
+        self._init_error: str | None = None
+        self._engine = None
+        if UNIEXEC_AVAILABLE:
+            try:
+                self._engine = build_default_compat_engine(
+                    state_dir=state_dir,
+                    allow_unverified_for_testing=False,
+                    trust_mode="VERIFIED_LOCAL",
+                )
+            except Exception as exc:
+                self._init_error = str(exc)
+
+    def close(self) -> None:
+        if self._engine is not None and hasattr(self._engine, "close"):
+            self._engine.close()
 
     def verify_poc(self, rule_id: str, poc_script: str) -> PocVerificationResult:
         """
@@ -36,12 +43,17 @@ class SandboxPocVerifier:
         """
         start_t = time.perf_counter()
         if not self._engine:
+            reason = (
+                f"FAIL-CLOSED: UniExec Bubblewrap sandbox unavailable ({self._init_error})."
+                if self._init_error
+                else "FAIL-CLOSED: UniExec Bubblewrap sandbox unavailable; PoC cannot be verified."
+            )
             return PocVerificationResult(
                 finding_rule_id=rule_id,
                 reproducible=False,
                 sandbox_used=False,
                 exit_code=1,
-                evidence="FAIL-CLOSED: UniExec Bubblewrap sandbox unavailable; PoC cannot be verified.",
+                evidence=reason,
                 duration_ms=round((time.perf_counter() - start_t) * 1000.0, 2),
             )
 

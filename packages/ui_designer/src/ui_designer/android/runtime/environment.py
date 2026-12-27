@@ -111,12 +111,30 @@ class RuntimeEnvironmentInspector:
     def __init__(self, runner: CommandRunner = _default_runner) -> None:
         self._run = runner
 
+    @staticmethod
+    def _detect_kotlinc_available() -> bool:
+        override = os.environ.get("UNIFORGE_KOTLINC_BIN") or os.environ.get("UNIVERIFY_KOTLINC_BIN")
+        if override is not None:
+            cand = Path(override.strip())
+            return bool(override.strip() and cand.is_file() and os.access(cand, os.X_OK))
+        if shutil.which("kotlinc") is not None:
+            return True
+        for fallback in (
+            "/opt/android-studio/plugins/Kotlin/kotlinc/bin/kotlinc",
+            "/usr/local/bin/kotlinc",
+            "/usr/bin/kotlinc",
+        ):
+            p = Path(fallback)
+            if p.is_file() and os.access(p, os.X_OK):
+                return True
+        return False
+
     def inspect(self) -> RuntimeEnvironmentReport:
         tc = get_android_engine().detect_toolchain()
         adb_path = tc.adb_path or shutil.which("adb")
         gradle_path, gradle_ver, gradle_src = discover_gradle_executable(self._run)
         gradle_avail = gradle_path is not None
-        kotlinc_avail = shutil.which("kotlinc") is not None
+        kotlinc_avail = self._detect_kotlinc_available()
 
         sdk_root = tc.android_home or os.environ.get("ANDROID_HOME")
         emulator_avail = False

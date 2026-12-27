@@ -96,9 +96,11 @@ def check_database_integrity() -> Dict[str, Any]:
         }
     try:
         conn = sqlite3.connect(db_file)
-        res = conn.execute("PRAGMA integrity_check;").fetchone()
-        is_ok = res and res[0] == "ok"
-        conn.close()
+        try:
+            res = conn.execute("PRAGMA integrity_check;").fetchone()
+            is_ok = res and res[0] == "ok"
+        finally:
+            conn.close()
         return {
             "name": "SQLite State Database (state.db)",
             "passed": is_ok,
@@ -144,7 +146,12 @@ def check_mcp_server_handshake() -> Dict[str, Any]:
             text=True,
         )
         req = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
-        stdout, _ = p.communicate(input=json.dumps(req) + "\n", timeout=15)
+        try:
+            stdout, _ = p.communicate(input=json.dumps(req) + "\n", timeout=15)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.communicate()
+            raise
         resp = json.loads(stdout.strip())
         tools = resp.get("result", {}).get("tools", [])
         tool_count = len(tools)
@@ -183,7 +190,12 @@ def check_unicortex_brain_mcp() -> Dict[str, Any]:
             env=env,
         )
         req1 = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "doctor", "version": "1.0"}}}
-        stdout, _ = p.communicate(input=json.dumps(req1) + "\n", timeout=5)
+        try:
+            stdout, _ = p.communicate(input=json.dumps(req1) + "\n", timeout=5)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.communicate()
+            raise
         lines = [line for line in stdout.splitlines() if line.strip()]
         if lines:
             resp = json.loads(lines[0])

@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import uuid
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import Any, Callable, List, Optional
 
 from uniskill.learning_lifecycle import LearningLifecycleError, LearningProposalStatus
 from uniskill.promotion_models import (

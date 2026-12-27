@@ -524,8 +524,12 @@ def test_h4_polyglot_ast_and_mutation_worker(tmp_path: Path) -> None:
         assert any(f.rule_id == "SYNTAX-ERROR-GO" for f in go_findings)
 
     _, ts_findings, _, ts_cap = inspect_polyglot_ast("export const x: number = 1;", ".ts", "ok.ts")
-    assert ts_cap["status"] == "UNAVAILABLE"
+    assert ts_cap["status"] == "OK"
+    assert ts_cap["engine"] == "tree-sitter-typescript"
     assert not ts_findings
+
+    _, ts_bad_findings, _, _ = inspect_polyglot_ast("export const x: = ;", ".ts", "bad.ts")
+    assert any(f.rule_id == "SYNTAX-ERROR-TS" for f in ts_bad_findings)
 
     # Fork-isolated mutation worker + Wilson 95% CI
     lo, hi = wilson_ci_95(8, 10)

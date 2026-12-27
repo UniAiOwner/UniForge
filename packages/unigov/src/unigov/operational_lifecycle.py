@@ -77,7 +77,6 @@ class UniBusCoordinator:
         key = dedup_key or f"{correlation_id}:{topic}:{invocation_id}"
         if key in self._processed_event_keys:
             return {"published": False, "duplicate": True, "topic": topic, "dedup_key": key}
-        self._processed_event_keys.add(key)
 
         event_id = f"evt_{hashlib.sha256(key.encode('utf-8')).hexdigest()[:12]}"
         full_payload = {
@@ -90,6 +89,7 @@ class UniBusCoordinator:
         try:
             bus = self._bus()
             rec = bus.publish_event(topic=topic, payload=full_payload, event_id=event_id)
+            self._processed_event_keys.add(key)
             return {"published": True, "duplicate": False, "event_id": rec.event_id, "topic": topic}
         except Exception as exc:
             return {"published": False, "duplicate": False, "topic": topic, "error": str(exc)}
@@ -116,7 +116,7 @@ class UniWatchLifecycleMonitor:
     def __init__(self, project_root: Path) -> None:
         self.project_root = Path(project_root).resolve()
         self._observations: List[LifecycleObservation] = []
-        self._seen_alert_keys: Set[Tuple[str, str, str]] = set()
+        self._seen_alert_keys: Set[Tuple[str, str, str, str, str]] = set()
 
     def observe(
         self,
@@ -129,7 +129,7 @@ class UniWatchLifecycleMonitor:
         message: str,
         metadata: Optional[Dict[str, Any]] = None,
     ) -> Optional[LifecycleObservation]:
-        alert_key = (correlation_id, stage, severity)
+        alert_key = (correlation_id, task_id, execution_id, stage, severity)
         if alert_key in self._seen_alert_keys:
             return None
         self._seen_alert_keys.add(alert_key)

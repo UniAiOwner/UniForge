@@ -489,6 +489,49 @@ def inspect_systems_or_proof_source(
     return deductions, findings, hints
 
 
+def _parse_typescript_tree_sitter(
+    code_text: str, rel_path: str
+) -> Tuple[bool, str, List[Any]]:
+    """Parse .ts/.tsx using tree-sitter-typescript when installed."""
+    try:
+        import importlib
+
+        ts = importlib.import_module("tree_sitter")
+        tst = importlib.import_module("tree_sitter_typescript")
+        from univerify.analysis.models import StaticFinding
+    except ImportError:
+        return False, "UNAVAILABLE: tsc/tree-sitter-ts not installed", []
+
+    lang_fn = tst.language_tsx if rel_path.lower().endswith(".tsx") else tst.language_typescript
+    parser = ts.Parser(ts.Language(lang_fn()))
+    tree = parser.parse(code_text.encode("utf-8", errors="replace"))
+    findings: List[Any] = []
+    stack = [tree.root_node]
+    while stack:
+        node = stack.pop()
+        if node.type == "ERROR" or node.is_missing:
+            line = int(node.start_point[0]) + 1
+            findings.append(
+                StaticFinding(
+                    rule_id="SYNTAX-ERROR-TS",
+                    rule_name="SYNTAX-ERROR-TS",
+                    severity="CRITICAL",
+                    file_path=rel_path,
+                    line_start=line,
+                    line_end=int(node.end_point[0]) + 1,
+                    language="typescript",
+                    evidence=f"TypeScript syntax error near '{node.type}' at line {line}",
+                    confidence=1.0,
+                    analysis_layer="PARSER",
+                    status="SYNTAX_ERROR",
+                )
+            )
+            if len(findings) >= 10:
+                break
+        stack.extend(reversed(node.children))
+    return True, "tree-sitter-typescript", findings
+
+
 def inspect_polyglot_ast(
     code_text: str, ext: str, rel_path: str
 ) -> Tuple[Dict[str, float], List[UniReviewFinding], List[str], Dict[str, Any]]:
@@ -510,6 +553,9 @@ def inspect_polyglot_ast(
     if ext_l in {".js", ".mjs", ".cjs"}:
         avail, eng, pfindings = parse_javascript_syntax(code_text, rel_path)
         cap = {"parser_available": avail, "status": "OK" if avail else "UNAVAILABLE", "engine": eng}
+    elif ext_l in {".ts", ".tsx", ".mts", ".cts"}:
+        avail, eng, pfindings = _parse_typescript_tree_sitter(code_text, rel_path)
+        cap = {"parser_available": avail, "status": "OK" if avail else "UNAVAILABLE", "engine": eng}
     elif ext_l == ".go":
         avail, eng, pfindings = parse_go_syntax(code_text, rel_path)
         cap = {"parser_available": avail, "status": "OK" if avail else "UNAVAILABLE", "engine": eng}
@@ -520,7 +566,7 @@ def inspect_polyglot_ast(
         avail, eng, pfindings = parse_cpp_syntax(code_text, rel_path)
         cap = {"parser_available": avail, "status": "OK" if avail else "UNAVAILABLE", "engine": eng}
     else:
-        avail, eng, pfindings = False, "UNAVAILABLE: tsc/tree-sitter-ts not installed", []
+        avail, eng, pfindings = False, "UNAVAILABLE: unsupported language extension", []
         cap = {"parser_available": False, "status": "UNAVAILABLE", "engine": eng}
 
     for pf in pfindings:

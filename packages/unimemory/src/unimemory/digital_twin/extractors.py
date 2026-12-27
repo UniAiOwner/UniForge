@@ -7,7 +7,7 @@ import math
 import sqlite3
 import tomllib
 from pathlib import Path
-from typing import Any, Dict, List, Protocol, Tuple, runtime_checkable
+from typing import Dict, List, Protocol, Tuple, runtime_checkable
 
 from unimemory.digital_twin.models import (
     EntityType,

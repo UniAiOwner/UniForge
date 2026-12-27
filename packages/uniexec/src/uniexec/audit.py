@@ -1,5 +1,6 @@
 """Development and durable tamper-evident audit sinks."""
 from __future__ import annotations
+import contextlib
 import hashlib
 import hmac
 import json
@@ -7,13 +8,19 @@ import logging
 import os
 import re
 import sqlite3
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
-from typing import Any, Protocol
+from typing import Any, Iterator, Protocol
 from uuid import uuid4
 from uniexec.models import AuditRecord
+
+if sys.platform != "win32":
+    import fcntl
+else:  # pragma: no cover
+    fcntl = None  # type: ignore[assignment]
 
 logger = logging.getLogger(__name__)
 
@@ -195,9 +202,23 @@ class SQLiteAuditSink:
         material = f"{sequence}:{previous_hash}:{record_hash}".encode("ascii")
         return hmac.new(self._signing_key, material, hashlib.sha256).hexdigest()
 
+    @contextlib.contextmanager
+    def _file_lock(self) -> Iterator[None]:
+        if self._checkpoint_path is None or fcntl is None:
+            yield
+            return
+        lock_path = self._checkpoint_path.parent / "audit.lock"
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(lock_path, "a+", encoding="utf-8") as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+
     def append(self, record: AuditRecord) -> None:
         payload = self._payload(record)
-        with self._lock:
+        with self._lock, self._file_lock():
             connection = self._connection
             try:
                 connection.execute("BEGIN IMMEDIATE")
@@ -229,11 +250,14 @@ class SQLiteAuditSink:
                 if connection.in_transaction:
                     connection.execute("ROLLBACK")
                 raise
-        if self._checkpoint_path is not None:
-            self.save_checkpoint(self._checkpoint_path)
+            if self._checkpoint_path is not None:
+                self._save_checkpoint_locked(
+                    self._checkpoint_path,
+                    AuditHead(sequence, record_hash),
+                )
 
     def head(self) -> AuditHead:
-        with self._lock:
+        with self._lock, self._file_lock():
             self._verify_chain_locked()
             row = self._connection.execute(
                 "SELECT sequence, record_hash FROM audit_records "
@@ -244,7 +268,7 @@ class SQLiteAuditSink:
             return AuditHead(int(row[0]), str(row[1]))
 
     def verify_chain(self, expected_head: AuditHead | None = None) -> bool:
-        with self._lock:
+        with self._lock, self._file_lock():
             return self._verify_chain_locked(expected_head=expected_head)
 
     def _verify_chain_locked(self, expected_head: AuditHead | None = None) -> bool:
@@ -328,6 +352,10 @@ class SQLiteAuditSink:
     def save_checkpoint(self, checkpoint_path: Path | str) -> AuditHead:
         """Persist an HMAC-signed audit-head checkpoint atomically outside SQLite."""
         head = self.head()
+        with self._lock, self._file_lock():
+            return self._save_checkpoint_locked(checkpoint_path, head)
+
+    def _save_checkpoint_locked(self, checkpoint_path: Path | str, head: AuditHead) -> AuditHead:
         target = Path(checkpoint_path)
         target.parent.mkdir(parents=True, exist_ok=True)
         material = f"{head.sequence}:{head.record_hash}".encode("ascii")

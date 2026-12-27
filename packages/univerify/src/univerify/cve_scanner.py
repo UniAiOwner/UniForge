@@ -116,4 +116,50 @@ def scan_sbom_cves(
     )
 
 
-__all__ = ["DEFAULT_OSV_CACHE_DIR", "scan_sbom_cves"]
+__all__ = ["DEFAULT_OSV_CACHE_DIR", "scan_sbom_cves", "sync_osv_cache"]
+
+
+def sync_osv_cache(
+    sbom: SbomReport,
+    *,
+    osv_cache_dir: Optional[Path] = None,
+    timeout_sec: float = 15.0,
+) -> Path:
+    """Fetch real PyPI advisories from api.osv.dev/v1/querybatch into offline OSV cache."""
+    import urllib.request
+
+    cache_dir = Path(osv_cache_dir) if osv_cache_dir is not None else DEFAULT_OSV_CACHE_DIR
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    queries = [
+        {"package": {"name": c.name, "ecosystem": "PyPI"}, "version": c.version}
+        for c in sbom.components
+        if c.version and c.version != "0.0.0-uninstalled"
+    ]
+    advisories: dict[str, list[dict[str, object]]] = {}
+    if queries:
+        req = urllib.request.Request(
+            "https://api.osv.dev/v1/querybatch",
+            data=json.dumps({"queries": queries}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+            batch = json.loads(resp.read().decode("utf-8"))
+        for comp, res in zip(
+            [c for c in sbom.components if c.version and c.version != "0.0.0-uninstalled"],
+            batch.get("results", []),
+        ):
+            vulns = res.get("vulns") or []
+            if vulns:
+                advisories[comp.name] = [
+                    {
+                        "id": str(v.get("id", "OSV-UNKNOWN")),
+                        "severity": "HIGH",
+                        "summary": str(v.get("summary", ""))[:200],
+                        "affected_versions": [comp.version],
+                    }
+                    for v in vulns
+                ]
+    out_file = cache_dir / "advisories.json"
+    out_file.write_text(json.dumps(advisories, indent=2, sort_keys=True), encoding="utf-8")
+    return out_file
