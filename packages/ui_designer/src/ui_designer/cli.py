@@ -341,6 +341,151 @@ def ui_generate_cmd(
         raise typer.Exit(code=1)
 
 
+@ui_app.command("style-questions")
+def ui_style_questions_cmd(
+    json_out: bool = typer.Option(True, "--json/--text", help="Emit 6-question Style Interview"),
+) -> None:
+    """Return the mandatory 6-question Style Interview options and UX tradeoffs."""
+    from ui_designer.design_intelligence.style_gate import get_style_interview_questions
+
+    questions = get_style_interview_questions()
+    if json_out:
+        typer.echo(json.dumps(questions, indent=2))
+        return
+    for q in questions:
+        console.print(f"[bold cyan]{q['question']}[/bold cyan]")
+        for opt in q["options"]:
+            console.print(f"  • {opt['value']} ({opt['label']}): {opt['tradeoff']}")
+
+
+@ui_app.command("style-init")
+def ui_style_init_cmd(
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Project root directory"),
+    project_name: Optional[str] = typer.Option(None, "--project", help="Project name"),
+    pack: Optional[str] = typer.Option(None, "--pack", "-p", help="Style Pack ID (e.g. pack_bento_grid, pack_tactile_25d)"),
+    environment: str = typer.Option("bright_showroom", "--env", help="bright_showroom | indoor_office | low_light"),
+    operator_speed: str = typer.Option("pos_rapid", "--speed", help="pos_rapid | erp_audit | brand_portal"),
+    density: str = typer.Option("balanced", "--density", help="spacious | balanced | compact | high_density"),
+    numeric_precision: str = typer.Option("financial_tabular", "--numeric", help="financial_tabular | standard"),
+    brand_seed: Optional[str] = typer.Option(None, "--brand-seed", help="Optional #RRGGBB brand accent override"),
+    a11y_floor: str = typer.Option("aa_48dp", "--a11y", help="aa_48dp | aaa_52dp | budget_no_blur"),
+    emit_dir: Optional[Path] = typer.Option(None, "--emit-dir", help="Optional directory for UniStylePack.kt + uniui-tokens.css"),
+    json_out: bool = typer.Option(False, "--json", help="Emit JSON result"),
+) -> None:
+    """Run Style Interview and lock `.unigov/ui_style_lock.json` for the project."""
+    from ui_designer.design_intelligence.style_gate import (
+        STYLE_PACK_CATALOG,
+        ProjectStyleContract,
+        StylePackId,
+        save_style_lock,
+    )
+    from ui_designer.design_system.token_engine import TokenEngine
+
+    import sys as _sys
+
+    root = Path(repo).resolve()
+    chosen_pack = pack
+    if not chosen_pack:
+        if _sys.stdin.isatty():
+            console.print("[bold cyan]Choose a Visual Style Pack:[/bold cyan]")
+            keys = list(STYLE_PACK_CATALOG.keys())
+            for idx, k in enumerate(keys, start=1):
+                console.print(f"  {idx}. {k} — {STYLE_PACK_CATALOG[k]['label']}: {STYLE_PACK_CATALOG[k]['tradeoff']}")
+            choice = typer.prompt("Enter style pack ID or number", default="pack_bento_grid")
+            chosen_pack = keys[int(choice) - 1] if choice.isdigit() and 1 <= int(choice) <= len(keys) else choice
+        else:
+            chosen_pack = StylePackId.BENTO_GRID.value
+
+    pack_enum = StylePackId(chosen_pack)
+    pack_meta = STYLE_PACK_CATALOG[pack_enum.value]
+    contract = ProjectStyleContract(
+        project_name=project_name or root.name,
+        environment=environment,  # type: ignore[arg-type]
+        operator_speed=operator_speed,  # type: ignore[arg-type]
+        density=density,  # type: ignore[arg-type]
+        numeric_precision=numeric_precision,  # type: ignore[arg-type]
+        style_pack_id=pack_enum,
+        brand_seed=brand_seed,
+        composition_mode=pack_meta["default_composition"],  # type: ignore[arg-type]
+        a11y_floor=a11y_floor,  # type: ignore[arg-type]
+    )
+    lock_file = save_style_lock(root, contract, invalidate_qa=True)
+    engine = TokenEngine()
+    doc, adjustments = engine.generate_dtcg_for_style(contract)
+    val_res = engine.validate_dtcg(doc)
+    emitted = engine.emit_style_artifacts(contract, emit_dir or (root / ".unigov" / "ui_tokens"))
+
+    payload = {
+        "lock_file": str(lock_file),
+        "style_pack_id": contract.style_pack_id.value,
+        "dtcg_valid": val_res.valid,
+        "adjustments": adjustments,
+        "emitted": {k: str(v) for k, v in emitted.items()},
+    }
+    if json_out:
+        typer.echo(json.dumps(payload, indent=2))
+        return
+    console.print(f"[bold green]✓ Locked style '{contract.style_pack_id.value}' at {lock_file}[/bold green]")
+
+
+@ui_app.command("style-switch")
+def ui_style_switch_cmd(
+    pack: str = typer.Option(..., "--pack", "-p", help="New Style Pack ID"),
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Project root directory"),
+    brand_seed: Optional[str] = typer.Option(None, "--brand-seed", help="Optional #RRGGBB brand accent override"),
+    emit_dir: Optional[Path] = typer.Option(None, "--emit-dir", help="Directory for UniStylePack.kt + uniui-tokens.css"),
+    json_out: bool = typer.Option(False, "--json", help="Emit JSON result"),
+) -> None:
+    """Switch Style Pack, invalidate QA baselines, and re-emit UniStylePack.kt + CSS tokens."""
+    from ui_designer.design_intelligence.style_gate import (
+        STYLE_PACK_CATALOG,
+        StyleLockMissingError,
+        StylePackId,
+        load_style_lock,
+        save_style_lock,
+    )
+    from ui_designer.design_system.token_engine import TokenEngine
+
+    root = Path(repo).resolve()
+    try:
+        current = load_style_lock(root, require=True)
+    except StyleLockMissingError as exc:
+        console.print(f"[bold red]✘ {exc}[/bold red]")
+        raise typer.Exit(code=1) from exc
+
+    assert current is not None
+    pack_enum = StylePackId(pack)
+    pack_meta = STYLE_PACK_CATALOG[pack_enum.value]
+    updated = current.model_copy(
+        update={
+            "style_pack_id": pack_enum,
+            "composition_mode": pack_meta["default_composition"],
+            "brand_seed": brand_seed if brand_seed is not None else current.brand_seed,
+        }
+    )
+    lock_file = save_style_lock(root, updated, invalidate_qa=True)
+    engine = TokenEngine()
+    doc, adjustments = engine.generate_dtcg_for_style(updated)
+    val_res = engine.validate_dtcg(doc)
+    emitted = engine.emit_style_artifacts(updated, emit_dir or (root / ".unigov" / "ui_tokens"))
+
+    payload = {
+        "lock_file": str(lock_file),
+        "style_pack_id": updated.style_pack_id.value,
+        "qa_proof_status": "STALE",
+        "dtcg_valid": val_res.valid,
+        "adjustments": adjustments,
+        "emitted": {k: str(v) for k, v in emitted.items()},
+    }
+    if json_out:
+        typer.echo(json.dumps(payload, indent=2))
+        return
+    console.print(
+        f"[bold green]✓ Switched to '{updated.style_pack_id.value}'[/bold green] "
+        "(QA baselines marked STALE; re-run verification)."
+    )
+
+
 __all__ = [
     "app",
     "contract_app",
@@ -359,6 +504,9 @@ __all__ = [
     "ui_knowledge_cmd",
     "ui_learn_cmd",
     "ui_status_cmd",
+    "ui_style_init_cmd",
+    "ui_style_questions_cmd",
+    "ui_style_switch_cmd",
     "verify_android_cmd",
     "verify_app",
     "verify_env_cmd",

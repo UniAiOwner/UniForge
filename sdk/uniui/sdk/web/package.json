@@ -1,0 +1,10 @@
+{
+  "name": "@unidesign/web-sdk",
+  "version": "1.0.0",
+  "description": "Style-reactive React 19 / Next.js 15 / Tailwind v4 UI kit synchronized with UniDesign DTCG tokens.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -4,15 +4,21 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import Any, Dict, List, Set, Tuple
 
 from ui_designer.core.intelligence_models import DTCGValidationResult
+from ui_designer.design_intelligence.style_gate import (
+    STYLE_PACK_CATALOG,
+    ProjectStyleContract,
+)
 from ui_designer.design_system.color_engine import contrast_ratio, ensure_contrast
 
 _ALIAS_RE = re.compile(r"^\{([a-zA-Z0-9_.-]+)\}$")
 _HEX_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
 _ARCHETYPE_PALETTES: Dict[str, Dict[str, str]] = {
+    "WARM_EDITORIAL": {"primary": "#C2410C", "secondary": "#0F766E", "error": "#DC2626", "success": "#16A34A", "warning": "#D97706"},
     "TACTILE_SHOP_POS": {"primary": "#0F766E", "secondary": "#0284C7", "error": "#DC2626", "success": "#16A34A", "warning": "#D97706"},
     "PHARMACY_PRECISION": {"primary": "#0369A1", "secondary": "#0D9488", "error": "#DC2626", "success": "#15803D", "warning": "#B45309"},
     "FINTECH_LEDGER": {"primary": "#1D4ED8", "secondary": "#047857", "error": "#DC2626", "success": "#16A34A", "warning": "#D97706"},
@@ -233,6 +239,137 @@ class TokenEngine:
     def serialize_dtcg(self, doc: Dict[str, Any]) -> str:
         """Deterministic JSON serialization of a DTCG document."""
         return json.dumps(doc, indent=2, sort_keys=True) + "\n"
+
+    def generate_dtcg_for_style(
+        self,
+        contract: ProjectStyleContract,
+        *,
+        allow_contrast_healing: bool = True,
+    ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+        """Build 9-axis W3C DTCG 2025.10 document bound to an explicit ProjectStyleContract."""
+        doc, adjustments = self.generate_dtcg(
+            archetype=contract.archetype,
+            allow_contrast_healing=allow_contrast_healing,
+        )
+        pack = STYLE_PACK_CATALOG[contract.style_pack_id.value]
+        blur_dp = 0 if contract.a11y_floor == "budget_no_blur" else int(pack["blur_dp"])
+        min_touch = 56 if contract.operator_speed == "pos_rapid" or contract.a11y_floor == "aaa_52dp" else 48
+
+        if contract.brand_seed:
+            seed = contract.brand_seed.strip()
+            doc["primitive"]["color"]["brand"]["light-primary"]["$value"] = seed
+            on_seed = "#FFFFFF"
+            if contrast_ratio(on_seed, seed) < 4.5 and allow_contrast_healing:
+                if contrast_ratio("#0F172A", seed) >= 4.5:
+                    healed = "#0F172A"
+                else:
+                    healed = ensure_contrast("#0F172A", seed, 4.5)
+                adjustments.append({"pair": "brand_seed.on-primary/primary", "original": on_seed, "adjusted": healed, "reason": "WCAG >= 4.5:1"})
+                on_seed = healed
+            doc["primitive"]["color"]["brand"]["on-light-primary"]["$value"] = on_seed
+
+        # Enforce WCAG 1.4.11 >= 3.0:1 non-text border contrast (especially critical for Neumorphism)
+        surface_hex = doc["primitive"]["color"]["neutral"]["white"]["$value"]
+        outline_hex = doc["primitive"]["color"]["neutral"]["slate-700"]["$value"]
+        if contrast_ratio(outline_hex, surface_hex) < 3.0 and allow_contrast_healing:
+            outline_hex = ensure_contrast(outline_hex, surface_hex, 3.0)
+            doc["primitive"]["color"]["neutral"]["slate-700"]["$value"] = outline_hex
+            adjustments.append({"pair": "non_text.outline/surface", "original": outline_hex, "adjusted": outline_hex, "reason": "WCAG 1.4.11 >= 3.0:1"})
+
+        doc["$extensions"]["uniforge.style_pack"] = contract.style_pack_id.value
+        doc["$extensions"]["uniforge.composition_mode"] = contract.composition_mode
+        doc["$extensions"]["uniforge.schema_version"] = contract.schema_version
+
+        # 9-axis surface physics, motion, touch, and scrim tokens
+        doc["primitive"]["radius"]["card"] = {"$type": "dimension", "$value": f"{pack['card_radius_dp']}dp"}
+        doc["semantic"]["border"] = {
+            "width": {"$type": "dimension", "$value": f"{pack['border_width_dp']}dp"},
+            "color": {"$type": "color", "$value": "{semantic.outline}"},
+        }
+        doc["semantic"]["elevation"] = {
+            "mode": {"$type": "string", "$value": str(pack["elevation_mode"])},
+            "blur-radius": {"$type": "dimension", "$value": f"{blur_dp}dp"},
+            "shadow-offset": {"$type": "dimension", "$value": f"{pack['shadow_offset_dp']}dp"},
+        }
+        doc["semantic"]["motion"] = {
+            "stiffness": {"$type": "number", "$value": float(pack["spring_stiffness"])},
+            "damping-ratio": {"$type": "number", "$value": float(pack["spring_damping"])},
+            "reduced-motion-ms": {"$type": "number", "$value": 90},
+        }
+        doc["semantic"]["touch"] = {
+            "min-target": {"$type": "dimension", "$value": f"{min_touch}dp"},
+        }
+        doc["semantic"]["scrim"] = {
+            "fallback": {"$type": "color", "$value": "{primitive.color.neutral.white}"},
+        }
+        return doc, adjustments
+
+    def emit_style_artifacts(
+        self,
+        contract: ProjectStyleContract,
+        output_dir: Path,
+        *,
+        package_name: str = "dev.uniforge.uniui.tokens",
+    ) -> Dict[str, Path]:
+        """Emit Kotlin UniStylePack.kt and CSS uniui-tokens.css for zero-logic re-skinning."""
+        doc, _ = self.generate_dtcg_for_style(contract)
+        pack = STYLE_PACK_CATALOG[contract.style_pack_id.value]
+        blur_dp = 0 if contract.a11y_floor == "budget_no_blur" else int(pack["blur_dp"])
+        min_touch = 56 if contract.operator_speed == "pos_rapid" or contract.a11y_floor == "aaa_52dp" else 48
+        primary_hex = doc["primitive"]["color"]["brand"]["light-primary"]["$value"].lstrip("#")
+        on_primary_hex = doc["primitive"]["color"]["brand"]["on-light-primary"]["$value"].lstrip("#")
+        surface_hex = doc["primitive"]["color"]["neutral"]["white"]["$value"].lstrip("#")
+        on_surface_hex = doc["primitive"]["color"]["neutral"]["slate-900"]["$value"].lstrip("#")
+        outline_hex = doc["primitive"]["color"]["neutral"]["slate-700"]["$value"].lstrip("#")
+
+        out = Path(output_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        kt_path = out / "UniStylePack.kt"
+        css_path = out / "uniui-tokens.css"
+
+        kt_src = (
+            f"package {package_name}\n\n"
+            f"// Auto-generated by UniDesign StyleGate ({contract.style_pack_id.value})\n"
+            "object GeneratedUniStylePack {\n"
+            f'    const val STYLE_PACK_ID: String = "{contract.style_pack_id.value}"\n'
+            f'    const val COMPOSITION_MODE: String = "{contract.composition_mode}"\n'
+            f'    const val ELEVATION_MODE: String = "{pack["elevation_mode"]}"\n'
+            f"    const val CARD_RADIUS_DP: Int = {pack['card_radius_dp']}\n"
+            f"    const val BORDER_WIDTH_DP: Int = {pack['border_width_dp']}\n"
+            f"    const val BLUR_RADIUS_DP: Int = {blur_dp}\n"
+            f"    const val SHADOW_OFFSET_DP: Int = {pack['shadow_offset_dp']}\n"
+            f"    const val MIN_TOUCH_TARGET_DP: Int = {min_touch}\n"
+            f"    const val SPRING_STIFFNESS: Float = {pack['spring_stiffness']}f\n"
+            f"    const val SPRING_DAMPING: Float = {pack['spring_damping']}f\n"
+            f"    const val TABULAR_NUMERALS: Boolean = {str(contract.numeric_precision == 'financial_tabular').lower()}\n"
+            f"    const val PRIMARY_HEX: Long = 0xFF{primary_hex.upper()}L\n"
+            f"    const val ON_PRIMARY_HEX: Long = 0xFF{on_primary_hex.upper()}L\n"
+            f"    const val SURFACE_HEX: Long = 0xFF{surface_hex.upper()}L\n"
+            f"    const val ON_SURFACE_HEX: Long = 0xFF{on_surface_hex.upper()}L\n"
+            f"    const val OUTLINE_HEX: Long = 0xFF{outline_hex.upper()}L\n"
+            "}\n"
+        )
+        css_src = (
+            f"/* Auto-generated by UniDesign StyleGate ({contract.style_pack_id.value}) */\n"
+            ":root {\n"
+            f"  --uni-style-pack: {contract.style_pack_id.value};\n"
+            f"  --uni-composition-mode: {contract.composition_mode};\n"
+            f"  --uni-elevation-mode: {pack['elevation_mode']};\n"
+            f"  --uni-primary: #{primary_hex.upper()};\n"
+            f"  --uni-on-primary: #{on_primary_hex.upper()};\n"
+            f"  --uni-surface: #{surface_hex.upper()};\n"
+            f"  --uni-on-surface: #{on_surface_hex.upper()};\n"
+            f"  --uni-outline: #{outline_hex.upper()};\n"
+            f"  --uni-radius-card: {pack['card_radius_dp']}px;\n"
+            f"  --uni-border-width: {pack['border_width_dp']}px;\n"
+            f"  --uni-blur-radius: {blur_dp}px;\n"
+            f"  --uni-shadow-offset: {pack['shadow_offset_dp']}px;\n"
+            f"  --uni-touch-min: {min_touch}px;\n"
+            "}\n"
+        )
+        kt_path.write_text(kt_src, encoding="utf-8")
+        css_path.write_text(css_src, encoding="utf-8")
+        return {"kotlin": kt_path, "css": css_path}
 
     def validate_token_references(self, token_refs: List[str], dtcg_doc: Dict[str, Any]) -> List[str]:
         """Validate that every semantic token reference resolves in the shared DTCG document."""
