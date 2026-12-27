@@ -33,11 +33,15 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     raw = json.dumps(payload, indent=2, sort_keys=True) + "\n"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(raw)
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(raw)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def _hash_touched_files(root: Path, touched_files: list[str]) -> dict[str, str | None]:
@@ -125,6 +129,8 @@ def complete_checkpoint(
     verification_summary: str = "",
 ) -> dict[str, Any]:
     """Mark the active checkpoint as COMPLETED cleanly."""
+    if not task_id or not task_id.strip():
+        raise ValueError("task_id must be a non-empty string.")
     root = Path(project_root).resolve()
     cp_file = _checkpoint_path(root)
     now = datetime.now(UTC).isoformat()
@@ -132,6 +138,11 @@ def complete_checkpoint(
         data = json.loads(cp_file.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             raise ValueError("Corrupted checkpoint cannot be completed.")
+        existing_task_id = str(data.get("task_id") or "").strip()
+        if existing_task_id and existing_task_id != task_id:
+            raise ValueError(
+                f"Checkpoint task_id mismatch: expected '{task_id}', found '{existing_task_id}'."
+            )
     else:
         data = {"schema_version": "1.0", "task_id": task_id, "project_root": str(root), "created_at": now}
     if data.get("current_step") and data["current_step"] not in data.get("completed_steps", []):
@@ -191,6 +202,8 @@ def _validate_checkpoint_payload(root: Path, data: Any) -> Optional[dict[str, An
         or status not in VALID_CHECKPOINT_STATUSES
         or not isinstance(completed, list)
         or not isinstance(pending, list)
+        or not all(isinstance(step, str) for step in completed)
+        or not all(isinstance(step, str) for step in pending)
     ):
         return {
             "has_active_checkpoint": False,
@@ -201,6 +214,37 @@ def _validate_checkpoint_payload(root: Path, data: Any) -> Optional[dict[str, An
             "error": "Missing/invalid schema_version, task_id, status, or step lists.",
             "recommended_next_action": "Safe stop: invalid checkpoint schema; refuse to guess execution.",
         }
+
+    if "touched_files" in data:
+        touched_files = data["touched_files"]
+        if not isinstance(touched_files, list) or not all(isinstance(rel, str) for rel in touched_files):
+            return {
+                "has_active_checkpoint": False,
+                "status": "INVALID_CHECKPOINT",
+                "ambiguous": True,
+                "task_id": task_id,
+                "project_root": str(root),
+                "resume_from_step": None,
+                "error": "Invalid touched_files field: expected a list of strings.",
+                "recommended_next_action": "Safe stop: invalid checkpoint touched_files metadata.",
+            }
+
+    if "file_hashes" in data and data["file_hashes"] is not None:
+        file_hashes = data["file_hashes"]
+        if not isinstance(file_hashes, dict) or not all(
+            isinstance(k, str) and (v is None or isinstance(v, str))
+            for k, v in file_hashes.items()
+        ):
+            return {
+                "has_active_checkpoint": False,
+                "status": "INVALID_CHECKPOINT",
+                "ambiguous": True,
+                "task_id": task_id,
+                "project_root": str(root),
+                "resume_from_step": None,
+                "error": "Invalid file_hashes field: expected a mapping of string paths to digests.",
+                "recommended_next_action": "Safe stop: invalid checkpoint file_hashes metadata.",
+            }
 
     if (current_step and current_step in completed) or (set(completed) & set(pending)):
         return {

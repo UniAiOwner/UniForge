@@ -113,3 +113,38 @@ def test_adv11_11_read_text_rejects_fifo_without_blocking(tmp_path: Path) -> Non
     gw = WorkspaceIOGateway(ws)
     with pytest.raises(WorkspaceIOError, match="regular files"):
         gw.read_text("pipe.fifo")
+
+
+def test_ue_workspace_idempotent_retry_and_audit_checkpoint_recovery(tmp_path: Path) -> None:
+    from uniexec.models import ExecutionRequest
+    from uniexec.policy import PolicyContext
+    from uniexec.runtime import build_default_compat_engine
+
+    state_dir = tmp_path / "state"
+    ws = tmp_path / "ws"
+    ws.mkdir()
+
+    gw = WorkspaceIOGateway(ws, max_file_bytes=600, max_total_bytes=800)
+    r1 = gw.write_text("sub/file.txt", "a" * 500)
+    r2 = gw.write_text("sub/file.txt", "a" * 500)
+    assert r1 == r2 == {"path": "sub/file.txt", "bytes_written": 500}
+    assert gw.read_text("sub/file.txt") == "a" * 500
+    assert gw.delete_file("sub/file.txt") == {"path": "sub/file.txt", "deleted": True}
+    # Quota is reclaimed after delete, allowing another write of the same size
+    assert gw.write_text("sub/file2.txt", "b" * 500)["bytes_written"] == 500
+
+    # Engine recovery across restart verifies audit.checkpoint against audit.db
+    engine1 = build_default_compat_engine(state_dir=state_dir, workspace_root=ws)
+    res1 = engine1.engine.execute(
+        ExecutionRequest(task_id="T-REC", actor_id="agent-1", source="print(1)"),
+        PolicyContext(actor_id="agent-1", task_id="T-REC"),
+    )
+    assert res1.error_code in {"NO_VERIFIED_BACKEND", "BACKEND_ERROR"}
+
+    engine2 = build_default_compat_engine(state_dir=state_dir, workspace_root=ws)
+    res2 = engine2.engine.execute(
+        ExecutionRequest(task_id="T-REC", actor_id="agent-1", source="print(1)"),
+        PolicyContext(actor_id="agent-1", task_id="T-REC"),
+    )
+    assert res2.error_code in {"NO_VERIFIED_BACKEND", "BACKEND_ERROR"}
+    assert engine2.engine.audit_sink.verify_chain() is True

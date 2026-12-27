@@ -48,3 +48,40 @@ def test_resume_save_detects_drift_and_complete(tmp_path: Path) -> None:
     complete_checkpoint(tmp_path, task_id="T-100", verification_summary="all passed")
     done_pkt = analyze_and_resume(tmp_path)
     assert done_pkt["status"] == "COMPLETED"
+
+
+def test_resume_idempotent_retry_and_task_id_isolation(tmp_path: Path) -> None:
+    import pytest
+
+    target = tmp_path / "app.py"
+    target.write_text("v = 1\n", encoding="utf-8")
+
+    first = save_checkpoint(
+        tmp_path,
+        task_id="T-200",
+        goal="Idempotent retry",
+        current_step="step_2",
+        completed_steps=["step_1"],
+        pending_steps=["step_3"],
+        touched_files=["app.py"],
+    )
+    second = save_checkpoint(
+        tmp_path,
+        task_id="T-200",
+        goal="Idempotent retry",
+        current_step="step_2",
+        completed_steps=["step_1"],
+        pending_steps=["step_3"],
+        touched_files=["app.py"],
+    )
+    assert second["created_at"] == first["created_at"]
+    assert second["file_hashes"] == first["file_hashes"]
+
+    with pytest.raises(ValueError, match="task_id mismatch"):
+        complete_checkpoint(tmp_path, task_id="T-OTHER")
+
+    c1 = complete_checkpoint(tmp_path, task_id="T-200", verification_summary="ok")
+    c2 = complete_checkpoint(tmp_path, task_id="T-200", verification_summary="ok")
+    assert c1["completed_steps"] == ["step_1", "step_2"]
+    assert c2["completed_steps"] == ["step_1", "step_2"]
+    assert c2["status"] == "COMPLETED"

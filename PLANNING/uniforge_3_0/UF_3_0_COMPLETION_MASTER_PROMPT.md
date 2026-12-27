@@ -92,13 +92,13 @@ You are completing the end-to-end engineering of UniForge 3.0 inside `/media/uni
   - **Verify:** `pytest -q tests/test_unidesign_integration.py && PYTHONPATH="products/unidesign/tools" pytest -q products/unidesign/tools` -> **Pass criteria:** `0` failed.
 
 ### Stage 4 — Security Re-Validation & Assurance (`WP-05`, Phase 3–4)
-- [ ] **T4.1 Principal Auth & SQLite ACL Audit (`UF-3.0-SAB-01 §11.3`):**
+- [x] **T4.1 Principal Auth & SQLite ACL Audit (`UF-3.0-SAB-01 §11.3`):**
   - **Work (`W4-A`):** Write `packages/unigov/tests/test_uf3_security_acl.py` testing `TaskLifecycleMachine` transition bypass resistance, `DigitalTwin` non-authorization, cryptographic human-principal auth, and SQLite/filesystem governance state isolation.
   - **Verify:** `pytest -q tests/test_risk01_human_auth.py tests/test_sec02_production_trust.py packages/unigov/tests/test_unigov_security_and_core_coverage.py packages/unigov/tests/test_uf3_security_acl.py` -> **Pass criteria:** `0` failed.
-- [ ] **T4.2 Isolated Workspace Crash Recovery:**
+- [x] **T4.2 Isolated Workspace Crash Recovery:**
   - **Work (`W4-B`):** Verify checkpointed task-level isolated workspaces + idempotent crash recovery in `packages/uniexec/` + `src/uniforge/resume.py`.
   - **Verify:** `pytest -q tests/test_resume.py tests/test_phase9_auto_resume_adversarial.py packages/uniexec/tests/` -> **Pass criteria:** `0` failed.
-- [ ] **T4.3 Property-Based & Dependency/SBOM Provenance Gate:**
+- [x] **T4.3 Property-Based & Dependency/SBOM Provenance Gate:**
   - **Work (`W4-C`):** Add `tests/test_uf3_property_and_sbom.py` with Hypothesis (`max_examples >= 50`) for `TaskLifecycleMachine` & `DigitalTwinScanner`, plus deterministic `pip list --format=json` vs `pyproject.toml` dependency provenance verification (standard `tomllib`/`json`, zero ad-hoc parsers).
   - **Verify:** `pytest -q tests/test_uf3_property_and_sbom.py` -> **Pass criteria:** `0` failed.
 

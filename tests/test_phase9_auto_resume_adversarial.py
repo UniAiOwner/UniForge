@@ -110,3 +110,44 @@ def test_p9_resume_detects_stale_modified_deleted_files_git_changes_and_idempote
 
     complete_checkpoint(tmp_path, task_id="T-STALE", verification_summary="Done")
     assert analyze_and_resume(tmp_path)["status"] == "COMPLETED"
+
+
+def test_p9_resume_malformed_step_elements_and_drift_fields_fail_closed(tmp_path: Path) -> None:
+    cp_dir = tmp_path / ".uniforge" / "checkpoints"
+    cp_dir.mkdir(parents=True)
+    cp_file = cp_dir / "active_session.json"
+
+    for bad_payload in (
+        {
+            "schema_version": "1.0",
+            "task_id": "T-BAD-STEP",
+            "status": "IN_PROGRESS",
+            "current_step": "step_2",
+            "completed_steps": [{"nested": "unhashable"}],
+            "pending_steps": ["step_3"],
+        },
+        {
+            "schema_version": "1.0",
+            "task_id": "T-BAD-TOUCHED",
+            "status": "IN_PROGRESS",
+            "current_step": "step_2",
+            "completed_steps": ["step_1"],
+            "pending_steps": ["step_3"],
+            "touched_files": "not_a_list.py",
+        },
+        {
+            "schema_version": "1.0",
+            "task_id": "T-BAD-HASHES",
+            "status": "IN_PROGRESS",
+            "current_step": "step_2",
+            "completed_steps": ["step_1"],
+            "pending_steps": ["step_3"],
+            "touched_files": [],
+            "file_hashes": ["invalid"],
+        },
+    ):
+        cp_file.write_text(json.dumps(bad_payload), encoding="utf-8")
+        res = analyze_and_resume(tmp_path)
+        assert res["status"] == "INVALID_CHECKPOINT"
+        assert res["ambiguous"] is True
+        assert res["resume_from_step"] is None
