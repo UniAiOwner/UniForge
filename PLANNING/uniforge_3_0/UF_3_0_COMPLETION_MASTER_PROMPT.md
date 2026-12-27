@@ -103,10 +103,10 @@ You are completing the end-to-end engineering of UniForge 3.0 inside `/media/uni
   - **Verify:** `pytest -q tests/test_uf3_property_and_sbom.py` -> **Pass criteria:** `0` failed.
 
 ### Stage 5 — Engineering Learning & Governed Evolution (Phase 5–6, Wired in `src/uniforge/`)
-- [ ] **T5.1 Experience-to-Skill Compilation Pipeline (Zero `unigov`/`uniskill` Coupling Increase):**
+- [x] **T5.1 Experience-to-Skill Compilation Pipeline (Zero `unigov`/`uniskill` Coupling Increase):**
   - **Work:** Build `src/uniforge/learning_pipeline.py` connecting `UniMemory` failure/recovery episodes to `SkillQualificationGate` (`UNTRUSTED -> regression -> UniGov approval`), keeping `unigov` and `uniskill` cross-pillar imports at `4/4`.
   - **Verify:** `pytest -q packages/uniskill/tests/test_skill_qualification.py tests/test_self_learning_v2.py tests/test_pillar_gates.py` -> **Pass criteria:** `0` failed, coupling `<= 4`.
-- [ ] **T5.2 Sandboxed Evolution Loop Extending `SandboxEvolutionEngine`:**
+- [x] **T5.2 Sandboxed Evolution Loop Extending `SandboxEvolutionEngine`:**
   - **Work:** Build `src/uniforge/evolution_orchestrator.py` reusing `packages/unigov/src/unigov/evolution.py` (`SandboxEvolutionEngine`) + `src/uniforge/cli_subapps/evolve.py` with `UF-BM` before/after metrics (retrieval recall, token count, latency, pass rate), `UniExec` isolation, `UniVerify` gate, and automatic rollback on regression (`tests/test_uf3_evolution_e2e.py`).
   - **Verify:** `pytest -q tests/test_uf3_evolution_e2e.py` -> **Pass criteria:** candidate beats baseline before promotion and rolls back cleanly on degradation (`0` failed).
 
