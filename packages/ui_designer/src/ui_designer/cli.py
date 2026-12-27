@@ -486,6 +486,127 @@ def ui_style_switch_cmd(
     )
 
 
+@ui_app.command("scaffold")
+def ui_scaffold_cmd(
+    repo: Path = typer.Option(Path("."), "--repo", "-r", help="Project root directory containing .unigov/ui_style_lock.json"),
+    contract: Path = typer.Option(..., "--contract", "-c", help="Path to UDC v1.0 or UDCBundle JSON/YAML file"),
+    output: Optional[Path] = typer.Option(None, "--output", "-o", help="Output directory (defaults to <repo>/generated-ui)"),
+    platform: str = typer.Option("android", "--platform", "-p", help="Target platform: android | web | dual"),
+    package: Optional[str] = typer.Option(None, "--package", help="Android Kotlin package name"),
+    application_id: Optional[str] = typer.Option(None, "--application-id", help="Android applicationId"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Compile in memory without writing files"),
+    json_out: bool = typer.Option(False, "--json", help="Emit JSON result"),
+) -> None:
+    """Style-locked scaffold: enforce `.unigov/ui_style_lock.json`, generate DTCG, compile, and verify Law ACC-001."""
+    from ui_designer.design_intelligence.style_gate import (
+        StyleLockMissingError,
+        StyleSchemaMismatchError,
+        load_style_lock,
+    )
+    from ui_designer.visual_qa.reference_free_inspector import check_law_acc_001_kotlin
+    from ui_designer.web.compiler import WebTypeScriptCompiler
+
+    root = Path(repo).resolve()
+    try:
+        style_contract = load_style_lock(root, require=True)
+    except (StyleLockMissingError, StyleSchemaMismatchError, ValueError) as exc:
+        console.print(f"[bold red]✘ {exc}[/bold red]")
+        raise typer.Exit(code=2) from exc
+
+    assert style_contract is not None
+    norm_platform = platform.strip().lower()
+    if norm_platform not in {"android", "web", "dual"}:
+        console.print(f"[bold red]✘ Unsupported platform:[/bold red] {platform} (expected android | web | dual)")
+        raise typer.Exit(code=2)
+
+    cpath = Path(contract)
+    if not cpath.is_file():
+        console.print(f"[bold red]✘ Contract file not found:[/bold red] {cpath}")
+        raise typer.Exit(code=2)
+
+    designer = UniUiDesigner()
+    try:
+        raw_text = cpath.read_text(encoding="utf-8")
+        parsed = json.loads(raw_text) if cpath.suffix.lower() == ".json" else None
+        if isinstance(parsed, dict) and "contracts" in parsed and "screens" in parsed:
+            bundle = UDCBundle.model_validate(parsed)
+            ctx = designer.build_product_context(
+                bundle.project_name,
+                project_name=bundle.project_name,
+                domain_hint=bundle.contracts[0].product_context.domain,
+            )
+            ds = designer.generate_design_system(ctx, style_contract=style_contract)
+        else:
+            udc = load_contract_file(cpath)
+            ctx = designer.build_product_context(
+                udc.product_context.project_name,
+                project_name=udc.product_context.project_name,
+                domain_hint=udc.product_context.domain,
+                offline_first=udc.product_context.offline_first,
+            )
+            ds = designer.generate_design_system(ctx, style_contract=style_contract)
+            bundle = designer.compose(ctx, ds).model_copy(update={"contracts": [udc]})
+    except (OSError, ValueError, RuntimeError) as exc:
+        console.print(f"[bold red]✘ Invalid contract/bundle:[/bold red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    out_root = Path(output).resolve() if output is not None else (root / "generated-ui")
+    acc_violations: list[str] = []
+    android_status: Optional[str] = None
+    web_status: Optional[str] = None
+    failed = False
+
+    if norm_platform in {"android", "dual"}:
+        pkg_default = package or f"com.uniforge.{bundle.project_name.lower().replace(' ', '')}"
+        app_default = application_id or pkg_default
+        cfg = AndroidTargetConfig(mode=ProjectMode.NEW, package_name=pkg_default, application_id=app_default)
+        android_out = (out_root / "android") if norm_platform == "dual" else out_root
+        ares = designer.generate_android(bundle, ds, android_out, cfg, dry_run=dry_run)
+        android_status = ares.status.value
+        for art in ares.artifacts:
+            if art.rel_path.endswith(".kt"):
+                acc_violations.extend(check_law_acc_001_kotlin(art.content))
+        if ares.status == CompilationStatus.FAILED:
+            failed = True
+
+    if norm_platform in {"web", "dual"}:
+        web_out = None if dry_run else ((out_root / "web") if norm_platform == "dual" else out_root)
+        wres = WebTypeScriptCompiler().compile(
+            bundle,
+            ds,
+            style_contract=style_contract,
+            output_dir=web_out,
+        )
+        web_status = wres.status
+        acc_violations.extend(wres.diagnostics)
+        if wres.status == "FAILED":
+            failed = True
+
+    if acc_violations:
+        failed = True
+
+    payload = {
+        "style_pack_id": style_contract.style_pack_id.value,
+        "platform": norm_platform,
+        "android_status": android_status,
+        "web_status": web_status,
+        "law_acc_001_violations": acc_violations,
+        "dry_run": dry_run,
+        "output_dir": str(out_root),
+    }
+    if json_out:
+        typer.echo(json.dumps(payload, indent=2))
+    else:
+        status_label = "FAILED" if failed else "SUCCESS"
+        console.print(
+            f"[bold {'red' if failed else 'green'}]✓ Scaffold {status_label}:[/bold {'red' if failed else 'green'}] "
+            f"style={style_contract.style_pack_id.value}, platform={norm_platform}, acc_violations={len(acc_violations)}"
+        )
+
+    if failed:
+        raise typer.Exit(code=1)
+
+
 __all__ = [
     "app",
     "contract_app",
@@ -503,6 +624,7 @@ __all__ = [
     "ui_generate_cmd",
     "ui_knowledge_cmd",
     "ui_learn_cmd",
+    "ui_scaffold_cmd",
     "ui_status_cmd",
     "ui_style_init_cmd",
     "ui_style_questions_cmd",

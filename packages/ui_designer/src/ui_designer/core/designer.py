@@ -37,6 +37,7 @@ from ui_designer.core.models import (
     TargetPlatform,
 )
 from ui_designer.core.registry import DesignerRegistry
+from ui_designer.design_intelligence.style_gate import ProjectStyleContract
 from ui_designer.design_system.component_registry import ComponentRegistry
 from ui_designer.design_system.token_engine import TokenEngine
 from ui_designer.design_system.typography_engine import TypographyEngine
@@ -143,25 +144,36 @@ class UniUiDesigner(DesignerVisualAndAutonomousMixin):
         *,
         patterns: Optional[List[DesignPatternCard]] = None,
         allow_contrast_healing: bool = True,
+        style_contract: Optional[ProjectStyleContract] = None,
     ) -> DesignSystemSpec:
         """Run E03 Design System Intelligence (4-tier DTCG, typography, components)."""
-        dtcg_doc, adjustments = self.token_engine.generate_dtcg(
-            context.archetype, allow_contrast_healing=allow_contrast_healing
-        )
+        if style_contract is not None:
+            dtcg_doc, adjustments = self.token_engine.generate_dtcg_for_style(
+                style_contract, allow_contrast_healing=allow_contrast_healing
+            )
+            archetype = style_contract.archetype
+        else:
+            dtcg_doc, adjustments = self.token_engine.generate_dtcg(
+                context.archetype, allow_contrast_healing=allow_contrast_healing
+            )
+            archetype = context.archetype
         validation = self.token_engine.validate_dtcg(dtcg_doc)
         comp_errors = self.component_registry.validate_against_tokens(dtcg_doc)
         if comp_errors:
             validation.errors.extend(comp_errors)
             validation.valid = False
 
-        tnum_req = context.domain in {"RETAIL_POS", "PHARMACY", "FINTECH"}
-        typography = self.typography_engine.build_typography(
-            context.archetype, tabular_numerals_required=tnum_req
+        tnum_req = (
+            (style_contract is not None and style_contract.numeric_precision == "financial_tabular")
+            or context.domain in {"RETAIL_POS", "PHARMACY", "FINTECH"}
         )
-        motion = self.typography_engine.build_motion(context.archetype)
+        typography = self.typography_engine.build_typography(
+            archetype, tabular_numerals_required=tnum_req
+        )
+        motion = self.typography_engine.build_motion(archetype)
         return DesignSystemSpec(
             project_name=context.project_name,
-            archetype=context.archetype,
+            archetype=archetype,
             dtcg_version=self.token_engine.DTCG_VERSION,
             dtcg_tokens=dtcg_doc,
             typography=typography,

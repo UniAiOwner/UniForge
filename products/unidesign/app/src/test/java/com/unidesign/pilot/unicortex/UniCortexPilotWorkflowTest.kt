@@ -1,15 +1,15 @@
 package com.unidesign.operator.unicortex
 
 import com.unidesign.sdk.android.UniDesignAndroidSdk
-import com.unidesign.showcase.runtime.ConfirmationEnvelope
-import com.unidesign.showcase.runtime.RuntimeContextBinding
-import com.unidesign.showcase.runtime.RuntimeDisposition
-import com.unidesign.showcase.runtime.TrustedComponentRegistry
-import com.unidesign.showcase.runtime.UniAerDecision
-import com.unidesign.showcase.runtime.UniAerEngine
-import com.unidesign.showcase.runtime.WindowClass
-import com.unidesign.showcase.ui.adaptation.Arrangement
-import com.unidesign.showcase.ui.adaptation.ExperienceLevel
+import dev.uniforge.uniui.runtime.ConfirmationEnvelope
+import dev.uniforge.uniui.runtime.RuntimeContextBinding
+import dev.uniforge.uniui.runtime.RuntimeDisposition
+import dev.uniforge.uniui.runtime.TrustedComponentRegistry
+import dev.uniforge.uniui.runtime.UniAerDecision
+import dev.uniforge.uniui.runtime.UniAerEngine
+import dev.uniforge.uniui.runtime.WindowClass
+import dev.uniforge.uniui.runtime.adaptation.Arrangement
+import dev.uniforge.uniui.runtime.adaptation.ExperienceLevel
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

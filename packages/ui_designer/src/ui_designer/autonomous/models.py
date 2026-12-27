@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, Stri
 
 from ui_designer.core.application_contract import ApplicationContract
 from ui_designer.core.models import AuditSeverity
+from ui_designer.design_intelligence.style_gate import ProjectStyleContract
 from ui_designer.verification.models import BuildGateStatus, VisualComparisonStatus
 
 
@@ -228,6 +229,7 @@ class GenerationRequest(BaseModel):
     input_checksum: StrictStr
     generator_version: StrictStr = "uniforge-p12-1.0"
     dry_run: StrictBool = False
+    style_contract: Optional[ProjectStyleContract] = None
 
 
 class GeneratedArtifact(BaseModel):

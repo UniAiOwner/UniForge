@@ -6,7 +6,9 @@ import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Protocol
+from typing import Any, Dict, List, Mapping, Optional, Protocol, Tuple
+
+from pydantic import BaseModel, Field
 
 from ui_designer.core.intelligence_models import (
     DesignPatternCard,
@@ -18,6 +20,10 @@ from ui_designer.core.intelligence_models import (
     TrustTier,
 )
 from ui_designer.core.models import LayerId
+from ui_designer.intelligence.pattern_sanitizer import (
+    LayoutAestheticScore,
+    SanitizedPatternPack,
+)
 
 _TRUST_RANK: Dict[TrustTier, int] = {
     TrustTier.T0_UNTRUSTED: 0,
@@ -25,6 +31,123 @@ _TRUST_RANK: Dict[TrustTier, int] = {
     TrustTier.T2_CURATED: 2,
     TrustTier.T3_VERIFIED: 3,
 }
+
+_LOCKED_STYLE_KEYS: frozenset[str] = frozenset(
+    {"style_pack_id", "brand_seed", "a11y_floor", "numeric_precision"}
+)
+_SAFE_AUTONOMOUS_KEYS: frozenset[str] = frozenset(
+    {
+        "density_hint",
+        "layout_hint",
+        "candidate_rank",
+        "pattern_weight",
+        "viewport_class",
+        "composition_hint",
+        "spacing_hint",
+    }
+)
+
+
+class BetaBernoulliPosterior(BaseModel):
+    """Bayesian Beta-Bernoulli posterior (alpha, beta) per (pattern_id, target, viewport_class)."""
+
+    pattern_id: str
+    target: str
+    viewport_class: str
+    alpha: float = Field(default=1.0, ge=0.0)
+    beta: float = Field(default=1.0, ge=0.0)
+    updates: int = Field(default=0, ge=0)
+    score_vector: Optional[LayoutAestheticScore] = None
+    last_proof_hash: Optional[str] = None
+    updated_at: Optional[str] = None
+
+    @property
+    def posterior_mean(self) -> float:
+        denom = self.alpha + self.beta
+        return self.alpha / denom if denom > 0.0 else 0.5
+
+
+class ProofUpdateResult(BaseModel):
+    """Outcome of attempting to update a posterior from `.unigov/ui_qa_proof.json`."""
+
+    accepted: bool
+    reason: str
+    verdict: Optional[str] = None
+    posterior: Optional[BetaBernoulliPosterior] = None
+
+
+def compute_proof_hash(payload: Mapping[str, Any]) -> str:
+    """Compute canonical SHA-256 hash of a QA proof payload excluding `proof_hash`."""
+    canonical = {k: v for k, v in payload.items() if k != "proof_hash"}
+    encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def guard_autonomous_tuning(proposed_updates: Mapping[str, Any]) -> Dict[str, Any]:
+    """Enforce `_SAFE_AUTONOMOUS_KEYS` immutability guard against locked style fields."""
+    for key in proposed_updates:
+        if key in _LOCKED_STYLE_KEYS:
+            raise PermissionError(
+                f"Immutable locked style field '{key}' in .unigov/ui_style_lock.json cannot be mutated by self-learning."
+            )
+        if key not in _SAFE_AUTONOMOUS_KEYS:
+            raise PermissionError(
+                f"Key '{key}' is outside _SAFE_AUTONOMOUS_KEYS and cannot be mutated by self-learning."
+            )
+    return dict(proposed_updates)
+
+
+def _verify_qa_proof(
+    proof: Mapping[str, Any],
+    *,
+    expected_proof_hash: Optional[str] = None,
+    expected_style_lock_hash: Optional[str] = None,
+) -> Tuple[bool, str, Optional[str]]:
+    """Validate that a QA proof is non-stale, hash-consistent, and Gate 1-4 verified."""
+    raw_status = str(proof.get("status", "")).strip().upper()
+    raw_verdict = str(proof.get("verdict") or proof.get("status") or "").strip().upper()
+
+    if raw_status == "STALE" or raw_verdict == "STALE":
+        return False, "Rejected STALE ui_qa_proof.json record.", None
+
+    if raw_verdict not in {"PASS", "BLOCKED"}:
+        return False, f"Rejected unverified QA verdict '{raw_verdict}'.", None
+
+    computed_hash = compute_proof_hash(proof)
+    embedded_hash = proof.get("proof_hash")
+    if embedded_hash is not None and str(embedded_hash) != computed_hash:
+        return False, "Rejected ui_qa_proof.json due to proof_hash mismatch.", None
+
+    if expected_proof_hash is not None:
+        effective_hash = str(embedded_hash) if embedded_hash is not None else computed_hash
+        if effective_hash != expected_proof_hash:
+            return False, "Rejected ui_qa_proof.json due to expected_proof_hash mismatch.", None
+
+    if expected_style_lock_hash is not None:
+        lock_hash = proof.get("style_lock_hash")
+        if not lock_hash or str(lock_hash) != expected_style_lock_hash:
+            return False, "Rejected ui_qa_proof.json due to style_lock_hash mismatch.", None
+
+    gates = proof.get("gates")
+    if not isinstance(gates, Mapping) or not gates:
+        return False, "Rejected ui_qa_proof.json: missing Gate 1-4 verification records.", None
+
+    gate_values: List[str] = []
+    for idx in (1, 2, 3, 4):
+        val = gates.get(f"gate{idx}")
+        if val is None:
+            val = gates.get(f"gate_{idx}")
+        if val is None or not str(val).strip():
+            return False, f"Rejected ui_qa_proof.json: missing gate{idx} verification status.", None
+        gate_values.append(str(val).strip().upper())
+
+    if raw_verdict == "PASS" and any(v != "PASS" for v in gate_values):
+        return False, "Rejected PASS verdict: all Gates 1-4 must be PASS.", None
+
+    if raw_verdict == "BLOCKED" and not any(v in {"BLOCKED", "FAIL"} for v in gate_values):
+        return False, "Rejected BLOCKED verdict: at least one of Gates 1-4 must be BLOCKED or FAIL.", None
+
+    return True, "Verified Gate 1-4 QA proof.", raw_verdict
 
 
 class DesignKnowledgeSink(Protocol):
@@ -196,6 +319,156 @@ class DesignLearningEngine:
         self.store_path = Path(store_path) if store_path is not None else None
         self.sink = sink if sink is not None else InMemoryKnowledgeSink()
         self._patterns: Dict[str, DesignPatternCard] = {}
+        self._posteriors: Dict[Tuple[str, str, str], BetaBernoulliPosterior] = {}
+        self._autonomous_hints: Dict[str, Any] = {}
+
+    def ingest_sanitized_pattern(
+        self,
+        pack: SanitizedPatternPack,
+        *,
+        target: str = "android",
+        viewport_class: str = "mobile_compact",
+    ) -> BetaBernoulliPosterior:
+        """Bind a verified PatternSanitizer 6-D aesthetic vector to a Bayesian posterior key."""
+        if not pack.sanitization_verified or pack.trust_tier == "T1_QUARANTINED":
+            raise ValueError(
+                f"Cannot ingest unverified or quarantined pattern '{pack.pattern_id}': {pack.leak_findings}"
+            )
+        key = (pack.pattern_id, target, viewport_class)
+        posterior = self._posteriors.get(key)
+        if posterior is None:
+            posterior = BetaBernoulliPosterior(
+                pattern_id=pack.pattern_id,
+                target=target,
+                viewport_class=viewport_class,
+                score_vector=pack.score_vector,
+                updated_at=datetime.now(timezone.utc).isoformat(),
+            )
+        else:
+            posterior = posterior.model_copy(
+                update={
+                    "score_vector": pack.score_vector,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                }
+            )
+        self._posteriors[key] = posterior
+        return posterior
+
+    def get_posterior(
+        self,
+        pattern_id: str,
+        target: str,
+        viewport_class: str,
+    ) -> BetaBernoulliPosterior:
+        """Return the current Beta-Bernoulli posterior (or uniform Beta(1, 1) prior)."""
+        key = (pattern_id, target, viewport_class)
+        existing = self._posteriors.get(key)
+        if existing is not None:
+            return existing
+        return BetaBernoulliPosterior(
+            pattern_id=pattern_id,
+            target=target,
+            viewport_class=viewport_class,
+        )
+
+    def list_posteriors(
+        self,
+        *,
+        target: Optional[str] = None,
+        viewport_class: Optional[str] = None,
+    ) -> List[BetaBernoulliPosterior]:
+        """List stored posteriors optionally filtered by target and viewport_class."""
+        items: List[BetaBernoulliPosterior] = []
+        for (pid, tgt, vp), post in sorted(self._posteriors.items()):
+            if target is not None and tgt != target:
+                continue
+            if viewport_class is not None and vp != viewport_class:
+                continue
+            items.append(post)
+        return items
+
+    def record_qa_outcome(
+        self,
+        *,
+        pattern_id: str,
+        target: str,
+        viewport_class: str,
+        proof_path: Optional[Path] = None,
+        proof_data: Optional[Mapping[str, Any]] = None,
+        expected_proof_hash: Optional[str] = None,
+        expected_style_lock_hash: Optional[str] = None,
+        score_vector: Optional[LayoutAestheticScore] = None,
+    ) -> ProofUpdateResult:
+        """Update (alpha, beta) strictly from verified Gate 1-4 `.unigov/ui_qa_proof.json`."""
+        loaded_proof: Optional[Mapping[str, Any]] = proof_data
+        if loaded_proof is None and proof_path is not None:
+            p = Path(proof_path)
+            if not p.is_file():
+                return ProofUpdateResult(
+                    accepted=False,
+                    reason=f"Missing ui_qa_proof.json at '{p}'.",
+                )
+            try:
+                loaded_proof = json.loads(p.read_text(encoding="utf-8"))
+            except ValueError as exc:
+                return ProofUpdateResult(
+                    accepted=False,
+                    reason=f"Malformed ui_qa_proof.json: {exc}",
+                )
+
+        if not isinstance(loaded_proof, Mapping):
+            return ProofUpdateResult(
+                accepted=False,
+                reason="No ui_qa_proof.json payload provided.",
+            )
+
+        ok, reason, verdict = _verify_qa_proof(
+            loaded_proof,
+            expected_proof_hash=expected_proof_hash,
+            expected_style_lock_hash=expected_style_lock_hash,
+        )
+        if not ok or verdict is None:
+            return ProofUpdateResult(accepted=False, reason=reason, verdict=verdict)
+
+        key = (pattern_id, target, viewport_class)
+        current = self.get_posterior(pattern_id, target, viewport_class)
+        new_alpha = current.alpha + (1.0 if verdict == "PASS" else 0.0)
+        new_beta = current.beta + (1.0 if verdict == "BLOCKED" else 0.0)
+        updated = current.model_copy(
+            update={
+                "alpha": new_alpha,
+                "beta": new_beta,
+                "updates": current.updates + 1,
+                "score_vector": score_vector or current.score_vector,
+                "last_proof_hash": compute_proof_hash(loaded_proof),
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+        self._posteriors[key] = updated
+        return ProofUpdateResult(
+            accepted=True,
+            reason=reason,
+            verdict=verdict,
+            posterior=updated,
+        )
+
+    def apply_autonomous_hints(
+        self,
+        proposed_updates: Mapping[str, Any],
+        *,
+        style_lock_path: Optional[Path] = None,
+    ) -> Dict[str, Any]:
+        """Apply only `_SAFE_AUTONOMOUS_KEYS`; fail closed on any locked style field."""
+        validated = guard_autonomous_tuning(proposed_updates)
+        if style_lock_path is not None and Path(style_lock_path).is_file():
+            # Read-only verification: locked fields remain untouched on disk
+            raw_lock = json.loads(Path(style_lock_path).read_text(encoding="utf-8"))
+            for locked_key in _LOCKED_STYLE_KEYS:
+                if locked_key in validated:
+                    raise PermissionError(f"Cannot mutate locked field '{locked_key}' in {style_lock_path}")
+            _ = raw_lock  # explicit read-only check
+        self._autonomous_hints.update(validated)
+        return dict(self._autonomous_hints)
 
     def seed_offline_baselines(self) -> int:
         """Load built-in offline seed patterns without overwriting newer revisions."""

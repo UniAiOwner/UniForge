@@ -20,22 +20,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.unidesign.showcase.ui.components.UniActionButton
-import com.unidesign.showcase.ui.components.UniActionVariant
-import com.unidesign.showcase.ui.components.UniComponentCatalog
-import com.unidesign.showcase.ui.components.UniAttentionItem
-import com.unidesign.showcase.ui.components.UniAttentionSeverity
-import com.unidesign.showcase.ui.components.UniDataRow
-import com.unidesign.showcase.ui.components.UniDataRowVariant
-import com.unidesign.showcase.ui.components.UniIconActionButton
-import com.unidesign.showcase.ui.components.UniMetricCard
-import com.unidesign.showcase.ui.components.UniMetricState
-import com.unidesign.showcase.ui.components.UniPanel
-import com.unidesign.showcase.ui.components.UniPanelVariant
-import com.unidesign.showcase.ui.components.UniSemanticTone
-import com.unidesign.showcase.ui.components.UniStatusBadge
-import com.unidesign.showcase.ui.components.UniSuggestedContentNotice
-import com.unidesign.showcase.ui.theme.UniTheme
+import dev.uniforge.uniui.components.UniActionButton
+import dev.uniforge.uniui.components.UniActionVariant
+import dev.uniforge.uniui.components.UniComponentCatalog
+import dev.uniforge.uniui.components.UniAttentionItem
+import dev.uniforge.uniui.components.UniAttentionSeverity
+import dev.uniforge.uniui.components.UniDataRow
+import dev.uniforge.uniui.components.UniDataRowVariant
+import dev.uniforge.uniui.components.UniIconActionButton
+import dev.uniforge.uniui.components.UniMetricCard
+import dev.uniforge.uniui.components.UniMetricState
+import dev.uniforge.uniui.components.UniPanel
+import dev.uniforge.uniui.components.UniPanelVariant
+import dev.uniforge.uniui.components.UniSemanticTone
+import dev.uniforge.uniui.components.UniStatusBadge
+import dev.uniforge.uniui.components.UniSuggestedContentNotice
+import dev.uniforge.uniui.tokens.UniTheme
 
 /** Interactive component catalogue. All values and interactions are local demonstration state. */
 @Composable
@@ -168,7 +168,7 @@ fun UniComponentCatalogueScreen(modifier: Modifier = Modifier) {
 @Preview(showBackground = true, name = "UniDesign component catalogue")
 @Composable
 private fun UniComponentCataloguePreview() {
-    com.unidesign.showcase.ui.theme.UniDesignTheme {
+    dev.uniforge.uniui.tokens.UniDesignTheme {
         UniComponentCatalogueScreen(Modifier.padding(16.dp))
     }
 }

@@ -17,15 +17,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.unidesign.showcase.ui.UniWindowClass
-import com.unidesign.showcase.ui.UniversalAppShell
-import com.unidesign.showcase.ui.UniversalNavigationItem
-import com.unidesign.showcase.ui.components.UniHoldToConfirmButton
-import com.unidesign.showcase.ui.components.UniIconActionButton
-import com.unidesign.showcase.ui.components.UniStatusBadge
-import com.unidesign.showcase.ui.components.UniSyncProgressRow
-import com.unidesign.showcase.ui.components.UniSyncState
-import com.unidesign.showcase.ui.theme.UniDesignTheme
+import dev.uniforge.uniui.shell.UniWindowClass
+import dev.uniforge.uniui.shell.UniversalAppShell
+import dev.uniforge.uniui.shell.UniversalNavigationItem
+import dev.uniforge.uniui.components.UniHoldToConfirmButton
+import dev.uniforge.uniui.components.UniIconActionButton
+import dev.uniforge.uniui.components.UniStatusBadge
+import dev.uniforge.uniui.components.UniSyncProgressRow
+import dev.uniforge.uniui.components.UniSyncState
+import dev.uniforge.uniui.tokens.UniDesignTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -98,7 +98,7 @@ class P2AccessibilityContractTest {
 
     @Test fun semanticStatusHasTextAndAccessibleDescription() {
         composeRule.setContent {
-            UniDesignTheme { UniStatusBadge("Needs review", tone = com.unidesign.showcase.ui.components.UniSemanticTone.Warning) }
+            UniDesignTheme { UniStatusBadge("Needs review", tone = dev.uniforge.uniui.components.UniSemanticTone.Warning) }
         }
         composeRule.onNodeWithText("Needs review").assertExists()
         composeRule.onNodeWithContentDescription("Status: Needs review").assertExists()

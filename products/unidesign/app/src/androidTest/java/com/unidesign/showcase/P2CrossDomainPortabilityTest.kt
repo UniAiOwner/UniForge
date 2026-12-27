@@ -6,9 +6,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.unidesign.showcase.ui.UniWindowClass
+import dev.uniforge.uniui.shell.UniWindowClass
 import com.unidesign.showcase.ui.portability.SyntheticDomainWorkspace
-import com.unidesign.showcase.ui.theme.UniDesignTheme
+import dev.uniforge.uniui.tokens.UniDesignTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -69,7 +69,7 @@ class P2CrossDomainPortabilityTest {
     @Test fun sharedPanelCanHostUnrelatedContentWithoutDomainSpecificApi() {
         composeRule.setContent {
             UniDesignTheme {
-                com.unidesign.showcase.ui.components.UniPanel(title = "Research workspace") {
+                dev.uniforge.uniui.components.UniPanel(title = "Research workspace") {
                     Text("Synthetic study group")
                 }
             }

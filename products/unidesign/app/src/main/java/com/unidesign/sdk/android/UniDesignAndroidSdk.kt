@@ -1,7 +1,7 @@
 package com.unidesign.sdk.android
 
-import com.unidesign.showcase.runtime.*
-import com.unidesign.showcase.ui.adaptation.*
+import dev.uniforge.uniui.runtime.*
+import dev.uniforge.uniui.runtime.adaptation.*
 
 /**
  * Immutable session snapshot exposed to Android host applications by [UniDesignAndroidSdk].

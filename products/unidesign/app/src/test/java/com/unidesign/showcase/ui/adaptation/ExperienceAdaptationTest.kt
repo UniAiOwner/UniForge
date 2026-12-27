@@ -1,5 +1,7 @@
 package com.unidesign.showcase.ui.adaptation
 
+import dev.uniforge.uniui.runtime.adaptation.*
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

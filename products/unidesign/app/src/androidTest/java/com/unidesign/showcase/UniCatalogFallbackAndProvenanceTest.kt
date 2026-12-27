@@ -4,9 +4,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import com.unidesign.showcase.ui.components.UniSuggestedContentNotice
-import com.unidesign.showcase.ui.components.UnsupportedComponentFallback
-import com.unidesign.showcase.ui.theme.UniDesignTheme
+import dev.uniforge.uniui.components.UniSuggestedContentNotice
+import dev.uniforge.uniui.components.UnsupportedComponentFallback
+import dev.uniforge.uniui.tokens.UniDesignTheme
 import org.junit.Rule
 import org.junit.Test
 

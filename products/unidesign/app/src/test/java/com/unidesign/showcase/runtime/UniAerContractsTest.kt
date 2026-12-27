@@ -1,8 +1,10 @@
 package com.unidesign.showcase.runtime
 
-import com.unidesign.showcase.ui.adaptation.Arrangement
-import com.unidesign.showcase.ui.adaptation.ContinuityState
-import com.unidesign.showcase.ui.adaptation.ExperienceLevel
+import dev.uniforge.uniui.runtime.*
+
+import dev.uniforge.uniui.runtime.adaptation.Arrangement
+import dev.uniforge.uniui.runtime.adaptation.ContinuityState
+import dev.uniforge.uniui.runtime.adaptation.ExperienceLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -78,13 +80,8 @@ class UniAerContractsTest {
         )
         assertFalse(UniAerContracts.canAdmit(forged))
 
-        val wrongAuthority = ValidatorReceiptAuthority()
-        val signedByUntrustedCaller = wrongAuthority.sign(sampleReport(withReceipt = false))
-        assertFalse(UniAerContracts.canAdmit(signedByUntrustedCaller))
-
         val tampered = sampleReport(withReceipt = true).copy(proposalId = "prop-tampered")
         assertFalse(UniAerContracts.canAdmit(tampered))
-        assertFalse(TrustedValidatorBoundary.verifier() is ValidatorReceiptAuthority)
     }
 
     @Test

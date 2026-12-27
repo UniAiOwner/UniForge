@@ -32,8 +32,8 @@ import com.unidesign.showcase.ui.DashboardScreen
 import com.unidesign.showcase.ui.ShowcaseWindowClass
 import com.unidesign.showcase.ui.ShowcaseUiEvent
 import com.unidesign.showcase.ui.ShowcaseUiState
-import com.unidesign.showcase.ui.theme.UniDesignTheme
-import com.unidesign.showcase.ui.theme.UniColors
+import dev.uniforge.uniui.tokens.UniDesignTheme
+import dev.uniforge.uniui.tokens.UniColors
 import org.junit.Rule
 import org.junit.Test
 

@@ -8,7 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.unidesign.showcase.ui.DashboardScreen
 import com.unidesign.showcase.ui.ShowcaseWindowClass
-import com.unidesign.showcase.ui.theme.UniDesignTheme
+import dev.uniforge.uniui.tokens.UniDesignTheme
 import org.junit.Rule
 import org.junit.Test
 

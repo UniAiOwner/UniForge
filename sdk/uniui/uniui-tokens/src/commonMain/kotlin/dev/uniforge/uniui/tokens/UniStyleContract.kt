@@ -53,7 +53,14 @@ data class UniSurfacePhysics(
     val blurRadiusDp: Int,
     val shadowOffsetDp: Int,
     val minTouchTargetDp: Int,
-)
+    val budgetNoBlur: Boolean = false,
+) {
+    val blurDp: Float
+        get() = blurRadiusDp.toFloat()
+
+    val borderStrokeDp: Float
+        get() = borderWidthDp.toFloat()
+}
 
 @Immutable
 data class UniMotionTokens(

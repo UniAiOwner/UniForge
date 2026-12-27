@@ -35,6 +35,7 @@ from ui_designer.autonomous.requirements import RequirementsIntelligenceEngine
 from ui_designer.autonomous.verification import AutonomousVerificationEngine
 from ui_designer.autonomous.visual_feedback import VisualFeedbackController
 from ui_designer.core.models import AuditSeverity
+from ui_designer.design_intelligence.style_gate import ProjectStyleContract, load_style_lock
 from ui_designer.verification.models import BuildGateStatus
 
 _RUN_STATE_FILE = ".uniforge_engineering_run.json"
@@ -89,6 +90,8 @@ class AutonomousEngineeringOrchestrator:
         generation_engine: Optional[AutonomousGenerationEngine] = None,
         verification_engine: Optional[AutonomousVerificationEngine] = None,
         visual_controller: Optional[VisualFeedbackController] = None,
+        require_style_lock: bool = False,
+        style_contract: Optional[ProjectStyleContract] = None,
     ) -> None:
         self.governance = governance or GovernanceController()
         self.requirements_engine = requirements_engine or RequirementsIntelligenceEngine()
@@ -98,6 +101,8 @@ class AutonomousEngineeringOrchestrator:
         self.visual_controller = visual_controller or VisualFeedbackController(
             max_iterations=self.governance.max_refinement_iterations
         )
+        self.require_style_lock = require_style_lock
+        self.style_contract = style_contract
 
     def _append_event(
         self,
@@ -153,6 +158,8 @@ class AutonomousEngineeringOrchestrator:
         workspace_dir: Path,
         *,
         run_real_gradle: bool = False,
+        require_style_lock: Optional[bool] = None,
+        style_contract: Optional[ProjectStyleContract] = None,
     ) -> EngineeringRun:
         ws = Path(workspace_dir).resolve()
         state_file = ws / _RUN_STATE_FILE
@@ -168,7 +175,13 @@ class AutonomousEngineeringOrchestrator:
             )
             self._save_run(run)
             return run
-        return self._execute_pipeline(run, run_real_gradle=run_real_gradle, resuming=True)
+        return self._execute_pipeline(
+            run,
+            run_real_gradle=run_real_gradle,
+            resuming=True,
+            require_style_lock=require_style_lock,
+            style_contract=style_contract,
+        )
 
     def execute(
         self,
@@ -177,9 +190,15 @@ class AutonomousEngineeringOrchestrator:
         *,
         autonomy_level: AutonomyLevel = AutonomyLevel.LEVEL_4_CERTIFY,
         run_real_gradle: bool = False,
+        require_style_lock: Optional[bool] = None,
+        style_contract: Optional[ProjectStyleContract] = None,
     ) -> EngineeringRun:
         ws = Path(workspace_dir).resolve()
         ws.mkdir(parents=True, exist_ok=True)
+        effective_require = self.require_style_lock if require_style_lock is None else require_style_lock
+        effective_style = style_contract if style_contract is not None else self.style_contract
+        if effective_style is None:
+            effective_style = load_style_lock(ws, require=effective_require)
         brief_sha = self.requirements_engine.checksum_brief(brief)
         run_id = "run-" + hashlib.sha256(f"{brief.app_name}:{brief_sha}".encode()).hexdigest()[:12]
 
@@ -214,7 +233,13 @@ class AutonomousEngineeringOrchestrator:
         )
         self._append_event(run, EngineeringExecutionState.CREATED, "RUN_CREATED", f"Run {run_id} initialized.")
         self._save_run(run)
-        return self._execute_pipeline(run, run_real_gradle=run_real_gradle, resuming=False)
+        return self._execute_pipeline(
+            run,
+            run_real_gradle=run_real_gradle,
+            resuming=False,
+            require_style_lock=effective_require,
+            style_contract=effective_style,
+        )
 
     def _execute_pipeline(
         self,
@@ -222,8 +247,14 @@ class AutonomousEngineeringOrchestrator:
         *,
         run_real_gradle: bool,
         resuming: bool,
+        require_style_lock: Optional[bool] = None,
+        style_contract: Optional[ProjectStyleContract] = None,
     ) -> EngineeringRun:
         ws = Path(run.workspace_dir).resolve()
+        effective_require = self.require_style_lock if require_style_lock is None else require_style_lock
+        effective_style = style_contract if style_contract is not None else self.style_contract
+        if effective_style is None:
+            effective_style = load_style_lock(ws, require=effective_require)
         completed_ids = set(run.checkpoint.completed_work_items) if (resuming and run.checkpoint) else set()
 
         # Stage 1: Requirements Intelligence
@@ -287,6 +318,7 @@ class AutonomousEngineeringOrchestrator:
                     workspace_dir=str(ws),
                     contract=plan.application_contract,
                     input_checksum=run.brief_checksum,
+                    style_contract=effective_style,
                 )
             )
             run.source_manifest = manifest

@@ -1,5 +1,7 @@
 package com.unidesign.showcase.runtime
 
+import dev.uniforge.uniui.runtime.*
+
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,9 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import com.unidesign.showcase.ui.adaptation.Arrangement
-import com.unidesign.showcase.ui.adaptation.ExperienceLevel
-import com.unidesign.showcase.ui.theme.UniDesignTheme
+import dev.uniforge.uniui.runtime.adaptation.Arrangement
+import dev.uniforge.uniui.runtime.adaptation.ExperienceLevel
+import dev.uniforge.uniui.tokens.UniDesignTheme
 import org.junit.Rule
 import org.junit.Test
 

@@ -15,41 +15,41 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.unidesign.showcase.ui.components.UniActionButton
-import com.unidesign.showcase.ui.components.UniAreaChartCard
-import com.unidesign.showcase.ui.components.UniChartPoint
-import com.unidesign.showcase.ui.components.UniChartSeries
-import com.unidesign.showcase.ui.components.UniCheckbox
-import com.unidesign.showcase.ui.components.UniCountUpText
-import com.unidesign.showcase.ui.components.UniDataRow
-import com.unidesign.showcase.ui.components.UniDataRowVariant
-import com.unidesign.showcase.ui.components.UniDataTable
-import com.unidesign.showcase.ui.components.UniDateRangeSelector
-import com.unidesign.showcase.ui.components.UniDonutHealthCard
-import com.unidesign.showcase.ui.components.UniDonutSegment
-import com.unidesign.showcase.ui.components.UniFilterBottomSheet
-import com.unidesign.showcase.ui.components.UniFilterChip
-import com.unidesign.showcase.ui.components.UniHoldToConfirmButton
-import com.unidesign.showcase.ui.components.UniIconActionButton
-import com.unidesign.showcase.ui.components.UniLivingIntentRow
-import com.unidesign.showcase.ui.components.UniMetricCard
-import com.unidesign.showcase.ui.components.UniMetricState
-import com.unidesign.showcase.ui.components.UniPanel
-import com.unidesign.showcase.ui.components.UniPinKeypad
-import com.unidesign.showcase.ui.components.UniRadioButton
-import com.unidesign.showcase.ui.components.UniSelectionDialog
-import com.unidesign.showcase.ui.components.UniSemanticTone
-import com.unidesign.showcase.ui.components.UniSlider
-import com.unidesign.showcase.ui.components.UniStateCard
-import com.unidesign.showcase.ui.components.UniStateKind
-import com.unidesign.showcase.ui.components.UniStatusBadge
-import com.unidesign.showcase.ui.components.UniSwitch
-import com.unidesign.showcase.ui.components.UniSyncProgressRow
-import com.unidesign.showcase.ui.components.UniSyncState
-import com.unidesign.showcase.ui.components.UniTableColumn
-import com.unidesign.showcase.ui.components.UniTableRowData
-import com.unidesign.showcase.ui.components.UniUndoToastBanner
-import com.unidesign.showcase.ui.theme.UniDesignTheme
+import dev.uniforge.uniui.components.UniActionButton
+import dev.uniforge.uniui.components.UniAreaChartCard
+import dev.uniforge.uniui.components.UniChartPoint
+import dev.uniforge.uniui.components.UniChartSeries
+import dev.uniforge.uniui.components.UniCheckbox
+import dev.uniforge.uniui.components.UniCountUpText
+import dev.uniforge.uniui.components.UniDataRow
+import dev.uniforge.uniui.components.UniDataRowVariant
+import dev.uniforge.uniui.components.UniDataTable
+import dev.uniforge.uniui.components.UniDateRangeSelector
+import dev.uniforge.uniui.components.UniDonutHealthCard
+import dev.uniforge.uniui.components.UniDonutSegment
+import dev.uniforge.uniui.components.UniFilterBottomSheet
+import dev.uniforge.uniui.components.UniFilterChip
+import dev.uniforge.uniui.components.UniHoldToConfirmButton
+import dev.uniforge.uniui.components.UniIconActionButton
+import dev.uniforge.uniui.components.UniLivingIntentRow
+import dev.uniforge.uniui.components.UniMetricCard
+import dev.uniforge.uniui.components.UniMetricState
+import dev.uniforge.uniui.components.UniPanel
+import dev.uniforge.uniui.components.UniPinKeypad
+import dev.uniforge.uniui.components.UniRadioButton
+import dev.uniforge.uniui.components.UniSelectionDialog
+import dev.uniforge.uniui.components.UniSemanticTone
+import dev.uniforge.uniui.components.UniSlider
+import dev.uniforge.uniui.components.UniStateCard
+import dev.uniforge.uniui.components.UniStateKind
+import dev.uniforge.uniui.components.UniStatusBadge
+import dev.uniforge.uniui.components.UniSwitch
+import dev.uniforge.uniui.components.UniSyncProgressRow
+import dev.uniforge.uniui.components.UniSyncState
+import dev.uniforge.uniui.components.UniTableColumn
+import dev.uniforge.uniui.components.UniTableRowData
+import dev.uniforge.uniui.components.UniUndoToastBanner
+import dev.uniforge.uniui.tokens.UniDesignTheme
 import org.junit.Rule
 import org.junit.Test
 
@@ -460,30 +460,30 @@ class UniComponentsContractTest {
         composeRule.setContent {
             UniDesignTheme {
                 androidx.compose.foundation.layout.Column {
-                    com.unidesign.showcase.ui.components.UniTextField(
+                    dev.uniforge.uniui.components.UniTextField(
                         value = textState.value,
                         onValueChange = { textState.value = it },
                         label = "Store code",
                         helperText = "Optional"
                     )
-                    com.unidesign.showcase.ui.components.UniDropdownMenu(
+                    dev.uniforge.uniui.components.UniDropdownMenu(
                         expanded = true,
                         onDismissRequest = {},
                         items = listOf("Export PDF", "Share"),
                         selectedItem = "Export PDF",
                         onSelectItem = { selectedMenu = it }
                     )
-                    com.unidesign.showcase.ui.components.UniTooltipCallout(
+                    dev.uniforge.uniui.components.UniTooltipCallout(
                         text = "Synthetic fixture mode"
                     )
-                    com.unidesign.showcase.ui.components.UniAvatar(
+                    dev.uniforge.uniui.components.UniAvatar(
                         initials = "SA",
                         online = true
                     )
-                    com.unidesign.showcase.ui.components.UniFeatureIllustration(
-                        kind = com.unidesign.showcase.ui.components.UniFeatureIllustrationKind.BrandPrism
+                    dev.uniforge.uniui.components.UniFeatureIllustration(
+                        kind = dev.uniforge.uniui.components.UniFeatureIllustrationKind.BrandPrism
                     )
-                    com.unidesign.showcase.ui.components.UniDashedBorderCard {
+                    dev.uniforge.uniui.components.UniDashedBorderCard {
                         Text("Draft zone")
                     }
                     UniStateCard(

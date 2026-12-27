@@ -55,6 +55,21 @@ class CompilationDiagnostic(BaseModel):
     file_path: Optional[str] = None
 
 
+class SurfacePhysicsIR(BaseModel):
+    """Normalized 9-axis surface physics IR for Compose & PlatformSurfaceEffect."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    elevation_mode: str = "flat_tonal"
+    card_radius_dp: int = 20
+    border_width_dp: int = 1
+    blur_dp: float = 0.0
+    shadow_offset_dp: int = 0
+    min_touch_target_dp: int = 48
+    budget_no_blur: bool = False
+    composition_mode: str = "bento_grid"
+
+
 class AndroidThemeIR(BaseModel):
     """Normalized DTCG-to-Compose theme IR."""
 
@@ -71,6 +86,9 @@ class AndroidThemeIR(BaseModel):
     motion_physics: str
     motion_stiffness: float
     motion_damping_ratio: float
+    style_pack_id: Optional[str] = None
+    style_lock_sha256: Optional[str] = None
+    surface_physics: SurfacePhysicsIR = Field(default_factory=SurfacePhysicsIR)
 
 
 class AndroidComponentIR(BaseModel):

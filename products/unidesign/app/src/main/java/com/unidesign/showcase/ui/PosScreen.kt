@@ -16,11 +16,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.unidesign.showcase.ui.components.UniActionButton
-import com.unidesign.showcase.ui.components.UniDataRow
-import com.unidesign.showcase.ui.components.UniPanel
-import com.unidesign.showcase.ui.components.UniStatusBadge
-import com.unidesign.showcase.ui.components.UniSuggestedContentNotice
+import dev.uniforge.uniui.components.UniActionButton
+import dev.uniforge.uniui.components.UniDataRow
+import dev.uniforge.uniui.components.UniPanel
+import dev.uniforge.uniui.components.UniStatusBadge
+import dev.uniforge.uniui.components.UniSuggestedContentNotice
 
 private data class PosSampleProduct(val id: String, val name: String, val sku: String, val priceRupees: Int)
 

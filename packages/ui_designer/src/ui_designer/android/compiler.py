@@ -43,6 +43,7 @@ from ui_designer.core.intelligence_models import DesignSystemSpec, UDCBundle
 from ui_designer.core.models import LayerId, LayerStatus
 from ui_designer.design_system.token_engine import TokenEngine
 from ui_designer.verification.layer_audit import LayerAuditEngine
+from ui_designer.visual_qa.reference_free_inspector import check_law_acc_001_kotlin
 
 
 def _artifact(rel_path: str, content: str, owner_stage: str) -> GeneratedSourceArtifact:
@@ -70,6 +71,23 @@ class AndroidComposeCompiler:
         self.camera_gen = CameraGenerator()
         self.writer = SafeSourceWriter()
         self.audit_engine = LayerAuditEngine()
+
+    def _check_law_acc_001(self, artifacts: List[GeneratedSourceArtifact]) -> List[CompilationDiagnostic]:
+        diagnostics: List[CompilationDiagnostic] = []
+        for art in artifacts:
+            if not art.rel_path.endswith(".kt"):
+                continue
+            for violation in check_law_acc_001_kotlin(art.content):
+                diagnostics.append(
+                    CompilationDiagnostic(
+                        code="LAW-ACC-001",
+                        severity="ERROR",
+                        stage="law_acc_001_guard",
+                        message=violation,
+                        file_path=art.rel_path,
+                    )
+                )
+        return diagnostics
 
     def build_ir(
         self,
@@ -270,13 +288,15 @@ class AndroidComposeCompiler:
         )
 
         artifacts.sort(key=lambda a: a.rel_path)
+        acc_diagnostics = self._check_law_acc_001(artifacts)
         return AndroidCompilationResult(
             compilation_id=f"comp-{ir.input_hash}",
-            status=CompilationStatus.SUCCESS,
+            status=CompilationStatus.FAILED if acc_diagnostics else CompilationStatus.SUCCESS,
             contract_ids=[c.contract_id for c in bundle.contracts],
             input_hash=ir.input_hash,
             target_config=cfg,
             artifacts=artifacts,
+            diagnostics=acc_diagnostics,
         )
 
     def generate(
@@ -439,6 +459,19 @@ class AndroidComposeCompiler:
             artifacts.append(_artifact(rel, content, "os_shell"))
 
         artifacts.sort(key=lambda a: a.rel_path)
+        acc_diagnostics = self._check_law_acc_001(artifacts)
+        if acc_diagnostics:
+            return AndroidCompilationResult(
+                compilation_id=f"app-{ir.input_hash}",
+                status=CompilationStatus.FAILED,
+                contract_ids=[c.contract_id for c in bundle.contracts],
+                input_hash=ir.input_hash,
+                target_config=cfg,
+                artifacts=artifacts,
+                written_files=[],
+                diagnostics=acc_diagnostics,
+            )
+
         written: List[str] = []
         diagnostics: List[CompilationDiagnostic] = []
         status = CompilationStatus.SUCCESS

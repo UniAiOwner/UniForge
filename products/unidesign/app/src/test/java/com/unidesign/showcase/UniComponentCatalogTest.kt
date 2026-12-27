@@ -1,10 +1,10 @@
 package com.unidesign.showcase
 
-import com.unidesign.showcase.ui.components.UniComponentCatalog
-import com.unidesign.showcase.ui.components.UniComponentId
-import com.unidesign.showcase.ui.components.UniComponentDefinition
-import com.unidesign.showcase.ui.components.UniComponentLifecycle
-import com.unidesign.showcase.ui.components.UniComponentResolution
+import dev.uniforge.uniui.components.UniComponentCatalog
+import dev.uniforge.uniui.components.UniComponentId
+import dev.uniforge.uniui.components.UniComponentDefinition
+import dev.uniforge.uniui.components.UniComponentLifecycle
+import dev.uniforge.uniui.components.UniComponentResolution
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

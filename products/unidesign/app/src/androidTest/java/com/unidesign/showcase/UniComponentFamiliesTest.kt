@@ -14,17 +14,16 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.unidesign.showcase.ui.components.UniAttentionItem
-import com.unidesign.showcase.ui.components.UniAttentionSeverity
-import com.unidesign.showcase.ui.components.UniDataRow
-import com.unidesign.showcase.ui.components.UniDataRowVariant
-import com.unidesign.showcase.ui.components.UniMetricCard
-import com.unidesign.showcase.ui.components.UniMetricState
-import com.unidesign.showcase.ui.components.UniMetricTrend
-import com.unidesign.showcase.ui.components.UniPanel
-import com.unidesign.showcase.ui.components.UniPanelVariant
-import com.unidesign.showcase.ui.components.UniSemanticTone
-import com.unidesign.showcase.ui.theme.UniDesignTheme
+import dev.uniforge.uniui.components.UniAttentionItem
+import dev.uniforge.uniui.components.UniAttentionSeverity
+import dev.uniforge.uniui.components.UniDataRow
+import dev.uniforge.uniui.components.UniDataRowVariant
+import dev.uniforge.uniui.components.UniMetricCard
+import dev.uniforge.uniui.components.UniMetricState
+import dev.uniforge.uniui.components.UniPanel
+import dev.uniforge.uniui.components.UniPanelVariant
+import dev.uniforge.uniui.tokens.UniDesignTheme
+import dev.uniforge.uniui.tokens.UniTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -102,17 +101,17 @@ class UniComponentFamiliesTest {
     fun metricCardSupportsUnitTrendAndStates() {
         composeRule.setContent {
             UniDesignTheme {
-                UniMetricCard("Revenue", "125", "Stable", unit = "INR",
-                    trend = UniMetricTrend("+8%", true))
-                UniMetricCard("Orders", "—", "Unavailable", state = UniMetricState.Empty)
-                UniMetricCard("Offline metric", "—", "Offline", state = UniMetricState.Offline)
-                UniMetricCard("Stale metric", "—", "Stale", state = UniMetricState.Stale)
+                UniMetricCard("Revenue", "125", "Stable · +8%", unit = "INR")
+                UniMetricCard("Orders", "—", "No feed", state = UniMetricState.Unavailable)
+                UniMetricCard("Loading metric", "—", "Loading", state = UniMetricState.Loading)
+                UniMetricCard("Error metric", "—", "Failed", state = UniMetricState.Error)
             }
         }
         composeRule.onNodeWithText("125").assertIsDisplayed()
         composeRule.onNodeWithText("INR").assertIsDisplayed()
-        composeRule.onNodeWithText("+8%").assertIsDisplayed()
-        composeRule.onNodeWithText("No data available").assertIsDisplayed()
+        composeRule.onNodeWithText("Stable · +8%").assertIsDisplayed()
+        composeRule.onNodeWithText("Unavailable").assertIsDisplayed()
+        composeRule.onNodeWithText("Could not load").assertIsDisplayed()
         composeRule.onNodeWithText("Offline · showing local snapshot").assertIsDisplayed()
         composeRule.onNodeWithText("Data may be stale · refresh when connected").assertIsDisplayed()
     }
@@ -149,7 +148,7 @@ class UniComponentFamiliesTest {
                     variant = UniDataRowVariant.Selectable,
                     selected = true,
                     onClick = { clicks++ },
-                    statusTone = UniSemanticTone.Success
+                    statusTint = UniTheme.semanticColors.success
                 )
             }
         }
@@ -220,7 +219,7 @@ class UniComponentFamiliesTest {
                             variant = UniDataRowVariant.Selectable,
                             selected = selectedId.value == item.id,
                             onClick = { selectedId.value = item.id },
-                            statusTone = UniSemanticTone.Success
+                            statusTint = UniTheme.semanticColors.success
                         )
                     }
                 }

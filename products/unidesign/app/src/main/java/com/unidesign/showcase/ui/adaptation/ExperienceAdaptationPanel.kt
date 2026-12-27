@@ -1,5 +1,7 @@
 package com.unidesign.showcase.ui.adaptation
 
+import dev.uniforge.uniui.runtime.adaptation.*
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,12 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.unidesign.showcase.ui.components.UniActionButton
-import com.unidesign.showcase.ui.components.UniActionVariant
-import com.unidesign.showcase.ui.components.UniPanel
-import com.unidesign.showcase.ui.components.UniStatusBadge
-import com.unidesign.showcase.ui.components.UniSemanticTone
-import com.unidesign.showcase.ui.theme.UniDimensions
+import dev.uniforge.uniui.components.UniActionButton
+import dev.uniforge.uniui.components.UniActionVariant
+import dev.uniforge.uniui.components.UniPanel
+import dev.uniforge.uniui.components.UniStatusBadge
+import dev.uniforge.uniui.components.UniSemanticTone
+import dev.uniforge.uniui.runtime.adaptation.AdaptationState
+import dev.uniforge.uniui.runtime.adaptation.ProposalStatus
+import dev.uniforge.uniui.tokens.UniDimensions
 
 /**
  * Presentation-only controls for the deterministic P2.5 adaptation demo.

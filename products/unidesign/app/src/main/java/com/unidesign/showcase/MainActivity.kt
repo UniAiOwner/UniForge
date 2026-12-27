@@ -10,7 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import com.unidesign.showcase.ui.DashboardScreen
-import com.unidesign.showcase.ui.theme.UniDesignTheme
+import dev.uniforge.uniui.tokens.UniDesignTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

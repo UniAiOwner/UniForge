@@ -47,10 +47,10 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.res.stringResource
-import com.unidesign.showcase.ui.components.UniDataTable
-import com.unidesign.showcase.ui.components.UniSwitch
-import com.unidesign.showcase.ui.components.UniTableColumn
-import com.unidesign.showcase.ui.components.UniTableRowData
+import dev.uniforge.uniui.components.UniDataTable
+import dev.uniforge.uniui.components.UniSwitch
+import dev.uniforge.uniui.components.UniTableColumn
+import dev.uniforge.uniui.components.UniTableRowData
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,60 +101,64 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.unidesign.showcase.R
-import com.unidesign.showcase.ui.components.UniActionButton
-import com.unidesign.showcase.ui.components.UniActionVariant
-import com.unidesign.showcase.ui.components.UniAiChatMessage
-import com.unidesign.showcase.ui.components.UniAiComposerDock
-import com.unidesign.showcase.ui.components.UniAiErrorRetryBanner
-import com.unidesign.showcase.ui.components.UniAiEvidenceItem
-import com.unidesign.showcase.ui.components.UniAiEvidenceModalSheet
-import com.unidesign.showcase.ui.components.UniAiHeaderStrip
-import com.unidesign.showcase.ui.components.UniAiKeyValueMetric
-import com.unidesign.showcase.ui.components.UniAiMessageBubble
-import com.unidesign.showcase.ui.components.UniAiMessageRole
-import com.unidesign.showcase.ui.components.UniAiProposalActionCard
-import com.unidesign.showcase.ui.components.UniAiProposalItem
-import com.unidesign.showcase.ui.components.UniAiStarterPrompt
-import com.unidesign.showcase.ui.components.UniAiStockRunway
-import com.unidesign.showcase.ui.components.UniAiToolTraceStep
-import com.unidesign.showcase.ui.components.UniAiWelcomeEmptyState
-import com.unidesign.showcase.ui.components.UniAttentionItem
-import com.unidesign.showcase.ui.components.UniCountUpText
-import com.unidesign.showcase.ui.components.UniDataRow
-import com.unidesign.showcase.ui.components.UniDataRowVariant
-import com.unidesign.showcase.ui.components.UniHoldToConfirmButton
-import com.unidesign.showcase.ui.components.UniIntentThreadCard
-import com.unidesign.showcase.ui.components.UniIntentThreadPhase
-import com.unidesign.showcase.ui.components.UniMetricCard
-import com.unidesign.showcase.ui.components.UniMetricCardVariant
-import com.unidesign.showcase.ui.components.UniMetricGlyph
-import com.unidesign.showcase.ui.components.UniAreaChartCard
-import com.unidesign.showcase.ui.components.UniChartPoint
-import com.unidesign.showcase.ui.components.UniChartSeries
-import com.unidesign.showcase.ui.components.UniPanel
-import com.unidesign.showcase.ui.components.UniSemanticTone
-import com.unidesign.showcase.ui.components.UniSignalTriageCard
-import com.unidesign.showcase.ui.components.UniSignalTriageEntry
-import com.unidesign.showcase.ui.components.UniStateCard
-import com.unidesign.showcase.ui.components.UniStateKind
-import com.unidesign.showcase.ui.components.UniStatusBadge
-import com.unidesign.showcase.ui.components.UniSyncProgressRow
-import com.unidesign.showcase.ui.components.UniSyncState
-import com.unidesign.showcase.ui.components.UniUndoToastBanner
-import com.unidesign.showcase.ui.components.errorShake
-import com.unidesign.showcase.ui.theme.UniMotion
+import dev.uniforge.uniui.components.UniActionButton
+import dev.uniforge.uniui.components.UniActionVariant
+import dev.uniforge.uniui.components.UniAiChatMessage
+import dev.uniforge.uniui.components.UniAiComposerDock
+import dev.uniforge.uniui.components.UniAiErrorRetryBanner
+import dev.uniforge.uniui.components.UniAiEvidenceItem
+import dev.uniforge.uniui.components.UniAiEvidenceModalSheet
+import dev.uniforge.uniui.components.UniAiHeaderStrip
+import dev.uniforge.uniui.components.UniAiKeyValueMetric
+import dev.uniforge.uniui.components.UniAiMessageBubble
+import dev.uniforge.uniui.components.UniAiMessageRole
+import dev.uniforge.uniui.components.UniAiProposalActionCard
+import dev.uniforge.uniui.components.UniAiProposalItem
+import dev.uniforge.uniui.components.UniAiStarterPrompt
+import dev.uniforge.uniui.components.UniAiStockRunway
+import dev.uniforge.uniui.components.UniAiToolTraceStep
+import dev.uniforge.uniui.components.UniAiWelcomeEmptyState
+import dev.uniforge.uniui.components.UniAttentionItem
+import dev.uniforge.uniui.components.UniCountUpText
+import dev.uniforge.uniui.components.UniDataRow
+import dev.uniforge.uniui.components.UniDataRowVariant
+import dev.uniforge.uniui.components.UniHoldToConfirmButton
+import dev.uniforge.uniui.components.UniIntentThreadCard
+import dev.uniforge.uniui.components.UniIntentThreadPhase
+import dev.uniforge.uniui.components.UniMetricCard
+import dev.uniforge.uniui.components.UniMetricCardVariant
+import dev.uniforge.uniui.components.UniMetricState
+import dev.uniforge.uniui.shell.UniWindowClass
+import dev.uniforge.uniui.shell.UniversalAppShell
+import dev.uniforge.uniui.shell.UniversalNavigationItem
+import dev.uniforge.uniui.components.UniMetricGlyph
+import dev.uniforge.uniui.components.UniAreaChartCard
+import dev.uniforge.uniui.components.UniChartPoint
+import dev.uniforge.uniui.components.UniChartSeries
+import dev.uniforge.uniui.components.UniPanel
+import dev.uniforge.uniui.components.UniSemanticTone
+import dev.uniforge.uniui.components.UniSignalTriageCard
+import dev.uniforge.uniui.components.UniSignalTriageEntry
+import dev.uniforge.uniui.components.UniStateCard
+import dev.uniforge.uniui.components.UniStateKind
+import dev.uniforge.uniui.components.UniStatusBadge
+import dev.uniforge.uniui.components.UniSyncProgressRow
+import dev.uniforge.uniui.components.UniSyncState
+import dev.uniforge.uniui.components.UniUndoToastBanner
+import dev.uniforge.uniui.components.errorShake
+import dev.uniforge.uniui.tokens.UniMotion
 import com.unidesign.showcase.ui.portability.SyntheticDomainWorkspace
-import com.unidesign.showcase.ui.theme.UniColors
-import com.unidesign.showcase.ui.theme.UniDimensions
-import com.unidesign.showcase.ui.theme.UniTheme
-import com.unidesign.showcase.ui.adaptation.AdaptationProposal
-import com.unidesign.showcase.ui.adaptation.AdaptationResult
-import com.unidesign.showcase.ui.adaptation.AdaptationState
-import com.unidesign.showcase.ui.adaptation.Arrangement as ExperienceArrangement
-import com.unidesign.showcase.ui.adaptation.ContinuityState
-import com.unidesign.showcase.ui.adaptation.ExperienceAdaptation
+import dev.uniforge.uniui.tokens.UniColors
+import dev.uniforge.uniui.tokens.UniDimensions
+import dev.uniforge.uniui.tokens.UniTheme
+import dev.uniforge.uniui.runtime.adaptation.AdaptationProposal
+import dev.uniforge.uniui.runtime.adaptation.AdaptationResult
+import dev.uniforge.uniui.runtime.adaptation.AdaptationState
+import dev.uniforge.uniui.runtime.adaptation.Arrangement as ExperienceArrangement
+import dev.uniforge.uniui.runtime.adaptation.ContinuityState
+import dev.uniforge.uniui.runtime.adaptation.ExperienceAdaptation
 import com.unidesign.showcase.ui.adaptation.ExperienceAdaptationPanel
-import com.unidesign.showcase.ui.adaptation.ExperienceLevel
+import dev.uniforge.uniui.runtime.adaptation.ExperienceLevel
 
 /** Width classes are based on the space this app shell actually receives. */
 typealias ShowcaseWindowClass = UniWindowClass
@@ -1873,7 +1877,7 @@ private fun DestinationContent(
                             label = "Syncing workspace",
                             value = "...",
                             supporting = "Loading",
-                            state = com.unidesign.showcase.ui.components.UniMetricState.Loading,
+                            state = dev.uniforge.uniui.components.UniMetricState.Loading,
                             modifier = Modifier.fillMaxWidth()
                         )
                     } else {
@@ -2266,8 +2270,9 @@ private fun IntelligenceChatWorkspace(
                             onConfirm = {
                                 val prev = messages
                                 messages = messages.map {
-                                    if (it.id == msg.id && it.proposal != null) {
-                                        it.copy(proposal = it.proposal.copy(confirmed = true))
+                                    val currentProposal = it.proposal
+                                    if (it.id == msg.id && currentProposal != null) {
+                                        it.copy(proposal = currentProposal.copy(confirmed = true))
                                     } else {
                                         it
                                     }

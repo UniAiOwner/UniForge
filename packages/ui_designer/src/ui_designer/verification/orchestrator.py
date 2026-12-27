@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 from ui_designer.android.runtime.build import AndroidBuildGate
 from ui_designer.android.runtime.device import select_target_device
@@ -14,6 +14,8 @@ from ui_designer.android.runtime.privacy import PrivacyAndPermissionVerifier
 from ui_designer.android.runtime.screenshot import ScreenshotCaptureEngine
 from ui_designer.core.contracts import UniDesignContract
 from ui_designer.core.models import LayerId, LayerStatus
+from ui_designer.design_intelligence.style_gate import load_style_lock
+from ui_designer.intelligence.pattern_sanitizer import PatternSanitizer
 from ui_designer.verification.layer_audit import LayerAuditEngine
 from ui_designer.verification.models import (
     AndroidDeviceInfo,
@@ -27,6 +29,12 @@ from ui_designer.verification.models import (
 from ui_designer.verification.plan import RuntimeVerificationPlanner
 from ui_designer.visual_qa.baseline import VisualBaselineManager
 from ui_designer.visual_qa.comparison import VisualComparisonEngine
+from ui_designer.visual_qa.reference_free_inspector import (
+    SemanticBox,
+    inspect_layout_bounds,
+    verify_ui_qa_proof,
+    write_ui_qa_proof,
+)
 
 
 class P5RuntimeOrchestrator:
@@ -56,8 +64,17 @@ class P5RuntimeOrchestrator:
         device_serial: Optional[str] = None,
         artifacts_dir: Optional[Path] = None,
         baselines_dir: Optional[Path] = None,
+        require_style_lock: bool = False,
+        require_qa_proof: bool = False,
+        semantic_boxes: Optional[Sequence[SemanticBox]] = None,
+        rendered_image: Optional[Path] = None,
+        density_scale: float = 1.0,
     ) -> P5VerificationReport:
         root = Path(project_path).resolve()
+        style_contract = load_style_lock(root, require=require_style_lock)
+        style_pack_id = style_contract.style_pack_id.value if style_contract else "pack_m3_expressive"
+        budget_no_blur = (style_contract.a11y_floor == "budget_no_blur") if style_contract else False
+
         p2_report = self.p2_audit.audit(contract, root)
         proj_hash = p2_report.discovery.source_tree_hash or "empty"
         plan = self.planner.build_plan(contract, root, project_hash=proj_hash)
@@ -205,6 +222,47 @@ class P5RuntimeOrchestrator:
                     limitations=["TalkBack, 2.0x font scale, and Macrobenchmark remain UNVERIFIED without live device."],
                 )
             )
+
+        kotlin_sources = [
+            p.read_text(encoding="utf-8", errors="ignore")
+            for p in sorted(root.rglob("*.kt"))[:200]
+            if p.is_file()
+        ]
+        sanitized = PatternSanitizer.sanitize_and_score(
+            contract.contract_id,
+            getattr(contract, "screen_title", contract.contract_id),
+            contract.model_dump_json(),
+        )
+        shot_for_qa: Optional[Path] = Path(screenshots[0].file_path) if screenshots else rendered_image
+        qa_report = inspect_layout_bounds(
+            semantic_boxes or (),
+            kotlin_sources=kotlin_sources,
+            budget_no_blur=budget_no_blur,
+            rendered_image=shot_for_qa,
+            density_scale=density_scale,
+        )
+        if not sanitized.sanitization_verified:
+            qa_report.passed = False
+            qa_report.violations.extend(f"PATTERN_SANITIZER_LEAK: {f}" for f in sanitized.leak_findings)
+
+        artifact_sha256 = (
+            screenshots[0].sha256
+            if screenshots
+            else hashlib.sha256(proj_hash.encode("utf-8")).hexdigest()
+        )
+        write_ui_qa_proof(
+            root,
+            style_pack_id=style_pack_id,
+            report=qa_report,
+            gates={
+                "pattern_sanitizer": "PASS" if sanitized.sanitization_verified else "BLOCKED",
+                "law_acc_001": "PASS" if qa_report.currency_float_violations == 0 else "BLOCKED",
+                "reference_free_qa": "PASS" if qa_report.passed else "BLOCKED",
+            },
+            artifact_sha256=artifact_sha256,
+        )
+        if require_qa_proof:
+            verify_ui_qa_proof(root, expected_artifact_sha256=artifact_sha256)
 
         all_rt = {tr.status for tr in test_results}
         overall_rt = (

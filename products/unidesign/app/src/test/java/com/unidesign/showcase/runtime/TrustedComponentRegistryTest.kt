@@ -1,7 +1,9 @@
 package com.unidesign.showcase.runtime
 
-import com.unidesign.showcase.ui.adaptation.Arrangement
-import com.unidesign.showcase.ui.adaptation.ExperienceLevel
+import dev.uniforge.uniui.runtime.*
+
+import dev.uniforge.uniui.runtime.adaptation.Arrangement
+import dev.uniforge.uniui.runtime.adaptation.ExperienceLevel
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

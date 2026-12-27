@@ -59,7 +59,7 @@ class AutonomousGenerationEngine:
 
         designer = UniUiDesigner()
         ctx = designer.build_product_context(request.contract.app_name)
-        ds = designer.generate_design_system(ctx)
+        ds = designer.generate_design_system(ctx, style_contract=request.style_contract)
 
         if not request.dry_run:
             AndroidComposeCompiler().compile_application(

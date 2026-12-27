@@ -1,14 +1,14 @@
 package com.unidesign.operator.unicortex
 
-import com.unidesign.showcase.runtime.NormalizedOperation
-import com.unidesign.showcase.runtime.RegisteredComponent
-import com.unidesign.showcase.runtime.RuntimeContextBinding
-import com.unidesign.showcase.runtime.RuntimeDisposition
-import com.unidesign.showcase.runtime.RuntimeValidationReport
-import com.unidesign.showcase.runtime.TrustedComponentRegistry
-import com.unidesign.showcase.runtime.TrustedValidatorBoundary
-import com.unidesign.showcase.ui.adaptation.Arrangement
-import com.unidesign.showcase.ui.adaptation.ExperienceLevel
+import dev.uniforge.uniui.runtime.NormalizedOperation
+import dev.uniforge.uniui.runtime.RegisteredComponent
+import dev.uniforge.uniui.runtime.RuntimeContextBinding
+import dev.uniforge.uniui.runtime.RuntimeDisposition
+import dev.uniforge.uniui.runtime.RuntimeValidationReport
+import dev.uniforge.uniui.runtime.TrustedComponentRegistry
+import dev.uniforge.uniui.runtime.TrustedValidatorBoundary
+import dev.uniforge.uniui.runtime.adaptation.Arrangement
+import dev.uniforge.uniui.runtime.adaptation.ExperienceLevel
 import org.json.JSONObject
 
 enum class IntentLifecycleStatus { STATED, INFERRED, AMBIGUOUS, NEEDS_CLARIFICATION, UNSUPPORTED }
@@ -126,7 +126,7 @@ object P3PilotProposalValidator {
                     continue
                 }
                 val opType = try {
-                    com.unidesign.showcase.runtime.OperationType.valueOf(opObj.getString("op_type").uppercase())
+                    dev.uniforge.uniui.runtime.OperationType.valueOf(opObj.getString("op_type").uppercase())
                 } catch (_: Exception) {
                     findings.add("P3_SCHEMA_INVALID")
                     continue

@@ -1,8 +1,8 @@
 package com.unidesign.showcase
 
-import com.unidesign.showcase.ui.theme.DarkUniSemanticColors
-import com.unidesign.showcase.ui.theme.LightUniSemanticColors
-import com.unidesign.showcase.ui.theme.UniColors
+import dev.uniforge.uniui.tokens.DarkUniSemanticColors
+import dev.uniforge.uniui.tokens.LightUniSemanticColors
+import dev.uniforge.uniui.tokens.UniColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test

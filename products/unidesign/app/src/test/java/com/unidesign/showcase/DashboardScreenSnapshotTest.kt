@@ -28,7 +28,7 @@ import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.unidesign.showcase.ui.DashboardScreen
 import com.unidesign.showcase.ui.ShowcaseWindowClass
-import com.unidesign.showcase.ui.theme.UniDesignTheme
+import dev.uniforge.uniui.tokens.UniDesignTheme
 import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt

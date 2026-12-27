@@ -2,17 +2,17 @@ package com.unidesign.operator.unicortex
 
 import com.unidesign.sdk.android.SdkSessionSnapshot
 import com.unidesign.sdk.android.UniDesignAndroidSdk
-import com.unidesign.showcase.runtime.ConfirmationEnvelope
-import com.unidesign.showcase.runtime.NormalizedOperation
-import com.unidesign.showcase.runtime.OperationType
-import com.unidesign.showcase.runtime.RuntimeContextBinding
-import com.unidesign.showcase.runtime.TrustedComponentRegistry
-import com.unidesign.showcase.runtime.UniAerDecision
-import com.unidesign.showcase.runtime.UniAerRuntimeInput
-import com.unidesign.showcase.runtime.WindowClass
-import com.unidesign.showcase.ui.adaptation.Arrangement
-import com.unidesign.showcase.ui.adaptation.ContinuityState
-import com.unidesign.showcase.ui.adaptation.ExperienceLevel
+import dev.uniforge.uniui.runtime.ConfirmationEnvelope
+import dev.uniforge.uniui.runtime.NormalizedOperation
+import dev.uniforge.uniui.runtime.OperationType
+import dev.uniforge.uniui.runtime.RuntimeContextBinding
+import dev.uniforge.uniui.runtime.TrustedComponentRegistry
+import dev.uniforge.uniui.runtime.UniAerDecision
+import dev.uniforge.uniui.runtime.UniAerRuntimeInput
+import dev.uniforge.uniui.runtime.WindowClass
+import dev.uniforge.uniui.runtime.adaptation.Arrangement
+import dev.uniforge.uniui.runtime.adaptation.ContinuityState
+import dev.uniforge.uniui.runtime.adaptation.ExperienceLevel
 
 enum class PilotScenarioTier {
     L0_BASELINE,

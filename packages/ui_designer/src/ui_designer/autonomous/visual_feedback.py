@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
@@ -17,12 +18,21 @@ from ui_designer.autonomous.models import (
     VisualFeedbackResult,
 )
 from ui_designer.core.designer import UniUiDesigner
+from ui_designer.design_intelligence.style_gate import load_style_lock
+from ui_designer.intelligence.pattern_sanitizer import PatternSanitizer
 from ui_designer.visual_intelligence import (
     RefinementEngine,
     VisualAnalysisRequest,
     VisualComparisonRequest,
     VisualInput,
     VisualSourceKind,
+)
+from ui_designer.visual_qa.reference_free_inspector import (
+    QAProofError,
+    SemanticBox,
+    inspect_layout_bounds,
+    verify_ui_qa_proof,
+    write_ui_qa_proof,
 )
 
 _SAFE_AUTONOMOUS_KEYS = {
@@ -123,8 +133,17 @@ class VisualFeedbackController:
         autonomy_level: AutonomyLevel,
         use_real_device: bool = False,
         adb_serial: Optional[str] = None,
+        require_qa_proof: bool = False,
+        semantic_boxes: Optional[Sequence[SemanticBox]] = None,
+        kotlin_sources: Sequence[str] = (),
+        budget_no_blur: bool = False,
+        expected_artifact_sha256: Optional[str] = None,
     ) -> VisualFeedbackResult:
         ws = Path(workspace_dir).resolve()
+        style_contract = load_style_lock(ws, require=require_qa_proof)
+        if require_qa_proof:
+            verify_ui_qa_proof(ws, expected_artifact_sha256=expected_artifact_sha256)
+
         preview_dir = ws / ".uniforge_previews"
         preview_dir.mkdir(parents=True, exist_ok=True)
 
@@ -265,6 +284,41 @@ class VisualFeedbackController:
 
         start_scr = plan.application_contract.start_screen_id
         base_img = baseline_paths[start_scr]
+        sanitized = PatternSanitizer.sanitize_and_score(
+            plan.application_contract.app_name,
+            start_scr,
+            " ".join(s.name for s in plan.application_contract.screens),
+        )
+        effective_budget_no_blur = budget_no_blur or (
+            style_contract is not None and style_contract.a11y_floor == "budget_no_blur"
+        )
+        if require_qa_proof:
+            qa_report = inspect_layout_bounds(
+                semantic_boxes or (),
+                kotlin_sources=kotlin_sources,
+                budget_no_blur=effective_budget_no_blur,
+                rendered_image=base_img if semantic_boxes else None,
+            )
+            if not sanitized.sanitization_verified:
+                qa_report.passed = False
+                qa_report.violations.extend(f"PATTERN_SANITIZER_LEAK: {f}" for f in sanitized.leak_findings)
+            if not qa_report.passed:
+                img_sha = hashlib.sha256(base_img.read_bytes()).hexdigest()
+                write_ui_qa_proof(
+                    ws,
+                    style_pack_id=style_contract.style_pack_id.value if style_contract else "pack_m3_expressive",
+                    report=qa_report,
+                    gates={
+                        "pattern_sanitizer": "PASS" if sanitized.sanitization_verified else "BLOCKED",
+                        "reference_free_qa": "BLOCKED",
+                    },
+                    artifact_sha256=img_sha,
+                )
+                raise QAProofError(
+                    f"QA_PROOF_BLOCKED: {len(qa_report.violations)} visual/layout/contract violation(s): "
+                    + "; ".join(qa_report.violations[:3])
+                )
+
         cmp_res = designer.compare_visual_intelligence(
             VisualComparisonRequest(
                 screen_id=start_scr,

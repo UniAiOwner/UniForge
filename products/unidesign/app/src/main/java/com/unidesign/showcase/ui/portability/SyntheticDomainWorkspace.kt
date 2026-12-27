@@ -12,14 +12,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.unidesign.showcase.ui.UniWindowClass
-import com.unidesign.showcase.ui.UniversalAppShell
-import com.unidesign.showcase.ui.UniversalNavigationItem
-import com.unidesign.showcase.ui.components.UniActionButton
-import com.unidesign.showcase.ui.components.UniAttentionItem
-import com.unidesign.showcase.ui.components.UniDataRow
-import com.unidesign.showcase.ui.components.UniPanel
-import com.unidesign.showcase.ui.theme.UniDimensions
+import dev.uniforge.uniui.shell.UniWindowClass
+import dev.uniforge.uniui.shell.UniversalAppShell
+import dev.uniforge.uniui.shell.UniversalNavigationItem
+import dev.uniforge.uniui.components.UniActionButton
+import dev.uniforge.uniui.components.UniAttentionItem
+import dev.uniforge.uniui.components.UniDataRow
+import dev.uniforge.uniui.components.UniPanel
+import dev.uniforge.uniui.tokens.UniDimensions
 
 /** Synthetic learning-operations specimen for P2.8. No real domain or product is connected. */
 @Composable

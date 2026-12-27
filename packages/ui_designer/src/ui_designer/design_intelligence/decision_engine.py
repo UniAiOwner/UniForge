@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+import math
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+
+from pydantic import BaseModel, Field
 
 from ui_designer.design_intelligence.color_intelligence import palette_map_by_id
 from ui_designer.design_intelligence.knowledge_corpus import (
@@ -17,6 +20,116 @@ from ui_designer.design_intelligence.models import (
     DesignRecommendation,
     DesignSystemProfile,
 )
+from ui_designer.design_intelligence.style_gate import ProjectStyleContract
+from ui_designer.intelligence.design_learning import (
+    DesignLearningEngine,
+    guard_autonomous_tuning,
+)
+from ui_designer.intelligence.pattern_sanitizer import (
+    LayoutAestheticScore,
+    compute_6d_aesthetic_score,
+)
+
+_DENSITY_CHUNKS: Dict[str, int] = {
+    "spacious": 4,
+    "balanced": 5,
+    "compact": 6,
+    "high_density": 7,
+}
+
+
+def score_vector_to_tuple(
+    score: LayoutAestheticScore,
+) -> Tuple[float, float, float, float, float, float]:
+    """Extract the 6-D aesthetic vector S in [0, 1]^6 as a numeric tuple."""
+    return (
+        score.s_fitts,
+        score.s_hier,
+        score.s_grid,
+        score.s_a11y,
+        score.s_load,
+        score.s_motion,
+    )
+
+
+def cosine_similarity_6d(a: Sequence[float], b: Sequence[float]) -> float:
+    """Compute cosine similarity between two 6-D aesthetic vectors in [0.0, 1.0]."""
+    dot = sum(x * y for x, y in zip(a, b))
+    norm_a = math.sqrt(sum(x * x for x in a))
+    norm_b = math.sqrt(sum(y * y for y in b))
+    if norm_a <= 1e-12 or norm_b <= 1e-12:
+        return 0.0
+    sim = dot / (norm_a * norm_b)
+    return max(0.0, min(1.0, sim))
+
+
+def profile_to_6d_score(sys_prof: DesignSystemProfile) -> LayoutAestheticScore:
+    """Compute deterministic 6-D aesthetic score vector for a DesignSystemProfile."""
+    touch_dp = 52.0 if sys_prof.profile == DesignDirectionProfile.ACCESSIBILITY_FIRST else 48.0
+    chunks = _DENSITY_CHUNKS.get(sys_prof.layout.density, 5)
+    grid_ratio = 1.0 if sys_prof.layout.base_unit_dp in {4, 8} else 0.85
+    damping = 0.85 if sys_prof.motion.duration_ms <= 250 else 0.75
+    return compute_6d_aesthetic_score(
+        touch_target_dp=touch_dp,
+        h1_sp=float(sys_prof.typography.headline_sp),
+        body_sp=float(sys_prof.typography.body_sp),
+        grid_aligned_ratio=grid_ratio,
+        contrast_ratio_val=float(sys_prof.light_palette.text_contrast_ratio),
+        visible_chunks=chunks,
+        spring_damping=damping,
+    )
+
+
+class MMRCandidate(BaseModel):
+    """Candidate pattern/direction for Maximal Marginal Relevance reranking."""
+
+    candidate_id: str
+    posterior_mean: float = Field(ge=0.0, le=1.0)
+    score_vector: LayoutAestheticScore
+    mmr_score: float = 0.0
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+
+
+def mmr_rerank_candidates(
+    candidates: Sequence[MMRCandidate],
+    *,
+    lambda_param: float = 0.7,
+    top_k: Optional[int] = None,
+) -> List[MMRCandidate]:
+    """Rerank candidates using MMR: lambda * posterior_mean - (1 - lambda) * max_cosine_sim."""
+    if not 0.0 <= lambda_param <= 1.0:
+        raise ValueError(f"lambda_param must be in [0.0, 1.0], got {lambda_param}")
+    if not candidates:
+        return []
+
+    limit = len(candidates) if top_k is None else max(1, min(top_k, len(candidates)))
+    remaining = list(candidates)
+    selected: List[MMRCandidate] = []
+
+    while remaining and len(selected) < limit:
+        best_idx = 0
+        best_mmr = -math.inf
+        best_id = ""
+        for idx, cand in enumerate(remaining):
+            vec_c = score_vector_to_tuple(cand.score_vector)
+            if not selected:
+                max_sim = 0.0
+            else:
+                max_sim = max(
+                    cosine_similarity_6d(vec_c, score_vector_to_tuple(sel.score_vector))
+                    for sel in selected
+                )
+            mmr = lambda_param * cand.posterior_mean - (1.0 - lambda_param) * max_sim
+            if mmr > best_mmr + 1e-12 or (abs(mmr - best_mmr) <= 1e-12 and cand.candidate_id < best_id):
+                best_mmr = mmr
+                best_idx = idx
+                best_id = cand.candidate_id
+
+        chosen = remaining.pop(best_idx)
+        selected.append(chosen.model_copy(update={"mmr_score": round(best_mmr, 6)}))
+
+    return selected
+
 
 _PROFILE_BINDINGS: Dict[DesignDirectionProfile, Tuple[str, str, str, str]] = {
     # profile -> (palette_base, typography_id, layout_id, motion_id)
@@ -132,3 +245,76 @@ class DesignDecisionEngine:
                 )
             )
         return recommendations
+
+    def recommend_directions_post_qa(
+        self,
+        *,
+        domain: str,
+        purpose: str = "",
+        density_preference: str = "balanced",
+        accessibility_priority: bool = False,
+        top_k: int = 5,
+        learning_engine: Optional[DesignLearningEngine] = None,
+        target: str = "android",
+        viewport_class: str = "mobile_compact",
+        mmr_lambda: float = 0.7,
+        style_lock: Optional[ProjectStyleContract] = None,
+        autonomous_hints: Optional[Mapping[str, Any]] = None,
+    ) -> List[DesignRecommendation]:
+        """Rerank design directions post-QA using Beta-Bernoulli posteriors and 6-D MMR diversity."""
+        safe_hints: Dict[str, Any] = {}
+        if autonomous_hints:
+            safe_hints = guard_autonomous_tuning(autonomous_hints)
+
+        effective_density = str(safe_hints.get("density_hint", density_preference))
+        all_recs = self.recommend_directions(
+            domain=domain,
+            purpose=purpose,
+            density_preference=effective_density,
+            accessibility_priority=accessibility_priority,
+            top_k=len(get_visual_languages()),
+        )
+
+        rec_by_id: Dict[str, DesignRecommendation] = {r.profile.value: r for r in all_recs}
+        mmr_inputs: List[MMRCandidate] = []
+        for rec in all_recs:
+            pid = rec.profile.value
+            vec = profile_to_6d_score(rec.system_profile)
+            post_mean = rec.fit_score
+            if learning_engine is not None:
+                posterior = learning_engine.get_posterior(pid, target, viewport_class)
+                if posterior.score_vector is not None:
+                    vec = posterior.score_vector
+                if posterior.updates > 0:
+                    post_mean = posterior.posterior_mean
+            mmr_inputs.append(
+                MMRCandidate(
+                    candidate_id=pid,
+                    posterior_mean=max(0.0, min(1.0, post_mean)),
+                    score_vector=vec,
+                )
+            )
+
+        reranked = mmr_rerank_candidates(mmr_inputs, lambda_param=mmr_lambda, top_k=top_k)
+        results: List[DesignRecommendation] = []
+        for new_rank, cand in enumerate(reranked, start=1):
+            base_rec = rec_by_id[cand.candidate_id]
+            meta = dict(base_rec.metadata)
+            meta["mmr_score"] = cand.mmr_score
+            meta["posterior_mean"] = round(cand.posterior_mean, 4)
+            meta["target"] = target
+            meta["viewport_class"] = viewport_class
+            if safe_hints:
+                meta["autonomous_hints"] = safe_hints
+            if style_lock is not None:
+                # Read-only reference: locked style_pack_id/brand_seed/a11y_floor/numeric_precision are never mutated
+                meta["locked_style_pack_id"] = style_lock.style_pack_id.value
+            results.append(
+                base_rec.model_copy(
+                    update={
+                        "rank": new_rank,
+                        "metadata": meta,
+                    }
+                )
+            )
+        return results

@@ -16,10 +16,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import com.unidesign.showcase.ui.DashboardScreen
 import com.unidesign.showcase.ui.ShowcaseWindowClass
-import com.unidesign.showcase.ui.components.UniAreaChartCard
-import com.unidesign.showcase.ui.components.UniChartPoint
-import com.unidesign.showcase.ui.components.UniChartSeries
-import com.unidesign.showcase.ui.theme.UniDesignTheme
+import dev.uniforge.uniui.components.UniAreaChartCard
+import dev.uniforge.uniui.components.UniChartPoint
+import dev.uniforge.uniui.components.UniChartSeries
+import dev.uniforge.uniui.tokens.UniDesignTheme
 import org.junit.Rule
 import org.junit.Test
 
