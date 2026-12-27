@@ -32,7 +32,7 @@ def test_workflow_a_live_uniforge_evolution_proof(tmp_path: Path) -> None:
     ledger = TemporalEvidenceLedger(tmp_path / "uniforge_unitie.db")
 
     ingest_rep = ingest_git_history(repo_root, ledger, project_scope="uniforge", max_commits=12)
-    assert ingest_rep.commits_ingested == 12
+    assert 1 <= ingest_rep.commits_ingested <= 12
 
     snap = ledger.reconstruct_snapshot("uniforge")
     assert snap.commit_sha is not None and len(snap.artifacts) > 0

@@ -5,14 +5,53 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+from enum import StrEnum
 from pathlib import Path
 from typing import Callable, List, Optional, Tuple
+
+from pydantic import BaseModel, Field
 
 from unibus import MeshEnvelope, UniBus
 from uniforge.mesh.dispatcher import MeshContext, MeshDispatcher, file_sha256, make_idempotency_key
 from uniforge.sqlite_utils import sqlite_connection
 
 logger = logging.getLogger(__name__)
+
+
+class MeshTopic(StrEnum):
+    """Typed mesh topics for UniTIE temporal evolution, twin staleness, assurance, and decisions."""
+
+    TWIN_MARK_STALE = "mesh.twin.mark_stale"
+    ASSURANCE_EVALUATED = "mesh.assurance.evaluated"
+    DECISION_RECORDED = "mesh.decision.recorded"
+
+
+class TwinMarkStalePayload(BaseModel):
+    """Typed payload for ``mesh.twin.mark_stale`` events."""
+
+    file_paths: List[str] = Field(default_factory=list)
+    twin_snapshot_path: Optional[str] = None
+    reason: str = "Filesystem modification detected"
+
+
+class AssuranceEvaluatedPayload(BaseModel):
+    """Typed payload for ``mesh.assurance.evaluated`` events."""
+
+    subject: str
+    passed: bool
+    score: Optional[float] = None
+    summary: str = ""
+    evidence_ids: List[str] = Field(default_factory=list)
+
+
+class DecisionRecordedPayload(BaseModel):
+    """Typed payload for ``mesh.decision.recorded`` events."""
+
+    decision_id: str
+    title: str
+    outcome: str
+    affected_paths: List[str] = Field(default_factory=list)
+    rationale: str = ""
 
 
 class UniWatchMeshAdapter:
@@ -419,6 +458,236 @@ class UniGovMeshAdapter:
         return []
 
 
+class UniTIEMeshAdapter:
+    """Reacts to watch, assurance, and decision events for Temporal Intelligence (UniTIE)."""
+
+    pillar_name = "unitie"
+    subscribed_topics: Tuple[str, ...] = (
+        "mesh.watch.file_changed",
+        MeshTopic.ASSURANCE_EVALUATED.value,
+        MeshTopic.DECISION_RECORDED.value,
+    )
+
+    def __init__(self, *, twin_snapshot_path: Optional[Path] = None) -> None:
+        self._twin_snapshot_path = Path(twin_snapshot_path) if twin_snapshot_path is not None else None
+
+    @staticmethod
+    def build_assurance_evaluated_envelope(
+        *,
+        trace_id: str,
+        subject: str,
+        passed: bool,
+        score: Optional[float] = None,
+        summary: str = "",
+        evidence_ids: Optional[List[str]] = None,
+        source_pillar: str = "univerify",
+        intent_why: str = "Assurance evaluation completed",
+    ) -> MeshEnvelope:
+        payload = AssuranceEvaluatedPayload(
+            subject=subject,
+            passed=passed,
+            score=score,
+            summary=summary,
+            evidence_ids=evidence_ids or [],
+        )
+        return MeshEnvelope(
+            trace_id=trace_id,
+            hop_count=0,
+            max_hops=3,
+            idempotency_key=make_idempotency_key("assurance", trace_id, subject, str(passed)),
+            source_pillar=source_pillar,
+            target_pillar="*",
+            topic=MeshTopic.ASSURANCE_EVALUATED.value,
+            intent_why=intent_why,
+            payload=payload.model_dump(),
+        )
+
+    @staticmethod
+    def build_decision_recorded_envelope(
+        *,
+        trace_id: str,
+        decision_id: str,
+        title: str,
+        outcome: str,
+        affected_paths: Optional[List[str]] = None,
+        rationale: str = "",
+        source_pillar: str = "unigov",
+        intent_why: str = "Architectural decision recorded",
+    ) -> MeshEnvelope:
+        payload = DecisionRecordedPayload(
+            decision_id=decision_id,
+            title=title,
+            outcome=outcome,
+            affected_paths=affected_paths or [],
+            rationale=rationale,
+        )
+        return MeshEnvelope(
+            trace_id=trace_id,
+            hop_count=0,
+            max_hops=3,
+            idempotency_key=make_idempotency_key("decision", trace_id, decision_id, outcome),
+            source_pillar=source_pillar,
+            target_pillar="*",
+            topic=MeshTopic.DECISION_RECORDED.value,
+            intent_why=intent_why,
+            payload=payload.model_dump(),
+        )
+
+    def on_mesh_event(
+        self,
+        envelope: MeshEnvelope,
+        bus: UniBus,
+        ctx: MeshContext,
+    ) -> List[MeshEnvelope]:
+        if envelope.topic == "mesh.watch.file_changed":
+            rel_path = str(envelope.payload.get("file_path", ""))
+            if not rel_path:
+                return []
+            raw_snap = envelope.payload.get("twin_snapshot_path")
+            snap_str = str(raw_snap) if raw_snap else (
+                str(self._twin_snapshot_path) if self._twin_snapshot_path is not None else None
+            )
+            stale_payload = TwinMarkStalePayload(
+                file_paths=[rel_path],
+                twin_snapshot_path=snap_str,
+                reason=envelope.intent_why,
+            )
+            bus.upsert_blackboard(
+                mission_id=ctx.mission_id,
+                pillar=self.pillar_name,
+                status="DONE",
+                intent_why=f"Tracking evolution & flagging twin staleness for {rel_path}",
+                hypothesis=f"Emitting {MeshTopic.TWIN_MARK_STALE.value} for {rel_path}",
+                affected_paths=[rel_path],
+                trace_id=envelope.trace_id,
+            )
+            return [
+                envelope.next_hop(
+                    source_pillar=self.pillar_name,
+                    target_pillar="*",
+                    topic=MeshTopic.TWIN_MARK_STALE.value,
+                    intent_why=f"Mark digital twin stale for modified file {rel_path}",
+                    idempotency_key=make_idempotency_key("unitie-stale", envelope.trace_id, rel_path),
+                    payload=stale_payload.model_dump(),
+                )
+            ]
+
+        if envelope.topic == MeshTopic.ASSURANCE_EVALUATED.value:
+            payload = AssuranceEvaluatedPayload.model_validate(envelope.payload)
+            bus.upsert_blackboard(
+                mission_id=ctx.mission_id,
+                pillar=self.pillar_name,
+                status="DONE" if payload.passed else "BLOCKED",
+                intent_why=f"UniTIE tracking assurance evaluation for {payload.subject}",
+                hypothesis=payload.summary or f"passed={payload.passed}",
+                affected_paths=[payload.subject],
+                blocking_reason=None if payload.passed else (payload.summary or "Assurance evaluation failed"),
+                trace_id=envelope.trace_id,
+            )
+            ctx.negotiation_log.append(
+                {
+                    "stage": "ASSURANCE_EVALUATED",
+                    "by": self.pillar_name,
+                    "subject": payload.subject,
+                    "passed": payload.passed,
+                    "score": payload.score,
+                }
+            )
+            return []
+
+        if envelope.topic == MeshTopic.DECISION_RECORDED.value:
+            payload = DecisionRecordedPayload.model_validate(envelope.payload)
+            bus.upsert_blackboard(
+                mission_id=ctx.mission_id,
+                pillar=self.pillar_name,
+                status="DONE",
+                intent_why=f"UniTIE recording architectural decision {payload.decision_id}",
+                hypothesis=f"{payload.title}: {payload.outcome}",
+                affected_paths=list(payload.affected_paths),
+                trace_id=envelope.trace_id,
+            )
+            ctx.negotiation_log.append(
+                {
+                    "stage": "DECISION_RECORDED",
+                    "by": self.pillar_name,
+                    "decision_id": payload.decision_id,
+                    "outcome": payload.outcome,
+                }
+            )
+            return []
+
+        return []
+
+
+class UniMemoryTwinMeshAdapter:
+    """Marks ProjectDigitalTwin files STALE when ``mesh.twin.mark_stale`` arrives."""
+
+    pillar_name = "unimemory"
+    subscribed_topics: Tuple[str, ...] = (MeshTopic.TWIN_MARK_STALE.value,)
+
+    def __init__(self, *, twin_snapshot_path: Optional[Path] = None) -> None:
+        self._twin_snapshot_path = Path(twin_snapshot_path) if twin_snapshot_path is not None else None
+
+    def _resolve_snapshot_path(self, payload: TwinMarkStalePayload, ctx: MeshContext) -> Optional[Path]:
+        raw = payload.twin_snapshot_path
+        candidates: List[Path] = []
+        if raw:
+            p = Path(raw)
+            candidates.append(p if p.is_absolute() else ctx.project_root / p)
+        if self._twin_snapshot_path is not None:
+            p = self._twin_snapshot_path
+            candidates.append(p if p.is_absolute() else ctx.project_root / p)
+        candidates.append(ctx.project_root / ".unimemory" / "twin.json")
+
+        for candidate in candidates:
+            if candidate.is_file():
+                return candidate
+        return None
+
+    def on_mesh_event(
+        self,
+        envelope: MeshEnvelope,
+        bus: UniBus,
+        ctx: MeshContext,
+    ) -> List[MeshEnvelope]:
+        if envelope.topic != MeshTopic.TWIN_MARK_STALE.value:
+            return []
+        payload = TwinMarkStalePayload.model_validate(envelope.payload)
+        file_paths = list(payload.file_paths)
+        if not file_paths and envelope.payload.get("file_path"):
+            file_paths = [str(envelope.payload["file_path"])]
+
+        snapshot_path = self._resolve_snapshot_path(payload, ctx)
+        if snapshot_path is None or not file_paths:
+            bus.upsert_blackboard(
+                mission_id=ctx.mission_id,
+                pillar=self.pillar_name,
+                status="DONE",
+                intent_why="Handling mesh.twin.mark_stale",
+                hypothesis="No twin snapshot path present; mark_files_stale skipped",
+                affected_paths=file_paths,
+                trace_id=envelope.trace_id,
+            )
+            return []
+
+        from unimemory.digital_twin.models import ProjectDigitalTwin
+        from unimemory.digital_twin.scanner import mark_files_stale
+
+        twin = ProjectDigitalTwin.model_validate_json(snapshot_path.read_text(encoding="utf-8"))
+        updated = mark_files_stale(twin, file_paths)
+        snapshot_path.write_text(updated.model_dump_json(indent=2), encoding="utf-8")
+        bus.upsert_blackboard(
+            mission_id=ctx.mission_id,
+            pillar=self.pillar_name,
+            status="DONE",
+            intent_why=f"Marked {len(file_paths)} file(s) STALE in digital twin snapshot",
+            hypothesis=f"Twin freshness={updated.freshness.value} ({snapshot_path.name})",
+            affected_paths=file_paths,
+            trace_id=envelope.trace_id,
+        )
+        return []
+
+
 def build_default_mesh(
     project_root: Path,
     *,
@@ -426,8 +695,9 @@ def build_default_mesh(
     mission_id: str = "default-mission",
     blast_fn: Optional[Callable[[Path, str], List[str]]] = None,
     verify_fn: Optional[Callable[[Path], Tuple[bool, str]]] = None,
+    twin_snapshot_path: Optional[Path] = None,
 ) -> Tuple[MeshDispatcher, MeshContext]:
-    """Wire all 5 reactive pillar adapters onto a UniBus-backed MeshDispatcher."""
+    """Wire reactive pillar adapters onto a UniBus-backed MeshDispatcher."""
     resolved_bus = bus if bus is not None else UniBus()
     ctx = MeshContext(project_root=Path(project_root), mission_id=mission_id)
     dispatcher = MeshDispatcher(bus=resolved_bus, ctx=ctx)
@@ -436,4 +706,6 @@ def build_default_mesh(
     dispatcher.register(UiDesignerMeshAdapter())
     dispatcher.register(UniVerifyMeshAdapter(verify_fn=verify_fn))
     dispatcher.register(UniGovMeshAdapter())
+    dispatcher.register(UniTIEMeshAdapter(twin_snapshot_path=twin_snapshot_path))
+    dispatcher.register(UniMemoryTwinMeshAdapter(twin_snapshot_path=twin_snapshot_path))
     return dispatcher, ctx

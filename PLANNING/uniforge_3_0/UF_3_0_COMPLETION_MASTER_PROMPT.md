@@ -64,19 +64,19 @@ You are completing the end-to-end engineering of UniForge 3.0 inside `/media/uni
   - **Verify:** `python3 -m uniforge.cli test --help` + inspect test discovery covers `11/11` packages + root `tests/`.
 
 ### Stage 2 — End-to-End Live Wiring of UF-3.0 Primitives (`GAP-08`, `GAP-09`, `GAP-10`)
-- [ ] **T2.1 Wire `UniTIEMeshAdapter` & `UniWatch -> DigitalTwin` Event Topic (`GAP-09`):**
+- [x] **T2.1 Wire `UniTIEMeshAdapter` & `UniWatch -> DigitalTwin` Event Topic (`GAP-09`):**
   - **Work (`W2-A`):** Add `UniTIEMeshAdapter` and typed topics (`mesh.twin.mark_stale`, `mesh.assurance.evaluated`, `mesh.decision.recorded`) in `src/uniforge/mesh/adapters.py`.
   - **Verify:** `pytest -q tests/test_mesh_protocol.py tests/test_pillar_gates.py` -> **Pass criteria:** `0` failed, `0` cycles, `unigov`/`uniskill` coupling `<= 4`.
-- [ ] **T2.2 Wire `TaskLifecycleMachine` (`IC-01..IC-06`):**
+- [x] **T2.2 Wire `TaskLifecycleMachine` (`IC-01..IC-06`):**
   - **Work (`W2-B`):** Bind `packages/unigov/src/unigov/uf3_contracts.py` into `src/uniforge/composition.py` and `src/uniforge/task_engine.py` so `VERIFYING` failure cannot jump to `COMPLETED` and human acceptance remains separate.
   - **Verify:** `pytest -q tests/test_task_engine.py packages/unigov/tests/test_uf3_contracts.py` -> **Pass criteria:** `0` failed.
-- [ ] **T2.3 Wire `Project Digital Twin` CLI, Watch Hook & ObjectGraph High-Blast Tests:**
+- [x] **T2.3 Wire `Project Digital Twin` CLI, Watch Hook & ObjectGraph High-Blast Tests:**
   - **Work (`W2-C`):** Add `src/uniforge/cli_subapps/twin.py` (`twin scan`, `twin status`, `twin stale`) + register in `src/uniforge/cli.py`, emit `UniWatch` stale triggers through `MeshDispatcher` (`W2-A` topic) to `mark_files_stale()`, and add direct unit tests in `packages/unimemory/tests/test_objectgraph_units.py` for `unimemory.objectgraph.{models,validator,exporter}` (driving `Untested High-Blast (>=3)` from `3` to `0`).
   - **Verify:** `uniforge twin --help && pytest -q tests/test_twin_cli.py packages/unimemory/tests/test_digital_twin.py packages/unimemory/tests/test_objectgraph_units.py` -> **Pass criteria:** `0` failed.
-- [ ] **T2.4 Wire `DecisionRecord` & `EvidenceAssuranceGate`:**
+- [x] **T2.4 Wire `DecisionRecord` & `EvidenceAssuranceGate`:**
   - **Work (`W2-B`):** Connect `councils/decision_record.py` (`advisory_only=True`) and `univerify/assurance_gate.py` in `src/uniforge/composition.py` + `tests/test_uf3_composition_integration.py` so task completion emits a revision-bound evidence bundle.
   - **Verify:** `pytest -q packages/councils/tests/test_decision_record.py packages/univerify/tests/test_assurance_gate.py tests/test_uf3_composition_integration.py` -> **Pass criteria:** `0` failed.
-- [ ] **T2.5 Expand `UniTIE` Tests (`GAP-10`):**
+- [x] **T2.5 Expand `UniTIE` Tests (`GAP-10`):**
   - **Work (`W2-D`):** Expand `packages/unitie/tests/` with calibration and advisory-only boundary tests.
   - **Verify:** `pytest -q packages/unitie/tests/` -> **Pass criteria:** `>= 6` test cases pass, `0` failed.
 

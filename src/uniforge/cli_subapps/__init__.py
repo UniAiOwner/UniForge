@@ -11,6 +11,7 @@ from uniforge.cli_subapps.repo_spec_task import (
     spec_app,
     task_app,
 )
+from uniforge.cli_subapps.twin import twin_app
 
 __all__ = [
     "android_app",
@@ -20,4 +21,5 @@ __all__ = [
     "repo_app",
     "spec_app",
     "task_app",
+    "twin_app",
 ]

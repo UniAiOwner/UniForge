@@ -174,3 +174,46 @@ def test_task_engine_submodules_direct_contract() -> None:
     assert is_stale_task("T-1", "2020-01-01T00:00:00Z", now_ts=1_700_000_000.0, stale_after_seconds=60) is True
 
 
+def test_task_engine_uf3_verifying_failure_cannot_jump_to_completed(tmp_path: Path) -> None:
+    import pytest
+    from unigov.uf3_contracts import IllegalLifecycleTransitionError, TaskState
+    from univerify.assurance_gate import EvidenceItem, EvidenceKind
+
+    architect = SpecArchitect()
+    py_graph = architect.build_python_cli_graph("UF3GuardApp")
+    engine = TaskEngine(tmp_path)
+    engine.plan_from_graph(py_graph)
+
+    tid = "FILE-domain_models"
+    for st, kwargs in [
+        (TaskState.UNDERSTANDING, {}),
+        (TaskState.ANALYSIS, {}),
+        (TaskState.PLANNING, {}),
+        (TaskState.AWAITING_AUTHORIZATION, {}),
+        (TaskState.AUTHORIZED, {"authorization_granted": True}),
+        (TaskState.EXECUTING, {}),
+        (TaskState.VERIFYING, {}),
+    ]:
+        engine.transition_uf3_state(tid, st, **kwargs)
+
+    with pytest.raises(IllegalLifecycleTransitionError):
+        engine.complete_task(tid)
+
+    # Assertion-only evidence fails verification -> FAILED (not COMPLETED)
+    res = engine.verify_task_with_uf3_gate(
+        tid,
+        revision_id="rev-guard-1",
+        evidence_items=[
+            EvidenceItem(
+                evidence_id="ev-assert",
+                kind=EvidenceKind.ASSERTION,
+                revision_id="rev-guard-1",
+                source="agent",
+                summary="Unverified claim",
+            )
+        ],
+    )
+    assert res["passed"] is False
+    assert engine.get_uf3_machine(tid).state == TaskState.FAILED
+
+

@@ -149,3 +149,108 @@ def test_task_engine_and_cli_mesh_wiring_persists_to_state_db(tmp_path: Path) ->
     assert len(data["proposed_tasks"]) >= 1
     assert any(p["persisted_to_state_db"] is True for p in data["proposed_tasks"])
     assert len(data["blackboard"]) >= 3
+
+
+def test_unitie_mesh_adapter_marks_digital_twin_stale_on_watch_event(tmp_path: Path) -> None:
+    from unimemory.digital_twin import DigitalTwinScanner, FreshnessState, ProjectDigitalTwin
+    from uniforge.mesh.adapters import MeshTopic
+
+    assert MeshTopic.TWIN_MARK_STALE == "mesh.twin.mark_stale"
+    assert MeshTopic.ASSURANCE_EVALUATED == "mesh.assurance.evaluated"
+    assert MeshTopic.DECISION_RECORDED == "mesh.decision.recorded"
+
+    target = tmp_path / "app.py"
+    target.write_text("def run() -> int:\n    return 1\n", encoding="utf-8")
+
+    scanner = DigitalTwinScanner(tmp_path, project_id="mesh-twin-test")
+    twin = scanner.scan()
+    assert twin.is_verified() is True
+    assert twin.is_entity_verified("file:app.py") is True
+
+    snap_path = tmp_path / ".unimemory" / "twin.json"
+    snap_path.parent.mkdir(parents=True, exist_ok=True)
+    snap_path.write_text(twin.model_dump_json(indent=2), encoding="utf-8")
+
+    bus = UniBus(db_path=tmp_path / "unibus.db", socket_path=tmp_path / "unibus.sock")
+    dispatcher, ctx = build_default_mesh(
+        tmp_path,
+        bus=bus,
+        mission_id="mission-twin-stale",
+        twin_snapshot_path=snap_path,
+    )
+
+    watch_evt = UniWatchMeshAdapter.build_file_changed_envelope(
+        trace_id="trace-twin-1",
+        file_path="app.py",
+        modified_symbols=["run"],
+    )
+    assert dispatcher.emit(watch_evt)["accepted"] is True
+
+    summary = dispatcher.run_until_quiescent(max_rounds=10)
+    assert summary["failed"] == 0
+    assert summary["dropped_loops"] == 0
+
+    updated = ProjectDigitalTwin.model_validate_json(snap_path.read_text(encoding="utf-8"))
+    assert updated.freshness == FreshnessState.STALE
+    assert updated.is_verified() is False
+    assert updated.is_entity_verified("file:app.py") is False
+
+    board = {entry.pillar: entry for entry in bus.read_blackboard(mission_id="mission-twin-stale")}
+    assert "unitie" in board
+    assert "unimemory" in board
+    assert board["unitie"].status == "DONE"
+    assert board["unimemory"].status == "DONE"
+
+
+def test_unitie_mesh_adapter_skips_missing_twin_and_handles_assurance_and_decision(tmp_path: Path) -> None:
+    from uniforge.mesh.adapters import UniTIEMeshAdapter
+
+    (tmp_path / "service.py").write_text("VALUE = 42\n", encoding="utf-8")
+    bus = UniBus(db_path=tmp_path / "unibus.db", socket_path=tmp_path / "unibus.sock")
+    dispatcher, ctx = build_default_mesh(
+        tmp_path,
+        bus=bus,
+        mission_id="mission-unitie-topics",
+    )
+
+    # 1. Watch event without twin snapshot skips mark_files_stale cleanly
+    watch_evt = UniWatchMeshAdapter.build_file_changed_envelope(
+        trace_id="trace-unitie-1",
+        file_path="service.py",
+    )
+    assert dispatcher.emit(watch_evt)["accepted"] is True
+
+    # 2. Assurance evaluated (failed -> BLOCKED on unitie blackboard)
+    assurance_evt = UniTIEMeshAdapter.build_assurance_evaluated_envelope(
+        trace_id="trace-unitie-2",
+        subject="service.py",
+        passed=False,
+        score=0.4,
+        summary="Coverage below threshold",
+        evidence_ids=["ev-1"],
+    )
+    assert dispatcher.emit(assurance_evt)["accepted"] is True
+
+    # 3. Decision recorded
+    decision_evt = UniTIEMeshAdapter.build_decision_recorded_envelope(
+        trace_id="trace-unitie-3",
+        decision_id="ADR-009",
+        title="Adopt UniTIE Mesh",
+        outcome="ACCEPTED",
+        affected_paths=["service.py"],
+        rationale="Typed topics eliminate drift",
+    )
+    assert dispatcher.emit(decision_evt)["accepted"] is True
+
+    summary = dispatcher.run_until_quiescent(max_rounds=10)
+    assert summary["failed"] == 0
+    assert summary["dropped_loops"] == 0
+
+    stages = [entry["stage"] for entry in ctx.negotiation_log]
+    assert "ASSURANCE_EVALUATED" in stages
+    assert "DECISION_RECORDED" in stages
+
+    board = {entry.pillar: entry for entry in bus.read_blackboard(mission_id="mission-unitie-topics")}
+    assert board["unimemory"].status == "DONE"
+    assert "skipped" in board["unimemory"].hypothesis
+    assert board["unitie"].status == "DONE"

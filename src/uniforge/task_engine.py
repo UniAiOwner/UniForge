@@ -11,8 +11,16 @@ import logging
 import sqlite3
 import time
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import Any, Callable, List, Optional, Sequence
 
+from councils.decision_record import DecisionRecord
+from unigov.uf3_contracts import (
+    IllegalLifecycleTransitionError,
+    IntegrationContractId,
+    TaskLifecycleMachine,
+    TaskState,
+    validate_integration_payload,
+)
 from uniforge.spec_architect import FileGraphBlueprint, SpecArchitect
 from uniforge.sqlite_utils import connect_sqlite
 from uniforge.task_engine_models import LAYER_PRIORITY, TaskBoardSummary, TaskItem
@@ -22,6 +30,7 @@ from uniforge.task_engine_runtime import (
     reclaim_stale_tasks as _reclaim_stale_tasks_fn,
     run_autonomous_loop as _run_autonomous_loop_fn,
 )
+from univerify.assurance_gate import AssurancePolicy, EvidenceItem
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +80,14 @@ class TaskEngine:
                 conn.execute("ALTER TABLE tasks ADD COLUMN is_baseline INTEGER NOT NULL DEFAULT 0")
             if "started_at" not in cols:
                 conn.execute("ALTER TABLE tasks ADD COLUMN started_at DATETIME")
+            if "uf3_state" not in cols:
+                conn.execute("ALTER TABLE tasks ADD COLUMN uf3_state TEXT NOT NULL DEFAULT 'CREATED'")
+            if "revision_id" not in cols:
+                conn.execute("ALTER TABLE tasks ADD COLUMN revision_id TEXT")
+            if "acceptance_granted" not in cols:
+                conn.execute("ALTER TABLE tasks ADD COLUMN acceptance_granted INTEGER NOT NULL DEFAULT 0")
+            if "uf3_history_json" not in cols:
+                conn.execute("ALTER TABLE tasks ADD COLUMN uf3_history_json TEXT NOT NULL DEFAULT '[]'")
         except Exception:
             conn.close()
             raise
@@ -237,9 +254,20 @@ class TaskEngine:
         conn = self._connect()
         try:
             row = conn.execute(
-                "SELECT target_files_json FROM tasks WHERE task_id = ?",
+                "SELECT target_files_json, uf3_state FROM tasks WHERE task_id = ?",
                 (task_id,),
             ).fetchone()
+            if row:
+                uf3_state = row["uf3_state"]
+                if uf3_state == TaskState.VERIFYING.value:
+                    raise IllegalLifecycleTransitionError(
+                        "VERIFYING task cannot jump directly to COMPLETED; "
+                        "run verify_task_with_uf3_gate() and accept_task_uf3()."
+                    )
+                if uf3_state == TaskState.AWAITING_ACCEPTANCE.value:
+                    raise IllegalLifecycleTransitionError(
+                        "AWAITING_ACCEPTANCE task requires explicit human acceptance via accept_task_uf3()."
+                    )
             if row and row["target_files_json"]:
                 try:
                     parsed = json.loads(row["target_files_json"])
@@ -450,6 +478,205 @@ class TaskEngine:
     def reclaim_stale_tasks(self, stale_after_seconds: int = 120) -> dict:
         """Reclaim expired IN_PROGRESS tasks back to READY and detect deadlocked PENDING tasks."""
         return _reclaim_stale_tasks_fn(self._connect, stale_after_seconds=stale_after_seconds)
+
+    def get_uf3_machine(self, task_id: str) -> TaskLifecycleMachine:
+        """Load a fail-closed TaskLifecycleMachine initialized to the persisted UF3 state."""
+        conn = self._connect()
+        try:
+            row = conn.execute("SELECT uf3_state FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+            if not row:
+                raise KeyError(f"Task '{task_id}' not found.")
+            return TaskLifecycleMachine(initial_state=TaskState(row["uf3_state"]))
+        finally:
+            conn.close()
+
+    def get_uf3_history(self, task_id: str) -> List[dict[str, Any]]:
+        """Return the persisted UF3 lifecycle transition audit trail for a task."""
+        conn = self._connect()
+        try:
+            row = conn.execute("SELECT uf3_history_json FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+            if not row:
+                raise KeyError(f"Task '{task_id}' not found.")
+            return list(json.loads(row["uf3_history_json"] or "[]"))
+        finally:
+            conn.close()
+
+    def transition_uf3_state(
+        self,
+        task_id: str,
+        to_state: TaskState,
+        *,
+        actor: str = "system",
+        reason: str = "",
+        verification_passed: Optional[bool] = None,
+        authorization_granted: Optional[bool] = None,
+        acceptance_granted: Optional[bool] = None,
+        revision_id: Optional[str] = None,
+        contract_id: Optional[IntegrationContractId | str] = None,
+        contract_payload: Optional[dict[str, Any]] = None,
+    ) -> TaskState:
+        """Transition a task through the fail-closed UF3 FSM and optional IntegrationContract."""
+        if contract_id is not None:
+            ok, errors = validate_integration_payload(contract_id, dict(contract_payload or {}))
+            if not ok:
+                raise ValueError("; ".join(errors))
+
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT uf3_state, uf3_history_json, revision_id FROM tasks WHERE task_id = ?",
+                (task_id,),
+            ).fetchone()
+            if not row:
+                raise KeyError(f"Task '{task_id}' not found.")
+
+            machine = TaskLifecycleMachine(initial_state=TaskState(row["uf3_state"]))
+            machine.transition(
+                to_state,
+                actor=actor,
+                reason=reason,
+                verification_passed=verification_passed,
+                authorization_granted=authorization_granted,
+                acceptance_granted=acceptance_granted,
+            )
+
+            history = list(json.loads(row["uf3_history_json"] or "[]"))
+            history.extend(rec.model_dump(mode="json") for rec in machine.history)
+            next_rev = revision_id if revision_id is not None else row["revision_id"]
+            accepted_flag = 1 if (to_state == TaskState.COMPLETED and acceptance_granted is True) else 0
+
+            if to_state == TaskState.COMPLETED:
+                now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+                conn.execute(
+                    "UPDATE tasks SET uf3_state = ?, status = 'COMPLETED', completed_at = ?, "
+                    "revision_id = ?, acceptance_granted = ?, uf3_history_json = ? WHERE task_id = ?",
+                    (to_state.value, now, next_rev, accepted_flag, json.dumps(history), task_id),
+                )
+                self._promote_ready_tasks(conn)
+            elif to_state in (TaskState.FAILED, TaskState.REJECTED):
+                conn.execute(
+                    "UPDATE tasks SET uf3_state = ?, status = 'FAILED', last_error = ?, "
+                    "revision_id = ?, uf3_history_json = ? WHERE task_id = ?",
+                    (to_state.value, reason[:500], next_rev, json.dumps(history), task_id),
+                )
+            else:
+                conn.execute(
+                    "UPDATE tasks SET uf3_state = ?, revision_id = ?, uf3_history_json = ? WHERE task_id = ?",
+                    (to_state.value, next_rev, json.dumps(history), task_id),
+                )
+            conn.commit()
+            return to_state
+        finally:
+            conn.close()
+
+    def verify_task_with_uf3_gate(
+        self,
+        task_id: str,
+        *,
+        revision_id: str,
+        evidence_items: Sequence[EvidenceItem],
+        decision_record: Optional[DecisionRecord] = None,
+        policy: Optional[AssurancePolicy] = None,
+        actor: str = "univerify",
+    ) -> dict[str, Any]:
+        """Evaluate revision-bound evidence and advance VERIFYING -> AWAITING_ACCEPTANCE or FAILED."""
+        from uniforge.composition import evaluate_verification_and_advance_lifecycle
+
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT uf3_state, uf3_history_json FROM tasks WHERE task_id = ?",
+                (task_id,),
+            ).fetchone()
+            if not row:
+                raise KeyError(f"Task '{task_id}' not found.")
+
+            machine = TaskLifecycleMachine(initial_state=TaskState(row["uf3_state"]))
+            bundle = evaluate_verification_and_advance_lifecycle(
+                machine,
+                task_id=task_id,
+                revision_id=revision_id,
+                evidence_items=evidence_items,
+                decision_record=decision_record,
+                policy=policy,
+                actor=actor,
+            )
+
+            history = list(json.loads(row["uf3_history_json"] or "[]"))
+            history.extend(rec.model_dump(mode="json") for rec in machine.history)
+            new_state = machine.state
+            if new_state == TaskState.FAILED:
+                conn.execute(
+                    "UPDATE tasks SET uf3_state = ?, status = 'FAILED', revision_id = ?, "
+                    "last_error = ?, uf3_history_json = ? WHERE task_id = ?",
+                    (
+                        new_state.value,
+                        revision_id,
+                        "; ".join(bundle["assurance_result"].rejected_reasons)[:500],
+                        json.dumps(history),
+                        task_id,
+                    ),
+                )
+            else:
+                conn.execute(
+                    "UPDATE tasks SET uf3_state = ?, revision_id = ?, uf3_history_json = ? WHERE task_id = ?",
+                    (new_state.value, revision_id, json.dumps(history), task_id),
+                )
+            conn.commit()
+            return bundle
+        finally:
+            conn.close()
+
+    def accept_task_uf3(
+        self,
+        task_id: str,
+        *,
+        actor: str,
+        acceptance_granted: bool,
+        reason: str = "Human acceptance decision",
+    ) -> TaskState:
+        """Apply explicit human acceptance (IC-05/IC-06) separately from technical verification."""
+        from uniforge.composition import accept_uf3_task
+
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT uf3_state, uf3_history_json FROM tasks WHERE task_id = ?",
+                (task_id,),
+            ).fetchone()
+            if not row:
+                raise KeyError(f"Task '{task_id}' not found.")
+
+            machine = TaskLifecycleMachine(initial_state=TaskState(row["uf3_state"]))
+            new_state = accept_uf3_task(
+                machine,
+                task_id=task_id,
+                actor=actor,
+                acceptance_granted=acceptance_granted,
+                verification_passed=True,
+                reason=reason,
+            )
+
+            history = list(json.loads(row["uf3_history_json"] or "[]"))
+            history.extend(rec.model_dump(mode="json") for rec in machine.history)
+            if new_state == TaskState.COMPLETED:
+                now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+                conn.execute(
+                    "UPDATE tasks SET uf3_state = ?, status = 'COMPLETED', completed_at = ?, "
+                    "acceptance_granted = 1, uf3_history_json = ? WHERE task_id = ?",
+                    (new_state.value, now, json.dumps(history), task_id),
+                )
+                self._promote_ready_tasks(conn)
+            else:
+                conn.execute(
+                    "UPDATE tasks SET uf3_state = ?, status = 'FAILED', last_error = ?, "
+                    "acceptance_granted = 0, uf3_history_json = ? WHERE task_id = ?",
+                    (new_state.value, reason[:500], json.dumps(history), task_id),
+                )
+            conn.commit()
+            return new_state
+        finally:
+            conn.close()
 
     def run_autonomous_loop(
         self,

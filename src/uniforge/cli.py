@@ -21,6 +21,7 @@ from uniforge.cli_subapps import (
     repo_app,
     spec_app,
     task_app,
+    twin_app,
 )
 
 app = typer.Typer(
@@ -38,6 +39,7 @@ app.add_typer(upis_app, name="upis")
 app.add_typer(rag_app, name="rag")
 app.add_typer(uniskill_app, name="uniskill")
 app.add_typer(tie_app, name="tie")
+app.add_typer(twin_app, name="twin")
 console = Console()
 _BRIDGES_WIRED = False
 
