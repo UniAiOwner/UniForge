@@ -1,5 +1,5 @@
 # 15_SELF_HEALING_AND_RESILIENCE — Self-Healing App Architecture & Safe Mode
-**Project:** UniForge  
+**Project:** UniForge 3.0  
 **Architectural Layer:** `LAYER_5_INTELLIGENCE`  
 **Dimension Overview:** Automatic migration rollback, corrupted transaction isolation (quarantine), and non-fatal fallback recovery.
 

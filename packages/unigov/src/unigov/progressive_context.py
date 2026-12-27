@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
-from unibus.contracts import (
+from unimemory.context_contracts import (
     PROGRESSIVE_CONTEXT_VERSION,
     ContextCandidate,
     ContextCategory,

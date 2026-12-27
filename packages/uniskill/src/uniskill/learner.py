@@ -75,9 +75,9 @@ def distill_lesson_into_skill(
     canon_root = canonical_root or skill_dir.parent
 
     if state_db_path is None:
-        from unibus.contracts import resolve_gov_dir
+        from uniskill.governance_port import find_local_gov_dir
 
-        gov_state_db = resolve_gov_dir(project_root) / "state.db"
+        gov_state_db = find_local_gov_dir(project_root) / "state.db"
     else:
         gov_state_db = Path(state_db_path)
 
@@ -141,7 +141,7 @@ def capture_post_task_proposals(
     stale_days: int = 90,
 ) -> Dict[str, Any]:
     """Capture latest dev_logs lesson into LearningProposalLedger and return unified learn-status digest."""
-    from unibus.contracts import resolve_gov_dir
+    from uniskill.governance_port import find_local_gov_dir
     from uniskill.learning_lifecycle import (
         EpisodeObservationRef,
         LearningLifecycleError,
@@ -151,7 +151,7 @@ def capture_post_task_proposals(
     )
 
     resolved_root = Path(project_root).resolve()
-    gov_db = Path(state_db_path) if state_db_path else (resolve_gov_dir(resolved_root) / "state.db")
+    gov_db = Path(state_db_path) if state_db_path else (find_local_gov_dir(resolved_root) / "state.db")
     latest = parse_latest_dev_log(resolved_root)
     queued_proposal: Optional[Dict[str, Any]] = None
     capture_status = "NO_DEV_LOG"

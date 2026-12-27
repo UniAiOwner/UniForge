@@ -431,7 +431,7 @@ class UnifiedRetriever:
         top_k: int = 5,
     ) -> list[Any]:
         """Execute hybrid recall and return Stage 3 ContextCandidate items with provenance."""
-        from unibus.contracts import (
+        from unimemory.context_contracts import (
             ContextCandidate,
             ContextCategory,
             ContextProvenance,

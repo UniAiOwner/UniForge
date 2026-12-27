@@ -1,5 +1,5 @@
 # 14_DISASTER_RECOVERY_60S_SWAP — 60-Second Disaster Recovery & Hardware Swap Protocol
-**Project:** UniForge  
+**Project:** UniForge 3.0  
 **Architectural Layer:** `LAYER_5_INTELLIGENCE`  
 **Dimension Overview:** Encrypted P2P local Wi-Fi / BLE hot-standby sync, allowing instant replacement and recovery if a phone breaks.
 

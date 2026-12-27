@@ -1,5 +1,5 @@
 # 12_ON_DEVICE_AI_AND_SLM_LIMITS — On-Device SLM Intelligence & Memory Ceilings
-**Project:** UniForge  
+**Project:** UniForge 3.0  
 **Architectural Layer:** `LAYER_5_INTELLIGENCE`  
 **Dimension Overview:** Quantized SLM models, maximum RAM ceiling (<= 350MB), inference latency SLAs (< 400ms), and low-battery safety switches.
 

@@ -95,7 +95,11 @@ class TestRunnerAndSyncSecurity(unittest.TestCase):
                 "SKILL.md": sync_mod.compute_file_sha256(directory / "SKILL.md")
             }
 
-        from unigov.governance_approvals import ensure_governance_approval_schema, evaluate_governance_approval
+        from unigov.governance_approvals import (
+            ensure_governance_approval_schema,
+            evaluate_governance_approval,
+            verify_governance_decision_in_db,
+        )
 
         conn = sqlite3.connect(self.db_path)
         ensure_governance_approval_schema(conn)
@@ -125,6 +129,7 @@ class TestRunnerAndSyncSecurity(unittest.TestCase):
                     state_db_path=self.db_path,
                     authorization_decision_id=dec["decision_id"],
                     require_human_approval=False,
+                    governance_verifier=verify_governance_decision_in_db,
                 )
         self.assertFalse(ok)
         self.assertIn("Integrity verification failed in staging directory", msg)

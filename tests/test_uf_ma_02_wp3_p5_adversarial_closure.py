@@ -16,6 +16,7 @@ from typer.testing import CliRunner
 from unigov.governance_approvals import (
     ensure_governance_approval_schema,
     evaluate_governance_approval,
+    verify_governance_decision_in_db,
 )
 from unigov.sentinel import auto_heal_file
 from uniskill.cli import app as uniskill_app
@@ -115,7 +116,7 @@ def _stage_and_bind_proposal(
         source_component="uniskill.cli",
         observations=obs,
     )
-    engine = DurablePromotionEngine(db_path, cfg)
+    engine = DurablePromotionEngine(db_path, cfg, governance_verifier=verify_governance_decision_in_db)
     cand_path = engine.stage_candidate_artifact(prop.proposal_id)
 
     ver_id = f"ver-{prop.proposal_id}"
@@ -244,7 +245,7 @@ def test_p5_symlink_escape_rejected_on_stage_and_sync(tmp_path: Path) -> None:
     escape_link = cfg / "escape-skill"
     os.symlink(outside, escape_link)
 
-    engine = DurablePromotionEngine(db_path, cfg)
+    engine = DurablePromotionEngine(db_path, cfg, governance_verifier=verify_governance_decision_in_db)
     with pytest.raises(LearningLifecycleError, match="SYMLINK_ESCAPE"):
         engine._confine_skill_dir("escape-skill")
 
@@ -340,6 +341,7 @@ def test_p5_authorization_attacks_and_human_gate_fail_closed(tmp_path: Path) -> 
                 state_db_path=db_path,
                 authorization_decision_id=sync_dec["decision_id"],
                 require_human_approval=False,
+                governance_verifier=verify_governance_decision_in_db,
             )
         )
         assert not res_revoked["success"]
@@ -422,6 +424,7 @@ def test_p5_concurrent_sync_and_toctou_canonical_mutation(tmp_path: Path) -> Non
                 state_db_path=db_path,
                 authorization_decision_id=dec["decision_id"],
                 require_human_approval=False,
+                governance_verifier=verify_governance_decision_in_db,
             )
         )
 
@@ -442,6 +445,7 @@ def test_p5_concurrent_sync_and_toctou_canonical_mutation(tmp_path: Path) -> Non
                 state_db_path=db_path,
                 authorization_decision_id=dec["decision_id"],
                 require_human_approval=False,
+                governance_verifier=verify_governance_decision_in_db,
             )
         )
     assert not res_mut["success"]

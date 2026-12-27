@@ -297,8 +297,18 @@ class ReflexiveLearner:
         if not rules:
             return []
 
+        from unigov.governance_approvals import verify_governance_decision_in_db
+
         ledger = LearningProposalLedger(state_db_path)
-        promo_engine = DurablePromotionEngine(state_db_path, canonical_root) if canonical_root else None
+        promo_engine = (
+            DurablePromotionEngine(
+                state_db_path,
+                canonical_root,
+                governance_verifier=verify_governance_decision_in_db,
+            )
+            if canonical_root
+            else None
+        )
         submitted: List[Dict[str, Any]] = []
 
         for rule in rules:

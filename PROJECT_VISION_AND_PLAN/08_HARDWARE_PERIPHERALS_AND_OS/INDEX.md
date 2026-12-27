@@ -1,13 +1,12 @@
 # 08_HARDWARE_PERIPHERALS_AND_OS — Hardware Peripherals, Drivers & OS Contracts
-**Project:** UniForge  
+**Project:** UniForge 3.0  
 **Architectural Layer:** `LAYER_3_SURFACES`  
 **Dimension Overview:** CameraX scanner latency, raw ESC/POS thermal printer byte protocols, Bluetooth queues, and OS permissions.
 
 ---
 
 ### Live Tasks in this Dimension
-- [ ] **M-SS-HANDOVER** (`PENDING`): Screen Studio Host Render Qualification and Handover
-- [ ] **MOD-SS-ADAPTER** (`PENDING`): Screen Studio Adapter Implementation and Profile Verification
+- No tasks mapped to this layer yet.
 
 ### Modular Specifications in this Dimension
 - [01_CameraX_Vision_Pipeline_Spec.md](./01_CameraX_Vision_Pipeline_Spec.md): CameraX ImageAnalysis Pipeline & Hardware Scanner Spec

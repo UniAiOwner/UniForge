@@ -37,9 +37,10 @@ class _PromotionTxMixin:
         require_human_approval: bool = True,
         allow_security_sensitive_review: bool = False,
         crash_hook: Optional[Callable[[str, str], None]] = None,
+        governance_verifier: Optional[Any] = None,
     ) -> PromotionResult:
         """Execute the 20-step governed promotion sequence with durable journal & TOCTOU recheck."""
-        from unibus.contracts import verify_governance_decision as verify_governance_decision_in_db
+        from uniskill.governance_port import verify_governance_decision as verify_governance_decision_in_db
         from univerify.artifact_verifier import ArtifactVerificationVerdict, recheck_artifact_bundle
 
         prop = self.ledger.get_proposal(proposal_id)
@@ -197,6 +198,7 @@ class _PromotionTxMixin:
             gov_ok, gov_reason, _ = verify_governance_decision_in_db(
                 self.db_path,
                 decision_id=governance_decision_id,
+                verifier=governance_verifier or getattr(self, "_governance_verifier", None),
                 operation_id=op_id,
                 expected_scope=gov_scope,
                 require_human_approval=False,

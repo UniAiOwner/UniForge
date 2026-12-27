@@ -279,7 +279,7 @@ def run_drift_check(
     conn.execute("INSERT INTO audit_logs (check_type, passed, output_snippet) VALUES ('DRIFT_CHECK', 1, 'Clean')")
     conn.commit()
     try:
-        from unibus.contracts import resolve_gov_dir
+        from unigov.workspace import resolve_gov_dir
         from uniskill.learning_lifecycle import SkillOutcomeType, record_skill_outcome
 
         state_db = resolve_gov_dir(Path(".")) / "state.db"

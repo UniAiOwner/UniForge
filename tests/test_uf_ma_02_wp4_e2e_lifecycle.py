@@ -13,6 +13,7 @@ from typer.testing import CliRunner
 from unigov.governance_approvals import (
     ensure_governance_approval_schema,
     evaluate_governance_approval,
+    verify_governance_decision_in_db,
 )
 from unigov.sentinel import SkillsCatalogSentinelHandler
 from uniskill.cli import app as uniskill_app
@@ -106,7 +107,7 @@ def test_wp4_e2e_observation_to_promotion_sync_inspection_and_rollback(tmp_path:
     assert lessons_md.read_text(encoding="utf-8") == baseline_lessons
     proposal_id = det_distill["proposal_id"]
 
-    engine = DurablePromotionEngine(db_path, cfg)
+    engine = DurablePromotionEngine(db_path, cfg, governance_verifier=verify_governance_decision_in_db)
     prop = engine.ledger.get_proposal(proposal_id)
     assert prop is not None
     cand_path = Path(det_distill["staged_path"])
@@ -207,6 +208,7 @@ def test_wp4_e2e_observation_to_promotion_sync_inspection_and_rollback(tmp_path:
                 state_db_path=db_path,
                 authorization_decision_id=sync_dec["decision_id"],
                 require_human_approval=False,
+                governance_verifier=verify_governance_decision_in_db,
             )
         )
     assert sync_res["success"], sync_res

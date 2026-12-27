@@ -152,7 +152,7 @@ def build_progressive_skill_candidates(
     lazy_load: bool = True,
 ) -> List[Any]:
     """Build lazy-loaded Stage 4 ContextCandidate objects from routed skills."""
-    from unibus.contracts import (
+    from unimemory.context_contracts import (
         ContextCandidate,
         ContextCategory,
         ContextProvenance,

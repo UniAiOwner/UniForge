@@ -13,14 +13,14 @@ from typing import Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
-from unibus.contracts import (
+from unimemory.context_contracts import (
     ContextCandidate,
     ContextCategory,
     ContextProvenance,
     EpistemicKind,
     LoadingStage,
-    redact_secrets,
 )
+from univerify.redaction import redact_secrets
 from unimemory.objectgraph import (
     OGDocument,
     OGNode,

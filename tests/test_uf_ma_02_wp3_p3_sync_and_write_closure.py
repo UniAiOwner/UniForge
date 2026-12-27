@@ -13,6 +13,7 @@ from typer.testing import CliRunner
 from unigov.governance_approvals import (
     ensure_governance_approval_schema,
     evaluate_governance_approval,
+    verify_governance_decision_in_db,
 )
 from unigov.sentinel import SkillsCatalogSentinelHandler
 from uniskill.cli import app as uniskill_app
@@ -232,6 +233,7 @@ def test_p3c_sync_fails_closed_on_missing_or_human_gated_auth(tmp_path: Path) ->
                 state_db_path=db_path,
                 authorization_decision_id=dec["decision_id"],
                 require_human_approval=False,
+                governance_verifier=verify_governance_decision_in_db,
             )
         )
         assert ok_res["success"], ok_res

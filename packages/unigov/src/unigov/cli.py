@@ -8,7 +8,8 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.tree import Tree
 from rich.table import Table
-from .db import get_db, init_schema, DB_PATH
+from .db import get_db, init_schema
+from .workspace import resolve_gov_dir
 from .ingest import ingest_path
 
 logger = logging.getLogger(__name__)
@@ -267,7 +268,8 @@ def scaffold_docs(
     from .scaffolder import scaffold_documentation_suite
     conn = get_db(require_init=False)
     p_name = project_name
-    if not p_name and DB_PATH.exists():
+    state_db = resolve_gov_dir(Path(".")) / "state.db"
+    if not p_name and state_db.exists():
         vision = conn.execute("SELECT project_name FROM project_vision WHERE id = 1").fetchone()
         if vision:
             p_name = vision["project_name"]

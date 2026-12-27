@@ -1,3 +1,4 @@
+import fcntl
 import hashlib
 import json
 import logging
@@ -10,7 +11,8 @@ from typing import Any, Optional, Tuple
 
 import typer
 from rich.console import Console
-from unibus.contracts import register_gov_dir_hook, resolve_gov_dir
+from .tenancy import TenantContext
+from .workspace import resolve_gov_dir
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +20,10 @@ console = Console()
 
 GLOBAL_UNIGOV_DIR = Path.home() / ".unigov"
 REGISTRY_FILE = GLOBAL_UNIGOV_DIR / "registry.json"
+
+
+class GovernanceDatabaseError(RuntimeError):
+    """Raised when opening or querying the governance SQLite database fails closed."""
 
 
 def get_registry_data() -> dict:
@@ -41,6 +47,8 @@ def save_registry_data(data: dict) -> None:
 
 
 def record_active_project(project_name: str, project_root: Path) -> None:
+    if os.environ.get("UNIGOV_DISABLE_GLOBAL_REGISTRY"):
+        return
     data = get_registry_data()
     abs_path = str(project_root.resolve())
     data["active_project"] = project_name
@@ -49,23 +57,6 @@ def record_active_project(project_name: str, project_root: Path) -> None:
         data["projects"] = {}
     data["projects"][project_name] = abs_path
     save_registry_data(data)
-
-
-def _try_register_project(project_root: Path, gov_dir: Path) -> None:
-    try:
-        db_file = gov_dir / "state.db"
-        if db_file.exists():
-            c = sqlite3.connect(db_file)
-            c.row_factory = sqlite3.Row
-            row = c.execute("SELECT project_name FROM project_vision WHERE id = 1").fetchone()
-            c.close()
-            if row and row["project_name"]:
-                record_active_project(row["project_name"], project_root)
-    except (sqlite3.Error, OSError) as exc:
-        logger.debug("Skipping project auto-registration for %s: %s", project_root, exc)
-
-
-register_gov_dir_hook(_try_register_project)
 
 
 _NON_POSIX_FS_TYPES = frozenset({"fuseblk", "ntfs", "ntfs3", "vfat", "exfat", "msdos", "cifs", "smb3"})
@@ -99,37 +90,71 @@ def is_non_posix_mount(path: Path) -> bool:
     return detect_filesystem_type(path).lower() in _NON_POSIX_FS_TYPES
 
 
-def resolve_posix_state_dir(project_root: Path) -> Path:
+def resolve_posix_state_dir(
+    project_root: Path,
+    *,
+    tenant: Optional[TenantContext] = None,
+) -> Path:
     """Return a POSIX-permission-enforcing directory (0o700) for governance DBs."""
     abs_root = Path(project_root).resolve()
     if not is_non_posix_mount(abs_root):
-        return resolve_gov_dir(abs_root)
-    ws_hash = hashlib.sha256(str(abs_root).encode("utf-8")).hexdigest()[:16]
+        return resolve_gov_dir(abs_root, tenant=tenant)
+    hash_input = (
+        f"{abs_root}::{tenant.tenant_id}::{tenant.workspace_id}"
+        if tenant is not None
+        else str(abs_root)
+    )
+    ws_hash = hashlib.sha256(hash_input.encode("utf-8")).hexdigest()[:16]
     posix_dir = Path.home() / ".local" / "share" / "unigov" / "workspaces" / ws_hash
     posix_dir.mkdir(parents=True, exist_ok=True)
     os.chmod(posix_dir, 0o700)
     return posix_dir
 
 
-def migrate_state_to_posix_store(project_root: Path) -> Tuple[bool, Path, str]:
-    """Copy state.db and turn_ledger.db from a non-POSIX mount to an ext4 0o700/0o600 directory."""
+def _wal_safe_sqlite_copy(src_file: Path, dst_file: Path) -> None:
+    tmp_file = dst_file.parent / f".{dst_file.name}.{os.getpid()}.tmp"
+    src_uri = f"{src_file.resolve().as_uri()}?mode=ro"
+    src_conn = sqlite3.connect(src_uri, uri=True, timeout=5.0)
+    try:
+        dst_conn = sqlite3.connect(tmp_file, timeout=5.0)
+        try:
+            with dst_conn:
+                src_conn.backup(dst_conn)
+        finally:
+            dst_conn.close()
+    finally:
+        src_conn.close()
+    os.chmod(tmp_file, 0o600)
+    os.replace(tmp_file, dst_file)
+
+
+def migrate_state_to_posix_store(
+    project_root: Path,
+    *,
+    tenant: Optional[TenantContext] = None,
+) -> Tuple[bool, Path, str]:
+    """WAL-safe migrate state.db and turn_ledger.db from a non-POSIX mount to an ext4 0o700/0o600 store."""
     abs_root = Path(project_root).resolve()
-    src_dir = resolve_gov_dir(abs_root)
-    dst_dir = resolve_posix_state_dir(abs_root)
+    src_dir = resolve_gov_dir(abs_root, tenant=tenant)
+    dst_dir = resolve_posix_state_dir(abs_root, tenant=tenant)
     if src_dir.resolve() == dst_dir.resolve():
         return True, dst_dir, "Workspace already resides on a POSIX-enforcing filesystem."
+    lock_path = dst_dir / ".migrate.lock"
     copied: list[str] = []
-    for name in ("state.db", "turn_ledger.db"):
-        src_file = src_dir / name
-        if src_file.is_file():
-            dst_file = dst_dir / name
-            backup = dst_dir / f"{name}.bak"
-            if dst_file.is_file():
-                shutil.copy2(dst_file, backup)
-                os.chmod(backup, 0o600)
-            shutil.copy2(src_file, dst_file)
-            os.chmod(dst_file, 0o600)
-            copied.append(name)
+    with open(lock_path, "a+", encoding="utf-8") as lock_fh:
+        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        try:
+            for name in ("state.db", "turn_ledger.db"):
+                src_file = src_dir / name
+                if src_file.is_file():
+                    dst_file = dst_dir / name
+                    if dst_file.is_file():
+                        backup = dst_dir / f"{name}.bak"
+                        _wal_safe_sqlite_copy(dst_file, backup)
+                    _wal_safe_sqlite_copy(src_file, dst_file)
+                    copied.append(name)
+        finally:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
     if not copied:
         return False, dst_dir, f"No governance databases found under {src_dir}."
     return True, dst_dir, f"Migrated {', '.join(copied)} to POSIX 0o700/0o600 store at {dst_dir}."
@@ -218,8 +243,31 @@ def migrate_legacy_store(project_root: Path = Path(".")) -> Tuple[bool, str]:
     return True, f"Migrated {len(migrated_items)} items from .antigravity to .unigov: {', '.join(migrated_items)}"
 
 
-def get_db(project_root: Any = None, require_init: bool = True) -> sqlite3.Connection:
-    global AG_DIR, DB_PATH
+def _resolve_state_db_file(
+    project_root: Any = None,
+    *,
+    tenant: Optional[TenantContext] = None,
+) -> Path:
+    if AG_DIR != Path(".unigov") and AG_DIR != Path(".antigravity") and tenant is None:
+        return DB_PATH
+    target_root = Path(project_root or ".")
+    if is_non_posix_mount(target_root):
+        posix_dir = resolve_posix_state_dir(target_root, tenant=tenant)
+        dst_state = posix_dir / "state.db"
+        if not dst_state.exists():
+            src_dir = resolve_gov_dir(target_root, tenant=tenant)
+            if (src_dir / "state.db").is_file() or (src_dir / "turn_ledger.db").is_file():
+                migrate_state_to_posix_store(target_root, tenant=tenant)
+        return dst_state
+    return resolve_gov_dir(target_root, tenant=tenant) / "state.db"
+
+
+def get_db(
+    project_root: Any = None,
+    require_init: bool = True,
+    *,
+    tenant: Optional[TenantContext] = None,
+) -> sqlite3.Connection:
     if isinstance(project_root, bool):
         req_init = project_root
         target_root = Path(".")
@@ -230,13 +278,8 @@ def get_db(project_root: Any = None, require_init: bool = True) -> sqlite3.Conne
         target_root = Path(".")
         req_init = require_init
 
-    active_dir = resolve_gov_dir(target_root)
-    db_file = active_dir / "state.db"
-
-    # Support isolated testing fixture monkeypatching
-    if AG_DIR != Path(".unigov") and AG_DIR != Path(".antigravity"):
-        active_dir = AG_DIR
-        db_file = DB_PATH
+    db_file = _resolve_state_db_file(target_root, tenant=tenant)
+    active_dir = db_file.parent
 
     if req_init and not db_file.exists():
         console.print("[bold red]Error:[/bold red] Workspace not initialized. Run [cyan]unigov init[/cyan] first.")
@@ -248,7 +291,7 @@ def get_db(project_root: Any = None, require_init: bool = True) -> sqlite3.Conne
         logger.warning("Failed to ensure governance directory %s: %s", active_dir, exc)
 
     try:
-        conn = sqlite3.connect(db_file)
+        conn = sqlite3.connect(db_file, timeout=5.0)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA busy_timeout = 5000;")
         conn.execute("PRAGMA foreign_keys = ON;")
@@ -260,12 +303,36 @@ def get_db(project_root: Any = None, require_init: bool = True) -> sqlite3.Conne
                     os.chmod(db_file, 0o600)
             except OSError as exc:
                 logger.debug("Skipping chmod 0o600 on %s: %s", db_file, exc)
+        return conn
     except sqlite3.OperationalError as exc:
-        logger.warning("SQLite OperationalError opening %s; falling back to immutable read-only connection: %s", db_file, exc)
-        uri = f"file:{db_file.resolve().as_posix()}?immutable=1"
-        conn = sqlite3.connect(uri, uri=True)
+        raise GovernanceDatabaseError(
+            f"Failed to open writable governance database at {db_file}: {exc}"
+        ) from exc
+
+
+def get_db_readonly(
+    project_root: Any = None,
+    *,
+    tenant: Optional[TenantContext] = None,
+    require_init: bool = True,
+) -> sqlite3.Connection:
+    """Open state.db in strict read-only WAL mode (no immutable=1 fallback)."""
+    db_file = _resolve_state_db_file(project_root, tenant=tenant)
+    if require_init and not db_file.exists():
+        raise GovernanceDatabaseError(f"Governance database not initialized at {db_file}")
+
+    uri = f"{db_file.resolve().as_uri()}?mode=ro"
+    try:
+        conn = sqlite3.connect(uri, uri=True, timeout=5.0)
         conn.row_factory = sqlite3.Row
-    return conn
+        conn.execute("PRAGMA query_only = ON;")
+        conn.execute("PRAGMA busy_timeout = 5000;")
+        conn.execute("SELECT name FROM sqlite_master LIMIT 1").fetchall()
+        return conn
+    except sqlite3.OperationalError as exc:
+        raise GovernanceDatabaseError(
+            f"Failed to open read-only WAL governance database at {db_file}: {exc}"
+        ) from exc
 
 
 def init_schema(conn: sqlite3.Connection) -> None:
@@ -464,6 +531,10 @@ def init_schema(conn: sqlite3.Connection) -> None:
     if "subsystem" not in cols:
         conn.execute("ALTER TABLE tasks ADD COLUMN subsystem TEXT")
     for col_name, col_def in (
+        ("target_files_json", "TEXT"),
+        ("verify_cmd", "TEXT"),
+        ("created_at", "DATETIME"),
+        ("completed_at", "DATETIME"),
         ("state_version", "INTEGER NOT NULL DEFAULT 1"),
         ("claimed_by", "TEXT"),
         ("claimed_at", "DATETIME"),

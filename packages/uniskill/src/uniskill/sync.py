@@ -150,13 +150,18 @@ class EnvironmentSyncRequest(BaseModel):
     authorization_decision_id: str
     state_db_path: Path
     require_human_approval: bool = False
+    governance_verifier: Optional[Any] = None
     request_id: str = Field(default_factory=lambda: f"sync-req-{uuid.uuid4().hex[:12]}")
     timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
-def request_environment_sync(req: EnvironmentSyncRequest) -> Dict[str, Any]:
+def request_environment_sync(
+    req: EnvironmentSyncRequest,
+    *,
+    verifier: Optional[Any] = None,
+) -> Dict[str, Any]:
     """WP-3 P3-C: Governed environment sync wrapper requiring canonical digest & UniGov DB authorization."""
-    from unibus.contracts import verify_governance_decision as verify_governance_decision_in_db
+    from uniskill.governance_port import verify_governance_decision as verify_governance_decision_in_db
     from uniskill.promotion_engine import DurablePromotionEngine, SyncStatus
 
     if not req.skill_id or "/" in req.skill_id or "\\" in req.skill_id or ".." in req.skill_id or "\x00" in req.skill_id:
@@ -201,6 +206,7 @@ def request_environment_sync(req: EnvironmentSyncRequest) -> Dict[str, Any]:
     gov_ok, gov_reason, _ = verify_governance_decision_in_db(
         Path(req.state_db_path),
         decision_id=req.authorization_decision_id,
+        verifier=verifier or req.governance_verifier,
         operation_id=op_id,
         expected_scope=expected_scope,
         require_human_approval=False,
@@ -268,6 +274,7 @@ def sync_skill_to_all_environments(
     canonical_version: str = "1.0.0",
     canonical_digest: Optional[str] = None,
     require_human_approval: bool = False,
+    governance_verifier: Optional[Any] = None,
 ) -> Tuple[bool, str]:
     """Governed sync entrypoint; fails closed if authoritative authorization is absent."""
     if not isinstance(skill_name, str) or not skill_name.strip():
@@ -284,6 +291,7 @@ def sync_skill_to_all_environments(
             authorization_decision_id=authorization_decision_id,
             state_db_path=state_db_path,
             require_human_approval=require_human_approval,
+            governance_verifier=governance_verifier,
         )
     )
     if res["success"]:

@@ -149,8 +149,7 @@ class UniWatchLifecycleMonitor:
     def inspect_workspace_file(self, relative_path: str) -> Dict[str, Any]:
         """Run read-only UniWatch AST/Law-000 check on a confined workspace file."""
         try:
-            from unigov._pillar_ports import resolve_pillar_symbol
-            UniWatchEngine = resolve_pillar_symbol("uniwatch.engine", "UniWatchEngine")
+            from uniwatch.engine import UniWatchEngine
 
             target = (self.project_root / relative_path).resolve()
             target.relative_to(self.project_root)

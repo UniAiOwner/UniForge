@@ -5,7 +5,11 @@ from pathlib import Path
 from unittest.mock import patch
 from uniskill.registry import compute_file_sha256
 from uniskill.sync import audit_triple_env_parity, sync_skill_to_all_environments
-from unigov.governance_approvals import ensure_governance_approval_schema, evaluate_governance_approval
+from unigov.governance_approvals import (
+    ensure_governance_approval_schema,
+    evaluate_governance_approval,
+    verify_governance_decision_in_db,
+)
 
 
 class TestSync(unittest.TestCase):
@@ -91,6 +95,7 @@ class TestSync(unittest.TestCase):
                 state_db_path=self.db_path,
                 authorization_decision_id=dec["decision_id"],
                 require_human_approval=False,
+                governance_verifier=verify_governance_decision_in_db,
             )
             self.assertTrue(ok, msg)
 

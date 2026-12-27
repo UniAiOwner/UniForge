@@ -261,8 +261,7 @@ def check_unimemory_substrate() -> Dict[str, Any]:
             "details": f"Database missing at {db_path}",
         }
     try:
-        from unigov._pillar_ports import resolve_pillar_symbol
-        get_engine = resolve_pillar_symbol("unimemory.engine", "get_engine")
+        from unimemory.engine import get_engine
         engine = get_engine()
         doc = engine.doctor()
         if doc["is_healthy"]:
@@ -374,8 +373,7 @@ def check_unibus_subsystem() -> Dict[str, Any]:
 def check_uniwatch_subsystem() -> Dict[str, Any]:
     """Verifies UniWatch Filesystem Compiler & Syntax Watchdog."""
     try:
-        from unigov._pillar_ports import resolve_pillar_symbol
-        UniWatchEngine = resolve_pillar_symbol("uniwatch.engine", "UniWatchEngine")
+        from uniwatch.engine import UniWatchEngine
         doc = UniWatchEngine.doctor()
         if doc["status"] == "HEALTHY":
             if doc.get("backend") == "windows_watchdog":

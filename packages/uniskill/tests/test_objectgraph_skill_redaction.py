@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unibus.contracts import redact_secrets
+from univerify.redaction import redact_secrets
 from uniskill.objectgraph_skill_adapter import load_og_skill_text
 
 

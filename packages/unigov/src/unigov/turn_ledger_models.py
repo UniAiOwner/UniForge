@@ -8,7 +8,7 @@ import re
 from enum import Enum
 from typing import Any, Dict
 
-from unibus.contracts import redact_secrets as _canonical_redact_secrets
+from univerify.redaction import redact_secrets as _canonical_redact_secrets
 
 TURN_LEDGER_SCHEMA_VERSION = 1
 GENESIS_HASH = "0" * 64

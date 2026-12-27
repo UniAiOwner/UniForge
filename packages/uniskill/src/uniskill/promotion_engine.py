@@ -62,10 +62,17 @@ __all__ = [
 class DurablePromotionEngine(_PromotionTxMixin, _PromotionRecoveryMixin):
     """WP-2 Authoritative Governed Skill Promotion, Crash Recovery & Rollback Engine."""
 
-    def __init__(self, db_path: Path, canonical_root: Path) -> None:
+    def __init__(
+        self,
+        db_path: Path,
+        canonical_root: Path,
+        *,
+        governance_verifier: Optional[Any] = None,
+    ) -> None:
         self.db_path = Path(db_path)
         self.canonical_root = Path(canonical_root).resolve()
         self.canonical_root.mkdir(parents=True, exist_ok=True)
+        self._governance_verifier = governance_verifier
         self.ledger = LearningProposalLedger(self.db_path)
         conn = self._connect()
         try:

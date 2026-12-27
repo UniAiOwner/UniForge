@@ -6,25 +6,31 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from .db import AG_DIR, DB_PATH, get_db
+from .db import get_db, get_db_readonly
+from .workspace import resolve_gov_dir
 from .ecosystem import check_ecosystem_sync
 from .constants import normalize_posix_path, is_code_file
 
 console = Console()
 
 
-def backup_state_db() -> Path:
-    backup_dir = AG_DIR / "backups"
+def backup_state_db(project_root: Path = Path(".")) -> Path:
+    gov_dir = resolve_gov_dir(project_root)
+    backup_dir = gov_dir / "backups"
     backup_dir.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     dest = backup_dir / f"state_{ts}.db"
 
-    src_conn = sqlite3.connect(DB_PATH)
-    dst_conn = sqlite3.connect(dest)
-    with dst_conn:
-        src_conn.backup(dst_conn)
-    dst_conn.close()
-    src_conn.close()
+    src_conn = get_db_readonly(project_root)
+    try:
+        dst_conn = sqlite3.connect(dest)
+        try:
+            with dst_conn:
+                src_conn.backup(dst_conn)
+        finally:
+            dst_conn.close()
+    finally:
+        src_conn.close()
 
     backups = sorted(backup_dir.glob("state_*.db"))
     for old in backups[:-10]:
@@ -43,7 +49,7 @@ def run_offline_audit(project_root: Path = Path(".")) -> None:
     vision = conn.execute("SELECT * FROM project_vision WHERE id = 1").fetchone()
     tasks = conn.execute("SELECT * FROM tasks").fetchall()
 
-    backup_path = backup_state_db()
+    backup_path = backup_state_db(project_root)
 
     tracked_files: set[str] = set()
     stale_tasks: list[str] = []

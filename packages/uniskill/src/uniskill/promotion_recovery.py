@@ -32,9 +32,10 @@ class _PromotionRecoveryMixin:
         *,
         skill_id: Optional[str] = None,
         crash_hook: Optional[Callable[[str, str], None]] = None,
+        governance_verifier: Optional[Any] = None,
     ) -> PromotionRecoveryResult:
         """Deterministic startup/pre-promotion crash recovery across all non-terminal journal rows."""
-        from unibus.contracts import verify_governance_decision as verify_governance_decision_in_db
+        from uniskill.governance_port import verify_governance_decision as verify_governance_decision_in_db
 
         terminal = (
             PromotionTransactionState.DB_COMMITTED.value,
@@ -94,6 +95,7 @@ class _PromotionRecoveryMixin:
                 verify_governance_decision_in_db(
                     self.db_path,
                     decision_id=str(row["governance_decision_id"]),
+                    verifier=governance_verifier or getattr(self, "_governance_verifier", None),
                     operation_id=op_id,
                     expected_scope=gov_scope,
                     require_human_approval=False,

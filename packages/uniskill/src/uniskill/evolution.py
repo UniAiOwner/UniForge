@@ -82,6 +82,7 @@ class SkillEvolutionEngine:
         *,
         db_path: Optional[Path] = None,
         canonical_root: Optional[Path] = None,
+        governance_verifier: Optional[Any] = None,
     ) -> None:
         self._published_versions: Dict[str, List[str]] = {}
         self._active_version: Dict[str, str] = {}
@@ -91,7 +92,11 @@ class SkillEvolutionEngine:
         if db_path is not None and canonical_root is not None:
             from uniskill.promotion_engine import DurablePromotionEngine
 
-            self._durable = DurablePromotionEngine(db_path=db_path, canonical_root=canonical_root)
+            self._durable = DurablePromotionEngine(
+                db_path=db_path,
+                canonical_root=canonical_root,
+                governance_verifier=governance_verifier,
+            )
 
     @property
     def durable_engine(self) -> Any:

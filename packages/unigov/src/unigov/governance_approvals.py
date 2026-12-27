@@ -17,8 +17,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from unigov._pillar_ports import resolve_pillar_symbol as _resolve_pillar_symbol
-
 from .governance_approval_requests import (
     consume_approval_nonce,
     create_approval_challenge,
@@ -474,6 +472,3 @@ def verify_governance_decision_in_db(
             conn.close()
     except sqlite3.Error as exc:
         return False, f"GOVERNANCE_DB_ERROR: {exc}", {}
-
-
-_resolve_pillar_symbol("unibus.contracts", "register_governance_verifier")(verify_governance_decision_in_db)

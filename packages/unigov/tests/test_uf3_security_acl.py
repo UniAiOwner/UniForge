@@ -18,7 +18,7 @@ from typing import Any, Dict
 import pytest
 import typer
 
-from unibus.contracts import ContextCandidate, ContextCategory, ContextProvenance, EpistemicKind, LoadingStage
+from unimemory.context_contracts import ContextCandidate, ContextCategory, ContextProvenance, EpistemicKind, LoadingStage
 from unigov.auth_provider import (
     TrustedKeyRegistry,
     authenticate_human_principal,

@@ -25,14 +25,14 @@ from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 from pydantic import BaseModel, Field
 
-from unibus.contracts import (
+from unimemory.context_contracts import (
     ContextCandidate,
     ContextCategory,
     ContextProvenance,
     EpistemicKind,
     LoadingStage,
-    redact_secrets,
 )
+from univerify.redaction import redact_secrets
 from unigov.progressive_context import (
     ExcludedContextItem,
     ExclusionReason,

@@ -8,7 +8,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from unigov._pillar_ports import resolve_pillar_symbol
+from unimemory.project_intelligence.proposals import (
+    upis_proposal_approval_scope,
+    upis_proposal_operation_id,
+)
 from unigov.governance_approvals import create_approval_request
 
 
@@ -289,15 +292,6 @@ def request_upis_proposal_approval(
     decision: str = "APPROVED",
 ) -> dict[str, Any]:
     """Create a UniGov request bound to a specific UPIS proposal revision and content hash."""
-    upis_proposal_approval_scope = resolve_pillar_symbol(
-        "unimemory.project_intelligence.proposals",
-        "upis_proposal_approval_scope",
-    )
-    upis_proposal_operation_id = resolve_pillar_symbol(
-        "unimemory.project_intelligence.proposals",
-        "upis_proposal_operation_id",
-    )
-
     scope = upis_proposal_approval_scope(
         proposal_id,
         project_scope,

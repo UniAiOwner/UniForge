@@ -13,6 +13,7 @@ from unigov.db import get_db, init_workspace_folders
 from unigov.governance_approvals import (
     evaluate_governance_approval,
     revoke_policy_decision,
+    verify_governance_decision_in_db,
 )
 from uniskill.evolution import SkillEvolutionEngine
 from uniskill.learning_lifecycle import (
@@ -52,8 +53,8 @@ class TestUFMA02WP2PromotionEngine(unittest.TestCase):
         self.db_path = self.root / ".unigov" / "state.db"
         self.canonical_root = self.root / "canonical_skills"
         self.canonical_root.mkdir(parents=True)
-        self.engine = DurablePromotionEngine(self.db_path, self.canonical_root)
-        self.evo = SkillEvolutionEngine(db_path=self.db_path, canonical_root=self.canonical_root)
+        self.engine = DurablePromotionEngine(self.db_path, self.canonical_root, governance_verifier=verify_governance_decision_in_db)
+        self.evo = SkillEvolutionEngine(db_path=self.db_path, canonical_root=self.canonical_root, governance_verifier=verify_governance_decision_in_db)
         self.obs = [
             EpisodeObservationRef(
                 episode_id="ep-wp2-1",
@@ -179,7 +180,7 @@ class TestUFMA02WP2PromotionEngine(unittest.TestCase):
         self.assertEqual(snap.read_text(encoding="utf-8"), "# Baseline lessons\n")
 
         # P05: Version history persists across fresh engine instance
-        fresh = DurablePromotionEngine(self.db_path, self.canonical_root)
+        fresh = DurablePromotionEngine(self.db_path, self.canonical_root, governance_verifier=verify_governance_decision_in_db)
         active = fresh.get_active_version("billing-skill")
         self.assertIsNotNone(active)
         self.assertEqual(active.version, "1.0.1")
@@ -305,7 +306,7 @@ class TestUFMA02WP2PromotionEngine(unittest.TestCase):
                 crash_hook=_hook,
             )
 
-        fresh = DurablePromotionEngine(self.db_path, self.canonical_root)
+        fresh = DurablePromotionEngine(self.db_path, self.canonical_root, governance_verifier=verify_governance_decision_in_db)
         rec = fresh.reconcile_incomplete_promotions(skill_id="c01-skill")
         self.assertEqual(len(rec.rolled_back_tx_ids), 1)
         self.assertEqual(fresh.canonical_lessons_path("c01-skill").read_text(encoding="utf-8"), "# Baseline lessons\n")
@@ -329,7 +330,7 @@ class TestUFMA02WP2PromotionEngine(unittest.TestCase):
             )
 
         # Fresh process/engine reconciles deterministically -> COMPLETE RECOVERY
-        fresh = DurablePromotionEngine(self.db_path, self.canonical_root)
+        fresh = DurablePromotionEngine(self.db_path, self.canonical_root, governance_verifier=verify_governance_decision_in_db)
         rec = fresh.reconcile_incomplete_promotions(skill_id="c02-skill")
         self.assertEqual(rec.completed_tx_ids, captured_tx)
         j = fresh.get_journal_record(captured_tx[0])
@@ -361,7 +362,7 @@ class TestUFMA02WP2PromotionEngine(unittest.TestCase):
         snap = self.canonical_root / "c08-skill" / ".versions" / "1.0.0" / "LESSONS_LEARNED.md"
         snap.write_text("CORRUPT_SNAPSHOT", encoding="utf-8")
 
-        fresh = DurablePromotionEngine(self.db_path, self.canonical_root)
+        fresh = DurablePromotionEngine(self.db_path, self.canonical_root, governance_verifier=verify_governance_decision_in_db)
         rec = fresh.reconcile_incomplete_promotions(skill_id="c08-skill")
         self.assertEqual(rec.quarantined_skills, ["c08-skill"])
         self.assertIsNotNone(fresh.is_skill_quarantined("c08-skill"))

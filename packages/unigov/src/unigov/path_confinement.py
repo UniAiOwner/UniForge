@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 
 logger = logging.getLogger(__name__)
 
-PROTECTED_PATH_SEGMENTS: frozenset[str] = frozenset({".git", ".unigov"})
+PROTECTED_PATH_SEGMENTS: frozenset[str] = frozenset({".git", ".unigov", ".antigravity"})
 
 
 class PathConfinementError(ValueError):
