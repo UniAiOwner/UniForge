@@ -28,6 +28,13 @@ from univerify.assurance_gate import (
     EvidenceItem,
 )
 
+from uniforge.uf_bm_runner import (
+    UFBMStatisticalReport,
+    UFBMSuiteRunner,
+    UFBMTrialPoint,
+    evaluate_paired_trials,
+)
+
 
 class UFBMMetrics(BaseModel):
     """Benchmark metrics for UniForge 3.0 self-evolution (UF-BM)."""
@@ -52,6 +59,8 @@ class UFBMEvaluationResult(BaseModel):
     promoted: bool = False
     rolled_back: bool = False
     reasons: list[str] = Field(default_factory=list)
+    statistical_report: UFBMStatisticalReport | None = None
+    source_tag: str = "UF_BM_SUITE_RUNNER"
 
 
 class EvolutionOrchestrator:
@@ -288,4 +297,76 @@ class EvolutionOrchestrator:
             promoted=proposal.status == EvolutionStatus.APPLIED,
             rolled_back=False,
             reasons=[] if not degraded else reasons,
+        )
+
+    def propose_and_evaluate_paired(
+        self,
+        *,
+        target_file: Path | str,
+        candidate_content: str,
+        baseline_trials: Sequence[UFBMTrialPoint] | None = None,
+        candidate_trials: Sequence[UFBMTrialPoint] | None = None,
+        baseline_root: Path | None = None,
+        candidate_root: Path | None = None,
+        n_trials: int = 10,
+        profile: str = "ci",
+        target_metric: EvolutionTarget = EvolutionTarget.LATENCY,
+        evidence_items: Sequence[EvidenceItem] = (),
+        expected_revision_id: str | None = None,
+    ) -> UFBMEvaluationResult:
+        """Evaluate candidate using N>=10 paired UF-BM trials (bootstrap 95% CI + Wilcoxon + Holm)."""
+        if baseline_trials is None or candidate_trials is None:
+            if baseline_root is None or candidate_root is None:
+                raise ValueError("Provide either (baseline_trials, candidate_trials) or (baseline_root, candidate_root).")
+            b_pts, c_pts, stat_report = UFBMSuiteRunner.run_paired_trials(
+                baseline_root, candidate_root, n_trials=n_trials, profile=profile
+            )
+        else:
+            b_pts = list(baseline_trials)
+            c_pts = list(candidate_trials)
+            stat_report = evaluate_paired_trials(b_pts, c_pts, profile=profile)
+
+        base_m = UFBMMetrics(
+            retrieval_recall=stat_report.metrics["retrieval_recall"].baseline_median,
+            token_count=int(round(stat_report.metrics["token_count"].baseline_median)),
+            latency_ms=stat_report.metrics["latency_ms"].baseline_median,
+            pass_rate=stat_report.metrics["pass_rate"].baseline_median,
+            test_pass_count=max(1, len(b_pts)),
+        )
+        cand_m = UFBMMetrics(
+            retrieval_recall=stat_report.metrics["retrieval_recall"].candidate_median,
+            token_count=int(round(stat_report.metrics["token_count"].candidate_median)),
+            latency_ms=stat_report.metrics["latency_ms"].candidate_median,
+            pass_rate=stat_report.metrics["pass_rate"].candidate_median,
+            test_pass_count=max(1, len(c_pts)),
+        )
+        res = self.propose_and_evaluate(
+            target_file=target_file,
+            candidate_content=candidate_content,
+            baseline_metrics=base_m,
+            candidate_metrics=cand_m,
+            target_metric=target_metric,
+            evidence_items=evidence_items,
+            expected_revision_id=expected_revision_id,
+        )
+        if not stat_report.promote_allowed:
+            rejected = self._reject_proposal(
+                res.proposal,
+                f"UF-BM statistical gate blocked: {'; '.join(stat_report.reasons)}",
+            )
+            return res.model_copy(
+                update={
+                    "proposal": rejected,
+                    "improved": False,
+                    "promoted": False,
+                    "statistical_report": stat_report,
+                    "source_tag": stat_report.source_tag,
+                    "reasons": stat_report.reasons,
+                }
+            )
+        return res.model_copy(
+            update={
+                "statistical_report": stat_report,
+                "source_tag": stat_report.source_tag,
+            }
         )

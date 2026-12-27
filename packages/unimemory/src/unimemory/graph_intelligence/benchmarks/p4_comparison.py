@@ -47,6 +47,10 @@ class CandidateBenchmarkSummary(ContractModel):
     error_code: str | None = None
     seeds_evaluated: tuple[int, ...] = ()
     mean_mrr: float = 0.0
+    mrr_std: float = 0.0
+    mrr_iqr: float = 0.0
+    mrr_ci95_low: float = 0.0
+    mrr_ci95_high: float = 0.0
     mean_hits_at_k: float = 0.0
     mean_precision_at_k: float = 0.0
     mean_auprc: float = 0.0
@@ -193,7 +197,7 @@ def evaluate_adoption_gate(
 
 def run_p4_multi_seed_comparison(
     *,
-    seeds: tuple[int, ...] = (11, 22, 33),
+    seeds: tuple[int, ...] = (11, 22, 33, 44, 55, 66, 77, 88, 99, 110),
     k: int = 5,
     extra_candidates: Sequence[CandidateBenchmarkSummary] = (),
 ) -> P4ComparisonReport:
@@ -241,12 +245,22 @@ def run_p4_multi_seed_comparison(
             all_lat.extend(lats)
             max_ram = max(max_ram, ram)
 
+        mean_mrr = sum(mrr_vals) / len(mrr_vals)
+        var_mrr = sum((v - mean_mrr) ** 2 for v in mrr_vals) / max(1, len(mrr_vals))
+        std_mrr = math.sqrt(var_mrr)
+        q25 = _percentile(mrr_vals, 25.0)
+        q75 = _percentile(mrr_vals, 75.0)
+        ci_half = 1.96 * (std_mrr / math.sqrt(max(1, len(mrr_vals))))
         summaries.append(
             CandidateBenchmarkSummary(
                 model_name=b_name,
                 available=True,
                 seeds_evaluated=seeds,
-                mean_mrr=round(sum(mrr_vals) / len(mrr_vals), 6),
+                mean_mrr=round(mean_mrr, 6),
+                mrr_std=round(std_mrr, 6),
+                mrr_iqr=round(q75 - q25, 6),
+                mrr_ci95_low=round(mean_mrr - ci_half, 6),
+                mrr_ci95_high=round(mean_mrr + ci_half, 6),
                 mean_hits_at_k=round(sum(hit_vals) / len(hit_vals), 6),
                 mean_precision_at_k=round(sum(prec_vals) / len(prec_vals), 6),
                 mean_auprc=round(sum(auprc_vals) / len(auprc_vals), 6),

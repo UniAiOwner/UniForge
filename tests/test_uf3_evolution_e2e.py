@@ -262,3 +262,50 @@ def test_t52_evolution_rolls_back_cleanly_when_uf_bm_degrades(tmp_path: Path) ->
     assert rb_res.rolled_back is True
     assert rb_res.proposal.status == EvolutionStatus.ROLLED_BACK
     assert target.read_text(encoding="utf-8") == original_code
+
+
+def test_h3_uf_bm_paired_trials_bootstrap_wilcoxon_and_small_n_block(tmp_path: Path) -> None:
+    from uniforge.uf_bm_runner import UFBMSuiteRunner, UFBMTrialPoint, evaluate_paired_trials
+
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    (repo / "src" / "auth.py").write_text("def verify_auth(x: str) -> bool:\n    return bool(x)\n", encoding="utf-8")
+    (repo / "src" / "ledger.py").write_text("def paise_ledger(a: int) -> int:\n    return a * 100\n", encoding="utf-8")
+
+    b_pts, c_pts, _ = UFBMSuiteRunner.run_paired_trials(repo, repo, n_trials=10, profile="ci")
+    assert len(b_pts) == 10
+    assert len({p.task_id for p in b_pts}) == 10
+
+    # N < 10 must block promotion
+    small_report = evaluate_paired_trials(b_pts[:5], c_pts[:5], profile="ci")
+    assert small_report.promote_allowed is False
+    assert any("INSUFFICIENT_PAIRED_TRIALS" in r for r in small_report.reasons)
+
+    # N = 10 with consistent statistically significant latency/token improvement promotes cleanly
+    base_10 = [
+        UFBMTrialPoint(task_id=f"t{i}", seed=100 + i, retrieval_recall=0.80, token_count=1000, latency_ms=40.0 + (i % 3), pass_rate=1.0)
+        for i in range(10)
+    ]
+    cand_10 = [
+        UFBMTrialPoint(task_id=f"t{i}", seed=100 + i, retrieval_recall=0.88, token_count=900, latency_ms=22.0 + (i % 2), pass_rate=1.0)
+        for i in range(10)
+    ]
+    ok_report = evaluate_paired_trials(base_10, cand_10, profile="ci")
+    assert ok_report.promote_allowed is True
+    assert ok_report.metrics["latency_ms"].holm_adjusted_p <= 0.05
+
+    # High SE noisy regression must block promotion (never widen eps)
+    noisy_cand = [
+        UFBMTrialPoint(
+            task_id=f"t{i}",
+            seed=100 + i,
+            retrieval_recall=0.80,
+            token_count=1000,
+            latency_ms=10.0 if i % 2 == 0 else 120.0,
+            pass_rate=1.0,
+        )
+        for i in range(10)
+    ]
+    noisy_report = evaluate_paired_trials(base_10, noisy_cand, profile="ci")
+    assert noisy_report.promote_allowed is False
+
