@@ -474,3 +474,82 @@ class UnifiedRetriever:
                 )
             )
         return candidates
+
+    def retrieve_structural_context(
+        self,
+        query: str,
+        *,
+        twin: Any = None,
+        repo_root: Path | str | None = None,
+        top_k: int = 10,
+        rrf_k: int = 60,
+    ) -> list[dict[str, Any]]:
+        """Fuse lexical BM25/token ranking with weighted hub-pruned Twin PPR via RRF (k=60)."""
+        from unimemory.digital_twin.projection_adapter import (
+            TwinToGraphProjectionAdapter,
+            score_structural_ppr,
+        )
+        from unimemory.digital_twin.scanner import DigitalTwinScanner
+
+        active_twin = twin
+        if active_twin is None and repo_root is not None:
+            active_twin = DigitalTwinScanner(repo_root).scan()
+        if active_twin is None or not getattr(active_twin, "entities", None):
+            return []
+
+        q_tokens = {
+            tok
+            for tok in "".join(ch if ch.isalnum() else " " for ch in query.lower()).split()
+            if len(tok) >= 2
+        }
+        if not q_tokens:
+            return []
+
+        lexical_scored: list[tuple[str, float]] = []
+        for eid, ent in active_twin.entities.items():
+            if ent.deleted:
+                continue
+            doc_tokens = {
+                tok
+                for tok in "".join(
+                    ch if ch.isalnum() else " "
+                    for ch in f"{eid} {ent.name} {ent.path or ''}".lower()
+                ).split()
+                if len(tok) >= 2
+            }
+            overlap = len(q_tokens & doc_tokens)
+            if overlap > 0:
+                lexical_scored.append((eid, overlap / (len(doc_tokens) ** 0.5 or 1.0)))
+        lexical_scored.sort(key=lambda item: (-item[1], item[0]))
+        lexical_ids = [eid for eid, _ in lexical_scored[: max(top_k * 2, 10)]]
+        if not lexical_ids:
+            return []
+
+        proj = TwinToGraphProjectionAdapter.to_projection(active_twin)
+        ppr_scored = score_structural_ppr(proj, lexical_ids[:3], top_k=max(top_k * 2, 10))
+        ppr_ids = [eid for eid, _ in ppr_scored]
+
+        rrf_scores: dict[str, float] = {}
+        for rank, eid in enumerate(lexical_ids, start=1):
+            rrf_scores[eid] = rrf_scores.get(eid, 0.0) + 1.0 / (rrf_k + rank)
+        for rank, eid in enumerate(ppr_ids, start=1):
+            rrf_scores[eid] = rrf_scores.get(eid, 0.0) + 1.0 / (rrf_k + rank)
+
+        fused = sorted(rrf_scores.items(), key=lambda item: (-item[1], item[0]))[:top_k]
+        out: list[dict[str, Any]] = []
+        for eid, score in fused:
+            ent = active_twin.entities.get(eid)
+            if ent is None:
+                continue
+            out.append(
+                {
+                    "entity_id": eid,
+                    "entity_type": ent.entity_type.value,
+                    "name": ent.name,
+                    "path": ent.path,
+                    "rrf_score": round(score, 8),
+                    "salience": ent.salience,
+                    "is_hub": ent.is_hub,
+                }
+            )
+        return out

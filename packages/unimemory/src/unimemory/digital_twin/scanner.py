@@ -3,9 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 from typing import Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
 
+from unimemory.digital_twin.extractors import (
+    RuntimeStateProvider,
+    apply_weights_and_hub_pruning,
+    extract_file_structure,
+)
 from unimemory.digital_twin.models import (
     EntityType,
     FreshnessState,
@@ -25,6 +31,9 @@ DEFAULT_IGNORE_DIRS: FrozenSet[str] = frozenset(
         ".git",
         ".hg",
         ".svn",
+        ".unigov",
+        ".gradle",
+        ".kotlin",
         "__pycache__",
         ".pytest_cache",
         ".mypy_cache",
@@ -67,24 +76,37 @@ class DigitalTwinScanner:
         *,
         project_id: Optional[str] = None,
         ignore_dirs: Optional[Iterable[str]] = None,
+        include_runtime_state: bool = False,
+        runtime_state_provider: Optional[RuntimeStateProvider] = None,
     ) -> None:
         self.root_path = Path(root_path).resolve()
         self.project_id = project_id or self.root_path.name or "project"
         self.ignore_dirs: FrozenSet[str] = (
             frozenset(ignore_dirs) if ignore_dirs is not None else DEFAULT_IGNORE_DIRS
         )
+        self.include_runtime_state = include_runtime_state
+        self.runtime_state_provider = runtime_state_provider
+        self._derived_cache: Dict[Tuple[str, str], Tuple[List[TwinEntity], List[TwinRelation]]] = {}
 
     def _iter_files(self) -> List[Tuple[str, Path]]:
         if not self.root_path.exists() or not self.root_path.is_dir():
             return []
         collected: List[Tuple[str, Path]] = []
-        for path in self.root_path.rglob("*"):
-            if not path.is_file():
-                continue
-            rel = path.relative_to(self.root_path)
-            if any(part in self.ignore_dirs or part.endswith(".egg-info") for part in rel.parts[:-1]):
-                continue
-            collected.append((rel.as_posix(), path))
+        for dirpath, dirnames, filenames in os.walk(
+            self.root_path, topdown=True, followlinks=False
+        ):
+            dirnames[:] = sorted(
+                d
+                for d in dirnames
+                if d not in self.ignore_dirs and not d.endswith(".egg-info")
+            )
+            base = Path(dirpath)
+            for fname in sorted(filenames):
+                fpath = base / fname
+                if fpath.is_symlink() or not fpath.is_file():
+                    continue
+                rel = fpath.relative_to(self.root_path).as_posix()
+                collected.append((rel, fpath))
         collected.sort(key=lambda item: item[0])
         return collected
 
@@ -354,6 +376,28 @@ class DigitalTwinScanner:
                     )
                 )
 
+            if sha and not rel_posix.endswith(".og"):
+                cache_key = (rel_posix, sha)
+                if cache_key not in self._derived_cache:
+                    fpath = self.root_path / rel_posix
+                    self._derived_cache[cache_key] = extract_file_structure(
+                        rel_posix,
+                        fpath,
+                        entities[eid].freshness,
+                        project_entity_id,
+                    )
+                d_ents, d_rels = self._derived_cache[cache_key]
+                for dent in d_ents:
+                    if dent.entity_id not in entities:
+                        entities[dent.entity_id] = dent
+                relations.extend(d_rels)
+
+        if self.include_runtime_state and self.runtime_state_provider is not None:
+            rt_ents, rt_rels = self.runtime_state_provider.collect(self.root_path)
+            for rent in rt_ents:
+                entities[rent.entity_id] = rent
+            relations.extend(rt_rels)
+
         # Record deleted files explicitly so downstream consumers can observe removals.
         for del_rel in deleted_files:
             del_eid = f"file:{del_rel}"
@@ -375,6 +419,7 @@ class DigitalTwinScanner:
             og_compat_list=og_compat_list,
         )
         entities[project_entity_id].freshness = project_freshness
+        entities, relations = apply_weights_and_hub_pruning(entities, relations)
 
         delta = ReconciliationDelta(
             added_files=added_files,
