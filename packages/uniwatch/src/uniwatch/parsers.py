@@ -152,12 +152,39 @@ def validate_delimiter_balance(source: str, filename: str = "code.kt") -> Tuple[
 
     in_line_comment = False
     in_block_comment = False
+    in_backtick = False
+    in_cpp_raw = False
+    cpp_raw_delim = ""
     in_single_quote_char = False
     in_triple_string = False
     in_string = False
+    is_poly_tmpl = filename.lower().endswith((".ts", ".tsx", ".js", ".mjs", ".cjs", ".go"))
+    is_cpp = filename.lower().endswith((".cpp", ".cc", ".cxx", ".hpp", ".h"))
 
     while i < n:
         char = source[i]
+
+        if in_cpp_raw:
+            if char == '\n':
+                line += 1
+            end_seq = f"){cpp_raw_delim}\""
+            if source.startswith(end_seq, i):
+                in_cpp_raw = False
+                i += len(end_seq)
+                continue
+            i += 1
+            continue
+
+        if in_backtick:
+            if char == '\n':
+                line += 1
+            if char == '\\' and not filename.lower().endswith(".go"):
+                i += 2
+                continue
+            if char == '`':
+                in_backtick = False
+            i += 1
+            continue
 
         if char == '\n':
             line += 1
@@ -245,6 +272,20 @@ def validate_delimiter_balance(source: str, filename: str = "code.kt") -> Tuple[
             i += 1
             continue
 
+        # Start of template literal or C++ raw string R"delim(...)delim"
+        if is_poly_tmpl and char == '`':
+            in_backtick = True
+            i += 1
+            continue
+
+        if is_cpp and char == 'R' and i + 1 < n and source[i + 1] == '"':
+            paren_idx = source.find('(', i + 2)
+            if paren_idx != -1 and paren_idx - (i + 2) <= 16 and '\n' not in source[i + 2:paren_idx]:
+                cpp_raw_delim = source[i + 2:paren_idx]
+                in_cpp_raw = True
+                i = paren_idx + 1
+                continue
+
         # Start of strings?
         if char == '"':
             if i + 2 < n and source[i + 1] == '"' and source[i + 2] == '"':
@@ -304,7 +345,7 @@ def validate_file_syntax(path: Path, content: Optional[str] = None) -> Tuple[boo
         return validate_yaml_syntax(content, filename=path.name)
     elif suffix == ".sql":
         return validate_sql_syntax(content, filename=path.name)
-    elif suffix in {".kt", ".kts", ".rs"}:
+    elif suffix in {".kt", ".kts", ".rs", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".go", ".cpp", ".cc", ".cxx", ".hpp", ".h"}:
         return validate_delimiter_balance(content, filename=path.name)
 
     return True, None

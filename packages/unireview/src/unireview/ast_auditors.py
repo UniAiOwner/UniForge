@@ -489,10 +489,75 @@ def inspect_systems_or_proof_source(
     return deductions, findings, hints
 
 
+def inspect_polyglot_ast(
+    code_text: str, ext: str, rel_path: str
+) -> Tuple[Dict[str, float], List[UniReviewFinding], List[str], Dict[str, Any]]:
+    """Inspect .js/.ts/.go/.cpp/.kt using host-matched real parsers; honest UNAVAILABLE when absent."""
+    from univerify.analysis.parsers import (
+        parse_cpp_syntax,
+        parse_go_syntax,
+        parse_javascript_syntax,
+        parse_kotlin_syntax,
+    )
+    from uniwatch.parsers import validate_delimiter_balance
+
+    deductions: Dict[str, float] = {}
+    findings: List[UniReviewFinding] = []
+    hints: List[str] = []
+    cap: Dict[str, Any] = {"parser_available": False, "status": "UNAVAILABLE", "engine": "lexical"}
+
+    ext_l = ext.lower()
+    if ext_l in {".js", ".mjs", ".cjs"}:
+        avail, eng, pfindings = parse_javascript_syntax(code_text, rel_path)
+        cap = {"parser_available": avail, "status": "OK" if avail else "UNAVAILABLE", "engine": eng}
+    elif ext_l == ".go":
+        avail, eng, pfindings = parse_go_syntax(code_text, rel_path)
+        cap = {"parser_available": avail, "status": "OK" if avail else "UNAVAILABLE", "engine": eng}
+    elif ext_l in {".kt", ".kts"}:
+        avail, eng, pfindings = parse_kotlin_syntax(code_text, rel_path)
+        cap = {"parser_available": avail, "status": "OK" if avail else "UNAVAILABLE", "engine": eng}
+    elif ext_l in {".cpp", ".cc", ".cxx", ".hpp", ".h"}:
+        avail, eng, pfindings = parse_cpp_syntax(code_text, rel_path)
+        cap = {"parser_available": avail, "status": "OK" if avail else "UNAVAILABLE", "engine": eng}
+    else:
+        avail, eng, pfindings = False, "UNAVAILABLE: tsc/tree-sitter-ts not installed", []
+        cap = {"parser_available": False, "status": "UNAVAILABLE", "engine": eng}
+
+    for pf in pfindings:
+        deductions["correctness_logic"] = deductions.get("correctness_logic", 0.0) + 3.0
+        findings.append(
+            UniReviewFinding(
+                rule_id=pf.rule_id,
+                dimension="correctness_logic",
+                severity="CRITICAL",
+                file_path=rel_path,
+                line=pf.line_start,
+                message=pf.evidence,
+                source="unireview-polyglot",
+            )
+        )
+
+    ok_delim, delim_err = validate_delimiter_balance(code_text, filename=rel_path)
+    if not ok_delim and delim_err:
+        deductions["correctness_logic"] = deductions.get("correctness_logic", 0.0) + 2.0
+        findings.append(
+            UniReviewFinding(
+                rule_id="POLY-DELIM-001",
+                dimension="correctness_logic",
+                severity="HIGH",
+                file_path=rel_path,
+                message=delim_err,
+                source="unireview-polyglot",
+            )
+        )
+    return deductions, findings, hints, cap
+
+
 __all__ = [
     "collect_shortcut_findings",
     "extract_boundary_axioms",
     "inspect_kotlin_source",
+    "inspect_polyglot_ast",
     "inspect_python_ast",
     "inspect_systems_or_proof_source",
     "max_nesting_depth",

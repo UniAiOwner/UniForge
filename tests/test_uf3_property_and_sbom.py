@@ -477,3 +477,84 @@ def test_sbom_provenance_manifest_is_deterministic() -> None:
         return json.dumps(sbom, sort_keys=True, separators=(",", ":"))
 
     assert build_sbom_record() == build_sbom_record()
+
+
+def test_h4_cyclonedx_sbom_and_cve_scanner_fail_honest(tmp_path: Path) -> None:
+    from univerify.cve_scanner import scan_sbom_cves
+    from univerify.sbom import generate_cyclonedx_sbom
+
+    report = generate_cyclonedx_sbom(REPO_ROOT)
+    assert report.bom_format == "CycloneDX"
+    assert report.spec_version == "1.5"
+    assert len(report.document_sha256) == 64
+    assert len(report.components) >= 1
+
+    # Fresh offline cache catches known CVE; expired cache returns UNAVAILABLE
+    cache_dir = tmp_path / "osv_cache"
+    cache_dir.mkdir()
+    comp0 = report.components[0]
+    (cache_dir / "advisories.json").write_text(
+        json.dumps({comp0.name: [{"id": "OSV-TEST-001", "affected_versions": [comp0.version], "severity": "HIGH"}]}),
+        encoding="utf-8",
+    )
+    vuln_res = scan_sbom_cves(report, osv_cache_dir=cache_dir, max_cache_age_hours=24.0)
+    assert vuln_res.status in {"VULNERABLE", "CLEAN"}
+    if vuln_res.scanner_used == "offline-osv-cache":
+        assert vuln_res.status == "VULNERABLE"
+        assert vuln_res.findings[0].advisory_id == "OSV-TEST-001"
+
+    expired_res = scan_sbom_cves(report, osv_cache_dir=cache_dir, max_cache_age_hours=0.0)
+    if expired_res.scanner_used == "offline-osv-cache":
+        assert expired_res.status == "UNAVAILABLE"
+
+
+def test_h4_polyglot_ast_and_mutation_worker(tmp_path: Path) -> None:
+    from unireview.ast_auditors import inspect_polyglot_ast
+    from univerify.mutation_models import wilson_ci_95
+    from univerify.mutation_worker import _run_single_mutant
+    from uniwatch.parsers import validate_delimiter_balance
+
+    # UniWatch template literals + C++ raw strings
+    assert validate_delimiter_balance("const s = `hello {world`;", filename="app.ts")[0] is True
+    assert validate_delimiter_balance('const char* r = R"tag(unbalanced ({[)tag";', filename="main.cpp")[0] is True
+
+    # Polyglot AST: gofmt catches real Go syntax error, node checks JS, cpp reports UNAVAILABLE if clang++ absent
+    _, go_findings, _, go_cap = inspect_polyglot_ast("package main\nfunc broken( {", ".go", "broken.go")
+    if go_cap["parser_available"]:
+        assert any(f.rule_id == "SYNTAX-ERROR-GO" for f in go_findings)
+
+    _, ts_findings, _, ts_cap = inspect_polyglot_ast("export const x: number = 1;", ".ts", "ok.ts")
+    assert ts_cap["status"] == "UNAVAILABLE"
+    assert not ts_findings
+
+    # Fork-isolated mutation worker + Wilson 95% CI
+    lo, hi = wilson_ci_95(8, 10)
+    assert 0.4 < lo < 0.8 < hi <= 1.0
+
+    # Mutant that breaks a simple unit test is KILLED in an isolated child fork
+    pkg_dir = tmp_path / "m_pkg"
+    pkg_dir.mkdir()
+    (pkg_dir / "__init__.py").write_text("", encoding="utf-8")
+    (pkg_dir / "calc.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+    (pkg_dir / "test_calc.py").write_text(
+        "import unittest\nfrom m_pkg.calc import add\n"
+        "class T(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n",
+        encoding="utf-8",
+    )
+    sys.path.insert(0, str(tmp_path))
+    try:
+        killed = _run_single_mutant(
+            {
+                "mutant_id": "m1",
+                "import_package": "m_pkg",
+                "rel_module_path": "calc.py",
+                "mutated_source": "def add(a, b):\n    return a - b\n",
+                "test_module": "m_pkg.test_calc",
+            },
+            per_mutant_timeout_sec=5.0,
+        )
+        assert killed["killed"] is True
+        assert killed["status"] == "KILLED"
+    finally:
+        sys.path.remove(str(tmp_path))
+

@@ -40,6 +40,12 @@ EXT_TO_LANGUAGE = {
     ".tsx": "typescript",
     ".mts": "typescript",
     ".cts": "typescript",
+    ".go": "go",
+    ".cpp": "cpp",
+    ".cc": "cpp",
+    ".cxx": "cpp",
+    ".hpp": "cpp",
+    ".h": "cpp",
     ".txt": "text",
     ".md": "markdown",
 }
@@ -109,6 +115,73 @@ def parse_javascript_syntax(
             )
         ]
     return True, f"node-{node_bin}", []
+
+
+def parse_go_syntax(code: str, filename: str = "main.go") -> Tuple[bool, str, List[StaticFinding]]:
+    """Run real `gofmt -e` syntax check when Go toolchain is installed."""
+    gofmt_bin = shutil.which("gofmt")
+    if not gofmt_bin:
+        return False, "UNAVAILABLE: gofmt binary not installed", []
+    proc = subprocess.run(
+        [gofmt_bin, "-e"],
+        input=code,
+        capture_output=True,
+        text=True,
+        timeout=5,
+    )
+    if proc.returncode != 0:
+        err_line = (proc.stderr or proc.stdout or "Go syntax error").strip().splitlines()[0]
+        return True, f"gofmt-{gofmt_bin}", [
+            StaticFinding(
+                rule_id="SYNTAX-ERROR-GO",
+                rule_name="SYNTAX-ERROR-GO",
+                severity="CRITICAL",
+                file_path=filename,
+                line_start=1,
+                line_end=1,
+                language="go",
+                evidence=err_line[:200],
+                confidence=1.0,
+                analysis_layer="PARSER",
+                status="SYNTAX_ERROR",
+            )
+        ]
+    return True, f"gofmt-{gofmt_bin}", []
+
+
+def parse_cpp_syntax(code: str, filename: str = "main.cpp") -> Tuple[bool, str, List[StaticFinding]]:
+    """Run `clang++ -fsyntax-only` when available; return UNAVAILABLE when absent."""
+    clang_bin = shutil.which("clang++")
+    if not clang_bin:
+        return False, "UNAVAILABLE: clang++ compiler not installed", []
+    suffix = Path(filename).suffix.lower() or ".cpp"
+    with tempfile.NamedTemporaryFile("w", suffix=suffix, encoding="utf-8", delete=True) as tf:
+        tf.write(code)
+        tf.flush()
+        proc = subprocess.run(
+            [clang_bin, "-fsyntax-only", tf.name],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    if proc.returncode != 0:
+        err_line = (proc.stderr or "C++ syntax error").strip().splitlines()[0]
+        return True, f"clang++-{clang_bin}", [
+            StaticFinding(
+                rule_id="SYNTAX-ERROR-CPP",
+                rule_name="SYNTAX-ERROR-CPP",
+                severity="CRITICAL",
+                file_path=filename,
+                line_start=1,
+                line_end=1,
+                language="cpp",
+                evidence=err_line[:200],
+                confidence=1.0,
+                analysis_layer="PARSER",
+                status="SYNTAX_ERROR",
+            )
+        ]
+    return True, f"clang++-{clang_bin}", []
 
 
 _DEFAULT_KOTLINC_CANDIDATES: Tuple[str, ...] = (

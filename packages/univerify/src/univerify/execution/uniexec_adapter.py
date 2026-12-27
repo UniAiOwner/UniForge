@@ -318,3 +318,21 @@ class UniExecAdapter:
             max_memory_bytes=max_memory_bytes,
             script_file=str(target),
         )
+
+    @classmethod
+    def run_mutation_batch(
+        cls,
+        workspace_root: Path,
+        mutants: list[Any],
+        *,
+        per_mutant_timeout_sec: float = 5.0,
+        sample_fast: bool = False,
+    ) -> Any:
+        from univerify.execution.mutation_runner import run_mutation_batch
+
+        return run_mutation_batch(
+            workspace_root,
+            mutants,
+            per_mutant_timeout_sec=per_mutant_timeout_sec,
+            sample_fast=sample_fast,
+        )
