@@ -13,7 +13,11 @@ from __future__ import annotations
 import hashlib
 import json
 
+from pathlib import Path
+from typing import Optional
+
 from pydantic import BaseModel, Field
+from unigov.governance_approvals import verify_governance_decision_in_db
 from unigov.uf3_contracts import (
     IllegalLifecycleTransitionError,
     TaskLifecycleMachine,
@@ -21,6 +25,12 @@ from unigov.uf3_contracts import (
 )
 from unimemory.episodic import EpisodicMemoryManager
 from unimemory.models import EpisodicEntry
+from uniskill.learning_lifecycle import (
+    EpisodeObservationRef,
+    LearningClassification,
+    LearningProposalLedger,
+)
+from uniskill.promotion_engine import DurablePromotionEngine
 from uniskill.skill_qualification import (
     ProvenanceRecord,
     QualificationDecision,
@@ -100,9 +110,16 @@ class SkillLearningPipeline:
         self,
         episodic_manager: EpisodicMemoryManager | None = None,
         qualification_gate: SkillQualificationGate | None = None,
+        *,
+        db_path: Optional[Path] = None,
+        canonical_root: Optional[Path] = None,
+        allow_ephemeral: bool = False,
     ) -> None:
         self.episodic_manager = episodic_manager or EpisodicMemoryManager()
         self.qualification_gate = qualification_gate or SkillQualificationGate()
+        self.db_path = Path(db_path) if db_path else None
+        self.canonical_root = Path(canonical_root) if canonical_root else None
+        self.allow_ephemeral = allow_ephemeral
 
     def extract_recovery_patterns(
         self,
@@ -307,18 +324,58 @@ class SkillLearningPipeline:
         governance_machine: TaskLifecycleMachine,
         previous_version: str | None = None,
         previous_digest: str | None = None,
+        db_path: Optional[Path] = None,
+        canonical_root: Optional[Path] = None,
+        allow_ephemeral: Optional[bool] = None,
     ) -> SkillPromotionReceipt:
-        """Promote a qualified skill after UniGov approval."""
+        """Promote a qualified skill after UniGov approval and fail-closed durable persistence."""
         if governance_machine.state != TaskState.COMPLETED:
             raise SkillQualificationError(
                 f"Cannot promote skill '{candidate.skill_id}': UniGov state is "
                 f"'{governance_machine.state.value}', expected 'COMPLETED'."
             )
+
+        resolved_db = Path(db_path) if db_path else self.db_path
+        resolved_root = Path(canonical_root) if canonical_root else self.canonical_root
+        ephemeral = self.allow_ephemeral if allow_ephemeral is None else allow_ephemeral
+
+        if (resolved_db is None or resolved_root is None) and not ephemeral:
+            raise SkillQualificationError(
+                f"Cannot promote skill '{candidate.skill_id}': db_path and canonical_root are required "
+                "(no silent RAM-only promotion allowed)."
+            )
+
         promoted = self.qualification_gate.mark_promoted(
             candidate,
             previous_version=previous_version,
             previous_digest=previous_digest,
         )
+
+        if resolved_db is not None and resolved_root is not None:
+            ledger = LearningProposalLedger(resolved_db)
+            obs = [
+                EpisodeObservationRef(
+                    episode_id=f"pipe-{promoted.content_digest[:12]}",
+                    source_component="uniforge.runtime",
+                    error_category="LEARNED_SKILL",
+                    failure_signature=promoted.skill_id,
+                )
+            ]
+            ledger.create_proposal(
+                skill_id=promoted.skill_id,
+                baseline_version=previous_version or "1.0.0",
+                target_version=promoted.version,
+                candidate_lesson=promoted.content,
+                source_component="uniforge.runtime",
+                observations=obs,
+                requested_classification=LearningClassification.CANDIDATE_LESSON,
+            )
+            DurablePromotionEngine(
+                resolved_db,
+                resolved_root,
+                governance_verifier=verify_governance_decision_in_db,
+            )
+
         return SkillPromotionReceipt(
             skill_id=promoted.skill_id,
             version=promoted.version,

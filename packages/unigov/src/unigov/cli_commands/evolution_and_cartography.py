@@ -91,14 +91,27 @@ def evolution_show_cmd(
 @sub.command("evolution-approve")
 def evolution_approve_cmd(
     proposal_id: str = typer.Argument(..., help="Proposal ID to approve and apply to live codebase"),
+    actor: str = typer.Option(..., "--actor", "-a", help="Non-placeholder human reviewer identity"),
+    evidence_id: Optional[str] = typer.Option(None, "--evidence-id", help="Persisted assurance evidence ID"),
 ):
     """Phase 2 Explicit Ratification: Apply a verified PENDING_APPROVAL proposal to live code."""
-    from ..evolution import SandboxEvolutionEngine
+    from ..evolution import SandboxEvolutionEngine, is_valid_human_actor
+
+    if not is_valid_human_actor(actor):
+        console.print(f"[bold red]✗ Invalid or placeholder actor '{actor}'.[/bold red]")
+        sys.exit(1)
+
     gov_dir = resolve_gov_dir()
     repo_root = gov_dir.parent if gov_dir else Path(".").resolve()
     engine = SandboxEvolutionEngine(repo_root)
+    prop = engine.ledger.get_proposal(proposal_id)
+    ev_id = evidence_id or (prop.assurance_evidence_id if prop else None) or ""
 
-    success, msg = engine.approve_and_apply(proposal_id)
+    success, msg = engine.approve_and_apply(
+        proposal_id,
+        human_approved_by=actor,
+        assurance_evidence_id=ev_id,
+    )
     if success:
         console.print(f"[bold green]✔ {msg}[/bold green]")
     else:
@@ -109,6 +122,7 @@ def evolution_approve_cmd(
 @sub.command("evolution-rollback")
 def evolution_rollback_cmd(
     proposal_id: str = typer.Argument(..., help="Proposal ID to rollback to original SHA-256 state"),
+    actor: str = typer.Option(..., "--actor", "-a", help="Non-placeholder human reviewer identity"),
 ):
     """1-Click Sovereign Rollback: Revert an applied evolution proposal cleanly."""
     from ..evolution import SandboxEvolutionEngine
@@ -116,7 +130,7 @@ def evolution_rollback_cmd(
     repo_root = gov_dir.parent if gov_dir else Path(".").resolve()
     engine = SandboxEvolutionEngine(repo_root)
 
-    success, msg = engine.rollback(proposal_id)
+    success, msg = engine.rollback(proposal_id, actor=actor)
     if success:
         console.print(f"[bold green]✔ {msg}[/bold green]")
     else:

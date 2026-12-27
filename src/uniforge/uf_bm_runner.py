@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import ast
+import hashlib
 import math
 import random
 import statistics
 import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from pydantic import BaseModel, Field
 from unimemory.digital_twin.scanner import DigitalTwinScanner
@@ -45,8 +47,12 @@ class UFBMStatisticalReport(BaseModel):
     n_trials: int
     distinct_task_count: int
     profile: str
-    source_tag: str = "UF_BM_SUITE_RUNNER"
+    source_tag: str = "SYNTHETIC_UNVERIFIED"
     held_out_only: bool = True
+    runner_execution_id: Optional[str] = None
+    baseline_tree_sha256: str = ""
+    candidate_sha256: str = ""
+    eval_suite_sha256: str = ""
     metrics: Dict[str, MetricStatsReport]
     pareto_passed: bool
     high_se_blocked: bool
@@ -142,7 +148,7 @@ def evaluate_paired_trials(
     candidate_trials: Sequence[UFBMTrialPoint],
     *,
     profile: str = "ci",
-    source_tag: str = "UF_BM_SUITE_RUNNER",
+    source_tag: str = "SYNTHETIC_UNVERIFIED",
 ) -> UFBMStatisticalReport:
     """Evaluate N>=10 paired trials with bootstrap 95% CI, Wilcoxon + Holm-Bonferroni, and fixed eps."""
     n = min(len(baseline_trials), len(candidate_trials))
@@ -292,6 +298,15 @@ class UFBMSuiteRunner:
             pass_rate=round(pass_rate, 4),
         )
 
+    @staticmethod
+    def _tree_sha256(root: Path) -> str:
+        h = hashlib.sha256()
+        for p in sorted(Path(root).rglob("*.py")):
+            rel = p.relative_to(root).as_posix()
+            h.update(rel.encode("utf-8"))
+            h.update(p.read_bytes())
+        return h.hexdigest()
+
     @classmethod
     def run_paired_trials(
         cls,
@@ -304,5 +319,19 @@ class UFBMSuiteRunner:
         tasks = _HELD_OUT_TASKS[: max(10, n_trials)]
         base_points = [cls._measure_workspace(Path(baseline_root), t) for t in tasks]
         cand_points = [cls._measure_workspace(Path(candidate_root), t) for t in tasks]
-        report = evaluate_paired_trials(base_points, cand_points, profile=profile)
+        report = evaluate_paired_trials(
+            base_points,
+            cand_points,
+            profile=profile,
+            source_tag="UF_BM_SUITE_RUNNER",
+        )
+        suite_sig = "|".join(f"{t.task_id}:{t.seed}:{t.query}" for t in tasks)
+        report = report.model_copy(
+            update={
+                "runner_execution_id": f"ufbm-run-{uuid.uuid4().hex[:12]}",
+                "baseline_tree_sha256": cls._tree_sha256(Path(baseline_root)),
+                "candidate_sha256": cls._tree_sha256(Path(candidate_root)),
+                "eval_suite_sha256": hashlib.sha256(suite_sig.encode("utf-8")).hexdigest(),
+            }
+        )
         return base_points, cand_points, report

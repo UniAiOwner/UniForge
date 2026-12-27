@@ -152,9 +152,16 @@ def test_evolution_restore_traversal_and_root_identity_change_abort(tmp_path: Pa
         target_metric=EvolutionTarget.CODE_COMPACTNESS,
     )
     assert prop.status == EvolutionStatus.PENDING_APPROVAL
+    prop.assurance_passed = True
+    prop.assurance_evidence_id = "ev-confinement-1"
+    engine.ledger.record_proposal(prop)
 
     # Valid apply + rollback inside workspace
-    ok, _ = engine.approve_and_apply(prop.proposal_id)
+    ok, _ = engine.approve_and_apply(
+        prop.proposal_id,
+        human_approved_by="shoeb_ahmad",
+        assurance_evidence_id="ev-confinement-1",
+    )
     assert ok is True
     assert "int(a + b)" in target.read_text(encoding="utf-8")
 
@@ -163,7 +170,7 @@ def test_evolution_restore_traversal_and_root_identity_change_abort(tmp_path: Pa
     assert tampered is not None
     tampered.target_file = "../outside_restore.py"
     engine.ledger.record_proposal(tampered)
-    rb_ok, rb_msg = engine.rollback(prop.proposal_id)
+    rb_ok, rb_msg = engine.rollback(prop.proposal_id, actor="shoeb_ahmad")
     assert rb_ok is False
     assert "Confinement violation during rollback" in rb_msg
     assert outside.read_text(encoding="utf-8") == "UNTOUCHED = True\n"
@@ -171,7 +178,7 @@ def test_evolution_restore_traversal_and_root_identity_change_abort(tmp_path: Pa
     # Restore valid target_file and verify legitimate rollback works
     tampered.target_file = "src/math_util.py"
     engine.ledger.record_proposal(tampered)
-    rb_ok2, _ = engine.rollback(prop.proposal_id)
+    rb_ok2, _ = engine.rollback(prop.proposal_id, actor="shoeb_ahmad")
     assert rb_ok2 is True
     assert "return a + b" in target.read_text(encoding="utf-8")
 
@@ -181,11 +188,18 @@ def test_evolution_restore_traversal_and_root_identity_change_abort(tmp_path: Pa
         candidate_content="def add(a, b):\n    return int(a + b)\n",
         target_metric=EvolutionTarget.CODE_COMPACTNESS,
     )
+    prop2.assurance_passed = True
+    prop2.assurance_evidence_id = "ev-confinement-2"
+    engine.ledger.record_proposal(prop2)
     repo_link.unlink()
     repo_link.symlink_to(repo2)
     (repo2 / "src" / "math_util.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
 
-    ok2, msg2 = engine.approve_and_apply(prop2.proposal_id)
+    ok2, msg2 = engine.approve_and_apply(
+        prop2.proposal_id,
+        human_approved_by="shoeb_ahmad",
+        assurance_evidence_id="ev-confinement-2",
+    )
     assert ok2 is False
     assert "Workspace root identity changed" in msg2
     assert "return a + b" in (repo2 / "src" / "math_util.py").read_text(encoding="utf-8")

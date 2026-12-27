@@ -14,7 +14,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from uniexec.platforms.linux import verify_sandbox_trust_posture
 from unigov.evolution import (
     EvolutionProposal,
@@ -49,6 +49,8 @@ class UFBMMetrics(BaseModel):
 class UFBMEvaluationResult(BaseModel):
     """Combined outcome of UF-BM evaluation, isolation, assurance, and ledger state."""
 
+    model_config = ConfigDict(frozen=True)
+
     proposal: EvolutionProposal
     baseline_metrics: UFBMMetrics
     candidate_metrics: UFBMMetrics
@@ -60,7 +62,7 @@ class UFBMEvaluationResult(BaseModel):
     rolled_back: bool = False
     reasons: list[str] = Field(default_factory=list)
     statistical_report: UFBMStatisticalReport | None = None
-    source_tag: str = "UF_BM_SUITE_RUNNER"
+    source_tag: str = "SYNTHETIC_UNVERIFIED"
 
 
 class EvolutionOrchestrator:
@@ -205,8 +207,9 @@ class EvolutionOrchestrator:
             evidence_items,
             expected_revision_id=expected_revision_id,
         )
-        if not assurance.passed:
-            reason = f"EvidenceAssuranceGate rejected: {'; '.join(assurance.rejected_reasons)}"
+        if not assurance.passed or not evidence_items:
+            reasons_list = list(assurance.rejected_reasons) if not assurance.passed else ["EMPTY_EVIDENCE_ITEMS"]
+            reason = f"EvidenceAssuranceGate rejected: {'; '.join(reasons_list)}"
             proposal = self._reject_proposal(proposal, reason)
             return UFBMEvaluationResult(
                 proposal=proposal,
@@ -216,8 +219,13 @@ class EvolutionOrchestrator:
                 isolation_details=isolation_details,
                 assurance_result=assurance,
                 improved=True,
-                reasons=assurance.rejected_reasons,
+                reasons=reasons_list,
+                source_tag="SYNTHETIC_UNVERIFIED",
             )
+
+        proposal.assurance_passed = True
+        proposal.assurance_evidence_id = evidence_items[0].evidence_id
+        self.engine.ledger.record_proposal(proposal)
 
         return UFBMEvaluationResult(
             proposal=proposal,
@@ -228,11 +236,15 @@ class EvolutionOrchestrator:
             assurance_result=assurance,
             improved=True,
             reasons=[],
+            source_tag="SYNTHETIC_UNVERIFIED",
         )
 
     def approve_and_promote(
         self,
         eval_result: UFBMEvaluationResult,
+        *,
+        human_approved_by: str = "founder",
+        allow_synthetic_unverified: bool = False,
     ) -> tuple[bool, str, UFBMEvaluationResult]:
         """Promote a qualified PENDING_APPROVAL proposal via ``SandboxEvolutionEngine``."""
         if not eval_result.isolation_verified:
@@ -242,7 +254,32 @@ class EvolutionOrchestrator:
         if eval_result.assurance_result is None or not eval_result.assurance_result.passed:
             return False, "Cannot promote without passing EvidenceAssuranceGate.", eval_result
 
-        ok, msg = self.engine.approve_and_apply(eval_result.proposal.proposal_id)
+        if not allow_synthetic_unverified:
+            if eval_result.source_tag != "UF_BM_SUITE_RUNNER":
+                return False, (
+                    f"Promotion blocked: source_tag='{eval_result.source_tag}' is not attested by UFBMSuiteRunner."
+                ), eval_result
+            if not eval_result.proposal.runner_execution_id or not self.engine.ledger.verify_runner_receipt(
+                eval_result.proposal.runner_execution_id,
+                candidate_sha256=eval_result.proposal.candidate_sha256,
+            ):
+                return False, (
+                    "Promotion blocked: missing or forged UFBMSuiteRunner DB receipt in .unigov/evolution.db."
+                ), eval_result
+        else:
+            self.engine.ledger.append_audit_event(
+                eval_result.proposal.proposal_id,
+                "SYNTHETIC_UNVERIFIED_PROMOTE_FLAG",
+                human_approved_by,
+                "allow_synthetic_unverified=True exercised",
+            )
+
+        ev_id = eval_result.proposal.assurance_evidence_id or ""
+        ok, msg = self.engine.approve_and_apply(
+            eval_result.proposal.proposal_id,
+            human_approved_by=human_approved_by,
+            assurance_evidence_id=ev_id,
+        )
         updated = self.engine.ledger.get_proposal(eval_result.proposal.proposal_id) or eval_result.proposal
         new_result = eval_result.model_copy(
             update={
@@ -349,6 +386,19 @@ class EvolutionOrchestrator:
             evidence_items=evidence_items,
             expected_revision_id=expected_revision_id,
         )
+        if res.proposal.status == EvolutionStatus.PENDING_APPROVAL and stat_report.runner_execution_id:
+            self.engine.ledger.record_runner_receipt(
+                runner_execution_id=stat_report.runner_execution_id,
+                baseline_tree_sha256=stat_report.baseline_tree_sha256,
+                candidate_sha256=res.proposal.candidate_sha256,
+                eval_suite_sha256=stat_report.eval_suite_sha256,
+                n_trials=stat_report.n_trials,
+                distinct_task_count=stat_report.distinct_task_count,
+                promote_allowed=stat_report.promote_allowed,
+            )
+            res.proposal.runner_execution_id = stat_report.runner_execution_id
+            self.engine.ledger.record_proposal(res.proposal)
+
         if not stat_report.promote_allowed:
             rejected = self._reject_proposal(
                 res.proposal,

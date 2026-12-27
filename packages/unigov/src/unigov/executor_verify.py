@@ -34,6 +34,43 @@ def _exec_attr(name: str, default: Any) -> Any:
     mod = sys.modules.get("unigov.executor")
     return getattr(mod, name, default) if mod is not None else default
 
+
+def _record_verification_outcome(
+    work_root: Path,
+    *,
+    skill_id: str,
+    passed: bool,
+    source_check: str,
+    detail: str,
+    file_path: str = "",
+    error_message: str = "",
+) -> None:
+    """Record repo-local telemetry (.unigov/state.db) and failure episodes (.unigov/learning)."""
+    try:
+        from unigov.db import resolve_gov_dir
+        from unigov.reflexive_learner import ErrorCategory, ReflexiveLearner
+        from uniskill.learning_telemetry import SkillOutcomeType, record_skill_outcome
+
+        gov_dir = resolve_gov_dir(work_root)
+        state_db = gov_dir / "state.db"
+        outcome = SkillOutcomeType.APPLIED_CLEAN if passed else SkillOutcomeType.REGRESSED
+        record_skill_outcome(
+            state_db,
+            skill_id=skill_id or "unigov:executor_verify",
+            outcome=outcome,
+            source_check=source_check,
+            detail=detail,
+        )
+        if not passed:
+            rl = ReflexiveLearner(storage_dir=gov_dir / "learning")
+            rl.record_failure(
+                ErrorCategory.TEST_ASSERTION_FAILURE,
+                file_path or str(work_root),
+                error_message or detail,
+            )
+    except (ImportError, OSError, RuntimeError, ValueError) as exc:
+        logger.warning("Repo-local verification outcome recording failed: %s", exc)
+
 def verify_and_unlock(
     task_id: str,
     auto_fix: bool = False,
@@ -110,6 +147,15 @@ def verify_and_unlock(
                 wt_before=wt_before,
                 wt_after=wt_before,
                 started_at=started_at,
+            )
+            _record_verification_outcome(
+                work_root,
+                skill_id="unigov:executor_verify",
+                passed=False,
+                source_check=f"executor_verify:{task_id}",
+                detail=err_msg,
+                file_path=target_files[0] if target_files else "",
+                error_message=err_msg,
             )
             raise typer.Exit(1)
 
@@ -295,7 +341,8 @@ def verify_and_unlock(
                 agent_fn = _exec_attr("execute_task_with_agent", None)
                 if agent_fn and agent_fn(task_id, error_feedback=err_out, model=model, provider=provider, locked_test_cage=strict_cage, workspace_root=work_root):
                     continue
-            # Record failure in skill empirical reliability
+            # Record failure in skill empirical reliability & repo-local learning stores
+            resolved_sid = "unigov:executor_verify"
             try:
                 import sys
                 skills_src = str(Path(__file__).resolve().parents[3] / "uniskill" / "src")
@@ -305,11 +352,21 @@ def verify_and_unlock(
                 from uniskill.router import route_skills_for_task
                 routed = route_skills_for_task(f"{task['title']} {task['description']}", top_k=1)
                 if routed and routed[0]["relevance_score"] >= 35.0:
-                    outcome = record_skill_execution_outcome(routed[0]["skill_name"], passed=False)
+                    resolved_sid = routed[0]["skill_name"]
+                    outcome = record_skill_execution_outcome(resolved_sid, passed=False)
                     if outcome["reliability_score"] < 80.0:
                         console.print(f"[bold yellow]⚠️ Skill Reliability Alert:[/bold yellow] {outcome['skill_name']} dropped to {outcome['reliability_score']}%. SOTA upgrade recommended.")
             except (ImportError, OSError, RuntimeError, ValueError) as exc:
-                logger.debug("Skill failure outcome recording skipped: %s", exc)
+                logger.warning("Skill failure outcome recording skipped: %s", exc)
+            _record_verification_outcome(
+                work_root,
+                skill_id=resolved_sid,
+                passed=False,
+                source_check=f"executor_verify:{task_id}",
+                detail=err_out[:300],
+                file_path=target_files[0] if target_files else "",
+                error_message=err_out[:400],
+            )
             raise typer.Exit(1)
 
         if wt_after != wt_before or git_after != git_before:
@@ -434,6 +491,7 @@ def verify_and_unlock(
         console.print(f"[bold green]Task {task_id} VERIFIED & LOCKED![/bold green]")
 
         # 🧠 Record Empirical Skill Reliability Outcome
+        resolved_pass_sid = "unigov:executor_verify"
         try:
             import sys
             skills_src = str(Path(__file__).resolve().parents[3] / "uniskill" / "src")
@@ -443,10 +501,18 @@ def verify_and_unlock(
             from uniskill.registry import record_skill_execution_outcome
             routed = route_skills_for_task(f"{task['title']} {task['description']}", top_k=1)
             if routed and routed[0]["relevance_score"] >= 35.0:
-                outcome = record_skill_execution_outcome(routed[0]["skill_name"], passed=True)
+                resolved_pass_sid = routed[0]["skill_name"]
+                outcome = record_skill_execution_outcome(resolved_pass_sid, passed=True)
                 console.print(f"[cyan]Skill Reliability Boosted:[/cyan] {outcome['skill_name']} -> {outcome['reliability_score']}% ({outcome['success_count']} passed)")
         except (ImportError, OSError, RuntimeError, ValueError) as exc:
-            logger.debug("Skill pass outcome recording skipped: %s", exc)
+            logger.warning("Skill pass outcome recording skipped: %s", exc)
+        _record_verification_outcome(
+            work_root,
+            skill_id=resolved_pass_sid,
+            passed=True,
+            source_check=f"executor_verify:{task_id}",
+            detail=f"run_id={run_id}",
+        )
 
         # 🧠 Governed Learning Proposal Extraction (WP-3 P2: never direct-writes canonical skills)
         try:

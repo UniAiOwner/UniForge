@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+import random
 import re
 import sqlite3
 import uuid
@@ -65,17 +67,47 @@ def record_skill_outcome(
     return telemetry_id
 
 
+def wilson_lower_bound(wins: int, total: int, z: float = 1.96) -> float:
+    """Compute Wilson Score 95% confidence interval lower bound."""
+    if total <= 0:
+        return 0.0
+    p_hat = wins / float(total)
+    z2 = z * z
+    denom = 1.0 + z2 / float(total)
+    center = p_hat + z2 / (2.0 * float(total))
+    margin = z * math.sqrt((p_hat * (1.0 - p_hat) + z2 / (4.0 * float(total))) / float(total))
+    return round(max(0.0, (center - margin) / denom), 6)
+
+
+def _ensure_quarantine_table(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS skill_quarantine_state (
+            skill_id TEXT PRIMARY KEY,
+            quarantined INTEGER NOT NULL DEFAULT 0,
+            wilson_lb REAL NOT NULL,
+            wins INTEGER NOT NULL,
+            failures INTEGER NOT NULL,
+            total_events INTEGER NOT NULL,
+            reason TEXT,
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
+
+
 def compute_skill_effectiveness(
     db_path: Path,
     skill_id: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Compute empirical helpfulness scores and demotion recommendations from outcome telemetry."""
+    """Compute Beta-Bernoulli MAB, UCB1, Wilson 95% LB, and auto-quarantine state."""
     if not db_path.exists():
-        return {"skills": [], "demotion_candidates": []}
+        return {"skills": [], "demotion_candidates": [], "quarantined_skills": []}
     conn = sqlite3.connect(str(db_path), timeout=30.0)
     conn.row_factory = sqlite3.Row
     try:
         ensure_learning_proposal_schema(conn)
+        _ensure_quarantine_table(conn)
         if skill_id:
             rows = conn.execute(
                 "SELECT skill_id, outcome FROM skill_outcome_telemetry WHERE skill_id = ?",
@@ -85,37 +117,127 @@ def compute_skill_effectiveness(
             rows = conn.execute(
                 "SELECT skill_id, outcome FROM skill_outcome_telemetry"
             ).fetchall()
+
+        buckets: Dict[str, Dict[str, int]] = {}
+        for row in rows:
+            sid = str(row["skill_id"])
+            out = str(row["outcome"])
+            b = buckets.setdefault(sid, {"helpful": 0, "negative": 0, "total": 0})
+            b["total"] += 1
+            if out in (SkillOutcomeType.HELPFUL_PREVENTED_BUG.value, SkillOutcomeType.APPLIED_CLEAN.value):
+                b["helpful"] += 1
+            elif out in (SkillOutcomeType.FALSE_POSITIVE.value, SkillOutcomeType.REGRESSED.value):
+                b["negative"] += 1
+
+        total_trials_all = max(1, sum(b["total"] for b in buckets.values()))
+        summaries: List[Dict[str, Any]] = []
+        demotion_candidates: List[str] = []
+        quarantined_skills: List[str] = []
+        now_iso = _utc_iso()
+
+        for sid in sorted(buckets):
+            b = buckets[sid]
+            wins = b["helpful"]
+            failures = b["negative"]
+            n_i = b["total"]
+            score = round(wins / float(n_i), 3) if n_i > 0 else 0.0
+            alpha_i = 1.0 + wins
+            beta_i = 1.0 + failures
+            posterior_mean = round(alpha_i / (alpha_i + beta_i), 6)
+            ucb1 = round(
+                (wins / float(n_i)) + math.sqrt((2.0 * math.log(max(2, total_trials_all))) / float(n_i)),
+                6,
+            ) if n_i > 0 else 1.0
+            w_lb = wilson_lower_bound(wins, n_i)
+            quarantined = n_i >= 5 and w_lb < 0.50
+            demote = quarantined or (n_i >= 5 and failures > wins)
+            if demote:
+                demotion_candidates.append(sid)
+            if quarantined:
+                quarantined_skills.append(sid)
+            conn.execute(
+                """
+                INSERT INTO skill_quarantine_state (
+                    skill_id, quarantined, wilson_lb, wins, failures, total_events, reason, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(skill_id) DO UPDATE SET
+                    quarantined = excluded.quarantined,
+                    wilson_lb = excluded.wilson_lb,
+                    wins = excluded.wins,
+                    failures = excluded.failures,
+                    total_events = excluded.total_events,
+                    reason = excluded.reason,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    sid,
+                    1 if quarantined else 0,
+                    w_lb,
+                    wins,
+                    failures,
+                    n_i,
+                    f"Wilson 95% LB {w_lb:.4f} < 0.50 over {n_i} trials" if quarantined else "",
+                    now_iso,
+                ),
+            )
+            summaries.append({
+                "skill_id": sid,
+                "helpful_count": wins,
+                "negative_count": failures,
+                "total_events": n_i,
+                "helpfulness_score": score,
+                "alpha": alpha_i,
+                "beta": beta_i,
+                "posterior_mean": posterior_mean,
+                "ucb1_score": ucb1,
+                "wilson_lb_95": w_lb,
+                "quarantined": quarantined,
+                "demotion_recommended": demote,
+            })
+        conn.commit()
     finally:
         conn.close()
+    return {
+        "skills": summaries,
+        "demotion_candidates": demotion_candidates,
+        "quarantined_skills": quarantined_skills,
+    }
 
-    buckets: Dict[str, Dict[str, int]] = {}
-    for row in rows:
-        sid = str(row["skill_id"])
-        out = str(row["outcome"])
-        b = buckets.setdefault(sid, {"helpful": 0, "negative": 0, "total": 0})
-        b["total"] += 1
-        if out in (SkillOutcomeType.HELPFUL_PREVENTED_BUG.value, SkillOutcomeType.APPLIED_CLEAN.value):
-            b["helpful"] += 1
-        elif out in (SkillOutcomeType.FALSE_POSITIVE.value, SkillOutcomeType.REGRESSED.value):
-            b["negative"] += 1
 
-    summaries: List[Dict[str, Any]] = []
-    demotion_candidates: List[str] = []
-    for sid in sorted(buckets):
-        b = buckets[sid]
-        score = round(b["helpful"] / float(b["total"]), 3) if b["total"] > 0 else 0.0
-        demote = b["total"] >= 5 and b["negative"] > b["helpful"]
-        if demote:
-            demotion_candidates.append(sid)
-        summaries.append({
-            "skill_id": sid,
-            "helpful_count": b["helpful"],
-            "negative_count": b["negative"],
-            "total_events": b["total"],
-            "helpfulness_score": score,
-            "demotion_recommended": demote,
-        })
-    return {"skills": summaries, "demotion_candidates": demotion_candidates}
+def select_skill_arm(
+    db_path: Path,
+    candidate_skills: List[str],
+    *,
+    strategy: str = "thompson",
+    seed: Optional[int] = None,
+) -> Optional[str]:
+    """Select best non-quarantined skill arm via Beta-Bernoulli Thompson Sampling or UCB1."""
+    if not candidate_skills:
+        return None
+    eff = compute_skill_effectiveness(db_path) if db_path.exists() else {"skills": [], "quarantined_skills": []}
+    by_id = {s["skill_id"]: s for s in eff["skills"]}
+    quarantined = set(eff.get("quarantined_skills", []))
+    eligible = [sid for sid in candidate_skills if sid not in quarantined]
+    if not eligible:
+        return None
+
+    rng = random.Random(seed) if seed is not None else random.Random()
+    best_sid = eligible[0]
+    best_val = -1.0
+    for sid in eligible:
+        stats = by_id.get(sid)
+        if stats is None:
+            alpha, beta_val = 1.0, 1.0
+            ucb = 1.0
+        else:
+            alpha = float(stats["alpha"])
+            beta_val = float(stats["beta"])
+            ucb = float(stats["ucb1_score"])
+        val = ucb if strategy == "ucb1" else rng.betavariate(alpha, beta_val)
+        if val > best_val:
+            best_val = val
+            best_sid = sid
+    return best_sid
 
 
 def _tokenize_skill_text(text: str) -> set[str]:

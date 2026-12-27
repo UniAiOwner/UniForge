@@ -400,6 +400,38 @@ class TaskEngine:
         finally:
             conn.close()
 
+    def _record_verification_outcome(
+        self,
+        task_id: str,
+        *,
+        passed: bool,
+        detail: str,
+        skill_id: str = "uniforge:task_engine",
+    ) -> None:
+        """Persist repo-local outcome telemetry and failure episodes into .unigov/."""
+        try:
+            from unigov.reflexive_learner import ErrorCategory, ReflexiveLearner
+            from uniskill.learning_telemetry import SkillOutcomeType, record_skill_outcome
+
+            gov_dir = self.repo_root / ".unigov"
+            state_db = gov_dir / "state.db"
+            record_skill_outcome(
+                state_db,
+                skill_id=skill_id or "uniforge:task_engine",
+                outcome=SkillOutcomeType.APPLIED_CLEAN if passed else SkillOutcomeType.REGRESSED,
+                source_check=f"task_engine:{task_id}",
+                detail=detail[:400],
+            )
+            if not passed:
+                rl = ReflexiveLearner(storage_dir=gov_dir / "learning")
+                rl.record_failure(
+                    ErrorCategory.TEST_ASSERTION_FAILURE,
+                    str(self.repo_root),
+                    detail[:400],
+                )
+        except (ImportError, OSError, RuntimeError, ValueError) as exc:
+            logger.warning("TaskEngine verification outcome recording failed for %s: %s", task_id, exc)
+
     def fail_task(self, task_id: str, reason: str, max_retries: int = 2) -> str:
         """Records failure; requeues to READY if retries remain, else marks FAILED (dead-letter)."""
         conn = self._connect()
@@ -416,6 +448,8 @@ class TaskEngine:
             conn.commit()
         finally:
             conn.close()
+
+        self._record_verification_outcome(task_id, passed=False, detail=reason)
 
         try:
             from unibus.bus import UniBus
@@ -674,6 +708,11 @@ class TaskEngine:
                     (new_state.value, reason[:500], json.dumps(history), task_id),
                 )
             conn.commit()
+            self._record_verification_outcome(
+                task_id,
+                passed=(new_state == TaskState.COMPLETED),
+                detail=reason,
+            )
             return new_state
         finally:
             conn.close()

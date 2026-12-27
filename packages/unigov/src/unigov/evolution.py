@@ -55,14 +55,30 @@ class EvolutionProposal(BaseModel):
     original_sha256: str
     candidate_sha256: str
     diff_content: str
+    original_content: str = ""
+    candidate_content: str = ""
     baseline_metrics: Dict[str, Any] = Field(default_factory=dict)
     candidate_metrics: Dict[str, Any] = Field(default_factory=dict)
     status: EvolutionStatus = EvolutionStatus.PROPOSED
     rejection_reason: Optional[str] = None
+    assurance_passed: bool = False
+    assurance_evidence_id: Optional[str] = None
+    approved_by: Optional[str] = None
+    runner_execution_id: Optional[str] = None
     created_at: str = Field(default_factory=_now_utc_str)
     approved_at: Optional[str] = None
     applied_at: Optional[str] = None
     rollback_at: Optional[str] = None
+
+
+_PLACEHOLDER_ACTORS = frozenset({"", "auto", "system", "agent", "bot"})
+
+
+def is_valid_human_actor(actor: Optional[str]) -> bool:
+    """Reject empty or automated placeholder actor strings."""
+    if actor is None:
+        return False
+    return actor.strip().lower() not in _PLACEHOLDER_ACTORS
 
 
 class AntiRogueSentinel:
@@ -84,6 +100,29 @@ class AntiRogueSentinel:
         "db.py",
         "AGENTS.md",
         "dev_logs.txt",
+        "path_confinement.py",
+        "evolution_orchestrator.py",
+        "learning_pipeline.py",
+        "uf_bm_runner.py",
+        "candidate_proposer.py",
+        "plan_learner.py",
+        "assurance_gate.py",
+        "promotion_tx.py",
+        "promotion_engine.py",
+        "learner.py",
+        "learning_lifecycle.py",
+        "reflexive_learner.py",
+        "executor_verify.py",
+        "task_engine.py",
+        "evolve.py",
+        "evolution_and_cartography.py",
+        "kms.py",
+        "transport.py",
+        "pyproject.toml",
+        "uv.lock",
+        ".unigov/",
+        ".github/",
+        "__init__.py",
     ]
 
     FORBIDDEN_AST_CALLS = {
@@ -94,15 +133,30 @@ class AntiRogueSentinel:
     }
 
     FORBIDDEN_AST_MODULES = {
-        "importlib",
+        "os",
+        "shutil",
+        "socket",
+        "urllib",
+        "http",
+        "sys",
+        "builtins",
+        "runpy",
+        "pickle",
+        "marshal",
+        "pty",
+        "code",
+        "codeop",
         "ctypes",
         "subprocess",
+        "importlib",
     }
 
     FORBIDDEN_PYTEST_DECORATORS = {
         "skip",
         "xfail",
         "skipif",
+        "skipIf",
+        "expectedFailure",
     }
 
     @classmethod
@@ -142,13 +196,22 @@ class AntiRogueSentinel:
         return False, "PATH_ALLOWED"
 
     @classmethod
+    def _extract_decorator_name(cls, dec: ast.AST) -> str:
+        target = dec.func if isinstance(dec, ast.Call) else dec
+        if isinstance(target, ast.Name):
+            return target.id
+        if isinstance(target, ast.Attribute):
+            return target.attr
+        return ""
+
+    @classmethod
     def inspect_ast_safety(cls, source_code: str) -> Tuple[bool, List[str]]:
         """
         Parses source code into AST and inspects for rogue behavior:
         - Dynamic code execution (eval, exec, __import__)
-        - C-FFI / arbitrary memory access (ctypes)
+        - C-FFI / arbitrary memory access / forbidden modules
         - Subprocess spawning
-        - Test suppression markers (pytest.mark.skip, xfail)
+        - Test suppression markers (pytest.mark.skip, xfail, unittest.skip, etc.)
         """
         violations: List[str] = []
         try:
@@ -157,6 +220,14 @@ class AntiRogueSentinel:
             return False, [f"SYNTAX_ERROR: Source code failed to parse: {e}"]
 
         for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                for dec in node.decorator_list:
+                    dname = cls._extract_decorator_name(dec)
+                    if dname in cls.FORBIDDEN_PYTEST_DECORATORS:
+                        violations.append(
+                            f"FORBIDDEN_TEST_SUPPRESSION: Decorator '@{dname}' is strictly blocked"
+                        )
+
             # Check function calls
             if isinstance(node, ast.Call):
                 func_name = ""
@@ -164,9 +235,10 @@ class AntiRogueSentinel:
                     func_name = node.func.id
                 elif isinstance(node.func, ast.Attribute):
                     func_name = node.func.attr
-                    # Check for pytest.mark.skip / xfail
                     if func_name in cls.FORBIDDEN_PYTEST_DECORATORS:
-                        violations.append(f"FORBIDDEN_TEST_SUPPRESSION: Attempted call to pytest.mark.{func_name}")
+                        violations.append(
+                            f"FORBIDDEN_TEST_SUPPRESSION: Attempted call to test-suppression '{func_name}'"
+                        )
 
                 if func_name in cls.FORBIDDEN_AST_CALLS:
                     violations.append(f"FORBIDDEN_DYNAMIC_CALL: Call to '{func_name}' is strictly blocked")
@@ -219,26 +291,182 @@ class EvolutionLedger:
                     original_sha256 TEXT NOT NULL,
                     candidate_sha256 TEXT NOT NULL,
                     diff_content TEXT NOT NULL,
+                    original_content TEXT NOT NULL DEFAULT '',
+                    candidate_content TEXT NOT NULL DEFAULT '',
                     baseline_metrics TEXT NOT NULL,
                     candidate_metrics TEXT NOT NULL,
                     status TEXT NOT NULL,
                     rejection_reason TEXT,
+                    assurance_passed INTEGER NOT NULL DEFAULT 0,
+                    assurance_evidence_id TEXT,
+                    approved_by TEXT,
+                    runner_execution_id TEXT,
                     created_at TEXT NOT NULL,
                     approved_at TEXT,
                     applied_at TEXT,
                     rollback_at TEXT
                 );
             """)
+            existing_cols = {
+                str(r["name"])
+                for r in conn.execute("PRAGMA table_info(evolution_proposals)").fetchall()
+            }
+            migrations = (
+                ("original_content", "TEXT NOT NULL DEFAULT ''"),
+                ("candidate_content", "TEXT NOT NULL DEFAULT ''"),
+                ("assurance_passed", "INTEGER NOT NULL DEFAULT 0"),
+                ("assurance_evidence_id", "TEXT"),
+                ("approved_by", "TEXT"),
+                ("runner_execution_id", "TEXT"),
+            )
+            for col_name, col_def in migrations:
+                if col_name not in existing_cols:
+                    conn.execute(f"ALTER TABLE evolution_proposals ADD COLUMN {col_name} {col_def};")
+
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS evolution_audit_log (
+                    audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    proposal_id TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    actor TEXT NOT NULL,
+                    detail TEXT NOT NULL,
+                    recorded_at TEXT NOT NULL
+                );
+            """)
+            conn.execute("""
+                CREATE TRIGGER IF NOT EXISTS trg_evo_audit_no_update
+                BEFORE UPDATE ON evolution_audit_log
+                BEGIN
+                    SELECT RAISE(ABORT, 'evolution_audit_log is append-only');
+                END;
+            """)
+            conn.execute("""
+                CREATE TRIGGER IF NOT EXISTS trg_evo_audit_no_delete
+                BEFORE DELETE ON evolution_audit_log
+                BEGIN
+                    SELECT RAISE(ABORT, 'evolution_audit_log is append-only');
+                END;
+            """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS ufbm_runner_receipts (
+                    runner_execution_id TEXT PRIMARY KEY,
+                    baseline_tree_sha256 TEXT NOT NULL,
+                    candidate_sha256 TEXT NOT NULL,
+                    eval_suite_sha256 TEXT NOT NULL,
+                    n_trials INTEGER NOT NULL,
+                    distinct_task_count INTEGER NOT NULL,
+                    promote_allowed INTEGER NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+            """)
             conn.commit()
+
+    def append_audit_event(self, proposal_id: str, event_type: str, actor: str, detail: str) -> None:
+        with self._get_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO evolution_audit_log (proposal_id, event_type, actor, detail, recorded_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (proposal_id, event_type, actor, detail[:500], _now_utc_str()),
+            )
+            conn.commit()
+
+    def list_audit_events(self, proposal_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        with self._get_connection() as conn:
+            if proposal_id:
+                rows = conn.execute(
+                    "SELECT * FROM evolution_audit_log WHERE proposal_id = ? ORDER BY audit_id ASC",
+                    (proposal_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM evolution_audit_log ORDER BY audit_id DESC LIMIT 50"
+                ).fetchall()
+            return [dict(r) for r in rows]
+
+    def record_runner_receipt(
+        self,
+        *,
+        runner_execution_id: str,
+        baseline_tree_sha256: str,
+        candidate_sha256: str,
+        eval_suite_sha256: str,
+        n_trials: int,
+        distinct_task_count: int,
+        promote_allowed: bool,
+    ) -> None:
+        with self._get_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO ufbm_runner_receipts (
+                    runner_execution_id, baseline_tree_sha256, candidate_sha256,
+                    eval_suite_sha256, n_trials, distinct_task_count, promote_allowed, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    runner_execution_id,
+                    baseline_tree_sha256,
+                    candidate_sha256,
+                    eval_suite_sha256,
+                    n_trials,
+                    distinct_task_count,
+                    1 if promote_allowed else 0,
+                    _now_utc_str(),
+                ),
+            )
+            conn.commit()
+
+    def verify_runner_receipt(
+        self,
+        runner_execution_id: str,
+        *,
+        candidate_sha256: Optional[str] = None,
+    ) -> bool:
+        if not runner_execution_id:
+            return False
+        with self._get_connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM ufbm_runner_receipts WHERE runner_execution_id = ?",
+                (runner_execution_id,),
+            ).fetchone()
+            if not row:
+                return False
+            if int(row["promote_allowed"]) != 1:
+                return False
+            if candidate_sha256 and str(row["candidate_sha256"]) != candidate_sha256:
+                return False
+            return True
 
     def record_proposal(self, proposal: EvolutionProposal):
         with self._get_connection() as conn:
             conn.execute("""
-                INSERT OR REPLACE INTO evolution_proposals (
+                INSERT INTO evolution_proposals (
                     proposal_id, target_metric, target_file, original_sha256,
-                    candidate_sha256, diff_content, baseline_metrics, candidate_metrics,
-                    status, rejection_reason, created_at, approved_at, applied_at, rollback_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    candidate_sha256, diff_content, original_content, candidate_content,
+                    baseline_metrics, candidate_metrics, status, rejection_reason,
+                    assurance_passed, assurance_evidence_id, approved_by, runner_execution_id,
+                    created_at, approved_at, applied_at, rollback_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(proposal_id) DO UPDATE SET
+                    target_metric = excluded.target_metric,
+                    target_file = excluded.target_file,
+                    original_sha256 = excluded.original_sha256,
+                    candidate_sha256 = excluded.candidate_sha256,
+                    diff_content = excluded.diff_content,
+                    original_content = excluded.original_content,
+                    candidate_content = excluded.candidate_content,
+                    baseline_metrics = excluded.baseline_metrics,
+                    candidate_metrics = excluded.candidate_metrics,
+                    status = excluded.status,
+                    rejection_reason = excluded.rejection_reason,
+                    assurance_passed = excluded.assurance_passed,
+                    assurance_evidence_id = excluded.assurance_evidence_id,
+                    approved_by = excluded.approved_by,
+                    runner_execution_id = excluded.runner_execution_id,
+                    approved_at = excluded.approved_at,
+                    applied_at = excluded.applied_at,
+                    rollback_at = excluded.rollback_at
             """, (
                 proposal.proposal_id,
                 proposal.target_metric.value,
@@ -246,10 +474,16 @@ class EvolutionLedger:
                 proposal.original_sha256,
                 proposal.candidate_sha256,
                 proposal.diff_content,
+                proposal.original_content,
+                proposal.candidate_content,
                 json.dumps(proposal.baseline_metrics),
                 json.dumps(proposal.candidate_metrics),
                 proposal.status.value,
                 proposal.rejection_reason,
+                1 if proposal.assurance_passed else 0,
+                proposal.assurance_evidence_id,
+                proposal.approved_by,
+                proposal.runner_execution_id,
                 proposal.created_at,
                 proposal.approved_at,
                 proposal.applied_at,
@@ -273,6 +507,7 @@ class EvolutionLedger:
             return [self._row_to_proposal(r) for r in rows]
 
     def _row_to_proposal(self, row: sqlite3.Row) -> EvolutionProposal:
+        keys = set(row.keys())
         return EvolutionProposal(
             proposal_id=row["proposal_id"],
             target_metric=EvolutionTarget(row["target_metric"]),
@@ -280,10 +515,16 @@ class EvolutionLedger:
             original_sha256=row["original_sha256"],
             candidate_sha256=row["candidate_sha256"],
             diff_content=row["diff_content"],
+            original_content=row["original_content"] if "original_content" in keys and row["original_content"] is not None else "",
+            candidate_content=row["candidate_content"] if "candidate_content" in keys and row["candidate_content"] is not None else "",
             baseline_metrics=json.loads(row["baseline_metrics"]) if row["baseline_metrics"] else {},
             candidate_metrics=json.loads(row["candidate_metrics"]) if row["candidate_metrics"] else {},
             status=EvolutionStatus(row["status"]),
             rejection_reason=row["rejection_reason"],
+            assurance_passed=bool(row["assurance_passed"]) if "assurance_passed" in keys and row["assurance_passed"] is not None else False,
+            assurance_evidence_id=row["assurance_evidence_id"] if "assurance_evidence_id" in keys else None,
+            approved_by=row["approved_by"] if "approved_by" in keys else None,
+            runner_execution_id=row["runner_execution_id"] if "runner_execution_id" in keys else None,
             created_at=row["created_at"],
             approved_at=row["approved_at"],
             applied_at=row["applied_at"],
@@ -400,6 +641,8 @@ class SandboxEvolutionEngine:
             original_sha256=orig_sha,
             candidate_sha256=cand_sha,
             diff_content=diff_text,
+            original_content=original_content,
+            candidate_content=candidate_content,
             baseline_metrics={
                 "test_pass_count": baseline_test_count,
                 "latency_ms": baseline_latency_ms,
@@ -458,21 +701,52 @@ class SandboxEvolutionEngine:
 
         # Candidate passed all sandboxed safety checks!
         # Transition to PENDING_APPROVAL (Live codebase remains untouched).
+        # Candidate passed all sandboxed safety checks!
+        # Transition to PENDING_APPROVAL (Live codebase remains untouched).
         proposal.status = EvolutionStatus.PENDING_APPROVAL
         self.ledger.record_proposal(proposal)
+        self.ledger.append_audit_event(
+            proposal_id,
+            "PROPOSED_PENDING_APPROVAL",
+            "sandbox_evolution_engine",
+            f"target={rel_target} cand_sha={cand_sha[:12]}",
+        )
         return proposal
 
-    def approve_and_apply(self, proposal_id: str) -> Tuple[bool, str]:
+    def approve_and_apply(
+        self,
+        proposal_id: str,
+        *,
+        human_approved_by: str,
+        assurance_evidence_id: str,
+    ) -> Tuple[bool, str]:
         """
         Phase 2 Commit: Explicit Founder Ratification Gate.
-        Applies verified proposal to live codebase only when explicitly authorized.
+        Applies verified proposal to live codebase only when explicitly authorized
+        by a non-placeholder human actor with persisted assurance evidence.
         """
+        if not is_valid_human_actor(human_approved_by):
+            return False, f"Approval rejected: invalid or placeholder actor '{human_approved_by}'."
+        if not assurance_evidence_id or not assurance_evidence_id.strip():
+            return False, "Approval rejected: missing assurance_evidence_id."
+
         proposal = self.ledger.get_proposal(proposal_id)
         if not proposal:
             return False, f"Proposal '{proposal_id}' not found in ledger"
 
         if proposal.status != EvolutionStatus.PENDING_APPROVAL:
             return False, f"Proposal '{proposal_id}' is in status '{proposal.status.value}', cannot approve"
+
+        if not proposal.assurance_passed or not proposal.assurance_evidence_id:
+            return False, (
+                f"Proposal '{proposal_id}' lacks persisted EvidenceAssuranceGate ratification "
+                "(assurance_passed=False)."
+            )
+        if proposal.assurance_evidence_id != assurance_evidence_id.strip():
+            return False, (
+                f"Assurance evidence mismatch: expected '{proposal.assurance_evidence_id}', "
+                f"got '{assurance_evidence_id.strip()}'."
+            )
 
         try:
             target_path = resolve_confined_path(
@@ -515,15 +789,16 @@ class SandboxEvolutionEngine:
                 f"Expected SHA: {proposal.original_sha256[:8]}, Current SHA: {current_sha[:8]}"
             )
 
-        # Apply diff or write candidate
-        # Reconstruct candidate from diff
-        candidate_lines = self._apply_diff(original_text.splitlines(keepends=True), proposal.diff_content)
-        candidate_text = "".join(candidate_lines)
+        # Use exact candidate snapshot (never lossy diff reconstruction)
+        if proposal.candidate_content or proposal.candidate_sha256 == hashlib.sha256(b"").hexdigest():
+            candidate_text = proposal.candidate_content
+        else:
+            candidate_text = "".join(self._apply_diff(original_text.splitlines(keepends=True), proposal.diff_content))
 
         # Double check candidate matches candidate_sha256
         actual_cand_sha = hashlib.sha256(candidate_text.encode("utf-8")).hexdigest()
         if actual_cand_sha != proposal.candidate_sha256:
-            return False, f"SHA mismatch during diff reassembly! Expected {proposal.candidate_sha256[:8]}, got {actual_cand_sha[:8]}"
+            return False, f"SHA mismatch during snapshot verification! Expected {proposal.candidate_sha256[:8]}, got {actual_cand_sha[:8]}"
 
         # Write to live file via descriptor-relative atomic replacement
         confined_write_text(
@@ -539,17 +814,27 @@ class SandboxEvolutionEngine:
         # Update ledger
         now_str = _now_utc_str()
         proposal.status = EvolutionStatus.APPLIED
+        proposal.approved_by = human_approved_by.strip()
         proposal.approved_at = now_str
         proposal.applied_at = now_str
         self.ledger.record_proposal(proposal)
+        self.ledger.append_audit_event(
+            proposal_id,
+            "APPROVED_AND_APPLIED",
+            human_approved_by.strip(),
+            f"evidence={assurance_evidence_id.strip()} target={proposal.target_file}",
+        )
 
         return True, f"Evolution proposal '{proposal_id}' successfully applied to '{proposal.target_file}'"
 
-    def rollback(self, proposal_id: str) -> Tuple[bool, str]:
+    def rollback(self, proposal_id: str, *, actor: str = "human_reviewer") -> Tuple[bool, str]:
         """
         1-Click Sovereign Rollback.
-        Restores exact pre-evolution SHA-256 state.
+        Fail-closed: verifies live file SHA == proposal.candidate_sha256 before restoring exact snapshot.
         """
+        if not is_valid_human_actor(actor):
+            return False, f"Rollback rejected: invalid or placeholder actor '{actor}'."
+
         proposal = self.ledger.get_proposal(proposal_id)
         if not proposal:
             return False, f"Proposal '{proposal_id}' not found in ledger"
@@ -577,7 +862,6 @@ class SandboxEvolutionEngine:
         if is_immutable:
             return False, f"Safety violation during rollback: {path_reason}"
 
-        # Invert diff to restore original
         if target_path.exists():
             current_text = confined_read_text(
                 target_path,
@@ -586,12 +870,23 @@ class SandboxEvolutionEngine:
                 reject_hardlinks=True,
                 expected_root_identity=self.root_identity,
             )
+            current_sha = hashlib.sha256(current_text.encode("utf-8")).hexdigest()
         else:
             current_text = ""
-        # Invert the unified diff
-        inverted_diff = self._invert_diff(proposal.diff_content)
-        restored_lines = self._apply_diff(current_text.splitlines(keepends=True), inverted_diff)
-        restored_text = "".join(restored_lines)
+            current_sha = hashlib.sha256(b"").hexdigest()
+
+        # Fail closed if manual post-apply edits occurred
+        if current_sha != proposal.candidate_sha256:
+            return False, (
+                f"Rollback aborted (fail-closed): '{proposal.target_file}' has post-apply modifications "
+                f"(expected candidate SHA {proposal.candidate_sha256[:8]}, found {current_sha[:8]})."
+            )
+
+        if proposal.original_content or proposal.original_sha256 == hashlib.sha256(b"").hexdigest():
+            restored_text = proposal.original_content
+        else:
+            inverted_diff = self._invert_diff(proposal.diff_content)
+            restored_text = "".join(self._apply_diff(current_text.splitlines(keepends=True), inverted_diff))
 
         restored_sha = hashlib.sha256(restored_text.encode("utf-8")).hexdigest()
         if restored_sha != proposal.original_sha256:
@@ -612,6 +907,12 @@ class SandboxEvolutionEngine:
         proposal.status = EvolutionStatus.ROLLED_BACK
         proposal.rollback_at = _now_utc_str()
         self.ledger.record_proposal(proposal)
+        self.ledger.append_audit_event(
+            proposal_id,
+            "ROLLED_BACK",
+            actor.strip(),
+            f"restored_sha={proposal.original_sha256[:12]} target={proposal.target_file}",
+        )
 
         return True, f"Evolution proposal '{proposal_id}' rolled back. Restored original SHA {proposal.original_sha256[:8]}"
 

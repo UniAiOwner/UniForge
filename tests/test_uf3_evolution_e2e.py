@@ -120,6 +120,7 @@ def test_t51_untrusted_skill_cannot_skip_regression_or_unigov_approval(tmp_path:
         governance_machine=gov_completed,
         previous_version="0.0.1",
         previous_digest="prev-digest-001",
+        allow_ephemeral=True,
     )
     assert receipt.promoted is True
     assert receipt.qualification_state == SkillQualificationState.PROMOTED
@@ -182,7 +183,11 @@ def test_t52_evolution_promotes_when_uf_bm_improves_and_assurance_passes(tmp_pat
     # Live file must still be untouched before explicit promotion
     assert target.read_text(encoding="utf-8") == original_code
 
-    ok, _msg, promoted_res = orchestrator.approve_and_promote(eval_res)
+    ok, _msg, promoted_res = orchestrator.approve_and_promote(
+        eval_res,
+        human_approved_by="shoeb_ahmad",
+        allow_synthetic_unverified=True,
+    )
     assert ok is True
     assert promoted_res.promoted is True
     assert promoted_res.proposal.status == EvolutionStatus.APPLIED
@@ -242,7 +247,11 @@ def test_t52_evolution_rolls_back_cleanly_when_uf_bm_degrades(tmp_path: Path) ->
         evidence_items=evidence,
         expected_revision_id="rev-uf3-002",
     )
-    ok, _msg, promoted_res = orchestrator.approve_and_promote(eval_res)
+    ok, _msg, promoted_res = orchestrator.approve_and_promote(
+        eval_res,
+        human_approved_by="shoeb_ahmad",
+        allow_synthetic_unverified=True,
+    )
     assert ok is True
     assert target.read_text(encoding="utf-8") == candidate_code
 

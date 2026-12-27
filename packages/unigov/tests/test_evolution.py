@@ -223,8 +223,16 @@ def test_explicit_approval_and_rollback_parity(tmp_path: Path):
 
     assert proposal.status == EvolutionStatus.PENDING_APPROVAL
 
-    # Phase 2: Explicit human approval
-    success, msg = engine.approve_and_apply(proposal.proposal_id)
+    # Phase 2: Explicit human approval with persisted assurance evidence
+    proposal.assurance_passed = True
+    proposal.assurance_evidence_id = "ev-evo-test-1"
+    engine.ledger.record_proposal(proposal)
+
+    success, msg = engine.approve_and_apply(
+        proposal.proposal_id,
+        human_approved_by="shoeb_ahmad",
+        assurance_evidence_id="ev-evo-test-1",
+    )
     assert success is True
     assert target.read_text(encoding="utf-8") == candidate_code
 
@@ -233,7 +241,7 @@ def test_explicit_approval_and_rollback_parity(tmp_path: Path):
     assert updated_prop.status == EvolutionStatus.APPLIED
 
     # 1-Click Sovereign Rollback
-    rb_success, rb_msg = engine.rollback(proposal.proposal_id)
+    rb_success, rb_msg = engine.rollback(proposal.proposal_id, actor="shoeb_ahmad")
     assert rb_success is True
     assert target.read_text(encoding="utf-8") == original_code
     assert hashlib.sha256(target.read_bytes()).hexdigest() == proposal.original_sha256
