@@ -84,7 +84,7 @@ You are completing the end-to-end engineering of UniForge 3.0 inside `/media/uni
 - [x] **T3.1 Verify `products/unidesign/sdk/web`:**
   - **Work (`W3-A`):** Run `npm ci` (never committing `node_modules/`), TypeScript typecheck, and Node tests.
   - **Verify:** `cd products/unidesign/sdk/web && npm ci --ignore-scripts && npx tsc --noEmit && npm test` -> **Pass criteria:** `exit 0` (or report `BLOCKED` if offline npm registry unreachable).
-- [ ] **T3.2 Verify `products/unidesign` Android Build & Roborazzi:**
+- [x] **T3.2 Verify `products/unidesign` Android Build & Roborazzi:**
   - **Work (`W3-B`):** Run isolated Gradle unit tests & Roborazzi check using `ANDROID_SDK_ROOT=/home/uniai/Android/Sdk` (and `JAVA_HOME` if needed; never commit `local.properties`, `.gradle/`, `.kotlin/`, `build/`).
   - **Verify:** `cd products/unidesign && ANDROID_SDK_ROOT=/home/uniai/Android/Sdk ./gradlew :app:testDebugUnitTest verifyRoborazziDebug --console=plain` -> **Pass criteria:** `BUILD SUCCESSFUL` (or report `BLOCKED` with exact Gradle error if offline/SDK constraint blocks).
 - [x] **T3.3 Extend `integrations/unidesign` & Cross-Platform Codegen Conformance:**

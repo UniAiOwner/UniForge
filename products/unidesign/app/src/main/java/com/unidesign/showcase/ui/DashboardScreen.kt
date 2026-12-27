@@ -138,7 +138,6 @@ import com.unidesign.showcase.ui.components.UniSignalTriageEntry
 import com.unidesign.showcase.ui.components.UniStateCard
 import com.unidesign.showcase.ui.components.UniStateKind
 import com.unidesign.showcase.ui.components.UniStatusBadge
-import com.unidesign.showcase.ui.components.UniStatusIndicator
 import com.unidesign.showcase.ui.components.UniSyncProgressRow
 import com.unidesign.showcase.ui.components.UniSyncState
 import com.unidesign.showcase.ui.components.UniUndoToastBanner
@@ -182,19 +181,6 @@ private enum class ShowcaseDestination(val id: String) {
         fun fromId(id: String): ShowcaseDestination = entries.firstOrNull { it.id == id } ?: Overview
     }
 }
-
-@Composable
-private fun ShowcaseDestination.label(): String = stringResource(
-    when (this) {
-        ShowcaseDestination.Overview -> R.string.destination_overview
-        ShowcaseDestination.Products -> R.string.destination_products
-        ShowcaseDestination.Orders -> R.string.destination_orders
-        ShowcaseDestination.Customers -> R.string.destination_customers
-        ShowcaseDestination.Insights -> R.string.destination_insights
-        ShowcaseDestination.Components -> R.string.destination_components
-        ShowcaseDestination.Pos -> R.string.destination_pos
-    }
-)
 
 private fun classifyWindow(width: androidx.compose.ui.unit.Dp): ShowcaseWindowClass = when {
     width < 600.dp -> ShowcaseWindowClass.Compact
@@ -1827,7 +1813,7 @@ private fun DestinationContent(
     Column(verticalArrangement = Arrangement.spacedBy(UniDimensions.SpaceLg)) {
         SectionHeading(title, "UniDesign Showcase")
         UniPanel(title, supportingText = description) {
-            UniStatusIndicator("Local fixture", detail, tint = MaterialTheme.colorScheme.secondary)
+            UniStatusBadge("Local fixture", detail, tint = MaterialTheme.colorScheme.secondary)
             Text("No external product data or operations are connected.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

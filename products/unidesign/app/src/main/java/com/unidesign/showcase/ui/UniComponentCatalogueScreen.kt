@@ -30,12 +30,12 @@ import com.unidesign.showcase.ui.components.UniDataRowVariant
 import com.unidesign.showcase.ui.components.UniIconActionButton
 import com.unidesign.showcase.ui.components.UniMetricCard
 import com.unidesign.showcase.ui.components.UniMetricState
-import com.unidesign.showcase.ui.components.UniMetricTrend
 import com.unidesign.showcase.ui.components.UniPanel
 import com.unidesign.showcase.ui.components.UniPanelVariant
 import com.unidesign.showcase.ui.components.UniSemanticTone
 import com.unidesign.showcase.ui.components.UniStatusBadge
 import com.unidesign.showcase.ui.components.UniSuggestedContentNotice
+import com.unidesign.showcase.ui.theme.UniTheme
 
 /** Interactive component catalogue. All values and interactions are local demonstration state. */
 @Composable
@@ -99,26 +99,26 @@ fun UniComponentCatalogueScreen(modifier: Modifier = Modifier) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         UniMetricCard(
-                            label = "Orders", value = "1,284", supporting = "Reference",
-                            unit = "orders", trend = UniMetricTrend("+8.2%", true, "Up 8.2 percent")
+                            label = "Orders", value = "1,284", supporting = "Reference · +8.2%",
+                            unit = "orders"
                         )
                     }
                     Column(Modifier.weight(1f)) {
                         UniMetricCard(
                             label = "Pending", value = "—", supporting = "No feed",
-                            state = UniMetricState.Empty
+                            state = UniMetricState.Unavailable
                         )
                     }
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     UniMetricCard(
-                        label = "Orders", value = "1,284", supporting = "Reference",
-                        unit = "orders", trend = UniMetricTrend("+8.2%", true, "Up 8.2 percent")
+                        label = "Orders", value = "1,284", supporting = "Reference · +8.2%",
+                        unit = "orders"
                     )
                     UniMetricCard(
                         label = "Pending", value = "—", supporting = "No feed",
-                        state = UniMetricState.Empty
+                        state = UniMetricState.Unavailable
                     )
                 }
             }
@@ -141,14 +141,14 @@ fun UniComponentCatalogueScreen(modifier: Modifier = Modifier) {
                 variant = UniDataRowVariant.Selectable,
                 selected = selectedRow == "sku-001",
                 onClick = { selectedRow = "sku-001" },
-                statusTone = UniSemanticTone.Success
+                statusTint = UniTheme.semanticColors.success
             )
             UniDataRow(
                 "SKU-002", "USB-C cable", "4", "Low stock",
                 variant = UniDataRowVariant.Selectable,
                 selected = selectedRow == "sku-002",
                 onClick = { selectedRow = "sku-002" },
-                statusTone = UniSemanticTone.Warning
+                statusTint = UniTheme.semanticColors.warning
             )
         }
 

@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -480,6 +481,7 @@ fun UniMetricCard(
 }
 
 enum class UniMetricCardVariant { Standard, Compact, Emphasized }
+enum class UniAttentionSeverity { Critical, High, Medium, Low, Info }
 
 /** Attention row communicates urgency with text as well as color. */
 @Composable
@@ -489,6 +491,7 @@ fun UniAttentionItem(
     severity: String,
     tint: Color = UniColors.Warning,
     modifier: Modifier = Modifier,
+    severityLevel: UniAttentionSeverity? = null,
     timestamp: String? = null,
     action: (@Composable () -> Unit)? = null
 ) {
@@ -512,7 +515,7 @@ fun UniAttentionItem(
         horizontalArrangement = Arrangement.spacedBy(UniDimensions.SpaceMd),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(Modifier.size(10.dp), color = tint, shape = CircleShape) {}
+        Surface(Modifier.size(10.dp), color = markerColor, shape = CircleShape) {}
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -520,7 +523,7 @@ fun UniAttentionItem(
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Box(Modifier.clearAndSetSemantics {}) {
-            UniStatusBadge(severity, tint = tint)
+            UniStatusBadge(severity, tint = markerColor, tone = if (severityLevel != null) tone else null)
         }
         if (action != null) action()
     }
