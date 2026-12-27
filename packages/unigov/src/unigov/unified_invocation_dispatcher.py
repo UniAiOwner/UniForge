@@ -50,16 +50,16 @@ class UnifiedInvocationDispatcher(_UnifiedExecutionMixin):
             UniWatchLifecycleMonitor,
         )
 
-        from unigov.db import resolve_posix_state_dir
+        from unigov.db import _resolve_state_db_file
 
         self.project_root = Path(project_root).resolve()
         self.registry = registry
-        default_state_dir = resolve_posix_state_dir(self.project_root)
-        self.state_db_path = Path(state_db_path) if state_db_path else (default_state_dir / "state.db")
+        resolved_state_db = _resolve_state_db_file(self.project_root)
+        self.state_db_path = Path(state_db_path) if state_db_path else resolved_state_db
         self.turn_ledger_db_path = (
             Path(turn_ledger_db_path)
             if turn_ledger_db_path
-            else (default_state_dir / "turn_ledger.db")
+            else (resolved_state_db.parent / "turn_ledger.db")
         )
         self.sandbox_enabled = sandbox_enabled
         self.sandbox_backend_factory = sandbox_backend_factory

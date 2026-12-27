@@ -324,7 +324,10 @@ def test_13_end_to_end_uniretail_lifecycle_all_pillars_connected() -> None:
     assert any(o["stage"] == "COMPLETED" for o in data["watch_observations"])
 
     # Verify AgentTurnLedger integrity
-    ledger = AgentTurnLedger(uniretail / ".unigov" / "turn_ledger.db", workspace_root=uniretail)
+    from unigov.db import _resolve_state_db_file
+
+    ledger_db = _resolve_state_db_file(uniretail).parent / "turn_ledger.db"
+    ledger = AgentTurnLedger(ledger_db, workspace_root=uniretail)
     ok, _ = ledger.verify_turn_integrity(data["turn_id"])
     assert ok is True
 

@@ -244,7 +244,10 @@ def test_11_real_uniretail_khata_aging_verified_inside_bwrap() -> None:
     assert data["output"]["has_float_double"] is False
     assert data["output"]["sha256"] == "4c025e135c9b3c9257cf117954be01e1d82bb985aa14999a4a87be9c7bbd981b"
 
-    ledger = AgentTurnLedger(uniretail / ".unigov" / "turn_ledger.db", workspace_root=uniretail)
+    from unigov.db import _resolve_state_db_file
+
+    ledger_db = _resolve_state_db_file(uniretail).parent / "turn_ledger.db"
+    ledger = AgentTurnLedger(ledger_db, workspace_root=uniretail)
     ok, _ = ledger.verify_turn_integrity(data["turn_id"])
     assert ok is True
 

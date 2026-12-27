@@ -47,7 +47,7 @@ def save_registry_data(data: dict) -> None:
 
 
 def record_active_project(project_name: str, project_root: Path) -> None:
-    if os.environ.get("UNIGOV_DISABLE_GLOBAL_REGISTRY"):
+    if os.environ.get("UNIGOV_DISABLE_GLOBAL_REGISTRY") and REGISTRY_FILE == GLOBAL_UNIGOV_DIR / "registry.json":
         return
     data = get_registry_data()
     abs_path = str(project_root.resolve())
