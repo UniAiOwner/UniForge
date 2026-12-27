@@ -189,10 +189,14 @@ def _sync_unigov_tasks(abs_root: Path, *, timeout_seconds: float = 10.0) -> Dict
         try:
             task_count = c.execute("SELECT count(*) FROM tasks").fetchone()[0]
             if task_count == 0 and (abs_root / "AGENTS.md").exists():
-                from unigov.ingest import ingest_specification_document
+                from unigov.ingest import ingest_path
 
-                ingest_specification_document(c, abs_root / "AGENTS.md")
-                c.commit()
+                c.close()
+                try:
+                    ingest_path(abs_root / "AGENTS.md", auto_approve=True, offline=True)
+                except SystemExit:
+                    pass
+                c = connect_sqlite(gov_dir / "state.db", timeout=min(timeout_seconds, 5.0))
                 task_count = c.execute("SELECT count(*) FROM tasks").fetchone()[0]
 
             ignores = load_unigovernor_ignores(abs_root)
@@ -287,37 +291,43 @@ def _scan_runtime_pillars(abs_root: Path, *, timeout_seconds: float = 5.0) -> Di
             except sqlite3.Error as exc:
                 logger.debug("UniMemory interrupt skipped: %s", exc)
 
+    from concurrent.futures import ThreadPoolExecutor
+
     mem_timeout = max(float(timeout_seconds), 1.0)
-    mem_ok, mem_res, mem_err = _run_with_timeout(
-        _mem_scan, mem_timeout, "unimemory-sync", on_timeout=_abort_mem_scan
-    )
-    if mem_ok and mem_res is not None:
-        memory_facts, symbols_indexed = mem_res
-    elif mem_err:
-        logger.warning("UniMemory scan degraded for %s: %s", abs_root, mem_err)
-        degraded_pillars.append(f"UniMemory: {mem_err}")
 
-    verify_clean, violations = True, []
-    try:
-        if (abs_root / ".git").exists():
-            proc = subprocess.run(["git", "-C", str(abs_root), "diff", "--cached"], capture_output=True, text=True, timeout=min(timeout_seconds, 5.0))
-            for sc in ["@Suppress", "@ts-ignore", "eslint-disable"]:
-                if sc in proc.stdout:
-                    violations.append(f"Shortcut detected: {sc}")
-                    verify_clean = False
-    except (OSError, subprocess.SubprocessError) as exc:
-        logger.warning("UniVerify baseline scan skipped for %s: %s", abs_root, exc)
+    def _run_mem() -> Tuple[Optional[Tuple[int, int]], Optional[str]]:
+        ok, res, err = _run_with_timeout(
+            _mem_scan, mem_timeout, "unimemory-sync", on_timeout=_abort_mem_scan
+        )
+        return (res if ok else None), err
 
-    watch_active = True
-    try:
-        from uniwatch.engine import UniWatchEngine
+    def _run_verify() -> Tuple[bool, List[str]]:
+        v_clean, v_list = True, []
+        try:
+            if (abs_root / ".git").exists():
+                proc = subprocess.run(
+                    ["git", "-C", str(abs_root), "diff", "--cached"],
+                    capture_output=True,
+                    text=True,
+                    timeout=min(timeout_seconds, 5.0),
+                )
+                for sc in ["@Suppress", "@ts-ignore", "eslint-disable"]:
+                    if sc in proc.stdout:
+                        v_list.append(f"Shortcut detected: {sc}")
+                        v_clean = False
+        except (OSError, subprocess.SubprocessError) as exc:
+            logger.warning("UniVerify baseline scan skipped for %s: %s", abs_root, exc)
+        return v_clean, v_list
 
-        watch_active = UniWatchEngine.doctor().get("status") == "HEALTHY"
-    except (ImportError, OSError, RuntimeError) as exc:
-        logger.warning("UniWatch doctor check failed: %s", exc)
-        watch_active = False
+    def _run_watch() -> bool:
+        try:
+            from uniwatch.engine import UniWatchEngine
 
-    uncommitted_count = 0
+            return UniWatchEngine.doctor().get("status") == "HEALTHY"
+        except (ImportError, OSError, RuntimeError) as exc:
+            logger.warning("UniWatch doctor check failed: %s", exc)
+            return False
+
     def _chg_scan() -> int:
         res = subprocess.run(
             ["git", "status", "--porcelain"],
@@ -330,14 +340,18 @@ def _scan_runtime_pillars(abs_root: Path, *, timeout_seconds: float = 5.0) -> Di
             return 0
         return len([ln for ln in res.stdout.splitlines() if ln.strip()])
 
-    chg_ok, chg_res, chg_err = _run_with_timeout(_chg_scan, timeout_seconds, "change-tracker")
-    if chg_ok and chg_res is not None:
-        uncommitted_count = int(chg_res)
-    elif chg_err:
-        logger.debug("Uncommitted change scan degraded: %s", chg_err)
+    def _run_chg() -> int:
+        ok, res, err = _run_with_timeout(_chg_scan, timeout_seconds, "change-tracker")
+        if ok and res is not None:
+            return int(res)
+        if err:
+            logger.debug("Uncommitted change scan degraded: %s", err)
+        return 0
 
-    wiring_counts: Dict[str, Any] = {}
-    if "Kotlin" in _detect_stack_desc(abs_root):
+    def _run_kotlin() -> Dict[str, Any]:
+        if "Kotlin" not in _detect_stack_desc(abs_root):
+            return {}
+
         def _kotlin_scan() -> Dict[str, Any]:
             from uniforge.kotlin_wiring import build_kotlin_wiring_graph
 
@@ -345,9 +359,29 @@ def _scan_runtime_pillars(abs_root: Path, *, timeout_seconds: float = 5.0) -> Di
 
         kt_ok, kt_res, kt_err = _run_with_timeout(_kotlin_scan, timeout_seconds, "kotlin-wiring")
         if kt_ok and kt_res is not None:
-            wiring_counts = kt_res
-        elif kt_err:
+            return kt_res
+        if kt_err:
             logger.debug("Kotlin wiring graph degraded: %s", kt_err)
+        return {}
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        f_mem = pool.submit(_run_mem)
+        f_ver = pool.submit(_run_verify)
+        f_watch = pool.submit(_run_watch)
+        f_chg = pool.submit(_run_chg)
+        f_kt = pool.submit(_run_kotlin)
+
+        mem_res, mem_err = f_mem.result()
+        if mem_res is not None:
+            memory_facts, symbols_indexed = mem_res
+        elif mem_err:
+            logger.warning("UniMemory scan degraded for %s: %s", abs_root, mem_err)
+            degraded_pillars.append(f"UniMemory: {mem_err}")
+
+        verify_clean, violations = f_ver.result()
+        watch_active = f_watch.result()
+        uncommitted_count = f_chg.result()
+        wiring_counts = f_kt.result()
 
     return {
         "memory_symbols": symbols_indexed,

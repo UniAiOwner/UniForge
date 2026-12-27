@@ -345,7 +345,15 @@ def test_cmd(
     suite_root = home_root / "packages"
     python_bin = sys.executable
 
-    targets = [package] if package else ["unigov", "uniskill", "unimemory", "univerify", "uniexec", "unibus", "uniwatch", "triad", "deliberation"]
+    targets = (
+        [package]
+        if package
+        else sorted(
+            p.name
+            for p in suite_root.iterdir()
+            if p.is_dir() and (p / "tests").is_dir()
+        )
+    )
 
     all_passed = True
     for pkg in targets:
