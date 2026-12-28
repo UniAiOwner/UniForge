@@ -1,0 +1,242 @@
+{
+  "category_id": "02_typography_and_numerals",
+  "title": "Typography Scale, Font Pairing & Tabular Numeral Physics",
+  "summary": "Font pairing taxonomy across editorial, enterprise, and POS surfaces; >= 1.5x display-to-body hierarchy scale; strict >= 12sp body and >= 11sp micro/badge legibility floors; 'tnum, lnum' tabular lining numerals; odometer digit drums inside clipToBounds; unit-value decoupling; and includeFontPadding = false optical baseline alignment.",
+  "rules": [
+    {
+      "rule_id": "DQR-HIERARCHY-SCALE",
+      "name": "Minimum 1.5x Typographic Hierarchy Ratio",
+      "description": "Display and headline text must be >= 1.5x the body font size so eye-scan order is obvious within 500ms (Squint Test).",
+      "threshold": "headline_sp / body_sp >= 1.5",
+      "sources": [
+        "src_m3_expressive",
+        "src_nng"
+      ]
+    },
+    {
+      "rule_id": "GATE-TYPO-FLOOR",
+      "name": "Showroom Legibility Floor & Tabular Lining Numerals",
+      "description": "Body text must be >= 12sp (15sp-16sp recommended for POS/ledger) and micro/badge text >= 11sp (banning 9px micro labels). All KPI, currency, countdown, and odometer digits must declare fontFeatureSettings = 'tnum, lnum'.",
+      "threshold": "body >= 12sp, micro >= 11sp, fontFeatureSettings='tnum, lnum'",
+      "sources": [
+        "src_instavault_248"
+      ]
+    },
+    {
+      "rule_id": "TYP-01-ODOMETER-CLIP",
+      "name": "Odometer Digit Drums Inside clipToBounds",
+      "description": "Animated KPI counters, currency totals, and billing/pricing switches must roll individual digit columns vertically inside Modifier.clipToBounds() with 'tnum, lnum' so horizontal width never jitters during transitions.",
+      "threshold": "clipToBounds + vertical digit drum + tnum",
+      "sources": [
+        "src_instavault_248"
+      ]
+    },
+    {
+      "rule_id": "TYP-02-UNIT-DECOUPLING",
+      "name": "Unit-Value Decoupling & Anti-Starvation Row Budgeting",
+      "description": "Decouple currency glyphs (e.g. INR) and units (pcs, GB, %) from the primary numeric value in scale/weight/opacity so the figure scans first. In horizontal rows, flexible labels must use Modifier.weight(1f, fill = false) with maxLines = 1 and TextOverflow.Ellipsis so right-aligned tnum figures never clip.",
+      "threshold": "weight(1f, fill=false) + maxLines=1 + Ellipsis",
+      "sources": [
+        "src_instavault_248",
+        "src_ibm_carbon"
+      ]
+    },
+    {
+      "rule_id": "TYP-03-INCLUDE-FONT-PADDING",
+      "name": "Optical Baseline Alignment (includeFontPadding = false)",
+      "description": "Set PlatformTextStyle(includeFontPadding = false) across all Compose TextStyle tokens so vertical centering inside pills, badges, KPI cards, and buttons aligns optically to cap-height and baseline.",
+      "threshold": "includeFontPadding = false",
+      "sources": [
+        "src_m3_expressive",
+        "src_instavault_248"
+      ]
+    },
+    {
+      "rule_id": "TYP-04-DARK-TRACKING",
+      "name": "Dark-Mode Positive Tracking Compensation",
+      "description": "Increase letter spacing slightly (+0.01em) for light-on-dark typography to counteract perceptual stroke thickening on dark obsidian surfaces.",
+      "threshold": "+0.01em tracking on dark surfaces",
+      "sources": [
+        "src_oklch",
+        "src_primer"
+      ]
+    }
+  ],
+  "formulas": {
+    "hierarchy_scale_invariant": "S_headline / S_body >= 1.5  (Editorial split >= 2.2x)",
+    "line_height_ratio": "L_height = S_font * M  [M in [1.40, 1.55] for body; 1.15-1.25 for display]",
+    "odometer_digit_width": "W_column = N_digits * W_glyph(tnum)  [constant across 0-9]",
+    "anti_starvation_row_width": "W_label = max(0, W_row - W_tnum_value - W_badge - Gaps)"
+  },
+  "tokens": {
+    "font_pairing_taxonomy": [
+      {
+        "pairing_id": "pair_clinical_enterprise",
+        "primary_sans": "Inter / Roboto",
+        "mono_numeric": "JetBrains Mono",
+        "display_sp": 32,
+        "headline_sp": 24,
+        "title_sp": 18,
+        "body_sp": 15,
+        "label_sp": 12,
+        "line_height_multiplier": 1.4,
+        "use_cases": [
+          "POS Billing",
+          "Inventory Ledgers",
+          "Enterprise Console"
+        ]
+      },
+      {
+        "pairing_id": "pair_expressive_editorial",
+        "primary_sans": "Plus Jakarta Sans / Noto Sans",
+        "mono_numeric": "Fira Code",
+        "display_sp": 40,
+        "headline_sp": 28,
+        "title_sp": 20,
+        "body_sp": 16,
+        "label_sp": 12,
+        "line_height_multiplier": 1.5,
+        "use_cases": [
+          "Commerce Showcase",
+          "Executive Briefings",
+          "Editorial"
+        ]
+      },
+      {
+        "pairing_id": "pair_a11y_high_legibility",
+        "primary_sans": "Atkinson Hyperlegible / Noto Sans",
+        "mono_numeric": "Roboto Mono",
+        "display_sp": 36,
+        "headline_sp": 26,
+        "title_sp": 20,
+        "body_sp": 17,
+        "label_sp": 14,
+        "line_height_multiplier": 1.55,
+        "use_cases": [
+          "Pharmacy",
+          "Healthcare",
+          "High-Glare Showroom"
+        ]
+      },
+      {
+        "pairing_id": "pair_minimal_swiss",
+        "primary_sans": "Space Grotesk / Inter",
+        "mono_numeric": "IBM Plex Mono",
+        "display_sp": 38,
+        "headline_sp": 26,
+        "title_sp": 18,
+        "body_sp": 15,
+        "label_sp": 12,
+        "line_height_multiplier": 1.45,
+        "use_cases": [
+          "Developer Tools",
+          "Minimalist SaaS",
+          "Liquid Glass HUD"
+        ]
+      }
+    ],
+    "compose_typography_flags": {
+      "fontFeatureSettings": "tnum, lnum",
+      "includeFontPadding": false,
+      "body_min_sp": 12,
+      "micro_min_sp": 11,
+      "odometer_container": "Modifier.clipToBounds()"
+    }
+  },
+  "bans": [
+    "Ban sub-11sp micro labels (e.g. 9px grey stock/price hints as seen in [067] before-state).",
+    "Ban proportional numerals (pnum) in currency columns, KPI cards, timers, or odometer counters (causes horizontal jitter).",
+    "Ban unconstrained odometer digit animations without clipToBounds() (causes vertical overflow bleed).",
+    "Ban includeFontPadding = true in Compose TextStyle (breaks optical vertical centering in badges and buttons).",
+    "Ban un-weighted horizontal text next to numeric totals (must use Modifier.weight(1f, fill = false))."
+  ],
+  "evidence_items": [
+    {
+      "item": "[011]",
+      "shortcode": "Dg31KsOxw4p",
+      "creator": "@brandingbybhawika",
+      "insight": "12 structured font pairings for sharp hierarchy and readability."
+    },
+    {
+      "item": "[049]",
+      "shortcode": "DhBZzJPgPnp",
+      "creator": "@frontendjoe",
+      "insight": "Geometric sans pairing (Euclid Circular B / Poppins) for clean navigation labels."
+    },
+    {
+      "item": "[067]",
+      "shortcode": "DhKiO8Elcwd",
+      "creator": "@appbrainy",
+      "insight": "9px grey text under size chips hides critical stock; move legible status onto the chip."
+    },
+    {
+      "item": "[070]",
+      "shortcode": "DhYpDSaj8Ib",
+      "creator": "@webdesignssphere",
+      "insight": "Oversized editorial display typography with tonal word contrast."
+    },
+    {
+      "item": "[075]",
+      "shortcode": "DhZKsmxBoF4",
+      "creator": "@gfx.om",
+      "insight": "Font Pairing taxonomy part 2: display vs body contrast."
+    },
+    {
+      "item": "[107]",
+      "shortcode": "DhcSMF-xDhd",
+      "creator": "@builtbyzeroth",
+      "insight": "36 animated number & digit transition mechanics."
+    },
+    {
+      "item": "[114]",
+      "shortcode": "DhcPqPlRtFs",
+      "creator": "@mohammad_ali_121211",
+      "insight": "Odometer digit rolling on billing cycle switch with zero layout jump."
+    },
+    {
+      "item": "[129]",
+      "shortcode": "DhcFn48gVcJ",
+      "creator": "@uiximran",
+      "insight": "Odometer counter state in code-driven loaders."
+    },
+    {
+      "item": "[195]",
+      "shortcode": "DhGSxM9FcfV",
+      "creator": "@commercefyofc",
+      "insight": "Count-up numbers for commerce KPI clarity."
+    },
+    {
+      "item": "[247]",
+      "shortcode": "DhSSk3TCoYU",
+      "creator": "@ignat.designer",
+      "insight": "Atomic StatBlock combining label, tabular KPI value, and delta badge."
+    }
+  ],
+  "reference_images": [
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/138_brandingbybhawika_Dg31KsOxw4p.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/100_frontendjoe_DhBZzJPgPnp.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/082_appbrainy_DhKiO8Elcwd.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/079_webdesignssphere_DhYpDSaj8Ib.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/074_gfx.om_DhZKsmxBoF4.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/042_builtbyzeroth_DhcSMF-xDhd.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/035_mohammad_ali_121211_DhcPqPlRtFs.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/020_uiximran_DhcFn48gVcJ.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/054_commercefyofc_DhGSxM9FcfV.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/002_ignat.designer_DhSSk3TCoYU.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_2.jpg"
+  ],
+  "local_images_dir": "images",
+  "local_images": [
+    "images/138_brandingbybhawika_Dg31KsOxw4p.jpg",
+    "images/100_frontendjoe_DhBZzJPgPnp.jpg",
+    "images/082_appbrainy_DhKiO8Elcwd.jpg",
+    "images/079_webdesignssphere_DhYpDSaj8Ib.jpg",
+    "images/074_gfx.om_DhZKsmxBoF4.jpg",
+    "images/042_builtbyzeroth_DhcSMF-xDhd.jpg",
+    "images/035_mohammad_ali_121211_DhcPqPlRtFs.jpg",
+    "images/020_uiximran_DhcFn48gVcJ.jpg",
+    "images/054_commercefyofc_DhGSxM9FcfV.jpg",
+    "images/002_ignat.designer_DhSSk3TCoYU.jpg",
+    "images/instavault_148_sheet_2.jpg"
+  ]
+}

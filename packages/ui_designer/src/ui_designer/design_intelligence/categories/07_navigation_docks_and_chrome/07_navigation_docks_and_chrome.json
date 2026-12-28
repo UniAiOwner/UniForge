@@ -1,0 +1,208 @@
+{
+  "category_id": "07_navigation_docks_and_chrome",
+  "title": "Navigation, Docks & Chrome (Hoober Thumb Zone, Adaptive Rails & POS Dock)",
+  "summary": "Ergonomic navigation architecture combining Steven Hoober's 49% one-handed thumb-zone physics, Fitts's Law target sizing (>=48dp), responsive multi-device chrome (Mobile Bottom Nav <=5 items, Tablet Nav Rail 72-80dp, Desktop Sidebar 210-240dp), Floating Island Dock with Scan orb, Vertical Frosted Quick-Rail, Sticky Bottom Checkout Bar, and strict Top AppBar hard-zone bans for frequent POS triggers.",
+  "rules": [
+    {
+      "id": "NAV-01",
+      "name": "Hoober 49% Natural Thumb Zone Lock",
+      "spec": "Keep all high-frequency POS actions (Scan IMEI, Cart, Review Bill, Confirm & Print) inside the bottom 49% Natural Thumb Zone arc with minimum 48x48dp touch targets (Material/AAA floor, exceeding WCAG 2.2 SC 2.5.8 24px minimum).",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "NAV-02",
+      "name": "Top AppBar Hard-Zone Ban",
+      "spec": "Strictly ban frequent POS triggers (Scan, Add Item, Pay, Print) from Top AppBar corners (Hard Zone). Reserve Top AppBar strictly for passive context (Store Title, Sync Status pill, Back/Drawer leading, overflow).",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "NAV-03",
+      "name": "Adaptive Navigation Chrome Breakpoints",
+      "spec": "Compact Mobile (<600dp): Bottom Navigation Bar capped at <=5 top-level destinations with Floating Island Dock. Medium Tablet (600-840dp): Vertical Navigation Rail (72-80dp width). Expanded Desktop (>840dp): Persistent Sidebar (210-240dp width).",
+      "severity": "HIGH"
+    },
+    {
+      "id": "NAV-04",
+      "name": "Floating Island Dock & Scan Orb",
+      "spec": "Use a pill-shaped Floating Island Dock suspended above bottom system insets with an elevated central/primary Scan Orb (>=56dp) and sliding active-tab indicator pill. Supports Quick Create morphing into <=6 actions max.",
+      "severity": "HIGH"
+    },
+    {
+      "id": "NAV-05",
+      "name": "Vertical Frosted Quick-Rail",
+      "spec": "On landscape tablet/POS split-screen, pair workspace content with a Vertical Frosted Quick-Rail (72-80dp) obeying GATE-GLASS-BUDGET (<=2 glass surfaces on API 33+, 0 live blur on API <=30 with 92-96% tonal matte + 1dp hairline border >=3.0:1).",
+      "severity": "MEDIUM"
+    },
+    {
+      "id": "NAV-06",
+      "name": "Sticky Bottom Checkout Bar",
+      "spec": "During active billing or catalog selection, anchor a Sticky Bottom Checkout Bar in the Natural Zone showing item count, Long paise total in tnum/lnum, and primary Review Bill / Confirm & Print CTA (>=48dp height, 16dp/32dp padding).",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "NAV-07",
+      "name": "Anti-Starvation Row Budgeting in Chrome",
+      "spec": "Any horizontal navigation bar, AppBar title, or sticky checkout bar mixing dynamic text with badges/amounts MUST apply Modifier.weight(1f, fill = false) with maxLines = 1 and TextOverflow.Ellipsis on flexible text.",
+      "severity": "HIGH"
+    }
+  ],
+  "formulas": {
+    "fitts_law_movement_time": "MT = a + b * log2(D / W + 1)",
+    "hoober_one_handed_share": "0.49 (49% of mobile users operate one-handed; natural thumb arc covers bottom 35-45% of viewport)",
+    "hick_hyman_nav_cap": "RT = 200ms + 175ms * log2(n + 1); n <= 5 bottom tabs (RT <= 652ms), n <= 6 Quick Create morph items (RT <= 691ms)",
+    "concentric_dock_radius": "|R_outer - (R_inner + P)| <= 0.5dp"
+  },
+  "tokens": {
+    "mobile_bottom_nav_max_items": 5,
+    "quick_create_max_items": 6,
+    "min_touch_target_dp": 48,
+    "wcag_2_2_floor_px": 24,
+    "scan_orb_size_dp": 56,
+    "tablet_nav_rail_width_dp": [
+      72,
+      80
+    ],
+    "desktop_sidebar_width_dp": [
+      210,
+      240
+    ],
+    "sticky_checkout_bar_min_height_dp": 64,
+    "glass_budget_api_33_plus_max": 2,
+    "glass_budget_api_31_32_max": 1,
+    "glass_budget_api_30_below_live_blur": 0,
+    "hairline_border_dp": [
+      1.0,
+      1.5
+    ],
+    "hairline_contrast_min": 3.0
+  },
+  "bans": [
+    "Placing frequent POS triggers (Scan IMEI, New Sale, Pay, Print) in Top AppBar corners (Hard Zone).",
+    "Mobile Bottom Navigation Bars with >5 top-level destinations.",
+    "Touch targets <48dp on POS action buttons, steppers, or dock orbs.",
+    "Multi-surface live backdrop blur (>2 glass nodes on API 33+, any live blur on API <=30).",
+    "Nested dock pills violating concentric radius math (R_outer = R_inner + P).",
+    "Unweighted dynamic text in horizontal bars that starves adjacent badges or totals."
+  ],
+  "evidence_items": [
+    {
+      "corpus_index": "053",
+      "shortcode": "DhF7MDvRhbY",
+      "creator": "@uiximran",
+      "pattern": "Quick Create Dock \u2014 sliding white pill tab bar that morphs + into 6 one-thumb actions (Note, Checklist, Photo, Scan, Voice, Sketch)"
+    },
+    {
+      "corpus_index": "130",
+      "shortcode": "DhcnKopvWL3",
+      "creator": "@northstar.dev_",
+      "pattern": "AppBar Anatomy (Leading, Title, Actions) \u2014 defines passive top chrome vs hard-zone ban for frequent POS actions"
+    },
+    {
+      "corpus_index": "183",
+      "shortcode": "DgLbB_lNiAd",
+      "creator": "@design_withazhar",
+      "pattern": "7 App Navigation Patterns \u2014 canonical taxonomy of bottom bar, rail, drawer, and floating dock"
+    },
+    {
+      "corpus_index": "195",
+      "shortcode": "DhGSxM9FcfV",
+      "creator": "@commercefyofc",
+      "pattern": "Sticky Book/Checkout Bar & sliding tabs \u2014 keeps primary conversion CTA anchored in thumb reach"
+    },
+    {
+      "corpus_index": "200",
+      "shortcode": "DhR3P3sPGl1",
+      "creator": "@uirazzak",
+      "pattern": "9 Mobile UI Patterns \u2014 bottom sheets, sticky bars, and mobile navigation ergonomics"
+    },
+    {
+      "corpus_index": "077",
+      "shortcode": "DhUaxb0vTyw",
+      "creator": "@uirazzak",
+      "pattern": "Modal vs Drawer \u2014 9 web/tablet app chrome patterns"
+    },
+    {
+      "corpus_index": "138",
+      "shortcode": "DhabjrqyKnS",
+      "creator": "@code.xr",
+      "pattern": "Liquid Glass Sidebar \u2014 translucent desktop/tablet navigation rail"
+    },
+    {
+      "corpus_index": "190",
+      "shortcode": "DgjWMe4BnN6",
+      "creator": "@clevr_ai",
+      "pattern": "Frosted Glass Sidebar UI \u2014 collapsible desktop sidebar (210-240dp) with light/dark mode parity"
+    },
+    {
+      "corpus_index": "194",
+      "shortcode": "DhHyNnoTlEC",
+      "creator": "@code.xr",
+      "pattern": "Glassy Sidebar V5 \u2014 persistent left navigation chrome"
+    },
+    {
+      "corpus_index": "240",
+      "shortcode": "DhVbOVNyo1r",
+      "creator": "@code.xr",
+      "pattern": "Glassy Navigation Tabs V21 \u2014 smooth pill indicator transitions"
+    },
+    {
+      "corpus_index": "049",
+      "shortcode": "DhBZzJPgPnp",
+      "creator": "@frontendjoe",
+      "pattern": "Responsive Navbar architecture"
+    },
+    {
+      "corpus_index": "042",
+      "shortcode": "DhWdlRoppDF",
+      "creator": "@regentai.studio",
+      "pattern": "Glass Sidebar with adaptive night mode"
+    },
+    {
+      "corpus_index": "152",
+      "shortcode": "DfoXOPBDIfY",
+      "creator": "@ui_motion_prompts",
+      "pattern": "6 Classic Menu transitions"
+    },
+    {
+      "corpus_index": "176",
+      "shortcode": "DgIA4FolWy-",
+      "creator": "@ui_motion_prompts",
+      "pattern": "6 Tab Bar indicator animations"
+    }
+  ],
+  "reference_images": [
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/096_uiximran_DhF7MDvRhbY.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/019_northstar.dev__DhcnKopvWL3.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/011_code.xr_DhabjrqyKnS.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/072_uirazzak_DhUaxb0vTyw.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/100_frontendjoe_DhBZzJPgPnp.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/107_regentai.studio_DhWdlRoppDF.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/009_code.xr_DhVbOVNyo1r.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/049_uirazzak_DhR3P3sPGl1.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/054_commercefyofc_DhGSxM9FcfV.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/055_code.xr_DhHyNnoTlEC.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/059_clevr_ai_DgjWMe4BnN6.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/066_design_withazhar_DgLbB_lNiAd.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/073_ui_motion_prompts_DgIA4FolWy-.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/097_ui_motion_prompts_DfoXOPBDIfY.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_4.jpg"
+  ],
+  "local_images_dir": "images",
+  "local_images": [
+    "images/096_uiximran_DhF7MDvRhbY.jpg",
+    "images/019_northstar.dev__DhcnKopvWL3.jpg",
+    "images/011_code.xr_DhabjrqyKnS.jpg",
+    "images/072_uirazzak_DhUaxb0vTyw.jpg",
+    "images/100_frontendjoe_DhBZzJPgPnp.jpg",
+    "images/107_regentai.studio_DhWdlRoppDF.jpg",
+    "images/009_code.xr_DhVbOVNyo1r.jpg",
+    "images/049_uirazzak_DhR3P3sPGl1.jpg",
+    "images/054_commercefyofc_DhGSxM9FcfV.jpg",
+    "images/055_code.xr_DhHyNnoTlEC.jpg",
+    "images/059_clevr_ai_DgjWMe4BnN6.jpg",
+    "images/066_design_withazhar_DgLbB_lNiAd.jpg",
+    "images/073_ui_motion_prompts_DgIA4FolWy-.jpg",
+    "images/097_ui_motion_prompts_DfoXOPBDIfY.jpg",
+    "images/instavault_older_sheet_4.jpg"
+  ]
+}

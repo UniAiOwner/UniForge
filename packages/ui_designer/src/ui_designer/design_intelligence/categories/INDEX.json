@@ -1,129 +1,152 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "source_corpus": "UniInstaVault UI Designing (248 items) + UniUI 2.0",
   "total_categories": 12,
-  "total_rules": 73,
-  "total_verified_image_refs": 138,
+  "total_copied_images": 138,
   "categories": [
     {
       "category_id": "01_color_and_contrast",
       "title": "Color Science, Perceptual Contrast & Living Spectrum Tokens",
       "summary": "Perceptual OKLCH color harmony, 60-30-10 volumetric budgeting, Warm/Cool thermal poles (#EE4E26 / #0F9A93), Tint/Tone/Shade affine algebra, muddy-gradient avoidance (|delta_h| <= 60 deg), APCA Lc showroom glare thresholds (|Lc| >= 75 body, >= 60 UI labels), halation-free Dark Obsidian (#0E1116) elevation, Sovereign Living Spectrum tokens (#F5F3EE, #C24521, #D9FF3F, UniOrb), and the 8-color Okabe-Ito CVD-safe palette.",
-      "json_file": "01_color_and_contrast.json",
-      "md_file": "01_color_and_contrast.md",
+      "folder": "01_color_and_contrast",
+      "json_file": "01_color_and_contrast/01_color_and_contrast.json",
+      "md_file": "01_color_and_contrast/01_color_and_contrast.md",
+      "images_dir": "01_color_and_contrast/images",
       "rules_count": 7,
       "evidence_count": 12,
-      "reference_images_count": 13
+      "local_images_count": 13
     },
     {
       "category_id": "02_typography_and_numerals",
       "title": "Typography Scale, Font Pairing & Tabular Numeral Physics",
       "summary": "Font pairing taxonomy across editorial, enterprise, and POS surfaces; >= 1.5x display-to-body hierarchy scale; strict >= 12sp body and >= 11sp micro/badge legibility floors; 'tnum, lnum' tabular lining numerals; odometer digit drums inside clipToBounds; unit-value decoupling; and includeFontPadding = false optical baseline alignment.",
-      "json_file": "02_typography_and_numerals.json",
-      "md_file": "02_typography_and_numerals.md",
+      "folder": "02_typography_and_numerals",
+      "json_file": "02_typography_and_numerals/02_typography_and_numerals.json",
+      "md_file": "02_typography_and_numerals/02_typography_and_numerals.md",
+      "images_dir": "02_typography_and_numerals/images",
       "rules_count": 6,
       "evidence_count": 10,
-      "reference_images_count": 11
+      "local_images_count": 11
     },
     {
       "category_id": "03_shapes_radii_and_surfaces",
       "title": "Concentric Radii, G2 Squircles, 15 Card Archetypes & Surface Polarity",
       "summary": "Euclidean concentric corner radius law (R_outer = R_inner + P), G2 continuous-curvature squircles, 15 Card Archetypes taxonomy (Containment, Depth, Semantic, Decorative), Light-mode soft tinted shadows vs Dark-mode 1dp specular hairlines (rgba(255,255,255,0.10)), and the <360dp POS card allowlist (Simple, Outline, Accent, Split, Dashed).",
-      "json_file": "03_shapes_radii_and_surfaces.json",
-      "md_file": "03_shapes_radii_and_surfaces.md",
+      "folder": "03_shapes_radii_and_surfaces",
+      "json_file": "03_shapes_radii_and_surfaces/03_shapes_radii_and_surfaces.json",
+      "md_file": "03_shapes_radii_and_surfaces/03_shapes_radii_and_surfaces.md",
+      "images_dir": "03_shapes_radii_and_surfaces/images",
       "rules_count": 6,
       "evidence_count": 11,
-      "reference_images_count": 11
+      "local_images_count": 11
     },
     {
       "category_id": "04_icons_and_visual_assets",
       "title": "Icons, Optical Alignment & Visual Assets",
       "summary": "Deterministic rules for optical cap-height icon alignment, decoupling 48x48dp touch envelopes from 20-24dp visual glyphs, brand/hardware squircle thumbnails (vivo, realme, iPhone), monochrome surfaces with single active-only semantic icon accents, and TalkBack contentDescription accessibility invariants.",
-      "json_file": "04_icons_and_visual_assets.json",
-      "md_file": "04_icons_and_visual_assets.md",
+      "folder": "04_icons_and_visual_assets",
+      "json_file": "04_icons_and_visual_assets/04_icons_and_visual_assets.json",
+      "md_file": "04_icons_and_visual_assets/04_icons_and_visual_assets.md",
+      "images_dir": "04_icons_and_visual_assets/images",
       "rules_count": 6,
       "evidence_count": 6,
-      "reference_images_count": 7
+      "local_images_count": 7
     },
     {
       "category_id": "05_layout_bento_and_spacing",
       "title": "Layout, Bento Grid Algebra & Spatial Spacing",
       "summary": "Deterministic spatial architecture combining a 4dp/8dp mathematical grid, Bento spanning algebra (S_k = k*u + (k-1)*g), Miller's 4-9 modules viewport cap, Fitts's Law 2x1/2x2 hero targets, Gestalt proximity (>=2x unrelated gap), Anti-Starvation Row Budgeting (Modifier.weight(1f, fill=false)), and Android Dialog IME/NavBar safe insets (96dp resting / ime + 16dp).",
-      "json_file": "05_layout_bento_and_spacing.json",
-      "md_file": "05_layout_bento_and_spacing.md",
+      "folder": "05_layout_bento_and_spacing",
+      "json_file": "05_layout_bento_and_spacing/05_layout_bento_and_spacing.json",
+      "md_file": "05_layout_bento_and_spacing/05_layout_bento_and_spacing.md",
+      "images_dir": "05_layout_bento_and_spacing/images",
       "rules_count": 7,
       "evidence_count": 6,
-      "reference_images_count": 8
+      "local_images_count": 8
     },
     {
       "category_id": "06_buttons_and_tactile_controls",
       "title": "Buttons, 4-Signal FSM & Tactile Controls",
       "summary": "Deterministic interaction physics for buttons and tactile controls: 4-Signal Button FSM (S0 Press/Ripple <16ms, S1 Loading/Progress + tap lock, S2 Success/Copied/Fly-to-cart, S3 Shake/Hold-to-confirm/Cooldown/Undo), CRED NeoPOP 2px border + 3dp hard bevel primary triggers, 48dp -/+ steppers with 8dp dead-zone gap, and WCAG 2.2 SC 1.4.11 >=3.0:1 toggle/slider boundaries.",
-      "json_file": "06_buttons_and_tactile_controls.json",
-      "md_file": "06_buttons_and_tactile_controls.md",
+      "folder": "06_buttons_and_tactile_controls",
+      "json_file": "06_buttons_and_tactile_controls/06_buttons_and_tactile_controls.json",
+      "md_file": "06_buttons_and_tactile_controls/06_buttons_and_tactile_controls.md",
+      "images_dir": "06_buttons_and_tactile_controls/images",
       "rules_count": 5,
       "evidence_count": 8,
-      "reference_images_count": 10
+      "local_images_count": 10
     },
     {
       "category_id": "07_navigation_docks_and_chrome",
       "title": "Navigation, Docks & Chrome (Hoober Thumb Zone, Adaptive Rails & POS Dock)",
       "summary": "Ergonomic navigation architecture combining Steven Hoober's 49% one-handed thumb-zone physics, Fitts's Law target sizing (>=48dp), responsive multi-device chrome (Mobile Bottom Nav <=5 items, Tablet Nav Rail 72-80dp, Desktop Sidebar 210-240dp), Floating Island Dock with Scan orb, Vertical Frosted Quick-Rail, Sticky Bottom Checkout Bar, and strict Top AppBar hard-zone bans for frequent POS triggers.",
-      "json_file": "07_navigation_docks_and_chrome.json",
-      "md_file": "07_navigation_docks_and_chrome.md",
+      "folder": "07_navigation_docks_and_chrome",
+      "json_file": "07_navigation_docks_and_chrome/07_navigation_docks_and_chrome.json",
+      "md_file": "07_navigation_docks_and_chrome/07_navigation_docks_and_chrome.md",
+      "images_dir": "07_navigation_docks_and_chrome/images",
       "rules_count": 7,
       "evidence_count": 14,
-      "reference_images_count": 15
+      "local_images_count": 15
     },
     {
       "category_id": "08_forms_inputs_and_checkout",
       "title": "Forms, Inputs & Checkout (Hick-Hyman Tender Cap, Poka-Yoke & Zero-Loss Recovery)",
       "summary": "High-speed POS checkout and form ergonomics grounded in Hick-Hyman decision latency (3-4 primary tenders: Cash, UPI QR, Card, Khata at ~464-606ms), bottom-anchored 3x4 OTP/PIN pads, stock-aware poka-yoke variant pickers, 4-signal tap-locked payment buttons, Zero-Loss Inline Recovery for UPI/IMEI/Khata, and Law ACC-001 sanitizeCurrencyInput integer paise (Long) math.",
-      "json_file": "08_forms_inputs_and_checkout.json",
-      "md_file": "08_forms_inputs_and_checkout.md",
+      "folder": "08_forms_inputs_and_checkout",
+      "json_file": "08_forms_inputs_and_checkout/08_forms_inputs_and_checkout.json",
+      "md_file": "08_forms_inputs_and_checkout/08_forms_inputs_and_checkout.md",
+      "images_dir": "08_forms_inputs_and_checkout/images",
       "rules_count": 7,
       "evidence_count": 13,
-      "reference_images_count": 14
+      "local_images_count": 14
     },
     {
       "category_id": "09_data_viz_and_financial_ledgers",
       "title": "Data Visualization & Financial Ledgers (Cleveland-McGill, Okabe-Ito & Compose Canvas)",
       "summary": "Perceptually accurate financial reporting and ledger design governed by Cleveland & McGill (1984) Rank-1 bar-first hierarchy, strict bans on multi-category donuts (>3 slices) and alpha-fading gradient bars, the colorblind-safe Okabe-Ito 8-color showroom palette (C1-C8), Cubic-Bezier area sparklines with #14161B floating callout pills, Exception-First KPIs (Stock & Attention), and zero-allocation @Immutable Long paise Compose Canvas rendering.",
-      "json_file": "09_data_viz_and_financial_ledgers.json",
-      "md_file": "09_data_viz_and_financial_ledgers.md",
+      "folder": "09_data_viz_and_financial_ledgers",
+      "json_file": "09_data_viz_and_financial_ledgers/09_data_viz_and_financial_ledgers.json",
+      "md_file": "09_data_viz_and_financial_ledgers/09_data_viz_and_financial_ledgers.md",
+      "images_dir": "09_data_viz_and_financial_ledgers/images",
       "rules_count": 6,
       "evidence_count": 17,
-      "reference_images_count": 18
+      "local_images_count": 18
     },
     {
       "category_id": "10_motion_loaders_and_shaders",
       "title": "Motion Physics, 16 Smart Loaders & 3-Tier AGSL Shaders",
       "summary": "Deterministic motion physics, 16 context-matched smart loaders (Determinate, Transitional, Indeterminate), Material 3 Expressive critically damped Spatial vs Effects springs, 8.33ms 120Hz TBDR GPU frame budgeting, 3-Tier Android Liquid Glass fallback (API 33+ AGSL max 2 surfaces, API 31-32 RenderEffect + saturation boost, API <=30 zero live blur), and reduced-motion accessibility fallbacks.",
-      "json_file": "10_motion_loaders_and_shaders.json",
-      "md_file": "10_motion_loaders_and_shaders.md",
+      "folder": "10_motion_loaders_and_shaders",
+      "json_file": "10_motion_loaders_and_shaders/10_motion_loaders_and_shaders.json",
+      "md_file": "10_motion_loaders_and_shaders/10_motion_loaders_and_shaders.md",
+      "images_dir": "10_motion_loaders_and_shaders/images",
       "rules_count": 6,
       "evidence_count": 8,
-      "reference_images_count": 11
+      "local_images_count": 11
     },
     {
       "category_id": "11_ai_intent_and_adaptive_ui",
       "title": "AI Intent Surfaces, UniOrb & Adaptive Experience Compiler",
       "summary": "UniCortex AI intent architecture for UniUI 2.0 and InstaVault agentic patterns: UniOrb 3D iridescent sphere (#7C3AED -> #EC4899 -> #F59E0B), UniCortexIntentDock (Desktop Ask | Analyse | Plan right assistant panel vs Mobile 'Ask anything...' bottom capsule), L0 Stable -> L1 Assisted -> L2 Adaptive -> L3 Intelligent Experience Compiler state matrix, A2UI reversible intent action cards, and Hinglish showroom quick-prompt chips.",
-      "json_file": "11_ai_intent_and_adaptive_ui.json",
-      "md_file": "11_ai_intent_and_adaptive_ui.md",
+      "folder": "11_ai_intent_and_adaptive_ui",
+      "json_file": "11_ai_intent_and_adaptive_ui/11_ai_intent_and_adaptive_ui.json",
+      "md_file": "11_ai_intent_and_adaptive_ui/11_ai_intent_and_adaptive_ui.md",
+      "images_dir": "11_ai_intent_and_adaptive_ui/images",
       "rules_count": 5,
       "evidence_count": 8,
-      "reference_images_count": 10
+      "local_images_count": 10
     },
     {
       "category_id": "12_ui_design_territories_and_systems",
       "title": "Visual Territories, Hybrid DNA, Breakpoints & Deterministic Style Gates",
       "summary": "UniUI 2.0 4 Visual Territories (T1 Warm Editorial, T2 Natural Enterprise, T3 Soft Modern, T4 Precision Contrast), Hybrid DNA synthesis (35% Intent / 30% TE-Braun / 20% Deep Space / 15% NeoPOP), Cross-Device Breakpoints (360-599dp Compact / 600-1199dp Medium / 1200dp+ Expanded), and the 6 machine-checkable Deterministic Style Gate Compiler rules (GATE-APCA-BODY, GATE-WCAG-BORDER, GATE-RADIUS-MATH, GATE-BENTO-SPAN, GATE-TYPO-FLOOR, GATE-GLASS-BUDGET).",
-      "json_file": "12_ui_design_territories_and_systems.json",
-      "md_file": "12_ui_design_territories_and_systems.md",
+      "folder": "12_ui_design_territories_and_systems",
+      "json_file": "12_ui_design_territories_and_systems/12_ui_design_territories_and_systems.json",
+      "md_file": "12_ui_design_territories_and_systems/12_ui_design_territories_and_systems.md",
+      "images_dir": "12_ui_design_territories_and_systems/images",
       "rules_count": 5,
       "evidence_count": 7,
-      "reference_images_count": 10
+      "local_images_count": 10
     }
   ]
 }

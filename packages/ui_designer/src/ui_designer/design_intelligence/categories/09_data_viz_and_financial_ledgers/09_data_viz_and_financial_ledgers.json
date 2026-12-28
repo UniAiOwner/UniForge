@@ -1,0 +1,216 @@
+{
+  "category_id": "09_data_viz_and_financial_ledgers",
+  "title": "Data Visualization & Financial Ledgers (Cleveland-McGill, Okabe-Ito & Compose Canvas)",
+  "summary": "Perceptually accurate financial reporting and ledger design governed by Cleveland & McGill (1984) Rank-1 bar-first hierarchy, strict bans on multi-category donuts (>3 slices) and alpha-fading gradient bars, the colorblind-safe Okabe-Ito 8-color showroom palette (C1-C8), Cubic-Bezier area sparklines with #14161B floating callout pills, Exception-First KPIs (Stock & Attention), and zero-allocation @Immutable Long paise Compose Canvas rendering.",
+  "rules": [
+    {
+      "id": "VIZ-01",
+      "name": "Cleveland & McGill (1984) Bar-First Hierarchy",
+      "spec": "Prefer Rank-1 encodings (position along a common zeroed baseline: vertical/horizontal bar charts, aligned sparklines) for revenue, cash vs UPI splits, and stock comparisons. Never use Rank-3/4 angle/area encodings for >3 categories.",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "VIZ-02",
+      "name": "Multi-Category Donut & Alpha-Fade Bar Ban",
+      "spec": "Strictly BAN multi-category donut/pie charts with >3 slices (2.5x-3x perceptual error inflation) and vertical alpha-fading gradient bars (obscures bar top endpoint). Use solid bars with pre-attentive single-accent spotlighting.",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "VIZ-03",
+      "name": "Okabe-Ito 8-Color Showroom Palette (C1-C8)",
+      "spec": "All charts, KPI deltas, and ledger status dots MUST use the Okabe-Ito / OKLCH-spaced 8-color palette (C1 #0052CC Revenue, C2 #008793 UPI, C3 #007A4D Cash, C4 #D97706 Pending/Low Stock, C5 #D55E00 Khata Due, C6 #BE123C Returns/Overdue, C7 #7E22CE Accessories, C8 #64748B Dead Stock).",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "VIZ-04",
+      "name": "Cubic-Bezier Area Sparklines & #14161B Callout Pills",
+      "spec": "Trend sparklines use smooth Cubic-Bezier paths with subtle tonal area fill (no muddy sRGB complement stops) and interactive #14161B floating callout pills displaying exact Long paise values in tabular figures (tnum, lnum).",
+      "severity": "HIGH"
+    },
+    {
+      "id": "VIZ-05",
+      "name": "Exception-First KPIs (Stock & Attention)",
+      "spec": "Screen 1 KPIs lead with actionable risk ('Stock & Attention': overdue Khata, low-stock SKUs, pending GST/e-Invoice sync) using 1 metric + 1 delta badge + 1 micro-context. Healthy rows remain muted (C8); only exceptions receive high-chroma C4/C5/C6 dots.",
+      "severity": "HIGH"
+    },
+    {
+      "id": "VIZ-06",
+      "name": "@Immutable Long Paise Compose Canvas Rules",
+      "spec": "Chart state models MUST be @Immutable holding Long paise values. Zero Paint, Path, or Brush allocations inside Compose Canvas draw scopes (pre-allocate via remember). Flexible ledger row labels MUST use Modifier.weight(1f, fill = false) + maxLines = 1 + ellipsis so right-aligned tnum rupee figures never clip.",
+      "severity": "CRITICAL"
+    }
+  ],
+  "formulas": {
+    "cleveland_mcgill_rank_error": "Rank 1 (Common Scale Position) << Rank 3/4 (Angle/Area: 2.5x-3.0x error) < Rank 6 (Saturation/Alpha Fade)",
+    "paise_to_canvas_y": "y = chartBottom - ((valuePaise - minPaise).toFloat() / (maxPaise - minPaise).coerceAtLeast(1L)) * chartHeight",
+    "apca_ledger_contrast": "|Lc| >= 75 for all rupee figures and ledger body (>=14sp); |Lc| >= 60 for axis labels (>=11sp)"
+  },
+  "tokens": {
+    "okabe_ito_c1_revenue": "#0052CC",
+    "okabe_ito_c2_upi": "#008793",
+    "okabe_ito_c3_cash": "#007A4D",
+    "okabe_ito_c4_low_stock": "#D97706",
+    "okabe_ito_c5_khata_due": "#D55E00",
+    "okabe_ito_c6_overdue_loss": "#BE123C",
+    "okabe_ito_c7_accessories": "#7E22CE",
+    "okabe_ito_c8_dead_stock": "#64748B",
+    "sparkline_callout_pill_bg": "#14161B",
+    "max_donut_slices": 3,
+    "font_feature_settings": "tnum, lnum",
+    "axis_label_min_sp": 11,
+    "ledger_body_min_sp": 14
+  },
+  "bans": [
+    "Multi-category donut or pie charts with >3 slices.",
+    "Vertical alpha-fading gradient bars that blur the top magnitude edge.",
+    "Floating-point (Float/Double) currency values in chart models or financial ledgers.",
+    "Allocating Paint, Path, or Brush objects inside Compose Canvas onDraw.",
+    "Proportional (non-tnum) fonts on live rupee totals, deltas, or countdowns.",
+    "Unweighted ledger labels that clip or starve right-aligned rupee amounts."
+  ],
+  "evidence_items": [
+    {
+      "corpus_index": "065",
+      "shortcode": "DhZd0gBAKAy",
+      "creator": "@uxmurad",
+      "pattern": "Solid Bar + Pre-Attentive Spotlight \u2014 proves solid bars with a single accent spotlight outperform uniform/faded bars"
+    },
+    {
+      "corpus_index": "135",
+      "shortcode": "Dhdhb9gvlb_",
+      "creator": "@nuvio.on",
+      "pattern": "Rank-1 Common-Scale Bar Chart \u2014 tallest bar (S8) immediately surfaces urgent weekly renewals"
+    },
+    {
+      "corpus_index": "150",
+      "shortcode": "Dff4xY7hbYx",
+      "creator": "@ui.iliasmiah000",
+      "pattern": "Exception-First Triage ('9 notifications. 4 need you.') \u2014 filters noise to actionable Stock & Attention items"
+    },
+    {
+      "corpus_index": "242",
+      "shortcode": "DhVVkxCiERk",
+      "creator": "@ignat.designer",
+      "pattern": "Signal Compression ('1,284 signals in. 3 out.') \u2014 surfaces only human-actionable exceptions"
+    },
+    {
+      "corpus_index": "163",
+      "shortcode": "Df6pH6MsJ13",
+      "creator": "@ignat.designer",
+      "pattern": "Decision-First Dashboard \u2014 a dashboard is where someone decides what to do next, not a passive report"
+    },
+    {
+      "corpus_index": "247",
+      "shortcode": "DhSSk3TCoYU",
+      "creator": "@ignat.designer",
+      "pattern": "Modular StatBlock & RunsChart Anatomy \u2014 1 metric + 1 delta badge + 1 micro-context"
+    },
+    {
+      "corpus_index": "212",
+      "shortcode": "DhNbeHnz6u-",
+      "creator": "@nuvio.on",
+      "pattern": "Risk-Sorted Financial Ledger \u2014 overdue payroll/accounts sorted by deadline and rupee exposure"
+    },
+    {
+      "corpus_index": "224",
+      "shortcode": "DhVJ2rICz41",
+      "creator": "@nuvio.on",
+      "pattern": "Deadline & Exposure Badge \u2014 single-glance pending count + financial total"
+    },
+    {
+      "corpus_index": "230",
+      "shortcode": "DhQX-RkiF3z",
+      "creator": "@uiuxcenter",
+      "pattern": "Single-Metric Target Ring \u2014 acceptable <=3-slice ring usage for single KPI progress"
+    },
+    {
+      "corpus_index": "214",
+      "shortcode": "DhS5nyqBYgu",
+      "creator": "@arounda.agency",
+      "pattern": "Time-Series Trend & Recovery Curve \u2014 continuous area chart + concentric ring audit"
+    },
+    {
+      "corpus_index": "131",
+      "shortcode": "DhcrdPQxrsQ",
+      "creator": "@uixalamin75",
+      "pattern": "Concentric Ring Complication Audit \u2014 demonstrates why >3-category rings fail rapid magnitude comparison"
+    },
+    {
+      "corpus_index": "107",
+      "shortcode": "DhcSMF-xDhd",
+      "creator": "@builtbyzeroth",
+      "pattern": "Tabular Number Transitions \u2014 enforces tnum/lnum inside clipToBounds to eliminate horizontal jitter"
+    },
+    {
+      "corpus_index": "001",
+      "shortcode": "DhXmjpEADmv",
+      "creator": "@uiximran",
+      "pattern": "12 Soft Animated Charts \u2014 bar, dot, and trend transitions"
+    },
+    {
+      "corpus_index": "099",
+      "shortcode": "DhZyaAvsM2g",
+      "creator": "@uixlokesh",
+      "pattern": "12 Live Financial Charts \u2014 Cobalt/Emerald/Coral high-contrast series"
+    },
+    {
+      "corpus_index": "056",
+      "shortcode": "DhUS7bABLaR",
+      "creator": "@uxmurad",
+      "pattern": "Liquid Finance App \u2014 interactive floating callout tooltips on Cubic-Bezier area charts"
+    },
+    {
+      "corpus_index": "140",
+      "shortcode": "Dhc4O-liCh_",
+      "creator": "@uiuxcenter",
+      "pattern": "Finexy Finance SaaS \u2014 clean revenue sparklines and ledger tables"
+    },
+    {
+      "corpus_index": "241",
+      "shortcode": "DhPq-ByxY8j",
+      "creator": "@renderloop.ui",
+      "pattern": "Sales CRM & Invoicing \u2014 overdue invoice ledger with clear status badges"
+    }
+  ],
+  "reference_images": [
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/084_uxmurad_DhZd0gBAKAy.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/014_nuvio.on_Dhdhb9gvlb_.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/042_builtbyzeroth_DhcSMF-xDhd.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/148_uiximran_DhXmjpEADmv.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/050_uixlokesh_DhZyaAvsM2g.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/093_uxmurad_DhUS7bABLaR.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/009_uiuxcenter_Dhc4O-liCh_.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/018_uixalamin75_DhcrdPQxrsQ.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/002_ignat.designer_DhSSk3TCoYU.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/007_ignat.designer_DhVVkxCiERk.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/008_renderloop.ui_DhPq-ByxY8j.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/019_uiuxcenter_DhQX-RkiF3z.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/025_nuvio.on_DhVJ2rICz41.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/035_arounda.agency_DhS5nyqBYgu.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/037_nuvio.on_DhNbeHnz6u-.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/086_ignat.designer_Df6pH6MsJ13.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/099_ui.iliasmiah000_Dff4xY7hbYx.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_1.jpg"
+  ],
+  "local_images_dir": "images",
+  "local_images": [
+    "images/084_uxmurad_DhZd0gBAKAy.jpg",
+    "images/014_nuvio.on_Dhdhb9gvlb_.jpg",
+    "images/042_builtbyzeroth_DhcSMF-xDhd.jpg",
+    "images/148_uiximran_DhXmjpEADmv.jpg",
+    "images/050_uixlokesh_DhZyaAvsM2g.jpg",
+    "images/093_uxmurad_DhUS7bABLaR.jpg",
+    "images/009_uiuxcenter_Dhc4O-liCh_.jpg",
+    "images/018_uixalamin75_DhcrdPQxrsQ.jpg",
+    "images/002_ignat.designer_DhSSk3TCoYU.jpg",
+    "images/007_ignat.designer_DhVVkxCiERk.jpg",
+    "images/008_renderloop.ui_DhPq-ByxY8j.jpg",
+    "images/019_uiuxcenter_DhQX-RkiF3z.jpg",
+    "images/025_nuvio.on_DhVJ2rICz41.jpg",
+    "images/035_arounda.agency_DhS5nyqBYgu.jpg",
+    "images/037_nuvio.on_DhNbeHnz6u-.jpg",
+    "images/086_ignat.designer_Df6pH6MsJ13.jpg",
+    "images/099_ui.iliasmiah000_Dff4xY7hbYx.jpg",
+    "images/instavault_older_sheet_1.jpg"
+  ]
+}
