@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from pydantic import BaseModel, Field
@@ -318,3 +320,48 @@ class DesignDecisionEngine:
                 )
             )
         return results
+
+
+_COMPONENT_TO_CATEGORY: Dict[str, str] = {
+    "color": "01_color_and_contrast",
+    "typography": "02_typography_and_numerals",
+    "card": "03_shapes_radii_and_surfaces",
+    "bento": "05_layout_bento_and_spacing",
+    "chart": "09_data_viz_and_financial_ledgers",
+    "ai": "11_ai_intent_and_adaptive_ui",
+    "orb": "11_ai_intent_and_adaptive_ui",
+}
+
+
+def query_design_knowledge(
+    territory: str = "T1_WARM_EDITORIAL",
+    component_type: str = "bento",
+    max_items: int = 5,
+) -> Dict[str, Any]:
+    """Query `categories/INDEX.json` + `instavault_248_knowledge.json` for grounded design rules."""
+    base_dir = Path(__file__).resolve().parent
+    index_path = base_dir / "categories" / "INDEX.json"
+    if not index_path.is_file():
+        return {"territory": territory, "category_id": None, "items": []}
+
+    index_data = json.loads(index_path.read_text(encoding="utf-8"))
+    target_cat = _COMPONENT_TO_CATEGORY.get(
+        component_type.strip().lower(),
+        "12_ui_design_territories_and_systems",
+    )
+    cats = {c["category_id"]: c for c in index_data.get("categories", [])}
+    cat_meta = cats.get(target_cat) or cats.get("12_ui_design_territories_and_systems")
+    items: List[Dict[str, Any]] = []
+    if cat_meta:
+        items_dir = base_dir / "categories" / cat_meta["items_dir"]
+        if items_dir.is_dir():
+            for item_dir in sorted(items_dir.iterdir())[:max_items]:
+                kjson = item_dir / "knowledge.json"
+                if kjson.is_file():
+                    items.append(json.loads(kjson.read_text(encoding="utf-8")))
+    return {
+        "territory": territory,
+        "category_id": cat_meta["category_id"] if cat_meta else target_cat,
+        "title": cat_meta["title"] if cat_meta else "",
+        "items": items,
+    }

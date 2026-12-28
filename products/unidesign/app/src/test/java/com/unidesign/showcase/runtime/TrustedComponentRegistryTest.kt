@@ -39,7 +39,7 @@ class TrustedComponentRegistryTest {
     )
 
     @Test
-    fun `canonical P2 catalogue loads all 7 components and resolves valid UniPanel op`() {
+    fun `canonical P2 catalogue loads all 11 components and resolves valid UniPanel op`() {
         val registry = loadCanonicalCatalogue()
         assertEquals(
             setOf(
@@ -49,7 +49,11 @@ class TrustedComponentRegistryTest {
                 "UniMetricCard",
                 "UniAttentionItem",
                 "UniDataRow",
-                "ContinuitySurface"
+                "ContinuitySurface",
+                "UniBentoGrid",
+                "UniPosSplitPane",
+                "UniOrb",
+                "UniCortexIntentDock"
             ),
             registry.allComponentIds()
         )

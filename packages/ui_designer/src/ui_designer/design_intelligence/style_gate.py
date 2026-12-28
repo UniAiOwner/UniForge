@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import warnings
 from datetime import datetime, timezone
 from enum import StrEnum
 from pathlib import Path
@@ -34,6 +35,13 @@ class StylePackId(StrEnum):
     MINIMAL_EDITORIAL = "pack_minimal_editorial"
     NEO_BRUTALIST = "pack_neo_brutalist"
     M3_EXPRESSIVE = "pack_m3_expressive"
+
+
+class TerritoryId(StrEnum):
+    T1_WARM_EDITORIAL = "T1_WARM_EDITORIAL"
+    T2_NATURAL_ENTERPRISE = "T2_NATURAL_ENTERPRISE"
+    T3_SOFT_MODERN = "T3_SOFT_MODERN"
+    T4_PRECISION_CONTRAST = "T4_PRECISION_CONTRAST"
 
 
 STYLE_PACK_CATALOG: Dict[str, Dict[str, Any]] = {
@@ -115,13 +123,14 @@ STYLE_PACK_CATALOG: Dict[str, Dict[str, Any]] = {
 class ProjectStyleContract(BaseModel):
     """Locked per-project UI style contract stored at `.unigov/ui_style_lock.json`."""
 
-    schema_version: str = "1.0"
+    schema_version: str = "2.0"
     project_name: str
     environment: Literal["bright_showroom", "indoor_office", "low_light"] = "bright_showroom"
     operator_speed: Literal["pos_rapid", "erp_audit", "brand_portal"] = "pos_rapid"
     density: Literal["spacious", "balanced", "compact", "high_density"] = "balanced"
     numeric_precision: Literal["financial_tabular", "standard"] = "financial_tabular"
     style_pack_id: StylePackId = StylePackId.BENTO_GRID
+    territory_id: TerritoryId = TerritoryId.T1_WARM_EDITORIAL
     brand_seed: Optional[str] = Field(default=None, description="Optional #RRGGBB brand accent override")
     composition_mode: Literal["bento_grid", "pos_split", "master_detail", "single_column", "dense_table"] = "bento_grid"
     a11y_floor: Literal["aa_48dp", "aaa_52dp", "budget_no_blur"] = "aa_48dp"
@@ -190,7 +199,7 @@ def get_style_interview_questions() -> List[Dict[str, Any]]:
 def validate_style_schema_compatibility(
     contract: ProjectStyleContract,
     *,
-    expected_major: str = "1",
+    expected_major: str = "2",
 ) -> None:
     """Fail closed if `.unigov/ui_style_lock.json` schema_version major mismatches uniui-tokens."""
     major = contract.schema_version.split(".", 1)[0].strip()
@@ -220,6 +229,17 @@ def load_style_lock(
             )
         return None
     raw = json.loads(lock_file.read_text(encoding="utf-8"))
+    if isinstance(raw, dict) and str(raw.get("schema_version", "")).startswith("1."):
+        warnings.warn(
+            f"Auto-upgrading legacy style lock schema_version '{raw['schema_version']}' -> '2.0' in memory.",
+            UserWarning,
+            stacklevel=2,
+        )
+        raw = {
+            **raw,
+            "schema_version": "2.0",
+            "territory_id": raw.get("territory_id") or TerritoryId.T1_WARM_EDITORIAL.value,
+        }
     contract = ProjectStyleContract.model_validate(raw)
     validate_style_schema_compatibility(contract)
     return contract

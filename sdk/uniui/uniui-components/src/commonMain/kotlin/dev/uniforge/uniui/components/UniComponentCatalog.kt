@@ -18,7 +18,11 @@ enum class UniComponentId(val stableId: String) {
     Panel("uni.panel"),
     MetricCard("uni.metric-card"),
     AttentionItem("uni.attention-item"),
-    DataRow("uni.data-row")
+    DataRow("uni.data-row"),
+    BentoGrid("uni.bento-grid"),
+    PosSplitPane("uni.pos-split-pane"),
+    Orb("uni.orb"),
+    CortexIntentDock("uni.cortex-intent-dock")
 }
 
 enum class UniComponentLifecycle { Stable, Deprecated }

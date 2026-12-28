@@ -37,6 +37,7 @@ _COMPONENT_TYPE_MAP: Dict[str, str] = {
     "data_display": "molecule",
     "container": "organism",
     "continuity_surface": "organism",
+    "shell": "organism",
 }
 
 _PLATFORM_MAP: Dict[str, TargetPlatform] = {

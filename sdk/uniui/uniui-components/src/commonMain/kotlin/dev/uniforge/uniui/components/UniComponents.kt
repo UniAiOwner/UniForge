@@ -43,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -147,13 +148,13 @@ fun UniMoneyText(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.titleMedium,
 ) {
-    val formatted = formatPaise(paise)
+    val formatted = remember(paise) { formatPaise(paise) }
     Text(
         text = formatted,
         modifier = modifier,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        style = style.copy(fontFeatureSettings = "tnum"),
+        style = style.copy(fontFeatureSettings = "tnum, lnum"),
     )
 }
 
@@ -208,19 +209,83 @@ fun UniAdaptiveContainer(
 ) {
     val style = LocalUniStyle.current
     val ordered = slots.sortedBy { it.priority }
+    val shape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp)
     when (style.compositionMode) {
         UniCompositionMode.SINGLE_COLUMN, UniCompositionMode.DENSE_TABLE -> {
             Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ordered.forEach { slot -> slot.content() }
             }
         }
-        UniCompositionMode.BENTO_GRID, UniCompositionMode.POS_SPLIT, UniCompositionMode.MASTER_DETAIL -> {
+        UniCompositionMode.POS_SPLIT -> {
+            UniPosSplitPane(
+                primary = { ordered.firstOrNull()?.content?.invoke() },
+                secondary = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ordered.drop(1).forEach { it.content() }
+                    }
+                },
+                modifier = modifier,
+            )
+        }
+        UniCompositionMode.BENTO_GRID, UniCompositionMode.MASTER_DETAIL -> {
             Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ordered.forEach { slot ->
-                    Surface(modifier = Modifier.weight(slot.spanWeight.coerceAtLeast(0.5f))) {
-                        slot.content()
+                    Box(
+                        modifier = Modifier
+                            .weight(slot.spanWeight.coerceAtLeast(0.5f))
+                            .platformSurfaceEffect(UniSurfaceTier.L1_CARD, shape, style),
+                    ) {
+                        CompositionLocalProvider(LocalContentColor provides style.colors.onSurface) {
+                            slot.content()
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Reusable Bento Grid container enforcing 12dp gutter rhythm and style-reactive surface physics. */
+@Composable
+fun UniBentoGrid(
+    slots: List<UniSlotSpec>,
+    modifier: Modifier = Modifier,
+) {
+    UniAdaptiveContainer(slots = slots, modifier = modifier)
+}
+
+/** Reusable 60/40 POS Split Pane for Retail / Pharmacy counter workspaces. */
+@Composable
+fun UniPosSplitPane(
+    primary: @Composable () -> Unit,
+    secondary: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    primaryWeight: Float = 0.6f,
+) {
+    val style = LocalUniStyle.current
+    val shape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp)
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(primaryWeight.coerceIn(0.3f, 0.8f))
+                .platformSurfaceEffect(UniSurfaceTier.L1_CARD, shape, style)
+                .padding(UniDimensions.SpaceMd),
+        ) {
+            CompositionLocalProvider(LocalContentColor provides style.colors.onSurface) {
+                primary()
+            }
+        }
+        Box(
+            modifier = Modifier
+                .weight((1f - primaryWeight).coerceIn(0.2f, 0.7f))
+                .platformSurfaceEffect(UniSurfaceTier.L2_HERO, shape, style)
+                .padding(UniDimensions.SpaceMd),
+        ) {
+            CompositionLocalProvider(LocalContentColor provides style.colors.onSurface) {
+                secondary()
             }
         }
     }
@@ -467,17 +532,12 @@ fun UniPanel(
         }
     } else Modifier
 
-    Card(
-        modifier = surfaceModifier,
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = null,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            Modifier.fillMaxWidth().then(innerGlowModifier).padding(UniDimensions.SpaceLg),
-            verticalArrangement = Arrangement.spacedBy(UniDimensions.SpaceMd)
-        ) {
+    Box(modifier = surfaceModifier) {
+        CompositionLocalProvider(LocalContentColor provides style.colors.onSurface) {
+            Column(
+                Modifier.fillMaxWidth().then(innerGlowModifier).padding(UniDimensions.SpaceLg),
+                verticalArrangement = Arrangement.spacedBy(UniDimensions.SpaceMd)
+            ) {
             if (title != null || supportingText != null || actions != null) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -509,6 +569,7 @@ fun UniPanel(
                 }
             }
             content()
+        }
         }
     }
 }

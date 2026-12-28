@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import dev.uniforge.uniui.tokens.LocalUniStyle
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -395,6 +396,7 @@ fun UniBulkActionToolbar(
     selectionLabel: String = if (selectedCount == 1) "$selectedCount item selected" else "$selectedCount items selected",
     clearLabel: String = "Clear"
 ) {
+    val style = LocalUniStyle.current
     val semantic = UniTheme.semanticColors
     val compactScale = LocalDensity.current.fontScale < 1.4f
 
@@ -405,11 +407,12 @@ fun UniBulkActionToolbar(
             .semantics {
                 liveRegion = LiveRegionMode.Polite
             },
-        shape = RoundedCornerShape(UniDimensions.RadiusLg),
-        color = if (semantic.isDark) semantic.surfaceRaised else MaterialTheme.colorScheme.secondaryContainer,
+        shape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp),
+        color = style.colors.surfaceContainer,
+        contentColor = style.colors.onSurface,
         border = BorderStroke(
             width = 1.dp,
-            color = if (semantic.isDark) semantic.borderStrong else MaterialTheme.colorScheme.outlineVariant
+            color = style.colors.outline
         )
     ) {
         Column(

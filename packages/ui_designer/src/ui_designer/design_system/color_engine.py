@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Dict, Tuple
+from typing import Any, Dict, Sequence, Tuple, Union
+
+ColorInput = Union[str, Sequence[float], Any]
 
 _HEX6_RE = re.compile(r"[0-9a-fA-F]{6}")
 
@@ -82,9 +84,23 @@ _APCA_DELTA_Y_MIN = 0.0005
 _M3_TONE_STOPS = (0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100)
 
 
-def _apca_luminance(hex_color: str) -> float:
+def _to_srgb_tuple(color: ColorInput) -> Tuple[float, float, float]:
+    """Normalize `#RRGGBB` hex strings or 3-channel `(R, G, B)` sequences/arrays to `[0, 255]`."""
+    if isinstance(color, str):
+        r, g, b = _hex_to_rgb(color)
+        return float(r), float(g), float(b)
+    if len(color) < 3:
+        raise ValueError(f"Expected 3-channel sRGB color, got length {len(color)}")
+    return (
+        max(0.0, min(255.0, float(color[0]))),
+        max(0.0, min(255.0, float(color[1]))),
+        max(0.0, min(255.0, float(color[2]))),
+    )
+
+
+def _apca_luminance(color: ColorInput) -> float:
     """Compute SAPC-APCA Y luminance using 2.4 sRGB exponent."""
-    r, g, b = _hex_to_rgb(hex_color)
+    r, g, b = _to_srgb_tuple(color)
     y = (
         0.2126729 * ((r / 255.0) ** 2.4)
         + 0.7151522 * ((g / 255.0) ** 2.4)
@@ -95,13 +111,14 @@ def _apca_luminance(hex_color: str) -> float:
     return y
 
 
-def apca_contrast(fg_hex: str, bg_hex: str) -> float:
+def apca_contrast(fg_color: ColorInput, bg_color: ColorInput) -> float:
     """
     Compute SAPC-APCA (0.0.98G-4g) perceptual lightness contrast (Lc in [-108, +106]).
+    Accepts `#RRGGBB` hex strings or 3-channel `(R, G, B)` sequences/arrays in `[0, 255]`.
     Positive Lc = dark text on light background; negative Lc = light text on dark background.
     """
-    y_txt = _apca_luminance(fg_hex)
-    y_bg = _apca_luminance(bg_hex)
+    y_txt = _apca_luminance(fg_color)
+    y_bg = _apca_luminance(bg_color)
     if abs(y_bg - y_txt) < _APCA_DELTA_Y_MIN:
         return 0.0
 
@@ -117,14 +134,24 @@ def apca_contrast(fg_hex: str, bg_hex: str) -> float:
     return round((sapc + _APCA_LO_WOB_OFFSET) * 100.0, 2)
 
 
-def meets_apca_body(fg_hex: str, bg_hex: str, min_lc: float = 60.0) -> bool:
-    """Returns True when |Lc| >= min_lc (APCA body text readability standard)."""
-    return abs(apca_contrast(fg_hex, bg_hex)) >= min_lc
+def meets_apca_body(fg_color: ColorInput, bg_color: ColorInput, min_lc: float = 75.0) -> bool:
+    """Returns True when |Lc| >= min_lc (GATE-APCA-BODY standard for body/ledger text)."""
+    return abs(apca_contrast(fg_color, bg_color)) >= min_lc
 
 
-def meets_apca_large(fg_hex: str, bg_hex: str, min_lc: float = 45.0) -> bool:
+def meets_apca_ui(fg_color: ColorInput, bg_color: ColorInput, min_lc: float = 60.0) -> bool:
+    """Returns True when |Lc| >= min_lc (APCA standard for UI labels/CTA fills)."""
+    return abs(apca_contrast(fg_color, bg_color)) >= min_lc
+
+
+def meets_apca_large(fg_color: ColorInput, bg_color: ColorInput, min_lc: float = 45.0) -> bool:
     """Returns True when |Lc| >= min_lc (APCA large/display text readability standard)."""
-    return abs(apca_contrast(fg_hex, bg_hex)) >= min_lc
+    return abs(apca_contrast(fg_color, bg_color)) >= min_lc
+
+
+def meets_wcag_border(fg_hex: str, bg_hex: str, min_ratio: float = 3.0) -> bool:
+    """Returns True when WCAG non-text border/focus contrast >= 3.0:1 (GATE-WCAG-BORDER)."""
+    return contrast_ratio(fg_hex, bg_hex) >= min_ratio
 
 
 def hex_to_cie_tone(hex_color: str) -> float:

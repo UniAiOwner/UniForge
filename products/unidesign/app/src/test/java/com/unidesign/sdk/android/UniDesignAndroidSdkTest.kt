@@ -86,7 +86,11 @@ class UniDesignAndroidSdkTest {
                 "UniMetricCard",
                 "UniAttentionItem",
                 "UniDataRow",
-                "ContinuitySurface"
+                "ContinuitySurface",
+                "UniBentoGrid",
+                "UniPosSplitPane",
+                "UniOrb",
+                "UniCortexIntentDock"
             ),
             sdk.supportedComponentsForAndroid()
         )

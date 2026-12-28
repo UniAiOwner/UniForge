@@ -15,15 +15,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.uniforge.uniui.tokens.LocalUniStyle
+import dev.uniforge.uniui.tokens.UniSurfaceTier
+import dev.uniforge.uniui.tokens.platformSurfaceEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,6 +79,7 @@ fun UniAreaChartCard(
     modifier: Modifier = Modifier
 ) {
     if (seriesOptions.isEmpty()) return
+    val style = LocalUniStyle.current
     val semantic = UniTheme.semanticColors
     val compactScale = LocalDensity.current.fontScale < 1.4f
     var selectedRangeIndex by remember { mutableIntStateOf(0) }
@@ -84,25 +90,25 @@ fun UniAreaChartCard(
 
     val safeIndex = scrubbedIndex.coerceIn(0, (activeSeries.points.size - 1).coerceAtLeast(0))
     val activePoint = activeSeries.points.getOrNull(safeIndex)
-    val lineColor = MaterialTheme.colorScheme.primary
-    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val lineColor = style.colors.primary
+    val gridColor = style.colors.outline.copy(alpha = 0.55f)
     val deltaBg = if (activeSeries.deltaPositive) semantic.emeraldSoft else semantic.roseSoft
     val deltaFg = if (activeSeries.deltaPositive) semantic.onEmeraldSoft else semantic.onRoseSoft
+    val shape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp)
 
-    Surface(
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .platformSurfaceEffect(tier = UniSurfaceTier.L1_CARD, shape = shape, style = style)
             .testTag("uni-area-chart-card"),
-        shape = RoundedCornerShape(UniDimensions.RadiusLg),
-        color = if (semantic.isDark) semantic.surfaceRaised else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (semantic.isDark) semantic.borderStrong else MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(UniDimensions.SpaceMd),
-            verticalArrangement = Arrangement.spacedBy(UniDimensions.SpaceMd)
-        ) {
+        CompositionLocalProvider(LocalContentColor provides style.colors.onSurface) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(UniDimensions.SpaceMd),
+                verticalArrangement = Arrangement.spacedBy(UniDimensions.SpaceMd)
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -284,6 +290,7 @@ fun UniAreaChartCard(
                     )
                 }
             }
+        }
         }
     }
 }

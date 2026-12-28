@@ -7,9 +7,9 @@
   "themes": {
     "light": {
       "color": {
-        "canvas": "#FFF8F4",
+        "canvas": "#F5F3EE",
         "surface": "#FFFFFF",
-        "surfaceSubtle": "#FFF1E8",
+        "surfaceSubtle": "#EDE9E0",
         "surfaceRaised": "#FFFFFF",
         "text": "#172033",
         "textSecondary": "#525D73",
@@ -58,10 +58,10 @@
     },
     "dark": {
       "color": {
-        "canvas": "#141110",
-        "surface": "#1D1816",
-        "surfaceRaised": "#261F1C",
-        "surfaceSubtle": "#2B231F",
+        "canvas": "#0E1116",
+        "surface": "#141922",
+        "surfaceRaised": "#1B212C",
+        "surfaceSubtle": "#232A36",
         "text": "#FFF6F0",
         "textSecondary": "#CFC3BA",
         "border": "#3B302B",
@@ -106,6 +106,10 @@
         "skeletonHighlight": "#382D28"
       }
     }
+  },
+  "dataViz": {
+    "chartSeriesLight": ["#B86B00", "#0072B2", "#007A58", "#8F6500", "#005A8D", "#C24521", "#9E3B75", "#172033"],
+    "chartSeriesDark": ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#4DA6FF", "#FF7A45", "#CC79A7", "#E6EDF3"]
   },
   "shape": {
     "radiusDp": {
@@ -213,9 +217,9 @@
     { "name": "light.secondary", "foreground": "#FFFFFF", "background": "#1D2B44", "ratio": 14.18, "target": 4.5 },
     { "name": "light.secondaryContainer", "foreground": "#1D2B44", "background": "#E3EAF4", "ratio": 11.71, "target": 4.5 },
     { "name": "light.tertiary", "foreground": "#1D2B44", "background": "#B7D0DC", "ratio": 8.82, "target": 4.5 },
-    { "name": "light.background", "foreground": "#172033", "background": "#FFF8F4", "ratio": 15.48, "target": 4.5 },
+    { "name": "light.background", "foreground": "#172033", "background": "#F5F3EE", "ratio": 14.67, "target": 4.5 },
     { "name": "light.surface", "foreground": "#172033", "background": "#FFFFFF", "ratio": 16.27, "target": 4.5 },
-    { "name": "light.surfaceVariant", "foreground": "#525D73", "background": "#FFF1E8", "ratio": 5.99, "target": 4.5 },
+    { "name": "light.surfaceVariant", "foreground": "#525D73", "background": "#EDE9E0", "ratio": 5.46, "target": 4.5 },
     { "name": "light.error", "foreground": "#FFFFFF", "background": "#B91C2C", "ratio": 6.43, "target": 4.5 },
     { "name": "light.success", "foreground": "#FFFFFF", "background": "#1A744B", "ratio": 5.76, "target": 4.5 },
     { "name": "light.warning", "foreground": "#FFFFFF", "background": "#9A5B0B", "ratio": 5.42, "target": 4.5 },
@@ -225,18 +229,18 @@
     { "name": "dark.secondary", "foreground": "#142238", "background": "#AFC4E4", "ratio": 9.0, "target": 4.5 },
     { "name": "dark.secondaryContainer", "foreground": "#DCE7F7", "background": "#293A57", "ratio": 9.15, "target": 4.5 },
     { "name": "dark.tertiary", "foreground": "#132D36", "background": "#A8CEDB", "ratio": 8.59, "target": 4.5 },
-    { "name": "dark.background", "foreground": "#FFF6F0", "background": "#141110", "ratio": 17.62, "target": 4.5 },
-    { "name": "dark.surface", "foreground": "#FFF6F0", "background": "#1D1816", "ratio": 16.49, "target": 4.5 },
-    { "name": "dark.surfaceRaised", "foreground": "#FFF6F0", "background": "#261F1C", "ratio": 15.20, "target": 4.5 },
-    { "name": "dark.surfaceVariant", "foreground": "#CFC3BA", "background": "#2B231F", "ratio": 8.93, "target": 4.5 },
+    { "name": "dark.background", "foreground": "#FFF6F0", "background": "#0E1116", "ratio": 17.73, "target": 4.5 },
+    { "name": "dark.surface", "foreground": "#FFF6F0", "background": "#141922", "ratio": 16.52, "target": 4.5 },
+    { "name": "dark.surfaceRaised", "foreground": "#FFF6F0", "background": "#1B212C", "ratio": 15.14, "target": 4.5 },
+    { "name": "dark.surfaceVariant", "foreground": "#CFC3BA", "background": "#232A36", "ratio": 8.36, "target": 4.5 },
     { "name": "dark.error", "foreground": "#690005", "background": "#FFB4AB", "ratio": 7.72, "target": 4.5 },
     { "name": "dark.success", "foreground": "#0B3822", "background": "#85D4A8", "ratio": 7.47, "target": 4.5 },
     { "name": "dark.warning", "foreground": "#422A02", "background": "#F3C363", "ratio": 8.18, "target": 4.5 },
     { "name": "dark.info", "foreground": "#0C2D4D", "background": "#96C7F2", "ratio": 7.84, "target": 4.5 },
-    { "name": "dark.success.onSurface", "foreground": "#85D4A8", "background": "#1D1816", "ratio": 10.03, "target": 4.5 },
-    { "name": "dark.warning.onSurface", "foreground": "#F3C363", "background": "#1D1816", "ratio": 10.71, "target": 4.5 },
-    { "name": "dark.info.onSurface", "foreground": "#96C7F2", "background": "#1D1816", "ratio": 9.84, "target": 4.5 },
-    { "name": "dark.danger.onSurface", "foreground": "#FFB4AB", "background": "#1D1816", "ratio": 10.35, "target": 4.5 },
+    { "name": "dark.success.onSurface", "foreground": "#85D4A8", "background": "#141922", "ratio": 10.05, "target": 4.5 },
+    { "name": "dark.warning.onSurface", "foreground": "#F3C363", "background": "#141922", "ratio": 10.74, "target": 4.5 },
+    { "name": "dark.info.onSurface", "foreground": "#96C7F2", "background": "#141922", "ratio": 9.86, "target": 4.5 },
+    { "name": "dark.danger.onSurface", "foreground": "#FFB4AB", "background": "#141922", "ratio": 10.38, "target": 4.5 },
     { "name": "light.coralSoft", "foreground": "#9C2F14", "background": "#FDECE7", "ratio": 6.48, "target": 4.5 },
     { "name": "light.rose", "foreground": "#FFFFFF", "background": "#C22E58", "ratio": 5.49, "target": 4.5 },
     { "name": "light.roseSoft", "foreground": "#8F1D3E", "background": "#FCEAF0", "ratio": 7.53, "target": 4.5 },

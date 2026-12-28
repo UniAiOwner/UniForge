@@ -15,10 +15,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -170,6 +175,35 @@ class DashboardScreenSnapshotTest {
             filePath = targetFile.absolutePath,
             roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record)
         )
+        val semanticOut = System.getenv("UNIFORGE_SEMANTIC_BOX_OUTPUT").orEmpty()
+        val semanticFile = if (semanticOut.isNotBlank()) {
+            File(semanticOut)
+        } else {
+            File(targetFile.parentFile, "DashboardScreenSnapshotTest.semantic_boxes.json")
+        }
+        semanticFile.parentFile?.mkdirs()
+        val boxesArray = JSONArray()
+        fun collectBoxes(node: SemanticsNode) {
+            val bounds = node.boundsInRoot
+            if (node.children.isEmpty() && bounds.width > 0f && bounds.height > 0f) {
+                val cfg = node.config
+                val tag = if (cfg.contains(SemanticsProperties.TestTag)) cfg[SemanticsProperties.TestTag] else "node_${node.id}"
+                val textList = if (cfg.contains(SemanticsProperties.Text)) cfg[SemanticsProperties.Text].joinToString(" ") { it.text } else ""
+                val clickable = cfg.contains(SemanticsActions.OnClick)
+                val obj = JSONObject()
+                    .put("node_id", tag)
+                    .put("left_dp", bounds.left / densityScale)
+                    .put("top_dp", bounds.top / densityScale)
+                    .put("right_dp", bounds.right / densityScale)
+                    .put("bottom_dp", bounds.bottom / densityScale)
+                    .put("interactive", clickable)
+                    .put("text", textList)
+                boxesArray.put(obj)
+            }
+            node.children.forEach(::collectBoxes)
+        }
+        collectBoxes(composeRule.onRoot().fetchSemanticsNode())
+        semanticFile.writeText(boxesArray.toString(2))
     }
 
     private fun buildWindowInsets(

@@ -13,81 +13,22 @@ import numpy as np
 from PIL import Image
 from pydantic import BaseModel, Field
 
-from ui_designer.design_system.color_engine import _hex_to_rgb, contrast_ratio
+from ui_designer.design_system.color_engine import (
+    ColorInput,
+    apca_contrast,
+    contrast_ratio,
+)
 
 _FLOAT_CURRENCY_RE = re.compile(
     r"\b(?:price|amount|total|cost|dp|mop|nls|paise|rupees|balance|tax|gst|discount)\w*\s*:\s*(?:Float|Double)\b"
 )
 _SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 
-# SAPC-APCA (0.0.98G-4g) constants
-_APCA_SA_98G_NORM_BG = 0.56
-_APCA_SA_98G_NORM_TXT = 0.57
-_APCA_SA_98G_REV_TXT = 0.62
-_APCA_SA_98G_REV_BG = 0.65
-_APCA_BLK_THRS = 0.022
-_APCA_BLK_CLMP = 1.414
-_APCA_SCALE_BOW = 1.14
-_APCA_SCALE_WOB = 1.14
-_APCA_LO_BOW_OFFSET = 0.027
-_APCA_LO_WOB_OFFSET = 0.027
-_APCA_LO_CLIP = 0.1
-_APCA_DELTA_Y_MIN = 0.0005
-
-ColorInput = Union[str, Sequence[float], np.ndarray]
 ImageInput = Union[str, Path, Image.Image, np.ndarray]
 
 
 class QAProofError(RuntimeError):
     """Raised when `.unigov/ui_qa_proof.json` is missing, stale, tampered, or BLOCKED."""
-
-
-def _to_srgb_tuple(color: ColorInput) -> Tuple[float, float, float]:
-    if isinstance(color, str):
-        r, g, b = _hex_to_rgb(color)
-        return float(r), float(g), float(b)
-    if len(color) < 3:
-        raise ValueError(f"Expected 3-channel sRGB color, got length {len(color)}")
-    return (
-        max(0.0, min(255.0, float(color[0]))),
-        max(0.0, min(255.0, float(color[1]))),
-        max(0.0, min(255.0, float(color[2]))),
-    )
-
-
-def _apca_luminance_srgb(rgb: Tuple[float, float, float]) -> float:
-    r, g, b = rgb
-    y = (
-        0.2126729 * ((r / 255.0) ** 2.4)
-        + 0.7151522 * ((g / 255.0) ** 2.4)
-        + 0.0721750 * ((b / 255.0) ** 2.4)
-    )
-    if y < _APCA_BLK_THRS:
-        y += (_APCA_BLK_THRS - y) ** _APCA_BLK_CLMP
-    return y
-
-
-def apca_contrast(fg_srgb: ColorInput, bg_srgb: ColorInput) -> float:
-    """Compute SAPC-APCA (0.0.98G-4g) perceptual lightness contrast Lc in [-108, +106].
-
-    Accepts `#RRGGBB` hex strings or 3-channel `(R, G, B)` sRGB sequences/arrays in `[0, 255]`.
-    Enforces `|Lc| >= 60` for body text and `|Lc| >= 45` for large/header text.
-    """
-    y_txt = _apca_luminance_srgb(_to_srgb_tuple(fg_srgb))
-    y_bg = _apca_luminance_srgb(_to_srgb_tuple(bg_srgb))
-    if abs(y_bg - y_txt) < _APCA_DELTA_Y_MIN:
-        return 0.0
-
-    if y_bg > y_txt:
-        sapc = ((y_bg ** _APCA_SA_98G_NORM_BG) - (y_txt ** _APCA_SA_98G_NORM_TXT)) * _APCA_SCALE_BOW
-        if sapc < _APCA_LO_CLIP:
-            return 0.0
-        return round((sapc - _APCA_LO_BOW_OFFSET) * 100.0, 2)
-
-    sapc = ((y_bg ** _APCA_SA_98G_REV_BG) - (y_txt ** _APCA_SA_98G_REV_TXT)) * _APCA_SCALE_WOB
-    if sapc > -_APCA_LO_CLIP:
-        return 0.0
-    return round((sapc + _APCA_LO_WOB_OFFSET) * 100.0, 2)
 
 
 class SemanticBox(BaseModel):
@@ -204,7 +145,7 @@ def sample_rendered_region_apca(
         fg_rgb, bg_rgb = _extract_fg_bg_from_crop(crop)
         lc = apca_contrast(fg_rgb, bg_rgb)
         abs_lc = abs(lc)
-        min_lc = 45.0 if box.is_large_text else 60.0
+        min_lc = 45.0 if box.is_large_text else 75.0
         results.append(
             MaskedRegionAPCAResult(
                 node_id=box.node_id,
@@ -302,7 +243,7 @@ def inspect_layout_bounds(
 
         if a.fg_hex and a.bg_hex:
             lc = abs(apca_contrast(a.fg_hex, a.bg_hex))
-            min_lc = 45.0 if a.is_large_text else 60.0
+            min_lc = 45.0 if a.is_large_text else 75.0
             wcag = contrast_ratio(a.fg_hex, a.bg_hex)
             if lc < min_lc or wcag < (3.0 if a.is_large_text else 4.5):
                 contrast_viols += 1
@@ -403,3 +344,41 @@ def verify_ui_qa_proof(
             f"QA_PROOF_SHA256_MISMATCH: proof='{digest}' != expected='{expected_artifact_sha256}'."
         )
     return payload
+
+
+def inspect_pixels_only(rendered_image: ImageInput) -> Dict[str, Any]:
+    """Pixels-only `PIL + numpy` checks (blank/FLAG_SECURE, ink density, 60-30-10 luminance)."""
+    rgb = _load_rgb_array(rendered_image).astype(np.float32)
+    luma = (0.2126 * rgb[:, :, 0] + 0.7152 * rgb[:, :, 1] + 0.0722 * rgb[:, :, 2]) / 255.0
+    std_luma = float(np.std(luma))
+    mean_luma = float(np.mean(luma))
+    ink_ratio = float(np.mean(luma < 0.45))
+    whitespace_ratio = float(np.mean(luma > 0.85))
+    return {
+        "blank_or_flag_secure": std_luma < 0.015,
+        "luma_std": round(std_luma, 4),
+        "luma_mean": round(mean_luma, 4),
+        "ink_density_ratio": round(ink_ratio, 4),
+        "whitespace_ratio": round(whitespace_ratio, 4),
+    }
+
+
+def inspect_exported_semantics_json(
+    image_path: Path,
+    semantic_json_path: Path,
+    *,
+    density_scale: float = 1.0,
+) -> Dict[str, Any]:
+    """Run pixel QA + `SemanticBox` geometry QA on a real Roborazzi/Skiko PNG + exported JSON."""
+    raw_boxes = json.loads(Path(semantic_json_path).read_text(encoding="utf-8"))
+    boxes = [SemanticBox.model_validate(item) for item in raw_boxes]
+    layout_report = inspect_layout_bounds(
+        boxes,
+        rendered_image=image_path,
+        density_scale=density_scale,
+    )
+    return {
+        "pixels": inspect_pixels_only(image_path),
+        "layout": layout_report.model_dump() if hasattr(layout_report, "model_dump") else layout_report,
+    }
+

@@ -36,9 +36,9 @@ export const P3_FINDING_CODES = [
 ] as const;
 export const UNIDESIGN_TOKENS = {
   "light": {
-    "canvas": "#FFF8F4",
+    "canvas": "#F5F3EE",
     "surface": "#FFFFFF",
-    "surfaceSubtle": "#FFF1E8",
+    "surfaceSubtle": "#EDE9E0",
     "surfaceRaised": "#FFFFFF",
     "text": "#172033",
     "textSecondary": "#525D73",
@@ -85,10 +85,10 @@ export const UNIDESIGN_TOKENS = {
     "skeletonHighlight": "#F8F3EE"
   },
   "dark": {
-    "canvas": "#141110",
-    "surface": "#1D1816",
-    "surfaceRaised": "#261F1C",
-    "surfaceSubtle": "#2B231F",
+    "canvas": "#0E1116",
+    "surface": "#141922",
+    "surfaceRaised": "#1B212C",
+    "surfaceSubtle": "#232A36",
     "text": "#FFF6F0",
     "textSecondary": "#CFC3BA",
     "border": "#3B302B",
@@ -674,6 +674,173 @@ export const TRUSTED_COMPONENT_CATALOGUE: readonly RegisteredComponent[] = [
         "task_reference",
         "user_entered_draft",
         "current_progress"
+      ],
+      "reorderable": false,
+      "hideable": false,
+      "maxExperienceLevel": "L2"
+    }
+  },
+  {
+    "componentId": "UniBentoGrid",
+    "componentType": "container",
+    "semanticVersion": "0.2.0",
+    "contractVersion": "0.1.0",
+    "platformSupport": [
+      "android_compose"
+    ],
+    "lifecycleStatus": "active",
+    "sharedConformanceEvidenced": true,
+    "dataSlots": [
+      {
+        "slot_name": "slots",
+        "value_type": "object",
+        "requires_provenance_for_suggestion": false
+      }
+    ],
+    "capability": {
+      "allowedDimensions": [
+        "prioritize",
+        "group",
+        "density",
+        "variant"
+      ],
+      "allowedVariants": [
+        "Standard",
+        "Compact",
+        "Emphasized"
+      ],
+      "allowedProperties": [
+        "variant",
+        "priority_rank"
+      ],
+      "protectedProperties": [
+        "a11y_semantics",
+        "workflow_object_identity"
+      ],
+      "reorderable": true,
+      "hideable": false,
+      "maxExperienceLevel": "L2"
+    }
+  },
+  {
+    "componentId": "UniPosSplitPane",
+    "componentType": "container",
+    "semanticVersion": "0.2.0",
+    "contractVersion": "0.1.0",
+    "platformSupport": [
+      "android_compose"
+    ],
+    "lifecycleStatus": "active",
+    "sharedConformanceEvidenced": true,
+    "dataSlots": [
+      {
+        "slot_name": "primaryWeight",
+        "value_type": "number",
+        "requires_provenance_for_suggestion": false
+      }
+    ],
+    "capability": {
+      "allowedDimensions": [
+        "density",
+        "variant"
+      ],
+      "allowedVariants": [
+        "Standard",
+        "Compact"
+      ],
+      "allowedProperties": [
+        "variant"
+      ],
+      "protectedProperties": [
+        "a11y_semantics",
+        "critical_action_visibility",
+        "workflow_object_identity"
+      ],
+      "reorderable": false,
+      "hideable": false,
+      "maxExperienceLevel": "L2"
+    }
+  },
+  {
+    "componentId": "UniOrb",
+    "componentType": "feedback",
+    "semanticVersion": "0.2.0",
+    "contractVersion": "0.1.0",
+    "platformSupport": [
+      "android_compose"
+    ],
+    "lifecycleStatus": "active",
+    "sharedConformanceEvidenced": true,
+    "dataSlots": [
+      {
+        "slot_name": "state",
+        "value_type": "enum",
+        "requires_provenance_for_suggestion": false
+      }
+    ],
+    "capability": {
+      "allowedDimensions": [
+        "annotate",
+        "variant"
+      ],
+      "allowedVariants": [
+        "Idle",
+        "Listening",
+        "Thinking",
+        "Speaking",
+        "Alert"
+      ],
+      "allowedProperties": [
+        "variant"
+      ],
+      "protectedProperties": [
+        "a11y_semantics"
+      ],
+      "reorderable": false,
+      "hideable": false,
+      "maxExperienceLevel": "L1"
+    }
+  },
+  {
+    "componentId": "UniCortexIntentDock",
+    "componentType": "shell",
+    "semanticVersion": "0.2.0",
+    "contractVersion": "0.1.0",
+    "platformSupport": [
+      "android_compose"
+    ],
+    "lifecycleStatus": "active",
+    "sharedConformanceEvidenced": true,
+    "dataSlots": [
+      {
+        "slot_name": "mode",
+        "value_type": "enum",
+        "requires_provenance_for_suggestion": false
+      },
+      {
+        "slot_name": "experienceLevel",
+        "value_type": "string",
+        "requires_provenance_for_suggestion": false
+      }
+    ],
+    "capability": {
+      "allowedDimensions": [
+        "expand",
+        "collapse",
+        "variant"
+      ],
+      "allowedVariants": [
+        "Expanded",
+        "Compact"
+      ],
+      "allowedProperties": [
+        "variant",
+        "expanded"
+      ],
+      "protectedProperties": [
+        "a11y_semantics",
+        "navigation_identity",
+        "critical_action_visibility"
       ],
       "reorderable": false,
       "hideable": false,

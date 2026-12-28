@@ -172,6 +172,99 @@
         "hideable": false,
         "max_experience_level": "L2"
       }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniBentoGrid",
+      "component_type": "container",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": ["android_compose"],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        { "slot_name": "slots", "value_type": "object", "requires_provenance_for_suggestion": false }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": ["prioritize", "group", "density", "variant"],
+        "allowed_variants": ["Standard", "Compact", "Emphasized"],
+        "allowed_properties": ["variant", "priority_rank"],
+        "protected_properties": ["a11y_semantics", "workflow_object_identity"],
+        "reorderable": true,
+        "hideable": false,
+        "max_experience_level": "L2"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniPosSplitPane",
+      "component_type": "container",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": ["android_compose"],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        { "slot_name": "primaryWeight", "value_type": "number", "requires_provenance_for_suggestion": false }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": ["density", "variant"],
+        "allowed_variants": ["Standard", "Compact"],
+        "allowed_properties": ["variant"],
+        "protected_properties": ["a11y_semantics", "critical_action_visibility", "workflow_object_identity"],
+        "reorderable": false,
+        "hideable": false,
+        "max_experience_level": "L2"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniOrb",
+      "component_type": "feedback",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": ["android_compose"],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        { "slot_name": "state", "value_type": "enum", "requires_provenance_for_suggestion": false }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": ["annotate", "variant"],
+        "allowed_variants": ["Idle", "Listening", "Thinking", "Speaking", "Alert"],
+        "allowed_properties": ["variant"],
+        "protected_properties": ["a11y_semantics"],
+        "reorderable": false,
+        "hideable": false,
+        "max_experience_level": "L1"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniCortexIntentDock",
+      "component_type": "shell",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": ["android_compose"],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        { "slot_name": "mode", "value_type": "enum", "requires_provenance_for_suggestion": false },
+        { "slot_name": "experienceLevel", "value_type": "string", "requires_provenance_for_suggestion": false }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": ["expand", "collapse", "variant"],
+        "allowed_variants": ["Expanded", "Compact"],
+        "allowed_properties": ["variant", "expanded"],
+        "protected_properties": ["a11y_semantics", "navigation_identity", "critical_action_visibility"],
+        "reorderable": false,
+        "hideable": false,
+        "max_experience_level": "L2"
+      }
     }
   ]
 }

@@ -18,7 +18,7 @@ _ALIAS_RE = re.compile(r"^\{([a-zA-Z0-9_.-]+)\}$")
 _HEX_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
 _ARCHETYPE_PALETTES: Dict[str, Dict[str, str]] = {
-    "WARM_EDITORIAL": {"primary": "#C2410C", "secondary": "#0F766E", "error": "#DC2626", "success": "#16A34A", "warning": "#D97706"},
+    "WARM_EDITORIAL": {"primary": "#C24521", "secondary": "#0F766E", "error": "#DC2626", "success": "#16A34A", "warning": "#D97706"},
     "TACTILE_SHOP_POS": {"primary": "#0F766E", "secondary": "#0284C7", "error": "#DC2626", "success": "#16A34A", "warning": "#D97706"},
     "PHARMACY_PRECISION": {"primary": "#0369A1", "secondary": "#0D9488", "error": "#DC2626", "success": "#15803D", "warning": "#B45309"},
     "FINTECH_LEDGER": {"primary": "#1D4ED8", "secondary": "#047857", "error": "#DC2626", "success": "#16A34A", "warning": "#D97706"},

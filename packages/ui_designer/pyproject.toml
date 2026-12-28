@@ -17,6 +17,14 @@ dependencies = [
     "rich>=13.7.0",
     "pyyaml>=6.0",
     "pydantic>=2.7.0",
+    "numpy>=1.26.0",
+    "pillow>=10.0.0",
+    "scipy>=1.14.0",
+]
+
+[project.optional-dependencies]
+vision = [
+    "google-genai>=1.0.0",
 ]
 
 [project.scripts]

@@ -8,8 +8,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = ROOT.parents[1]
 REGISTRY = ROOT / "design/tokens/unidesign.tokens.json"
-THEME = ROOT / "app/src/main/java/com/unidesign/showcase/ui/theme/UniDesignTheme.kt"
+THEME = REPO_ROOT / "sdk/uniui/uniui-tokens/src/commonMain/kotlin/dev/uniforge/uniui/tokens/UniDesignTheme.kt"
 
 COLOR_SYMBOLS = {
     "canvas": "CanvasLight", "surface": "SurfaceLight",

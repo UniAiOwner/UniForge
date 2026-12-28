@@ -28,6 +28,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import dev.uniforge.uniui.tokens.LocalUniStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -68,15 +69,16 @@ fun UniDataTable(
     modifier: Modifier = Modifier,
     onRowClick: ((UniTableRowData) -> Unit)? = null
 ) {
-    val semantic = UniTheme.semanticColors
+    val style = LocalUniStyle.current
     val compactScale = LocalDensity.current.fontScale < 1.4f
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .testTag("uni-data-table"),
-        shape = RoundedCornerShape(UniDimensions.RadiusLg),
-        color = if (semantic.isDark) semantic.surfaceRaised else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (semantic.isDark) semantic.borderStrong else MaterialTheme.colorScheme.outlineVariant)
+        shape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp),
+        color = style.colors.surface,
+        contentColor = style.colors.onSurface,
+        border = BorderStroke(1.dp, style.colors.outline)
     ) {
         Column(
             modifier = Modifier
@@ -161,23 +163,25 @@ fun UniDonutHealthCard(
     segments: List<UniDonutSegment>,
     modifier: Modifier = Modifier
 ) {
+    val style = LocalUniStyle.current
     val semantic = UniTheme.semanticColors
     val total = segments.sumOf { it.value.toDouble() }.toFloat().coerceAtLeast(0.001f)
     val toneColorMap = mapOf(
-        UniSemanticTone.Success to semantic.success,
-        UniSemanticTone.Warning to semantic.warning,
-        UniSemanticTone.Danger to semantic.danger,
-        UniSemanticTone.Info to semantic.indigo,
-        UniSemanticTone.Neutral to MaterialTheme.colorScheme.outline
+        UniSemanticTone.Success to style.colors.success,
+        UniSemanticTone.Warning to style.colors.warning,
+        UniSemanticTone.Danger to style.colors.error,
+        UniSemanticTone.Info to style.colors.primary,
+        UniSemanticTone.Neutral to style.colors.outline
     )
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .testTag("uni-donut-health-card"),
-        shape = RoundedCornerShape(UniDimensions.RadiusLg),
-        color = if (semantic.isDark) semantic.surfaceRaised else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (semantic.isDark) semantic.borderStrong else MaterialTheme.colorScheme.outlineVariant)
+        shape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp),
+        color = style.colors.surface,
+        contentColor = style.colors.onSurface,
+        border = BorderStroke(1.dp, style.colors.outline)
     ) {
         Column(
             modifier = Modifier

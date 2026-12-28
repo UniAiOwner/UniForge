@@ -335,6 +335,181 @@ object GeneratedSharedContracts {
         "hideable": false,
         "max_experience_level": "L2"
       }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniBentoGrid",
+      "component_type": "container",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": [
+        "android_compose"
+      ],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        {
+          "slot_name": "slots",
+          "value_type": "object",
+          "requires_provenance_for_suggestion": false
+        }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": [
+          "prioritize",
+          "group",
+          "density",
+          "variant"
+        ],
+        "allowed_variants": [
+          "Standard",
+          "Compact",
+          "Emphasized"
+        ],
+        "allowed_properties": [
+          "variant",
+          "priority_rank"
+        ],
+        "protected_properties": [
+          "a11y_semantics",
+          "workflow_object_identity"
+        ],
+        "reorderable": true,
+        "hideable": false,
+        "max_experience_level": "L2"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniPosSplitPane",
+      "component_type": "container",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": [
+        "android_compose"
+      ],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        {
+          "slot_name": "primaryWeight",
+          "value_type": "number",
+          "requires_provenance_for_suggestion": false
+        }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": [
+          "density",
+          "variant"
+        ],
+        "allowed_variants": [
+          "Standard",
+          "Compact"
+        ],
+        "allowed_properties": [
+          "variant"
+        ],
+        "protected_properties": [
+          "a11y_semantics",
+          "critical_action_visibility",
+          "workflow_object_identity"
+        ],
+        "reorderable": false,
+        "hideable": false,
+        "max_experience_level": "L2"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniOrb",
+      "component_type": "feedback",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": [
+        "android_compose"
+      ],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        {
+          "slot_name": "state",
+          "value_type": "enum",
+          "requires_provenance_for_suggestion": false
+        }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": [
+          "annotate",
+          "variant"
+        ],
+        "allowed_variants": [
+          "Idle",
+          "Listening",
+          "Thinking",
+          "Speaking",
+          "Alert"
+        ],
+        "allowed_properties": [
+          "variant"
+        ],
+        "protected_properties": [
+          "a11y_semantics"
+        ],
+        "reorderable": false,
+        "hideable": false,
+        "max_experience_level": "L1"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "component_id": "UniCortexIntentDock",
+      "component_type": "shell",
+      "semantic_version": "0.2.0",
+      "contract_version": "0.1.0",
+      "platform_support": [
+        "android_compose"
+      ],
+      "lifecycle_status": "active",
+      "shared_conformance_evidenced": true,
+      "data_slots": [
+        {
+          "slot_name": "mode",
+          "value_type": "enum",
+          "requires_provenance_for_suggestion": false
+        },
+        {
+          "slot_name": "experienceLevel",
+          "value_type": "string",
+          "requires_provenance_for_suggestion": false
+        }
+      ],
+      "capability": {
+        "schema_version": "0.1.0",
+        "allowed_dimensions": [
+          "expand",
+          "collapse",
+          "variant"
+        ],
+        "allowed_variants": [
+          "Expanded",
+          "Compact"
+        ],
+        "allowed_properties": [
+          "variant",
+          "expanded"
+        ],
+        "protected_properties": [
+          "a11y_semantics",
+          "navigation_identity",
+          "critical_action_visibility"
+        ],
+        "reorderable": false,
+        "hideable": false,
+        "max_experience_level": "L2"
+      }
     }
   ]
 }
@@ -349,9 +524,9 @@ object GeneratedSharedContracts {
   "themes": {
     "light": {
       "color": {
-        "canvas": "#FFF8F4",
+        "canvas": "#F5F3EE",
         "surface": "#FFFFFF",
-        "surfaceSubtle": "#FFF1E8",
+        "surfaceSubtle": "#EDE9E0",
         "surfaceRaised": "#FFFFFF",
         "text": "#172033",
         "textSecondary": "#525D73",
@@ -400,10 +575,10 @@ object GeneratedSharedContracts {
     },
     "dark": {
       "color": {
-        "canvas": "#141110",
-        "surface": "#1D1816",
-        "surfaceRaised": "#261F1C",
-        "surfaceSubtle": "#2B231F",
+        "canvas": "#0E1116",
+        "surface": "#141922",
+        "surfaceRaised": "#1B212C",
+        "surfaceSubtle": "#232A36",
         "text": "#FFF6F0",
         "textSecondary": "#CFC3BA",
         "border": "#3B302B",
@@ -448,6 +623,28 @@ object GeneratedSharedContracts {
         "skeletonHighlight": "#382D28"
       }
     }
+  },
+  "dataViz": {
+    "chartSeriesLight": [
+      "#B86B00",
+      "#0072B2",
+      "#007A58",
+      "#8F6500",
+      "#005A8D",
+      "#C24521",
+      "#9E3B75",
+      "#172033"
+    ],
+    "chartSeriesDark": [
+      "#E69F00",
+      "#56B4E9",
+      "#009E73",
+      "#F0E442",
+      "#4DA6FF",
+      "#FF7A45",
+      "#CC79A7",
+      "#E6EDF3"
+    ]
   },
   "shape": {
     "radiusDp": {
@@ -588,8 +785,8 @@ object GeneratedSharedContracts {
     {
       "name": "light.background",
       "foreground": "#172033",
-      "background": "#FFF8F4",
-      "ratio": 15.48,
+      "background": "#F5F3EE",
+      "ratio": 14.67,
       "target": 4.5
     },
     {
@@ -602,8 +799,8 @@ object GeneratedSharedContracts {
     {
       "name": "light.surfaceVariant",
       "foreground": "#525D73",
-      "background": "#FFF1E8",
-      "ratio": 5.99,
+      "background": "#EDE9E0",
+      "ratio": 5.46,
       "target": 4.5
     },
     {
@@ -672,29 +869,29 @@ object GeneratedSharedContracts {
     {
       "name": "dark.background",
       "foreground": "#FFF6F0",
-      "background": "#141110",
-      "ratio": 17.62,
+      "background": "#0E1116",
+      "ratio": 17.73,
       "target": 4.5
     },
     {
       "name": "dark.surface",
       "foreground": "#FFF6F0",
-      "background": "#1D1816",
-      "ratio": 16.49,
+      "background": "#141922",
+      "ratio": 16.52,
       "target": 4.5
     },
     {
       "name": "dark.surfaceRaised",
       "foreground": "#FFF6F0",
-      "background": "#261F1C",
-      "ratio": 15.2,
+      "background": "#1B212C",
+      "ratio": 15.14,
       "target": 4.5
     },
     {
       "name": "dark.surfaceVariant",
       "foreground": "#CFC3BA",
-      "background": "#2B231F",
-      "ratio": 8.93,
+      "background": "#232A36",
+      "ratio": 8.36,
       "target": 4.5
     },
     {
@@ -728,29 +925,29 @@ object GeneratedSharedContracts {
     {
       "name": "dark.success.onSurface",
       "foreground": "#85D4A8",
-      "background": "#1D1816",
-      "ratio": 10.03,
+      "background": "#141922",
+      "ratio": 10.05,
       "target": 4.5
     },
     {
       "name": "dark.warning.onSurface",
       "foreground": "#F3C363",
-      "background": "#1D1816",
-      "ratio": 10.71,
+      "background": "#141922",
+      "ratio": 10.74,
       "target": 4.5
     },
     {
       "name": "dark.info.onSurface",
       "foreground": "#96C7F2",
-      "background": "#1D1816",
-      "ratio": 9.84,
+      "background": "#141922",
+      "ratio": 9.86,
       "target": 4.5
     },
     {
       "name": "dark.danger.onSurface",
       "foreground": "#FFB4AB",
-      "background": "#1D1816",
-      "ratio": 10.35,
+      "background": "#141922",
+      "ratio": 10.38,
       "target": 4.5
     },
     {
@@ -883,7 +1080,11 @@ object GeneratedSharedContracts {
         "UniMetricCard",
         "UniAttentionItem",
         "UniDataRow",
-        "ContinuitySurface"
+        "ContinuitySurface",
+        "UniBentoGrid",
+        "UniPosSplitPane",
+        "UniOrb",
+        "UniCortexIntentDock"
     )
 
     val TOKEN_LIGHT_ROLES: List<String> = listOf(

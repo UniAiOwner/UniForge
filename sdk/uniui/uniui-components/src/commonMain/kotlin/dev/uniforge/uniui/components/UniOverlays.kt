@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import dev.uniforge.uniui.tokens.LocalUniStyle
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -214,12 +215,13 @@ fun UniTooltipCallout(
     text: String,
     modifier: Modifier = Modifier
 ) {
+    val style = LocalUniStyle.current
     val semantic = UniTheme.semanticColors
     Surface(
         modifier = modifier.testTag("uni-tooltip-callout"),
-        shape = RoundedCornerShape(UniDimensions.RadiusMd),
+        shape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp),
         color = semantic.indigoSoft,
-        border = BorderStroke(1.dp, semantic.indigo.copy(alpha = 0.35f))
+        border = BorderStroke(1.dp, style.colors.primary.copy(alpha = 0.35f))
     ) {
         Box(modifier = Modifier.padding(horizontal = UniDimensions.SpaceMd, vertical = UniDimensions.SpaceSm)) {
             Text(

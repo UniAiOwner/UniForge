@@ -28,10 +28,10 @@ import org.jetbrains.compose.resources.Font
  * Keep semantic names stable while values are measured and refined.
  */
 object UniColors {
-    // Light foundations (Warm Ivory + Crisp White + Deep Navy)
-    val CanvasLight = Color(0xFFFFF8F4)
+    // Light foundations (WarmPorcelain + Crisp White + Deep Navy)
+    val CanvasLight = Color(0xFFF5F3EE)
     val SurfaceLight = Color(0xFFFFFFFF)
-    val SurfaceSubtleLight = Color(0xFFFFF1E8)
+    val SurfaceSubtleLight = Color(0xFFEDE9E0)
     val SurfaceRaisedLight = Color(0xFFFFFFFF)
     val Ink = Color(0xFF172033)
     val InkSecondary = Color(0xFF525D73)
@@ -73,11 +73,11 @@ object UniColors {
     val SkeletonBaseLight = Color(0xFFEFE7DF)
     val SkeletonHighlightLight = Color(0xFFF8F3EE)
 
-    // Dark semantic foundations (Warm Obsidian & Espresso Bark; independently composed).
-    val CanvasDark = Color(0xFF141110)
-    val SurfaceDark = Color(0xFF1D1816)
-    val SurfaceRaisedDark = Color(0xFF261F1C)
-    val SurfaceSubtleDark = Color(0xFF2B231F)
+    // Dark semantic foundations (Stepped Obsidian S0..S3).
+    val CanvasDark = Color(0xFF0E1116)
+    val SurfaceDark = Color(0xFF141922)
+    val SurfaceRaisedDark = Color(0xFF1B212C)
+    val SurfaceSubtleDark = Color(0xFF232A36)
     val InkDark = Color(0xFFFFF6F0)
     val InkSecondaryDark = Color(0xFFCFC3BA)
     val BorderDark = Color(0xFF3B302B)
@@ -235,24 +235,25 @@ fun uniTypography(): Typography {
             displayLarge = TextStyle(fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = (-0.25).sp, fontWeight = FontWeight.Normal, fontFamily = display),
             headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 40.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.Bold, fontFamily = display),
             headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 36.sp, letterSpacing = (-0.15).sp, fontWeight = FontWeight.Bold, fontFamily = display),
-            headlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = (-0.1).sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum", fontFamily = display),
+            headlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = (-0.1).sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum, lnum", fontFamily = display),
             titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.1).sp, fontWeight = FontWeight.SemiBold, fontFamily = body),
             titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, fontFamily = body),
             titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, fontFamily = body),
-            bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal, fontFamily = body),
-            bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal, fontFamily = body),
-            bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, fontFamily = body),
-            labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum", fontFamily = body),
-            labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.1.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum", fontFamily = body),
-            labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.2.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum", fontFamily = body)
+            bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum, lnum", fontFamily = body),
+            bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum, lnum", fontFamily = body),
+            bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum, lnum", fontFamily = body),
+            labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum, lnum", fontFamily = body),
+            labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.1.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum, lnum", fontFamily = body),
+            labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.2.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum, lnum", fontFamily = body)
         )
     }
 }
 
 fun defaultUniStyleContract(darkTheme: Boolean): UniStyleContract = UniStyleContract(
-    schemaVersion = "1.0",
+    schemaVersion = "2.0",
     stylePackId = if (darkTheme) "warm-editorial-dark" else "warm-editorial-light",
     compositionMode = UniCompositionMode.BENTO_GRID,
+    territoryId = "T1_WARM_EDITORIAL",
     colors = if (darkTheme) {
         UniColorTokens(
             primary = UniColors.PrimaryDark,
@@ -265,6 +266,7 @@ fun defaultUniStyleContract(darkTheme: Boolean): UniStyleContract = UniStyleCont
             success = UniColors.SuccessDark,
             warning = UniColors.WarningDark,
             scrimFallback = UniColors.SurfaceRaisedDark,
+            surfaceSubtle = UniColors.SurfaceSubtleDark,
         )
     } else {
         UniColorTokens(
@@ -278,6 +280,7 @@ fun defaultUniStyleContract(darkTheme: Boolean): UniStyleContract = UniStyleCont
             success = UniColors.Success,
             warning = UniColors.Warning,
             scrimFallback = UniColors.SurfaceRaisedLight,
+            surfaceSubtle = UniColors.SurfaceSubtleLight,
         )
     },
     surfacePhysics = UniSurfacePhysics(

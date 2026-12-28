@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
+import dev.uniforge.uniui.tokens.LocalUniStyle
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -188,6 +189,7 @@ fun UniAiHeaderStrip(
     modelLabel: String = "On-device · UniCortex",
     reducedMotion: Boolean = false
 ) {
+    val style = LocalUniStyle.current
     val semantic = UniTheme.semanticColors
     val compactScale = LocalDensity.current.fontScale < 1.4f
     val statusLabel = if (isPaused) "Paused (L0)" else "Local Ready"
@@ -195,9 +197,10 @@ fun UniAiHeaderStrip(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(UniDimensions.RadiusLg),
-        color = semantic.surfaceRaised,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp),
+        color = style.colors.surface,
+        contentColor = style.colors.onSurface,
+        border = BorderStroke(1.dp, style.colors.outline)
     ) {
         Row(
             modifier = Modifier

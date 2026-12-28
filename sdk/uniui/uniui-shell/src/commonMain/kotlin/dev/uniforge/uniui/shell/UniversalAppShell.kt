@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.uniforge.uniui.tokens.LocalUniStyle
 import dev.uniforge.uniui.tokens.UniDimensions
 import dev.uniforge.uniui.tokens.UniElevation
 import dev.uniforge.uniui.tokens.UniMotion
@@ -131,10 +132,12 @@ fun UniversalAppShell(
     val scope = rememberCoroutineScope()
 
     val shellSurface: @Composable () -> Unit = {
+        val uniStyle = LocalUniStyle.current
         val compactScale = LocalDensity.current.fontScale < 1.4f
         Surface(
             modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime)),
-            color = MaterialTheme.colorScheme.background
+            color = uniStyle.colors.surfaceSubtle,
+            contentColor = uniStyle.colors.onSurface,
         ) {
             Row(
                 Modifier.fillMaxSize().padding(

@@ -386,6 +386,8 @@ def ui_style_init_cmd(
         STYLE_PACK_CATALOG,
         ProjectStyleContract,
         StylePackId,
+        TerritoryId,
+        get_style_interview_questions,
         save_style_lock,
     )
     from ui_designer.design_system.token_engine import TokenEngine
@@ -394,29 +396,54 @@ def ui_style_init_cmd(
 
     root = Path(repo).resolve()
     chosen_pack = pack
-    if not chosen_pack:
-        if _sys.stdin.isatty():
-            console.print("[bold cyan]Choose a Visual Style Pack:[/bold cyan]")
-            keys = list(STYLE_PACK_CATALOG.keys())
-            for idx, k in enumerate(keys, start=1):
-                console.print(f"  {idx}. {k} — {STYLE_PACK_CATALOG[k]['label']}: {STYLE_PACK_CATALOG[k]['tradeoff']}")
-            choice = typer.prompt("Enter style pack ID or number", default="pack_bento_grid")
-            chosen_pack = keys[int(choice) - 1] if choice.isdigit() and 1 <= int(choice) <= len(keys) else choice
-        else:
-            chosen_pack = StylePackId.BENTO_GRID.value
+    chosen_env = environment
+    chosen_speed = operator_speed
+    chosen_density = density
+    chosen_precision = numeric_precision
+    chosen_a11y = a11y_floor
+    chosen_territory = TerritoryId.T1_WARM_EDITORIAL.value
+
+    if _sys.stdin.isatty() and not chosen_pack:
+        questions = {q["id"]: q for q in get_style_interview_questions()}
+        def _ask(qid: str, default_val: str) -> str:
+            q = questions[qid]
+            console.print(f"\n[bold cyan]{q['question']}[/bold cyan]")
+            opts = q["options"]
+            for idx, opt in enumerate(opts, start=1):
+                console.print(f"  {idx}. {opt['value']} — {opt['label']} ({opt['tradeoff']})")
+            raw = typer.prompt("Choice", default=default_val)
+            if raw.isdigit() and 1 <= int(raw) <= len(opts):
+                return str(opts[int(raw) - 1]["value"])
+            return str(raw)
+
+        chosen_env = _ask("environment", chosen_env)
+        chosen_speed = _ask("operator_speed", chosen_speed)
+        chosen_density = _ask("density", chosen_density)
+        chosen_precision = _ask("numeric_precision", chosen_precision)
+        chosen_pack = _ask("style_pack_id", StylePackId.BENTO_GRID.value)
+        chosen_a11y = _ask("a11y_floor", chosen_a11y)
+        terr_keys = [t.value for t in TerritoryId]
+        console.print("\n[bold cyan]Choose Visual Territory (T1–T4):[/bold cyan]")
+        for idx, tk in enumerate(terr_keys, start=1):
+            console.print(f"  {idx}. {tk}")
+        raw_t = typer.prompt("Territory", default=chosen_territory)
+        chosen_territory = terr_keys[int(raw_t) - 1] if raw_t.isdigit() and 1 <= int(raw_t) <= len(terr_keys) else raw_t
+    elif not chosen_pack:
+        chosen_pack = StylePackId.BENTO_GRID.value
 
     pack_enum = StylePackId(chosen_pack)
     pack_meta = STYLE_PACK_CATALOG[pack_enum.value]
     contract = ProjectStyleContract(
         project_name=project_name or root.name,
-        environment=environment,  # type: ignore[arg-type]
-        operator_speed=operator_speed,  # type: ignore[arg-type]
-        density=density,  # type: ignore[arg-type]
-        numeric_precision=numeric_precision,  # type: ignore[arg-type]
+        environment=chosen_env,  # type: ignore[arg-type]
+        operator_speed=chosen_speed,  # type: ignore[arg-type]
+        density=chosen_density,  # type: ignore[arg-type]
+        numeric_precision=chosen_precision,  # type: ignore[arg-type]
         style_pack_id=pack_enum,
+        territory_id=TerritoryId(chosen_territory),
         brand_seed=brand_seed,
         composition_mode=pack_meta["default_composition"],  # type: ignore[arg-type]
-        a11y_floor=a11y_floor,  # type: ignore[arg-type]
+        a11y_floor=chosen_a11y,  # type: ignore[arg-type]
     )
     lock_file = save_style_lock(root, contract, invalidate_qa=True)
     engine = TokenEngine()
@@ -435,6 +462,36 @@ def ui_style_init_cmd(
         typer.echo(json.dumps(payload, indent=2))
         return
     console.print(f"[bold green]✓ Locked style '{contract.style_pack_id.value}' at {lock_file}[/bold green]")
+
+
+@ui_app.command("ingest-ref")
+def ui_ingest_ref_cmd(
+    source_path: Path = typer.Argument(..., help="Reference UI image or video path"),
+    category: str = typer.Option("03_shapes_radii_and_surfaces", "--category", "-c", help="Target category ID"),
+    screen_type: str = typer.Option("auto", "--screen-type", help="auto | app_screenshot | infographic_promo"),
+    out_dir: Optional[Path] = typer.Option(None, "--out-dir", "-o", help="Optional output folder for knowledge_v2.json"),
+    no_llm: bool = typer.Option(False, "--no-llm", help="Run offline heuristic mode without Gemini Vision"),
+    video: bool = typer.Option(False, "--video", help="Extract keyframe + spring motion curve via ffmpeg + scipy"),
+    json_out: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
+) -> None:
+    """Ingest a reference UI image/video into `KnowledgeItemV2` using CPU-verified math + Vision."""
+    from ui_designer.visual_intelligence.ref_ingestor import ingest_reference
+
+    item = ingest_reference(
+        source_path,
+        category_id=category,
+        screen_type_hint=screen_type,  # type: ignore[arg-type]
+        out_dir=out_dir,
+        no_llm=no_llm,
+        video=video,
+    )
+    if json_out:
+        typer.echo(item.model_dump_json(indent=2))
+        return
+    console.print(
+        f"[bold green]✓ Ingested '{item.source_file}'[/bold green] "
+        f"(type={item.screen_type}, som={item.som_applied}, regions={len(item.regions)}, phash={item.phash})"
+    )
 
 
 @ui_app.command("style-switch")

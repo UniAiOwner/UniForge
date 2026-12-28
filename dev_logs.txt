@@ -6997,3 +6997,36 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-28 — UniDesign + UniUI 2.0 + Reference Vision Pipeline (Master Plan v4.3 Stages 1–4)
+
+### 🚀 Major Achievements:
+- **Stage 1 (Pre-Flight Locks 1–4 & Foundation)**:
+  - Unified SAPC-APCA (`|Lc| >= 75` body / `>= 60` UI / `>= 3.0:1` WCAG border) in `packages/ui_designer/src/ui_designer/design_system/color_engine.py`, removed duplicate APCA code in `reference_free_inspector.py` with clean re-export, and declared `numpy`/`pillow`/`scipy` + optional `vision` (`google-genai`) in `packages/ui_designer/pyproject.toml`.
+  - Updated `products/unidesign/design/tokens/unidesign.tokens.json` & `sdk/uniui/uniui-tokens/.../UniDesignTheme.kt` to `UniUI 2.0` (`WarmPorcelain #F5F3EE`, `SurfaceSubtleLight #EDE9E0`, `Obsidian #0E1116`–`#232A36`, `Persimmon #C24521`, `Okabe-Ito` Light/Dark `dataViz` `>= 3.0:1`), repointed `validate_design_tokens.py`, added `TerritoryId` (`T1–T4`) + `"2.0"` migration in `style_gate.py`, and bumped `UniStyleContract` to `"2.0"` with backward-compatible defaults.
+  - Added `--check` drift gate and `package dev.uniforge.uniui.runtime` to `generate_shared_contracts.py`, migrated callers (`test_p5_cross_platform_conformance.py`, `generate_master_ui_spec.py`), and consolidated `@unidesign/web-sdk` to `sdk/uniui/sdk/web/` (deleting duplicate `products/unidesign/sdk/web/`).
+  - Wired `compose.uiTest` + `compose.desktop.currentOs` + Robolectric + Compose BOM into `uniui-components/build.gradle.kts` & `uniui-shell/build.gradle.kts`, and added `BentoGridSpec` + `SurfaceContainerSpec` to `packages/ui_designer/src/ui_designer/android/ir.py`.
+- **Stage 2 (Track A Reference Image & Video Understanding)**:
+  - Wired `categories/INDEX.json` into `decision_engine.py` (`query_design_knowledge()`).
+  - Implemented `packages/ui_designer/src/ui_designer/visual_intelligence/ref_ingestor.py` (`KnowledgeItemV2`, 64-bit `DCT pHash`, `screen_type` SoM gate, `PIL+numpy` `Set-of-Mark`, `OKLCH`/`60-30-10`/`APCA |Lc|`, injectable `VisionClient`, and gated `--video` `ffmpeg` + `scipy.optimize.curve_fit`) and exposed `uniforge ui ingest-ref`.
+- **Stage 3 & 4 (`UniUI 2.0` Reactivity, `UniOrb`, `UniCortexIntentDock`, Real Render QA)**:
+  - Upgraded `uniforge ui style-init` to full 6-question + `TerritoryId` interactive prompt; wired `LocalUniStyle.current` across `UniAreaChartCard.kt`, `UniStatePrimitives.kt`, `UniDataDisplay.kt`, `UniOverlays.kt`, `UniAiChatKit.kt`, `UniRetailKitComponents.kt`, and `UniversalAppShell.kt`.
+  - Updated `UniMoneyText` (`remember(paise)` + `"tnum, lnum"`), `uniTypography()` (`"tnum, lnum"`), `UniPanel` (removed redundant `Card` + preserved `LocalContentColor`), extended `UniAdaptiveContainer` (`UniBentoGrid`, `UniPosSplitPane`), and built `UniOrb.kt` (`uniui-components`) + `UniCortexIntentDock.kt` (`uniui-shell`) + Skiko `desktopTest` suites (`UniUi2ComposeTest.kt`, `UniversalAppShellTest.kt`).
+  - Wired `DashboardScreenSnapshotTest.kt` `SemanticBox.json` export alongside `captureRoboImage` and added `inspect_pixels_only()` + `inspect_exported_semantics_json()` to `reference_free_inspector.py`.
+
+### 🧪 Verification:
+- `pytest packages/ui_designer/tests products/unidesign/tools/test_p5_cross_platform_conformance.py tests/test_unidesign_integration.py`: **229 passed in 22.05s**
+- `validate_design_tokens.py`: **PASS** (47 light, 46 dark, 43 contrast pairs)
+- `generate_shared_contracts.py --check`: **PASS**
+- `sdk/uniui/sdk/web` (`npm run typecheck && npm test`): **PASS** (25/25 tests)
+- `sdk/uniui` `./gradlew desktopTest testDebugUnitTest`: **BUILD SUCCESSFUL**
+- `products/unidesign` `./gradlew :app:testDebugUnitTest`: **BUILD SUCCESSFUL** (real PNG pixel QA passed `blank_or_flag_secure=False`; `SemanticBox` recursive node collector reports 136 parent-child overlap flags to refine into leaf/sibling filtering next)
+
+### 📌 Current State:
+- Master Plan v4.3 Stages 1–4 implemented, compiled, and verified across Python, Web TS, Android Robolectric, and Desktop Skiko.
+
+### 📝 Next Steps:
+- Refine `DashboardScreenSnapshotTest.kt` `collectBoxes()` to filter leaf/sibling nodes (avoiding parent-child overlap false positives) and register `UniBentoGrid`/`UniPosSplitPane`/`UniOrb`/`UniCortexIntentDock` in `p2_component_catalogue.json` + `UniComponentCatalog.kt` when ready for downstream product app adoption.
+
+---
+*Signed by: Shoeb Ahmad*

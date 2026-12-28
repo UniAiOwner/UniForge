@@ -43,7 +43,39 @@ data class UniColorTokens(
     val success: Color,
     val warning: Color,
     val scrimFallback: Color,
-)
+    val surfaceSubtle: Color = surfaceContainer,
+    val chartSeriesLight: List<Color> = DefaultChartSeriesLight,
+    val chartSeriesDark: List<Color> = DefaultChartSeriesDark,
+) {
+    companion object {
+        val DefaultChartSeriesLight: List<Color> = listOf(
+            Color(0xFFB86B00),
+            Color(0xFF0072B2),
+            Color(0xFF007A58),
+            Color(0xFF8F6500),
+            Color(0xFF005A8D),
+            Color(0xFFC24521),
+            Color(0xFF9E3B75),
+            Color(0xFF172033),
+        )
+        val DefaultChartSeriesDark: List<Color> = listOf(
+            Color(0xFFE69F00),
+            Color(0xFF56B4E9),
+            Color(0xFF009E73),
+            Color(0xFFF0E442),
+            Color(0xFF4DA6FF),
+            Color(0xFFFF7A45),
+            Color(0xFFCC79A7),
+            Color(0xFFE6EDF3),
+        )
+        val DefaultObsidianStepped: List<Color> = listOf(
+            Color(0xFF0E1116),
+            Color(0xFF141922),
+            Color(0xFF1B212C),
+            Color(0xFF232A36),
+        )
+    }
+}
 
 @Immutable
 data class UniSurfacePhysics(
@@ -71,13 +103,15 @@ data class UniMotionTokens(
 
 @Immutable
 data class UniStyleContract(
-    val schemaVersion: String = "1.0",
+    val schemaVersion: String = "2.0",
     val stylePackId: String,
     val compositionMode: UniCompositionMode,
     val colors: UniColorTokens,
     val surfacePhysics: UniSurfacePhysics,
     val motion: UniMotionTokens,
     val tabularNumerals: Boolean = true,
+    val territoryId: String = "T1_WARM_EDITORIAL",
+    val obsidianStepped: List<Color> = UniColorTokens.DefaultObsidianStepped,
 )
 
 val LocalUniStyle = staticCompositionLocalOf<UniStyleContract> {

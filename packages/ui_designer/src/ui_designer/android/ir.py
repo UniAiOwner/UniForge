@@ -225,3 +225,27 @@ class AndroidCompilationResult(BaseModel):
     p2_audit_static_status: Optional[LayerStatus] = None
     p2_audit_runtime_status: LayerStatus = LayerStatus.UNVERIFIED
     gradle_build_status: str = "UNVERIFIED"
+
+
+class BentoGridSpec(BaseModel):
+    """Typed Bento Grid geometry contract for GATE-BENTO-SPAN (`S_k = k*u + (k-1)*g`)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    columns: StrictInt = Field(ge=1, le=12)
+    unit_dp: float = Field(gt=0.0)
+    gutter_dp: StrictInt = Field(ge=0)
+    module_count: StrictInt = Field(ge=1, le=9)
+    span_widths_dp: List[float] = Field(default_factory=list)
+
+
+class SurfaceContainerSpec(BaseModel):
+    """Typed concentric corner radius contract for GATE-RADIUS-MATH (`|R_outer - (R_inner + P)| <= 0.5dp`)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    surface_id: StrictStr
+    outer_radius_dp: float = Field(ge=0.0)
+    inner_radius_dp: float = Field(ge=0.0)
+    padding_dp: float = Field(ge=0.0)
+

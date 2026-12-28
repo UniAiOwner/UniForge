@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import dev.uniforge.uniui.tokens.LocalUniStyle
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -275,8 +276,10 @@ fun UniDashedBorderCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val style = LocalUniStyle.current
     val semantic = UniTheme.semanticColors
-    val dashColor = if (semantic.isDark) semantic.borderStrong else MaterialTheme.colorScheme.outline
+    val radiusDp = style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp
+    val dashColor = style.colors.outline
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -286,14 +289,14 @@ fun UniDashedBorderCard(
                     width = 1.5.dp.toPx(),
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
                 )
-                val radius = UniDimensions.RadiusLg.toPx()
+                val radius = radiusDp.toPx()
                 drawRoundRect(
                     color = dashColor,
                     cornerRadius = CornerRadius(radius, radius),
                     style = stroke
                 )
             },
-        shape = RoundedCornerShape(UniDimensions.RadiusLg),
+        shape = RoundedCornerShape(radiusDp),
         color = Color.Transparent
     ) {
         Column(
@@ -320,13 +323,14 @@ fun UniStateCard(
     secondaryActionLabel: String? = null,
     onSecondaryAction: (() -> Unit)? = null
 ) {
+    val style = LocalUniStyle.current
     val semantic = UniTheme.semanticColors
     val compactScale = LocalDensity.current.fontScale < 1.4f
     val borderColor = when (kind) {
-        UniStateKind.Empty -> MaterialTheme.colorScheme.outlineVariant
-        UniStateKind.Offline -> semantic.warning.copy(alpha = 0.45f)
-        UniStateKind.Error -> semantic.rose.copy(alpha = 0.45f)
-        UniStateKind.Success -> semantic.success.copy(alpha = 0.45f)
+        UniStateKind.Empty -> style.colors.outline
+        UniStateKind.Offline -> style.colors.warning.copy(alpha = 0.55f)
+        UniStateKind.Error -> style.colors.error.copy(alpha = 0.55f)
+        UniStateKind.Success -> style.colors.success.copy(alpha = 0.55f)
     }
 
     Surface(
@@ -338,8 +342,9 @@ fun UniStateCard(
                     liveRegion = LiveRegionMode.Polite
                 }
             },
-        shape = RoundedCornerShape(UniDimensions.RadiusLg),
-        color = if (semantic.isDark) semantic.surfaceRaised else MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(style.surfacePhysics.cardRadiusDp.coerceAtLeast(0).dp),
+        color = style.colors.surface,
+        contentColor = style.colors.onSurface,
         border = BorderStroke(1.dp, borderColor)
     ) {
         Column(

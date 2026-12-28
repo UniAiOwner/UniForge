@@ -11,13 +11,14 @@ from generate_shared_contracts import OUT_KT, OUT_TS, generate_kotlin, generate_
 from p3_validator import validate_experience_proposal
 
 ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = ROOT.parents[1]
 SPECS = ROOT / "specs"
-WEB_SDK = ROOT / "sdk" / "web"
+WEB_SDK = REPO_ROOT / "sdk" / "uniui" / "sdk" / "web"
 NOW = datetime(2026, 12, 23, 18, 45, 0, tzinfo=timezone.utc)
 
 
 def test_generated_web_and_kotlin_contracts_have_zero_drift() -> None:
-    assert OUT_TS.read_text(encoding="utf-8") == generate_ts(), "sdk/web/src/generated_contracts.ts drifted"
+    assert OUT_TS.read_text(encoding="utf-8") == generate_ts(), "sdk/uniui/sdk/web/src/generated_contracts.ts drifted"
     assert OUT_KT.read_text(encoding="utf-8") == generate_kotlin(), "GeneratedSharedContracts.kt drifted"
 
 
@@ -28,8 +29,8 @@ def test_web_sdk_unit_suite_passes() -> None:
 
 def _run_web_adapter_handoff(proposal: dict, disposition: str, use_web_catalogue: bool) -> dict:
     node_script = """
-import { evaluateWebProposal } from './sdk/web/src/adapter.ts';
-import { TRUSTED_COMPONENT_CATALOGUE } from './sdk/web/src/generated_contracts.ts';
+import { evaluateWebProposal } from './src/adapter.ts';
+import { TRUSTED_COMPONENT_CATALOGUE } from './src/generated_contracts.ts';
 
 const prop = JSON.parse(process.argv[1]);
 const disposition = process.argv[2];
@@ -95,7 +96,7 @@ console.log(JSON.stringify(res));
             disposition,
             "true" if use_web_catalogue else "false",
         ],
-        cwd=ROOT,
+        cwd=WEB_SDK,
         capture_output=True,
         text=True,
         check=False,
