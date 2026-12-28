@@ -1,0 +1,98 @@
+{
+  "title": "A modern Glassy Sidebar V5 featuring a clean glassmorphism d",
+  "folder_name": "055_a_modern_glassy_sidebar_v5_featuring_a_clean",
+  "category_id": "07_navigation_docks_and_chrome",
+  "category_title": "Navigation, Docks & Chrome (Hoober Thumb Zone, Adaptive Rails & POS Dock)",
+  "image_file": "055_code.xr_DhHyNnoTlEC.jpg",
+  "creator": "@code.xr",
+  "shortcode": "DhHyNnoTlEC",
+  "instagram_url": "https://www.instagram.com/p/DhHyNnoTlEC/",
+  "caption": "A modern Glassy Sidebar V5 featuring a clean glassmorphism design, smooth interactions, and stylish navigation. 🚀✨\n\n📌 Glassy Sidebar V5\n\n⚛️ React.js | CSS3 | HTML5\n\n💬 Comment “Code” to get the complete source code!\n\n#webdevelopment #reactjs #frontend #javascript #css",
+  "linked_evidence": [
+    "{'corpus_index': '138', 'shortcode': 'DhabjrqyKnS', 'creator': '@code.xr', 'pattern': 'Liquid Glass Sidebar — translucent desktop/tablet navigation rail'}",
+    "{'corpus_index': '194', 'shortcode': 'DhHyNnoTlEC', 'creator': '@code.xr', 'pattern': 'Glassy Sidebar V5 — persistent left navigation chrome'}",
+    "{'corpus_index': '240', 'shortcode': 'DhVbOVNyo1r', 'creator': '@code.xr', 'pattern': 'Glassy Navigation Tabs V21 — smooth pill indicator transitions'}"
+  ],
+  "category_rules": [
+    {
+      "id": "NAV-01",
+      "name": "Hoober 49% Natural Thumb Zone Lock",
+      "spec": "Keep all high-frequency POS actions (Scan IMEI, Cart, Review Bill, Confirm & Print) inside the bottom 49% Natural Thumb Zone arc with minimum 48x48dp touch targets (Material/AAA floor, exceeding WCAG 2.2 SC 2.5.8 24px minimum).",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "NAV-02",
+      "name": "Top AppBar Hard-Zone Ban",
+      "spec": "Strictly ban frequent POS triggers (Scan, Add Item, Pay, Print) from Top AppBar corners (Hard Zone). Reserve Top AppBar strictly for passive context (Store Title, Sync Status pill, Back/Drawer leading, overflow).",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "NAV-03",
+      "name": "Adaptive Navigation Chrome Breakpoints",
+      "spec": "Compact Mobile (<600dp): Bottom Navigation Bar capped at <=5 top-level destinations with Floating Island Dock. Medium Tablet (600-840dp): Vertical Navigation Rail (72-80dp width). Expanded Desktop (>840dp): Persistent Sidebar (210-240dp width).",
+      "severity": "HIGH"
+    },
+    {
+      "id": "NAV-04",
+      "name": "Floating Island Dock & Scan Orb",
+      "spec": "Use a pill-shaped Floating Island Dock suspended above bottom system insets with an elevated central/primary Scan Orb (>=56dp) and sliding active-tab indicator pill. Supports Quick Create morphing into <=6 actions max.",
+      "severity": "HIGH"
+    },
+    {
+      "id": "NAV-05",
+      "name": "Vertical Frosted Quick-Rail",
+      "spec": "On landscape tablet/POS split-screen, pair workspace content with a Vertical Frosted Quick-Rail (72-80dp) obeying GATE-GLASS-BUDGET (<=2 glass surfaces on API 33+, 0 live blur on API <=30 with 92-96% tonal matte + 1dp hairline border >=3.0:1).",
+      "severity": "MEDIUM"
+    },
+    {
+      "id": "NAV-06",
+      "name": "Sticky Bottom Checkout Bar",
+      "spec": "During active billing or catalog selection, anchor a Sticky Bottom Checkout Bar in the Natural Zone showing item count, Long paise total in tnum/lnum, and primary Review Bill / Confirm & Print CTA (>=48dp height, 16dp/32dp padding).",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "NAV-07",
+      "name": "Anti-Starvation Row Budgeting in Chrome",
+      "spec": "Any horizontal navigation bar, AppBar title, or sticky checkout bar mixing dynamic text with badges/amounts MUST apply Modifier.weight(1f, fill = false) with maxLines = 1 and TextOverflow.Ellipsis on flexible text.",
+      "severity": "HIGH"
+    }
+  ],
+  "category_formulas": {
+    "fitts_law_movement_time": "MT = a + b * log2(D / W + 1)",
+    "hoober_one_handed_share": "0.49 (49% of mobile users operate one-handed; natural thumb arc covers bottom 35-45% of viewport)",
+    "hick_hyman_nav_cap": "RT = 200ms + 175ms * log2(n + 1); n <= 5 bottom tabs (RT <= 652ms), n <= 6 Quick Create morph items (RT <= 691ms)",
+    "concentric_dock_radius": "|R_outer - (R_inner + P)| <= 0.5dp"
+  },
+  "category_tokens": {
+    "mobile_bottom_nav_max_items": 5,
+    "quick_create_max_items": 6,
+    "min_touch_target_dp": 48,
+    "wcag_2_2_floor_px": 24,
+    "scan_orb_size_dp": 56,
+    "tablet_nav_rail_width_dp": [
+      72,
+      80
+    ],
+    "desktop_sidebar_width_dp": [
+      210,
+      240
+    ],
+    "sticky_checkout_bar_min_height_dp": 64,
+    "glass_budget_api_33_plus_max": 2,
+    "glass_budget_api_31_32_max": 1,
+    "glass_budget_api_30_below_live_blur": 0,
+    "hairline_border_dp": [
+      1.0,
+      1.5
+    ],
+    "hairline_contrast_min": 3.0
+  },
+  "category_bans": [
+    "Placing frequent POS triggers (Scan IMEI, New Sale, Pay, Print) in Top AppBar corners (Hard Zone).",
+    "Mobile Bottom Navigation Bars with >5 top-level destinations.",
+    "Touch targets <48dp on POS action buttons, steppers, or dock orbs.",
+    "Multi-surface live backdrop blur (>2 glass nodes on API 33+, any live blur on API <=30).",
+    "Nested dock pills violating concentric radius math (R_outer = R_inner + P).",
+    "Unweighted dynamic text in horizontal bars that starves adjacent badges or totals."
+  ]
+}

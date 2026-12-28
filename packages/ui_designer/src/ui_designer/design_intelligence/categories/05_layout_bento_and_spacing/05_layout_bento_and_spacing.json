@@ -149,15 +149,15 @@
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/002_ignat.designer_DhSSk3TCoYU.jpg",
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/004_uiux.subash_DhC_rNftIgE.jpg"
   ],
-  "local_images_dir": "images",
-  "local_images": [
-    "images/007_ignat.designer_DhVVkxCiERk.jpg",
-    "images/030_uiux.subash_DhNWZBiuAxq.jpg",
-    "images/009_uiuxcenter_Dhc4O-liCh_.jpg",
-    "images/057_uiuxmanuel_DhJS3rnhj8L.jpg",
-    "images/013_davidm_ai_Dg2fuYFg6xd.jpg",
-    "images/004_asib469632_DhSthj3zn-3.jpg",
-    "images/002_ignat.designer_DhSSk3TCoYU.jpg",
-    "images/004_uiux.subash_DhC_rNftIgE.jpg"
+  "items_dir": "items",
+  "item_folders": [
+    "items/002_not_one_flat_image_this_dashboard_is_49_real",
+    "items/004_let_every_teacher_build_their_own_dashboard",
+    "items/004_i_often_see_designers_spend_a_lot_of_time_ch",
+    "items/007_1_284_signals_in_3_out",
+    "items/009_finexy_finance_saas_dashboard_design",
+    "items/013_responsive_bento_grid_for_agentic_ui",
+    "items/030_i_always_tell_my_team_when_i_look_at_a_digit",
+    "items/057_follow_for_more_ui_design_tips"
   ]
 }

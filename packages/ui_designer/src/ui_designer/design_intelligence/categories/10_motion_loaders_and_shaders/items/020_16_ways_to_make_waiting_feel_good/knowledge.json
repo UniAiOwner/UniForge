@@ -1,0 +1,152 @@
+{
+  "title": "16 Ways to Make Waiting Feel Good",
+  "folder_name": "020_16_ways_to_make_waiting_feel_good",
+  "category_id": "10_motion_loaders_and_shaders",
+  "category_title": "Motion Physics, 16 Smart Loaders & 3-Tier AGSL Shaders",
+  "image_file": "020_uiximran_DhcFn48gVcJ.jpg",
+  "creator": "@uiximran",
+  "shortcode": "DhcFn48gVcJ",
+  "instagram_url": "https://www.instagram.com/p/DhcFn48gVcJ/",
+  "caption": "16 Ways to Make Waiting Feel Good ⏳\n\nYour loader is the most-watched screen in your app. Make it worth watching.\n\n16 loading states, all drawn in code:\n→ Comet Ring, Liquid Fill, Odometer\n→ Check Morph, Button Morph, Card Shuffle\n→ Grid Ripple, Newton's Cradle and 8 more\n\nSound on 🔊 each one lights up on the beat.\nSave this for your next loading state 🔖\nWhich number would you ship? 👇\n\n#uidesign #microinteractions #motiondesign #loadinganimation #uianimation #uidesign #microinteractions #motiondesign #loadinganimation #uianimation #loader #spinner #skeletonloader #progressbar #loadingscreen #uxdesign #uiux #productdesign #interactiondesign #motiongraphics #appdesign #webdesign #interfacedesign #userinterface #uiinspiration #designinspiration #dailyui #darkui #creativecoding #javascript #htmlcanvas #frontend #webdeveloper #designsystem #uidesigner",
+  "linked_evidence": [
+    "{'id': '129', 'creator': '@uiximran', 'shortcode': 'DhcFn48gVcJ', 'type': 'video', 'contribution': \"16 code-drawn loading states (Comet Ring, Liquid Fill, Odometer, Check Morph, Button Morph, Card Shuffle, Grid Ripple, Newton's Cradle + 8 more).\"}",
+    "{'id': '093', 'creator': '@uiximran', 'shortcode': 'DhZtdYbgEjF', 'type': 'video', 'contribution': '30 micro-interactions including pull-to-refresh, slide-to-unlock, and hold-to-confirm destructive guard.'}"
+  ],
+  "category_rules": [
+    {
+      "id": "MOT-01",
+      "name": "16 Context-Matched Smart Loaders Taxonomy",
+      "description": "Never use a generic spinner when state semantics or layout geometry are known. Select from 16 code-drawn loaders grouped into 3 functional classes: Determinate (Liquid Fill, Odometer), Transitional (Check Morph, Button Morph), and Indeterminate (Comet Ring, Elastic Dots, Skeleton Sweep, Halftone Blob, Tilted Orbit, Pulse Bars, Hourglass Flip, Infinity Trace, Card Shuffle, Grid Ripple, Thinking Text, Newton's Cradle). Never show Skeleton Sweep when auth/route destination is unknown (fake layout promise).",
+      "enforcement": "Map async state to Determinate (known byte/step progress), Transitional (action-commit feedback inside 48dp button), or Indeterminate (unknown duration); ban skeleton screens on auth-gating transitions."
+    },
+    {
+      "id": "MOT-02",
+      "name": "Material 3 Expressive Spatial vs Effects Springs",
+      "description": "All UI transitions MUST use physics-based critically or near-critically damped springs rather than linear/arbitrary Bezier curves, split into two channels: Spatial springs (position, bounds, morphing — stiffness 380-500, dampingRatio 0.80-0.85, gesture-interruptible) and Effects springs (opacity, color, tint, elevation — stiffness 800-1200, dampingRatio 1.0 critically damped with zero overshoot).",
+      "enforcement": "Compose spring(dampingRatio = 0.82f, stiffness = 420f) for Spatial bounds/morphs and spring(dampingRatio = 1.0f, stiffness = 900f) for Effects opacity/color; every Spatial transition MUST be gesture-interruptible."
+    },
+    {
+      "id": "MOT-03",
+      "name": "4-Signal Button FSM (Zero Re-Entry)",
+      "description": "Every actionable button implements a 4-signal state machine: S0 Press/Ripple (<16ms tactile response), S1 Loading Inside (Progress fill / Button Morph >100ms, locks duplicate taps), S2 Success (Check Morph / Copied! / Fly-to-cart), and S3 Error/Caution (150ms horizontal shake / Hold-to-confirm / 4s Undo cooldown).",
+      "enforcement": "Disable duplicate onClick dispatch while state == S1_LOADING; render progress inside the same button bounds to prevent layout shift."
+    },
+    {
+      "id": "MOT-04",
+      "name": "8.33ms 120Hz TBDR GPU Frame Budget",
+      "description": "Mobile/tablet Tile-Based Deferred Rendering (TBDR) GPUs at 120Hz allow only 8.33ms total frame time (CPU + GPU). Offscreen blur passes, multi-pass shadow stacks, and per-frame Paint/Path/Brush allocations inside Compose Canvas cause frame drops and thermal throttling.",
+      "enforcement": "Hoist Paint, Path, Brush, and RuntimeShader instances with remember {}; cap live blur/refraction passes to floating chrome only and zero live blur on scrolling cards."
+    },
+    {
+      "id": "MOT-05",
+      "name": "3-Tier Android Liquid Glass Fallback",
+      "description": "Render optical glass strictly by Android API tier: Tier 1 (API 33+): single-pass AGSL RuntimeShader with SDF Snell refraction + Fresnel rim, capped at max 2 glass surfaces per viewport; Tier 2 (API 31-32): RenderEffect.createBlurEffect(24dp) + ColorMatrix saturation boost (1.15x-1.25x) + 1dp Fresnel border, max 1 glass surface; Tier 3 (API <=30): zero live blur, opaque tonal matte (92-96% alpha) + 1dp hairline border (>=3.0:1 WCAG SC 1.4.11).",
+      "enforcement": "Enforce GATE-GLASS-BUDGET at compile/render time; apply >=0.72 light / >=0.78 dark scrim alpha under any text over glass."
+    },
+    {
+      "id": "MOT-06",
+      "name": "Reduced-Motion & Reduce-Transparency Accessibility",
+      "description": "When OS Animator Duration Scale == 0 or Reduce Motion / Reduce Transparency is active, bypass spatial travel, spring bounce, and live blur. Substitute cross-fade / instant state snap (0-90ms) and opaque tonal matte surfaces while preserving full functional clarity.",
+      "enforcement": "Check Settings.Global.ANIMATOR_DURATION_SCALE and accessibility transparency flags; reduced_motion_fallback_ms <= 90ms."
+    }
+  ],
+  "category_formulas": [
+    {
+      "name": "120Hz TBDR Frame Budget",
+      "formula": "T_frame_max = 1000ms / 120Hz = 8.33ms",
+      "example": "UI composition + layout + draw + AGSL shader pass MUST complete within 8.33ms (target <= 6.0ms GPU pass)."
+    },
+    {
+      "name": "Damped Harmonic Spring Equation",
+      "formula": "F = -k * x - c * v,  zeta = c / (2 * sqrt(m * k))",
+      "example": "Spatial spring: k = 420, zeta = 0.82 (slight organic settle); Effects spring: k = 900, zeta = 1.0 (critically damped, zero overshoot)."
+    },
+    {
+      "name": "Snell Refraction Offset in AGSL",
+      "formula": "n1 * sin(theta_1) = n2 * sin(theta_2),  IOR_glass = 1.45..1.52",
+      "example": "Single-pass AGSL RuntimeShader computes SDF edge normal N and samples background at uv + offset(N, IOR) with Fresnel F0 = 0.04."
+    }
+  ],
+  "category_tokens": {
+    "frame_budget_120hz_ms": 8.33,
+    "frame_budget_60hz_ms": 16.67,
+    "spatial_spring": {
+      "stiffness": 420.0,
+      "damping_ratio": 0.82,
+      "gesture_interruptible": true
+    },
+    "effects_spring": {
+      "stiffness": 900.0,
+      "damping_ratio": 1.0,
+      "overshoot": false
+    },
+    "reduced_motion_fallback_ms": 90,
+    "button_fsm_timings_ms": {
+      "s0_press_ripple_max": 16,
+      "s1_loading_threshold": 100,
+      "s3_error_shake": 150,
+      "s3_undo_toast": 4000
+    },
+    "glass_tiers": {
+      "api_33_plus": {
+        "engine": "AGSL RuntimeShader (SDF Snell + Fresnel)",
+        "max_surfaces_per_viewport": 2,
+        "blur_dp": 24
+      },
+      "api_31_32": {
+        "engine": "RenderEffect.createBlurEffect + ColorMatrix",
+        "max_surfaces_per_viewport": 1,
+        "saturation_boost": [
+          1.15,
+          1.25
+        ],
+        "blur_dp": 24
+      },
+      "api_30_and_below": {
+        "engine": "Opaque tonal matte + 1dp hairline border",
+        "max_surfaces_per_viewport": 0,
+        "alpha_percent": [
+          92,
+          96
+        ],
+        "border_contrast_min": 3.0
+      }
+    },
+    "glass_scrim_alpha_min": {
+      "light": 0.72,
+      "dark": 0.78
+    },
+    "loaders_16": {
+      "determinate": [
+        "Liquid Fill",
+        "Odometer"
+      ],
+      "transitional": [
+        "Check Morph",
+        "Button Morph"
+      ],
+      "indeterminate": [
+        "Comet Ring",
+        "Elastic Dots",
+        "Skeleton Sweep",
+        "Halftone Blob",
+        "Tilted Orbit",
+        "Pulse Bars",
+        "Hourglass Flip",
+        "Infinity Trace",
+        "Card Shuffle",
+        "Grid Ripple",
+        "Thinking Text",
+        "Newton's Cradle"
+      ]
+    }
+  },
+  "category_bans": [
+    "Ban >2 live glass/AGSL surfaces per viewport on API 33+ or >1 on API 31-32.",
+    "Ban live RenderEffect or AGSL blur on scrolling list/grid cards (floating chrome only).",
+    "Ban Skeleton Sweep loaders when navigation target (e.g. Login vs Home) is not yet known.",
+    "Ban un-boosted grey-mush CSS/backdrop blur without saturation compensation or Fresnel edge.",
+    "Ban Paint, Path, or Brush object allocation inside Jetpack Compose Canvas draw blocks.",
+    "Ban non-interruptible spatial transitions or ignoring OS Reduced Motion settings."
+  ]
+}

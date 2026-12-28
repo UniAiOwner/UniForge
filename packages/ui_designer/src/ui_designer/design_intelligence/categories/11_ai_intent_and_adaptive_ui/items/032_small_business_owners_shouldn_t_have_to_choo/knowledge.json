@@ -1,0 +1,127 @@
+{
+  "title": "Small business owners shouldn't have to choose between servi",
+  "folder_name": "032_small_business_owners_shouldn_t_have_to_choo",
+  "category_id": "11_ai_intent_and_adaptive_ui",
+  "category_title": "AI Intent Surfaces, UniOrb & Adaptive Experience Compiler",
+  "image_file": "032_ui.iliasmiah000_DhdPC4Tj0T-.jpg",
+  "creator": "@ui.iliasmiah000",
+  "shortcode": "DhdPC4Tj0T-",
+  "instagram_url": "https://www.instagram.com/p/DhdPC4Tj0T-/",
+  "caption": "Small business owners shouldn't have to choose between serving customers and answering the phone.\n\nCounterbell is an AI-powered customer management platform that brings phone calls, website conversations, emails, appointment bookings, and customer follow-ups into one simple dashboard.\n\nThe design focuses on making AI agents accessible to everyday business owners, with clear priorities, friendly visuals, and human oversight where it matters.\n\nLess administrative work. More time for customers.\n\nBuilding an AI-powered SaaS product for small businesses? Let's connect.\n\nNow booking new projects.\nEmail: hello@beconfidency.agency\nWhatsApp: +880 1794 106516\nBook a call: link in bio\n\n#ProductDesign #AgenticAI #SaaSDesign #DashboardDesign #SmallBusiness",
+  "linked_evidence": [
+    "{'id': '136', 'creator': '@ui.iliasmiah000', 'shortcode': 'DhM_8_6hkIn', 'type': 'video', 'contribution': 'Atrium AI policy impact replay: previews 90-day effect before applying limit change, requiring explicit YES approval.'}",
+    "{'id': '150', 'creator': '@ui.iliasmiah000', 'shortcode': 'Dff4xY7hbYx', 'type': 'video', 'contribution': \"MiseFlow calm exception triage: '9 notifications. 4 need you.' separating human-required actions from AI-handled items.\"}",
+    "{'id': '153', 'creator': '@ui.iliasmiah000', 'shortcode': 'Df1WDAnhbtx', 'type': 'video', 'contribution': 'Wayline agentic human-in-the-loop approval card: 1-tap decision before downstream updates dispatch.'}",
+    "{'id': '117', 'creator': '@ui.iliasmiah000', 'shortcode': 'DhdPC4Tj0T-', 'type': 'image', 'contribution': 'Counterbell SMB AI workspace: clear priorities and human oversight for small business owners.'}"
+  ],
+  "category_rules": [
+    {
+      "id": "AIUI-01",
+      "name": "UniOrb 3D Iridescent Sphere & Ambient Restraint",
+      "description": "UniOrb uses a multi-stop iridescent sphere (#7C3AED -> #EC4899 -> #F59E0B) strictly as the focal presence of the UniCortex assistant panel on Desktop and as a compact 32dp-40dp avatar inside the Mobile capsule. Violet/iridescent gradients MUST NOT leak into core ERP chrome, KPI cards, or primary transactional buttons.",
+      "enforcement": "Isolate UniOrb shader/canvas to UniCortexIntentDock; keep core business surfaces on Territory semantic tokens (e.g. T1 Warm Editorial #B96545 / #D9531E)."
+    },
+    {
+      "id": "AIUI-02",
+      "name": "UniCortexIntentDock Responsive Form-Factor Split",
+      "description": "On Desktop/Expanded (>=1200dp), render UniCortexIntentDock as a persistent right-hand assistant panel with 3 mode tabs (Ask | Analyse | Plan), UniOrb centerpiece, Hinglish quick-prompt chips, 'Ask anything...' input with voice mic + send button, and Experience Level footer (L0 · L1 · [L2 Adaptive] · L3). On Mobile (360-599dp), collapse into a floating 'UniCortex — Ask anything...' capsule docked cleanly above the bottom navigation bar.",
+      "enforcement": "Respect imePadding() and navigationBarsPadding() on Mobile capsule; preserve active prompt/thread state across breakpoint transitions."
+    },
+    {
+      "id": "AIUI-03",
+      "name": "Experience Compiler 4-Tier State Matrix (L0 -> L3)",
+      "description": "All adaptive UI behavior MUST compile through a deterministic 4-level policy boundary: L0 Stable (fixed deterministic baseline, 100% functional offline/no-AI), L1 Assisted (dismissible highlights, inline filter suggestions, zero layout takeover), L2 Adaptive (bounded, reversible layout/density adjustments with explicit user preview, undo, and reset), and L3 Intelligent (typed A2UI catalog composition with provenance badge, never arbitrary executable code).",
+      "enforcement": "Default safe fallback is always L0 Stable; user can downgrade or reset any L2/L3 adaptation with one tap."
+    },
+    {
+      "id": "AIUI-04",
+      "name": "A2UI Reversible Intent Action Cards & Human Approval Gate",
+      "description": "Agentic proposals render as typed A2UI data-not-code cards (draft, awaiting_approval, running, success, failure) showing before/after impact (e.g. policy limit replay, stock replenishment draft, distributor reminder) and provenance. Host authorization is mandatory before any financial, inventory, or customer mutation executes, followed by a 4-second Undo toast.",
+      "enforcement": "Separate proposal generation from host execution; never auto-commit monetary or stock mutations without explicit user tap."
+    },
+    {
+      "id": "AIUI-05",
+      "name": "Hinglish Quick-Prompt Chips & Calm Exception Triage",
+      "description": "Provide 3-4 one-tap Hinglish showroom quick-prompt chips inside UniCortexIntentDock (e.g., 'Aaj ki sales ka summary dikhao', 'Low stock items batao', 'Kaunse models zyada bik rahe hain?', 'Distributor dues ki status dikhao') written strictly in Latin script. Surface agentic notifications via calm triage ('Needs Action' vs 'AI Handled') rather than noisy alert floods.",
+      "enforcement": "Zero Devanagari script in chips; cap visible chips to <=4 above the input bar and group background agent completions into a single muted summary."
+    }
+  ],
+  "category_formulas": [
+    {
+      "name": "Adaptive Level Safety Monotonicity",
+      "formula": "Capability(L0) <= Capability(L1) <= Capability(L2) <= Capability(L3),  Offline_Viable(L0) == true",
+      "example": "L0 Stable guarantees complete POS billing and Khata lookup even if AI/network is offline."
+    },
+    {
+      "name": "Hick-Hyman Quick-Prompt Chip Cap",
+      "formula": "RT = 200ms + 175ms * log2(n_chips + 1)",
+      "example": "With n_chips = 4 Hinglish quick-prompts, decision latency is ~606ms; exceeding 6 chips degrades scan speed."
+    },
+    {
+      "name": "A2UI Proposal Reversibility Contract",
+      "formula": "State_post = Apply(State_pre, Action)  =>  Undo(State_post) == State_pre",
+      "example": "L2 Adaptive density/grouping changes and non-settled drafts store an inverse diff for instant 1-tap rollback."
+    }
+  ],
+  "category_tokens": {
+    "uniorb_gradient_stops": [
+      "#7C3AED",
+      "#EC4899",
+      "#F59E0B"
+    ],
+    "intent_dock_modes_desktop": [
+      "Ask",
+      "Analyse",
+      "Plan"
+    ],
+    "mobile_capsule_placeholder": "Ask anything...",
+    "experience_levels": [
+      {
+        "level": "L0",
+        "label": "L0 Stable",
+        "autonomous_layout_change": false,
+        "offline_capable": true
+      },
+      {
+        "level": "L1",
+        "label": "L1 Assisted",
+        "autonomous_layout_change": false,
+        "dismissible_suggestions": true
+      },
+      {
+        "level": "L2",
+        "label": "L2 Adaptive",
+        "autonomous_layout_change": true,
+        "requires_preview_and_undo": true
+      },
+      {
+        "level": "L3",
+        "label": "L3 Intelligent",
+        "protocol": "A2UI Typed Catalog",
+        "arbitrary_code_execution": false
+      }
+    ],
+    "hinglish_quick_prompts": [
+      "Aaj ki sales ka summary dikhao",
+      "Low stock items batao",
+      "Kaunse models zyada bik rahe hain?",
+      "Distributor dues ki status dikhao"
+    ],
+    "a2ui_card_states": [
+      "draft",
+      "awaiting_approval",
+      "running",
+      "success",
+      "failure"
+    ],
+    "send_cta_accent_t1": "#D9531E"
+  },
+  "category_bans": [
+    "Ban autonomous AI layout takeovers without L2 preview, explicit consent, and instant Reset/Undo.",
+    "Ban arbitrary executable code/HTML injection from agents (A2UI data-not-code catalog only).",
+    "Ban auto-committing financial, Khata, GST, or stock mutations without human approval tap.",
+    "Ban leaking UniOrb violet/pink gradients into transactional POS buttons, tables, or ERP chrome.",
+    "Ban Devanagari script in Hinglish quick-prompt chips or assistant responses.",
+    "Ban noisy un-triaged agent notification floods; separate 'Needs Action' from 'AI Handled'."
+  ]
+}

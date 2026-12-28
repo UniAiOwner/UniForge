@@ -58,15 +58,14 @@
 - [002_ignat.designer_DhSSk3TCoYU.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/002_ignat.designer_DhSSk3TCoYU.jpg) — 49 Typed UI Components
 - [instavault_148_sheet_3.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniForge%203.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_3.jpg) — Contact Sheet 3
 
-
-## Local Reference Images (`images/`)
-- [UNIUI_2_APPROVED_DESIGN.jpg](images/UNIUI_2_APPROVED_DESIGN.jpg)
-- [057_uiuxmanuel_DhJS3rnhj8L.jpg](images/057_uiuxmanuel_DhJS3rnhj8L.jpg)
-- [031_revixsolutions_DhYbnoCA_ff.jpg](images/031_revixsolutions_DhYbnoCA_ff.jpg)
-- [082_appbrainy_DhKiO8Elcwd.jpg](images/082_appbrainy_DhKiO8Elcwd.jpg)
-- [058_uixlokesh_DhZ1X_cML90.jpg](images/058_uixlokesh_DhZ1X_cML90.jpg)
-- [041_uixlokesh_DhcvJB2sz5Q.jpg](images/041_uixlokesh_DhcvJB2sz5Q.jpg)
-- [013_davidm_ai_Dg2fuYFg6xd.jpg](images/013_davidm_ai_Dg2fuYFg6xd.jpg)
-- [002_ignat.designer_DhSSk3TCoYU.jpg](images/002_ignat.designer_DhSSk3TCoYU.jpg)
-- [060_ale.uiux_DgMoCGnp12H.jpg](images/060_ale.uiux_DgMoCGnp12H.jpg)
-- [instavault_148_sheet_3.jpg](images/instavault_148_sheet_3.jpg)
+## Per-Image Knowledge Folders (`items/`)
+- [002_not_one_flat_image_this_dashboard_is_49_real](items/002_not_one_flat_image_this_dashboard_is_49_real/knowledge.md)
+- [013_responsive_bento_grid_for_agentic_ui](items/013_responsive_bento_grid_for_agentic_ui/knowledge.md)
+- [031_3_colours_future_dashboard](items/031_3_colours_future_dashboard/knowledge.md)
+- [041_turn_it_on_watch_the_studio_disappear](items/041_turn_it_on_watch_the_studio_disappear/knowledge.md)
+- [057_follow_for_more_ui_design_tips](items/057_follow_for_more_ui_design_tips/knowledge.md)
+- [058_amber_mint_or_violet_which_dark_mode_ui_woul](items/058_amber_mint_or_violet_which_dark_mode_ui_woul/knowledge.md)
+- [060_button_ui_design_5_rules_for_the_perfect_but](items/060_button_ui_design_5_rules_for_the_perfect_but/knowledge.md)
+- [082_your_size_picker_hides_which_sizes_are_left](items/082_your_size_picker_hides_which_sizes_are_left/knowledge.md)
+- [uniui_2_approved_desktop_mobile_blueprint](items/uniui_2_approved_desktop_mobile_blueprint/knowledge.md)
+- [instavault_148_sheet_3](items/instavault_148_sheet_3/knowledge.md)

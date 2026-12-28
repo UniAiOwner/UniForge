@@ -1,0 +1,162 @@
+{
+  "title": "Your size picker hides which sizes are left",
+  "folder_name": "082_your_size_picker_hides_which_sizes_are_left",
+  "category_id": "02_typography_and_numerals",
+  "category_title": "Typography Scale, Font Pairing & Tabular Numeral Physics",
+  "image_file": "082_appbrainy_DhKiO8Elcwd.jpg",
+  "creator": "@appbrainy",
+  "shortcode": "DhKiO8Elcwd",
+  "instagram_url": "https://www.instagram.com/p/DhKiO8Elcwd/",
+  "caption": "Your size picker hides which sizes are left.\n\nFashion app product page redesign, before and after. This is a junior's size picker and the same page fixed. When you shop for a coat, the first thing you need to know is whether your size is still there. The first draft knows: XS and XXL are sold out, M has 2 left, XL has 1. But it says so in a 9 px grey line under six size boxes that all look the same.\n\nFour changes made the difference. Put the stock on each size: sold out sizes greyed with \"Sold out\", low ones with \"Only 2 left\" in orange, the picked size in a dark ring. Make the name and the price one clean line, with the fabric and care under it. Show the color by name and ring the picked swatch. And end the page with one bar: a heart and Add to Bag.\n\nComment COAT and I'll send you the Figma file, both screens with every part as a component.\n\nSave it for your next redesign.\n\nWant this for your own app? Brainy is the design studio behind this page, and our team redesigns apps like this one. Send us a DM and tell us about yours.\n\n#ecommerce #appdesign #uidesign #uxdesign #redesign",
+  "linked_evidence": [
+    "{'item': '[067]', 'shortcode': 'DhKiO8Elcwd', 'creator': '@appbrainy', 'insight': '9px grey text under size chips hides critical stock; move legible status onto the chip.'}"
+  ],
+  "category_rules": [
+    {
+      "rule_id": "DQR-HIERARCHY-SCALE",
+      "name": "Minimum 1.5x Typographic Hierarchy Ratio",
+      "description": "Display and headline text must be >= 1.5x the body font size so eye-scan order is obvious within 500ms (Squint Test).",
+      "threshold": "headline_sp / body_sp >= 1.5",
+      "sources": [
+        "src_m3_expressive",
+        "src_nng"
+      ]
+    },
+    {
+      "rule_id": "GATE-TYPO-FLOOR",
+      "name": "Showroom Legibility Floor & Tabular Lining Numerals",
+      "description": "Body text must be >= 12sp (15sp-16sp recommended for POS/ledger) and micro/badge text >= 11sp (banning 9px micro labels). All KPI, currency, countdown, and odometer digits must declare fontFeatureSettings = 'tnum, lnum'.",
+      "threshold": "body >= 12sp, micro >= 11sp, fontFeatureSettings='tnum, lnum'",
+      "sources": [
+        "src_instavault_248"
+      ]
+    },
+    {
+      "rule_id": "TYP-01-ODOMETER-CLIP",
+      "name": "Odometer Digit Drums Inside clipToBounds",
+      "description": "Animated KPI counters, currency totals, and billing/pricing switches must roll individual digit columns vertically inside Modifier.clipToBounds() with 'tnum, lnum' so horizontal width never jitters during transitions.",
+      "threshold": "clipToBounds + vertical digit drum + tnum",
+      "sources": [
+        "src_instavault_248"
+      ]
+    },
+    {
+      "rule_id": "TYP-02-UNIT-DECOUPLING",
+      "name": "Unit-Value Decoupling & Anti-Starvation Row Budgeting",
+      "description": "Decouple currency glyphs (e.g. INR) and units (pcs, GB, %) from the primary numeric value in scale/weight/opacity so the figure scans first. In horizontal rows, flexible labels must use Modifier.weight(1f, fill = false) with maxLines = 1 and TextOverflow.Ellipsis so right-aligned tnum figures never clip.",
+      "threshold": "weight(1f, fill=false) + maxLines=1 + Ellipsis",
+      "sources": [
+        "src_instavault_248",
+        "src_ibm_carbon"
+      ]
+    },
+    {
+      "rule_id": "TYP-03-INCLUDE-FONT-PADDING",
+      "name": "Optical Baseline Alignment (includeFontPadding = false)",
+      "description": "Set PlatformTextStyle(includeFontPadding = false) across all Compose TextStyle tokens so vertical centering inside pills, badges, KPI cards, and buttons aligns optically to cap-height and baseline.",
+      "threshold": "includeFontPadding = false",
+      "sources": [
+        "src_m3_expressive",
+        "src_instavault_248"
+      ]
+    },
+    {
+      "rule_id": "TYP-04-DARK-TRACKING",
+      "name": "Dark-Mode Positive Tracking Compensation",
+      "description": "Increase letter spacing slightly (+0.01em) for light-on-dark typography to counteract perceptual stroke thickening on dark obsidian surfaces.",
+      "threshold": "+0.01em tracking on dark surfaces",
+      "sources": [
+        "src_oklch",
+        "src_primer"
+      ]
+    }
+  ],
+  "category_formulas": {
+    "hierarchy_scale_invariant": "S_headline / S_body >= 1.5  (Editorial split >= 2.2x)",
+    "line_height_ratio": "L_height = S_font * M  [M in [1.40, 1.55] for body; 1.15-1.25 for display]",
+    "odometer_digit_width": "W_column = N_digits * W_glyph(tnum)  [constant across 0-9]",
+    "anti_starvation_row_width": "W_label = max(0, W_row - W_tnum_value - W_badge - Gaps)"
+  },
+  "category_tokens": {
+    "font_pairing_taxonomy": [
+      {
+        "pairing_id": "pair_clinical_enterprise",
+        "primary_sans": "Inter / Roboto",
+        "mono_numeric": "JetBrains Mono",
+        "display_sp": 32,
+        "headline_sp": 24,
+        "title_sp": 18,
+        "body_sp": 15,
+        "label_sp": 12,
+        "line_height_multiplier": 1.4,
+        "use_cases": [
+          "POS Billing",
+          "Inventory Ledgers",
+          "Enterprise Console"
+        ]
+      },
+      {
+        "pairing_id": "pair_expressive_editorial",
+        "primary_sans": "Plus Jakarta Sans / Noto Sans",
+        "mono_numeric": "Fira Code",
+        "display_sp": 40,
+        "headline_sp": 28,
+        "title_sp": 20,
+        "body_sp": 16,
+        "label_sp": 12,
+        "line_height_multiplier": 1.5,
+        "use_cases": [
+          "Commerce Showcase",
+          "Executive Briefings",
+          "Editorial"
+        ]
+      },
+      {
+        "pairing_id": "pair_a11y_high_legibility",
+        "primary_sans": "Atkinson Hyperlegible / Noto Sans",
+        "mono_numeric": "Roboto Mono",
+        "display_sp": 36,
+        "headline_sp": 26,
+        "title_sp": 20,
+        "body_sp": 17,
+        "label_sp": 14,
+        "line_height_multiplier": 1.55,
+        "use_cases": [
+          "Pharmacy",
+          "Healthcare",
+          "High-Glare Showroom"
+        ]
+      },
+      {
+        "pairing_id": "pair_minimal_swiss",
+        "primary_sans": "Space Grotesk / Inter",
+        "mono_numeric": "IBM Plex Mono",
+        "display_sp": 38,
+        "headline_sp": 26,
+        "title_sp": 18,
+        "body_sp": 15,
+        "label_sp": 12,
+        "line_height_multiplier": 1.45,
+        "use_cases": [
+          "Developer Tools",
+          "Minimalist SaaS",
+          "Liquid Glass HUD"
+        ]
+      }
+    ],
+    "compose_typography_flags": {
+      "fontFeatureSettings": "tnum, lnum",
+      "includeFontPadding": false,
+      "body_min_sp": 12,
+      "micro_min_sp": 11,
+      "odometer_container": "Modifier.clipToBounds()"
+    }
+  },
+  "category_bans": [
+    "Ban sub-11sp micro labels (e.g. 9px grey stock/price hints as seen in [067] before-state).",
+    "Ban proportional numerals (pnum) in currency columns, KPI cards, timers, or odometer counters (causes horizontal jitter).",
+    "Ban unconstrained odometer digit animations without clipToBounds() (causes vertical overflow bleed).",
+    "Ban includeFontPadding = true in Compose TextStyle (breaks optical vertical centering in badges and buttons).",
+    "Ban un-weighted horizontal text next to numeric totals (must use Modifier.weight(1f, fill = false))."
+  ]
+}

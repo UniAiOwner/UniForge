@@ -1,0 +1,113 @@
+{
+  "title": "I always tell my team: When I look at a digital product, I d",
+  "folder_name": "030_i_always_tell_my_team_when_i_look_at_a_digit",
+  "category_id": "05_layout_bento_and_spacing",
+  "category_title": "Layout, Bento Grid Algebra & Spatial Spacing",
+  "image_file": "030_uiux.subash_DhNWZBiuAxq.jpg",
+  "creator": "@uiux.subash",
+  "shortcode": "DhNWZBiuAxq",
+  "instagram_url": "https://www.instagram.com/p/DhNWZBiuAxq/",
+  "caption": "I always tell my team: When I look at a digital product, I don't judge it by how polished the interface looks. I look at whether everything underneath is doing its job. It's about making every part of a product work together.\n\nThink of it like the human body. Strategy is the brain, UX is the heart, research keeps it breathing, information architecture gives it direction, and visual design brings it to life.\n\nEvery part has a purpose. Neglect one, and the entire experience can suffer.\n\n𝐓𝐡𝐞 𝐫𝐞𝐚𝐥 𝐜𝐫𝐚𝐟𝐭 𝐨𝐟 𝐩𝐫𝐨𝐝𝐮𝐜𝐭 𝐝𝐞𝐬𝐢𝐠𝐧 𝐢𝐬 𝐦𝐚𝐤𝐢𝐧𝐠 𝐚𝐥𝐥 𝐭𝐡𝐞𝐬𝐞 𝐩𝐚𝐫𝐭𝐬 𝐰𝐨𝐫𝐤 𝐢𝐧 𝐡𝐚𝐫𝐦𝐨𝐧𝐲.\n\nHere's how I visualize the anatomy of UI/UX design.\n\nWhich part do you think gets overlooked most often?\n\n#UIUXDesign #ProductDesign #UXStrategy #SeativeDigital",
+  "linked_evidence": [
+    "{'caption_id': '145', 'creator': '@uiux.subash', 'source': 'Card Shape, Depth, Spacing & Borders', 'insight': 'Card boundaries, internal padding, and Gestalt spacing communicate hierarchy more effectively than decorative gradients.'}"
+  ],
+  "category_rules": [
+    {
+      "id": "LAY-01",
+      "name": "4dp / 8dp Mathematical Grid & Concentric Radii",
+      "description": "All padding, margins, gutters, and component heights MUST snap to 4dp micro-increments and 8dp macro-rhythms. Nested rounded containers MUST obey concentric corner radius math: |R_outer - (R_inner + P)| <= 0.5dp.",
+      "enforcement": "GATE-RADIUS-MATH and GATE-BENTO-SPAN: gutter_mod_dp = 4, tolerance_dp = 0.5."
+    },
+    {
+      "id": "LAY-02",
+      "name": "Bento Grid Spanning Algebra",
+      "description": "Multi-column Bento cards spanning k columns MUST compute exact width S_k = k*u + (k-1)*g (including internal gutters), with width tolerance <= 1.0dp. On compact mobile POS (<360dp), card variants are restricted to Simple, Outline, Accent, Split, and Dashed.",
+      "enforcement": "GATE-BENTO-SPAN: S_k = k * u + (k - 1) * g; max_width_tolerance_dp = 1.0."
+    },
+    {
+      "id": "LAY-03",
+      "name": "Miller's Law Viewport Module Cap",
+      "description": "Any single dashboard or Bento viewport MUST contain strictly 4 to 9 distinct informational modules (Miller's 7 +/- 2 working memory ceiling) to prevent cognitive overload.",
+      "enforcement": "GATE-BENTO-SPAN: max_modules_per_viewport = 9, recommended_min = 4."
+    },
+    {
+      "id": "LAY-04",
+      "name": "Fitts's Law 2x1 / 2x2 Hero Targets & Thumb Zone",
+      "description": "High-frequency POS actions (Scan IMEI, Cart, Review Bill, Confirm & Print) MUST occupy 2x1 or 2x2 hero Bento spans in the lower 50% natural thumb zone to minimize D/W in Fitts's Law (T = a + b*log2(1 + D/W)).",
+      "enforcement": "Hoober 49% one-handed thumb zone placement; primary CTAs anchored to bottom 50%."
+    },
+    {
+      "id": "LAY-05",
+      "name": "Gestalt Proximity Ratio",
+      "description": "Spacing between unrelated card groups or sections MUST be >= 2x the internal padding/gap between related items within a group (e.g., 8dp intra-group item gap vs >= 16dp-24dp inter-group section gap).",
+      "enforcement": "G_unrelated >= 2 * G_related."
+    },
+    {
+      "id": "LAY-06",
+      "name": "Anti-Starvation Row Budgeting",
+      "description": "In horizontal Rows containing dynamic text alongside status badges, prices, or action icons, the flexible text MUST declare Modifier.weight(1f, fill = false) with maxLines = 1 and TextOverflow.Ellipsis so fixed-width badges and currency columns are never starved or clipped.",
+      "enforcement": "Mandatory Compose Row contract: Text(modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)."
+    },
+    {
+      "id": "LAY-07",
+      "name": "Android Dialog IME & NavBar Safe Insets",
+      "description": "Bottom sheets, dialogs, and floating POS action bars MUST reserve 96dp bottom clearance in resting state (above system navigation bar / gesture pill) and dynamically elevate to imeBottom + 16dp when the soft keyboard (IME) is visible.",
+      "enforcement": "WindowInsets.ime + WindowInsets.navigationBars padding with 96.dp resting bottom clearance and max(imeBottom + 16.dp, 96.dp) active clearance."
+    }
+  ],
+  "category_formulas": [
+    {
+      "name": "Bento Spanning Algebra",
+      "formula": "S_k = k * u + (k - 1) * g",
+      "example": "With unit column u = 160dp and gutter g = 12dp, a 2x1 hero card spans S_2 = 2*160 + (2-1)*12 = 332dp."
+    },
+    {
+      "name": "Concentric Corner Radius",
+      "formula": "|R_outer - (R_inner + P)| <= 0.5dp",
+      "example": "24dp outer Bento card with 8dp padding wraps a 16dp inner sub-tile."
+    },
+    {
+      "name": "Gestalt Proximity Invariant",
+      "formula": "G_unrelated >= 2 * G_related",
+      "example": "8dp gap between KPI label and value; >= 16dp or 24dp gap between separate Bento clusters."
+    },
+    {
+      "name": "Android Safe Bottom Inset",
+      "formula": "B_clear = max(96dp, H_ime + 16dp)",
+      "example": "96dp resting bottom padding; when 280dp IME opens, dialog/action bar clears 296dp."
+    },
+    {
+      "name": "Fitts's Law Target Acquisition",
+      "formula": "MT = a + b * log2(D / W + 1)",
+      "example": "2x1 / 2x2 Bento hero maximizes W and bottom-zone placement minimizes D."
+    }
+  ],
+  "category_tokens": {
+    "grid_micro_dp": 4,
+    "grid_macro_dp": 8,
+    "bento_gutter_compact_dp": 8,
+    "bento_gutter_standard_dp": 12,
+    "bento_gutter_spacious_dp": 16,
+    "miller_modules_min": 4,
+    "miller_modules_max": 9,
+    "gestalt_proximity_multiplier": 2.0,
+    "resting_bottom_clearance_dp": 96,
+    "ime_clearance_buffer_dp": 16,
+    "compact_pos_width_breakpoint_dp": 360,
+    "compact_pos_allowed_card_variants": [
+      "Simple",
+      "Outline",
+      "Accent",
+      "Split",
+      "Dashed"
+    ]
+  },
+  "category_bans": [
+    "Viewports exceeding 9 primary Bento modules (violates Miller's Law working memory cap).",
+    "Multi-column cards omitting (k-1)*g internal gutter math, causing misaligned grid edges.",
+    "Unbounded horizontal Rows where long customer/product names push currency totals or badges off-screen (missing Modifier.weight(1f, fill=false)).",
+    "Nested rounded cards that ignore R_outer = R_inner + P, causing 45-degree optical corner swelling.",
+    "Dialogs or bottom CTAs obscured by Android gesture navigation bar (<96dp resting) or soft keyboard (<ime + 16dp).",
+    "Equal spacing between related and unrelated groups (violates Gestalt proximity >=2x rule)."
+  ]
+}

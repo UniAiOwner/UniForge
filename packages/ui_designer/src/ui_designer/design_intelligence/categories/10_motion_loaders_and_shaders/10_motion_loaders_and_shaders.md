@@ -59,16 +59,15 @@ At 120Hz, TBDR mobile GPUs have **`8.33ms`** total frame time. Flat CSS blur tur
 - [085_yogesh_creatives_Df-HD54z0eW.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/085_yogesh_creatives_Df-HD54z0eW.jpg) — Skeleton vs Spinner Rule
 - [instavault_148_sheet_6.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniForge%203.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_6.jpg) — Contact Sheet 6
 
-
-## Local Reference Images (`images/`)
-- [020_uiximran_DhcFn48gVcJ.jpg](images/020_uiximran_DhcFn48gVcJ.jpg)
-- [024_uiux_maryambintkarim_Dhcv0uHIK-5.jpg](images/024_uiux_maryambintkarim_Dhcv0uHIK-5.jpg)
-- [108_uxdeepdesign_Dg4InTFzcoQ.jpg](images/108_uxdeepdesign_Dg4InTFzcoQ.jpg)
-- [105_alexander.tiler_DgONpXoN_mR.jpg](images/105_alexander.tiler_DgONpXoN_mR.jpg)
-- [086_clevr_ai_Dg73dyKoZdN.jpg](images/086_clevr_ai_Dg73dyKoZdN.jpg)
-- [042_builtbyzeroth_DhcSMF-xDhd.jpg](images/042_builtbyzeroth_DhcSMF-xDhd.jpg)
-- [056_uiximran_DhZtdYbgEjF.jpg](images/056_uiximran_DhZtdYbgEjF.jpg)
-- [011_ali.builds.things_DhM5wJeTBda.jpg](images/011_ali.builds.things_DhM5wJeTBda.jpg)
-- [085_yogesh_creatives_Df-HD54z0eW.jpg](images/085_yogesh_creatives_Df-HD54z0eW.jpg)
-- [092_ali.builds.things_Df9wMrTTC6K.jpg](images/092_ali.builds.things_Df9wMrTTC6K.jpg)
-- [instavault_148_sheet_6.jpg](images/instavault_148_sheet_6.jpg)
+## Per-Image Knowledge Folders (`items/`)
+- [011_follow_and_comment_wipe_to_get_all_11_intera](items/011_follow_and_comment_wipe_to_get_all_11_intera/knowledge.md)
+- [020_16_ways_to_make_waiting_feel_good](items/020_16_ways_to_make_waiting_feel_good/knowledge.md)
+- [024_every_tap_deserves_an_answer](items/024_every_tap_deserves_an_answer/knowledge.md)
+- [042_your_numbers_don_t_have_to_be_boring](items/042_your_numbers_don_t_have_to_be_boring/knowledge.md)
+- [056_nobody_notices_them_everybody_feels_them](items/056_nobody_notices_them_everybody_feels_them/knowledge.md)
+- [085_skeleton_or_spinner_which_one_is_right](items/085_skeleton_or_spinner_which_one_is_right/knowledge.md)
+- [086_liquid_glass_but_make_it_a_dashboard](items/086_liquid_glass_but_make_it_a_dashboard/knowledge.md)
+- [092_follow_and_comment_glass_to_get_the_link_onl](items/092_follow_and_comment_glass_to_get_the_link_onl/knowledge.md)
+- [105_same_card_on_five_backdrops_the_css_blur_tur](items/105_same_card_on_five_backdrops_the_css_blur_tur/knowledge.md)
+- [108_liquid_glass_and_frosted_glass_look_the_same](items/108_liquid_glass_and_frosted_glass_look_the_same/knowledge.md)
+- [instavault_148_sheet_6](items/instavault_148_sheet_6/knowledge.md)

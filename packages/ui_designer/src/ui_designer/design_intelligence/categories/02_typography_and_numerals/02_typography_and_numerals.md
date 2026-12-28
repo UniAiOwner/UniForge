@@ -75,16 +75,15 @@ Proportional numerals (`pnum`) cause horizontal column wobble when values update
 - `/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/002_ignat.designer_DhSSk3TCoYU.jpg`
 - `/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_2.jpg`
 
-
-## Local Reference Images (`images/`)
-- [138_brandingbybhawika_Dg31KsOxw4p.jpg](images/138_brandingbybhawika_Dg31KsOxw4p.jpg)
-- [100_frontendjoe_DhBZzJPgPnp.jpg](images/100_frontendjoe_DhBZzJPgPnp.jpg)
-- [082_appbrainy_DhKiO8Elcwd.jpg](images/082_appbrainy_DhKiO8Elcwd.jpg)
-- [079_webdesignssphere_DhYpDSaj8Ib.jpg](images/079_webdesignssphere_DhYpDSaj8Ib.jpg)
-- [074_gfx.om_DhZKsmxBoF4.jpg](images/074_gfx.om_DhZKsmxBoF4.jpg)
-- [042_builtbyzeroth_DhcSMF-xDhd.jpg](images/042_builtbyzeroth_DhcSMF-xDhd.jpg)
-- [035_mohammad_ali_121211_DhcPqPlRtFs.jpg](images/035_mohammad_ali_121211_DhcPqPlRtFs.jpg)
-- [020_uiximran_DhcFn48gVcJ.jpg](images/020_uiximran_DhcFn48gVcJ.jpg)
-- [054_commercefyofc_DhGSxM9FcfV.jpg](images/054_commercefyofc_DhGSxM9FcfV.jpg)
-- [002_ignat.designer_DhSSk3TCoYU.jpg](images/002_ignat.designer_DhSSk3TCoYU.jpg)
-- [instavault_148_sheet_2.jpg](images/instavault_148_sheet_2.jpg)
+## Per-Image Knowledge Folders (`items/`)
+- [002_not_one_flat_image_this_dashboard_is_49_real](items/002_not_one_flat_image_this_dashboard_is_49_real/knowledge.md)
+- [020_16_ways_to_make_waiting_feel_good](items/020_16_ways_to_make_waiting_feel_good/knowledge.md)
+- [035_watch_the_price_when_i_switch_to_yearly](items/035_watch_the_price_when_i_switch_to_yearly/knowledge.md)
+- [042_your_numbers_don_t_have_to_be_boring](items/042_your_numbers_don_t_have_to_be_boring/knowledge.md)
+- [054_website_details_that_make_your_site_feel_exp](items/054_website_details_that_make_your_site_feel_exp/knowledge.md)
+- [074_font_pairing_par_2](items/074_font_pairing_par_2/knowledge.md)
+- [079_a_luxury_watch_e_commerce_website_concept_fo](items/079_a_luxury_watch_e_commerce_website_concept_fo/knowledge.md)
+- [082_your_size_picker_hides_which_sizes_are_left](items/082_your_size_picker_hides_which_sizes_are_left/knowledge.md)
+- [100_react_navbars_part_06](items/100_react_navbars_part_06/knowledge.md)
+- [138_12_font_pairings_to_keep_your_brand_visuals](items/138_12_font_pairings_to_keep_your_brand_visuals/knowledge.md)
+- [instavault_148_sheet_2](items/instavault_148_sheet_2/knowledge.md)

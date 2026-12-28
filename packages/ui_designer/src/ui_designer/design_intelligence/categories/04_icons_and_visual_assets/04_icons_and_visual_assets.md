@@ -63,12 +63,11 @@ Icons and visual assets in mobile POS and enterprise interfaces must balance rap
 - `@ux_surgery` (Caption `[106]`): [043_ux_surgery_DhajmeyPt38.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/043_ux_surgery_DhajmeyPt38.jpg) — Monochrome surface with single active-only orange accent.
 - `@appbrainy` (Caption `[067]`): [082_appbrainy_DhKiO8Elcwd.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/082_appbrainy_DhKiO8Elcwd.jpg) — Explicit status clarity on compact tiles.
 
-
-## Local Reference Images (`images/`)
-- [093_rozgaarrhythms_DeFfJHXz7EP.jpg](images/093_rozgaarrhythms_DeFfJHXz7EP.jpg)
-- [016_gfx.om_DhcICFSNUO1.jpg](images/016_gfx.om_DhcICFSNUO1.jpg)
-- [026_fahimfaysal09_Dhc4nBUJ1ny.jpg](images/026_fahimfaysal09_Dhc4nBUJ1ny.jpg)
-- [121_uiximran_DhAYW3cAlF8.jpg](images/121_uiximran_DhAYW3cAlF8.jpg)
-- [117_uiximran_Dg9e8XnAcHn.jpg](images/117_uiximran_Dg9e8XnAcHn.jpg)
-- [043_ux_surgery_DhajmeyPt38.jpg](images/043_ux_surgery_DhajmeyPt38.jpg)
-- [082_appbrainy_DhKiO8Elcwd.jpg](images/082_appbrainy_DhKiO8Elcwd.jpg)
+## Per-Image Knowledge Folders (`items/`)
+- [016_learn_logo_design_process_in_6_steps_save_th](items/016_learn_logo_design_process_in_6_steps_save_th/knowledge.md)
+- [026_56_micro_animations_light_dark_one_seamless](items/026_56_micro_animations_light_dark_one_seamless/knowledge.md)
+- [043_let_this_dashboard_cook](items/043_let_this_dashboard_cook/knowledge.md)
+- [082_your_size_picker_hides_which_sizes_are_left](items/082_your_size_picker_hides_which_sizes_are_left/knowledge.md)
+- [093_apple_just_laid_out_its_whole_2026_design_pl](items/093_apple_just_laid_out_its_whole_2026_design_pl/knowledge.md)
+- [117_24_smartwatch_ui_tiles_micro_interactions_fo](items/117_24_smartwatch_ui_tiles_micro_interactions_fo/knowledge.md)
+- [121_16_light_watch_ui_tiles_micro_interactions_i](items/121_16_light_watch_ui_tiles_micro_interactions_i/knowledge.md)

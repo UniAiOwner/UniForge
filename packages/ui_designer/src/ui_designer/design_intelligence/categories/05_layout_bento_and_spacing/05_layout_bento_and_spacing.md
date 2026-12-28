@@ -63,13 +63,12 @@ Spatial layout across mobile POS and enterprise dashboards is governed by a `4dp
 - `@davidm_ai` (Caption `[236]`): [013_davidm_ai_Dg2fuYFg6xd.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/013_davidm_ai_Dg2fuYFg6xd.jpg) — Responsive `2x1`/`2x2` Bento grid.
 - `@asib469632` (Caption `[245]`): [004_asib469632_DhSthj3zn-3.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/004_asib469632_DhSthj3zn-3.jpg) — Snap-to-grid Bento modules.
 
-
-## Local Reference Images (`images/`)
-- [007_ignat.designer_DhVVkxCiERk.jpg](images/007_ignat.designer_DhVVkxCiERk.jpg)
-- [030_uiux.subash_DhNWZBiuAxq.jpg](images/030_uiux.subash_DhNWZBiuAxq.jpg)
-- [009_uiuxcenter_Dhc4O-liCh_.jpg](images/009_uiuxcenter_Dhc4O-liCh_.jpg)
-- [057_uiuxmanuel_DhJS3rnhj8L.jpg](images/057_uiuxmanuel_DhJS3rnhj8L.jpg)
-- [013_davidm_ai_Dg2fuYFg6xd.jpg](images/013_davidm_ai_Dg2fuYFg6xd.jpg)
-- [004_asib469632_DhSthj3zn-3.jpg](images/004_asib469632_DhSthj3zn-3.jpg)
-- [002_ignat.designer_DhSSk3TCoYU.jpg](images/002_ignat.designer_DhSSk3TCoYU.jpg)
-- [004_uiux.subash_DhC_rNftIgE.jpg](images/004_uiux.subash_DhC_rNftIgE.jpg)
+## Per-Image Knowledge Folders (`items/`)
+- [002_not_one_flat_image_this_dashboard_is_49_real](items/002_not_one_flat_image_this_dashboard_is_49_real/knowledge.md)
+- [004_let_every_teacher_build_their_own_dashboard](items/004_let_every_teacher_build_their_own_dashboard/knowledge.md)
+- [004_i_often_see_designers_spend_a_lot_of_time_ch](items/004_i_often_see_designers_spend_a_lot_of_time_ch/knowledge.md)
+- [007_1_284_signals_in_3_out](items/007_1_284_signals_in_3_out/knowledge.md)
+- [009_finexy_finance_saas_dashboard_design](items/009_finexy_finance_saas_dashboard_design/knowledge.md)
+- [013_responsive_bento_grid_for_agentic_ui](items/013_responsive_bento_grid_for_agentic_ui/knowledge.md)
+- [030_i_always_tell_my_team_when_i_look_at_a_digit](items/030_i_always_tell_my_team_when_i_look_at_a_digit/knowledge.md)
+- [057_follow_for_more_ui_design_tips](items/057_follow_for_more_ui_design_tips/knowledge.md)

@@ -143,17 +143,17 @@
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/020_uiximran_DhcFn48gVcJ.jpg",
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/056_uiximran_DhZtdYbgEjF.jpg"
   ],
-  "local_images_dir": "images",
-  "local_images": [
-    "images/024_uiux_maryambintkarim_Dhcv0uHIK-5.jpg",
-    "images/060_ale.uiux_DgMoCGnp12H.jpg",
-    "images/010_uxmurad_DhcBOoQBLnm.jpg",
-    "images/041_uixlokesh_DhcvJB2sz5Q.jpg",
-    "images/058_uixlokesh_DhZ1X_cML90.jpg",
-    "images/057_imdpksaini_Dg442dLKquV.jpg",
-    "images/073_ui_motion_prompts_DgIA4FolWy-.jpg",
-    "images/070_ui_motion_prompts_DgKKMy8ne4r.jpg",
-    "images/020_uiximran_DhcFn48gVcJ.jpg",
-    "images/056_uiximran_DhZtdYbgEjF.jpg"
+  "items_dir": "items",
+  "item_folders": [
+    "items/010_watch_the_upload_button",
+    "items/020_16_ways_to_make_waiting_feel_good",
+    "items/024_every_tap_deserves_an_answer",
+    "items/041_turn_it_on_watch_the_studio_disappear",
+    "items/056_nobody_notices_them_everybody_feels_them",
+    "items/057_16_button_styles_jo_har_ui_designer_ko_pata",
+    "items/058_amber_mint_or_violet_which_dark_mode_ui_woul",
+    "items/060_button_ui_design_5_rules_for_the_perfect_but",
+    "items/070_button_part_7_the_six_button_moves_redrawn_a",
+    "items/073_tab_bar_part_18_the_six_tab_moves_redrawn_as"
   ]
 }

@@ -174,21 +174,21 @@
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/088_ui.iliasmiah000_Df8Nh5iBFPO.jpg",
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_5.jpg"
   ],
-  "local_images_dir": "images",
-  "local_images": [
-    "images/082_appbrainy_DhKiO8Elcwd.jpg",
-    "images/024_uiux_maryambintkarim_Dhcv0uHIK-5.jpg",
-    "images/118_uixalamin75_DhUfLNXBP1G.jpg",
-    "images/073_ui_shawon_DhXtHQTiHk1.jpg",
-    "images/035_mohammad_ali_121211_DhcPqPlRtFs.jpg",
-    "images/109_hridoycraft_DhXVV4WPM9g.jpg",
-    "images/013_ui.iliasmiah000_DhM_8_6hkIn.jpg",
-    "images/056_uiximran_DhZtdYbgEjF.jpg",
-    "images/026_mohammad_ali_121211_DhR8KJexFsy.jpg",
-    "images/032_starloom.in_Dg2ZJLJJ-NK.jpg",
-    "images/041_deluxewebsite_Dg2upXTNFDV.jpg",
-    "images/044_ui_motion_prompts_Dg3sDa2yg6W.jpg",
-    "images/088_ui.iliasmiah000_Df8Nh5iBFPO.jpg",
-    "images/instavault_older_sheet_5.jpg"
+  "items_dir": "items",
+  "item_folders": [
+    "items/013_raise_the_limit_see_the_impact",
+    "items/024_every_tap_deserves_an_answer",
+    "items/026_wait_for_the_second_try",
+    "items/032_comment_send_and_get_the_code_free_in_your_d",
+    "items/035_watch_the_price_when_i_switch_to_yearly",
+    "items/041_great_interfaces_start_long_before_pixels_ma",
+    "items/044_6_search_bars_free_focus_ring_expand_lift_fl",
+    "items/056_nobody_notices_them_everybody_feels_them",
+    "items/073_otp_fingerprint_animation",
+    "items/082_your_size_picker_hides_which_sizes_are_left",
+    "items/088_an_agentic_app_for_crypto_automations_and_al",
+    "items/109_planning_next_year_s_budget_should_not_take",
+    "items/118_animated_otp_verification_v2",
+    "items/instavault_older_sheet_5"
   ]
 }

@@ -1,0 +1,94 @@
+{
+  "title": "16 Ways to Make Waiting Feel Good",
+  "folder_name": "020_16_ways_to_make_waiting_feel_good",
+  "category_id": "06_buttons_and_tactile_controls",
+  "category_title": "Buttons, 4-Signal FSM & Tactile Controls",
+  "image_file": "020_uiximran_DhcFn48gVcJ.jpg",
+  "creator": "@uiximran",
+  "shortcode": "DhcFn48gVcJ",
+  "instagram_url": "https://www.instagram.com/p/DhcFn48gVcJ/",
+  "caption": "16 Ways to Make Waiting Feel Good ⏳\n\nYour loader is the most-watched screen in your app. Make it worth watching.\n\n16 loading states, all drawn in code:\n→ Comet Ring, Liquid Fill, Odometer\n→ Check Morph, Button Morph, Card Shuffle\n→ Grid Ripple, Newton's Cradle and 8 more\n\nSound on 🔊 each one lights up on the beat.\nSave this for your next loading state 🔖\nWhich number would you ship? 👇\n\n#uidesign #microinteractions #motiondesign #loadinganimation #uianimation #uidesign #microinteractions #motiondesign #loadinganimation #uianimation #loader #spinner #skeletonloader #progressbar #loadingscreen #uxdesign #uiux #productdesign #interactiondesign #motiongraphics #appdesign #webdesign #interfacedesign #userinterface #uiinspiration #designinspiration #dailyui #darkui #creativecoding #javascript #htmlcanvas #frontend #webdeveloper #designsystem #uidesigner",
+  "linked_evidence": [
+    "{'caption_id': '129', 'creator': '@uiximran', 'source': '16 Loading States (Button Morph, Check Morph)', 'insight': 'In-button S1->S2 morph transitions keep user focus anchored on the trigger.'}",
+    "{'caption_id': '093', 'creator': '@uiximran', 'source': '30 Micro-Interactions (Hold to Confirm)', 'insight': 'Hold-to-confirm and tactile completion ticks for S3 guarded actions.'}"
+  ],
+  "category_rules": [
+    {
+      "id": "BTN-01",
+      "name": "4-Signal Button Finite State Machine (S0-S3)",
+      "description": "Every actionable trigger MUST implement the 4-Signal Button FSM: S0 (Press/Ripple/Scale-down <16ms immediate acknowledgment), S1 (Loading spinner or progress fill inside button >100ms with strict re-entry tap lock to prevent double billing), S2 (Success checkmark, 'Copied!', or Fly-to-cart confirmation), and S3 (Error 150ms horizontal shake, Hold-to-confirm, Cooldown timer, or 4s Undo toast for destructive/financial actions).",
+      "enforcement": "State enum { IDLE, S0_PRESSED, S1_LOADING_LOCKED, S2_SUCCESS, S3_GUARD_OR_ERROR } with mandatory tap-lock in S1."
+    },
+    {
+      "id": "BTN-02",
+      "name": "CRED NeoPOP Primary Trigger Geometry",
+      "description": "High-priority tactile primary triggers (e.g., 'Confirm & Print', 'Charge / Pay') MAY use CRED NeoPOP bevel physics: crisp 2px solid border, 3dp hard bottom/right bevel offset (zero soft blur), and physical 3dp press-down translation (translationY += 3dp on S0) so the button visibly depresses into its shadow bed.",
+      "enforcement": "borderWidth = 2.dp, hardBevelOffset = 3.dp, pressTranslation = 3.dp, shadowBlur = 0.dp."
+    },
+    {
+      "id": "BTN-03",
+      "name": "48dp Steppers with 8dp Dead-Zone Gap",
+      "description": "Quantity and currency steppers (- / +) MUST render each button at minimum 48x48dp separated by an explicit >= 8dp non-interactive dead-zone gap (housing the tabular-figure count) so fast showroom thumb taps never accidentally decrement instead of increment.",
+      "enforcement": "Minus(48.dp) + Spacer(>=8.dp) + CountText(tnum) + Spacer(>=8.dp) + Plus(48.dp)."
+    },
+    {
+      "id": "BTN-04",
+      "name": "WCAG 2.2 SC 1.4.11 Toggle & Slider Borders",
+      "description": "All toggles, switches, checkboxes, radio buttons, sliders, and focus rings MUST maintain >= 3.0:1 non-text contrast on their 1.0dp-1.5dp boundary stroke against adjacent surfaces. Pure shadow-only neumorphic controls without crisp borders are banned.",
+      "enforcement": "GATE-WCAG-BORDER: non_text_contrast_min = 3.0, stroke_dp = [1.0, 1.5]."
+    },
+    {
+      "id": "BTN-05",
+      "name": "Button Sizing, Padding & Action-Verb Copy",
+      "description": "Buttons MUST be >= 48dp tall with horizontal padding >= 2x vertical padding (e.g., 16dp vertical / 32dp horizontal), label text contrast >= 4.5:1 (APCA |Lc| >= 60-75), and explicit action-verb copy ('Save & Continue', 'Confirm & Print', 'Settle Due') instead of vague 'OK' or 'Submit'.",
+      "enforcement": "minHeight = 48.dp, horizontalPadding >= 2 * verticalPadding, verb-first CTA copy."
+    }
+  ],
+  "category_formulas": [
+    {
+      "name": "4-Signal FSM Latency & Guard Timing",
+      "formula": "T_S0 < 16ms; T_S1_lock > 100ms; T_S3_shake = 150ms; T_S3_undo = 4000ms",
+      "example": "Tap -> <16ms ripple/depress -> API call locks tap -> Success check morph or 150ms shake on duplicate IMEI."
+    },
+    {
+      "name": "NeoPOP Bevel Depress Physics",
+      "formula": "Y_offset(S0) = Y_idle + H_bevel (3dp); Bevel_remaining = 0dp",
+      "example": "Resting 3dp hard bevel collapses cleanly to 0dp as the button face translates +3dp down/right."
+    },
+    {
+      "name": "Stepper Minimum Safe Span",
+      "formula": "W_stepper >= 2 * 48dp + 2 * 8dp + W_count",
+      "example": "Two 48dp buttons + two 8dp dead-zone gaps + 32dp tabular count = 144dp minimum stepper width."
+    },
+    {
+      "name": "Hick-Hyman Row Control Cap",
+      "formula": "RT = 200ms + 175ms * log2(n + 1); n_row_controls <= 3",
+      "example": "Limit inline row actions to <= 3 controls and primary payment tenders to <= 4."
+    }
+  ],
+  "category_tokens": {
+    "button_min_height_dp": 48,
+    "button_padding_vertical_dp": 16,
+    "button_padding_horizontal_dp": 32,
+    "s0_press_ack_max_ms": 16,
+    "s1_loading_threshold_ms": 100,
+    "s3_shake_duration_ms": 150,
+    "s3_undo_window_ms": 4000,
+    "neopop_border_px": 2,
+    "neopop_bevel_dp": 3,
+    "stepper_button_size_dp": 48,
+    "stepper_deadzone_gap_dp": 8,
+    "wcag_sc_1_4_11_min_contrast": 3.0,
+    "wcag_stroke_dp_min": 1.0,
+    "wcag_stroke_dp_max": 1.5,
+    "max_row_controls": 3
+  },
+  "category_bans": [
+    "Shadow-only neumorphic buttons, toggles, or sliders lacking >= 3.0:1 WCAG SC 1.4.11 boundary contrast.",
+    "Buttons without S1 tap-lock during async POS/payment calls (causes duplicate charges/invoices).",
+    "Adjacent - / + stepper buttons touching without an >= 8dp dead-zone gap or smaller than 48dp.",
+    "Vague button labels such as 'OK', 'Yes', 'Submit', or 'Click Here'.",
+    "Destructive or financial settlement actions without S3 guard (Hold-to-confirm, Cooldown, or 4s Undo).",
+    "Soft blurred drop-shadows on NeoPOP bevel triggers (NeoPOP requires crisp 0-blur hard bevel)."
+  ]
+}

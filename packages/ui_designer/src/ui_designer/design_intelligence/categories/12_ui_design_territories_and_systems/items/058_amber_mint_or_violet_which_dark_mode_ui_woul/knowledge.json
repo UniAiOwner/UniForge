@@ -1,0 +1,158 @@
+{
+  "title": "Amber, Mint, or Violet  which dark mode UI would you ship?",
+  "folder_name": "058_amber_mint_or_violet_which_dark_mode_ui_woul",
+  "category_id": "12_ui_design_territories_and_systems",
+  "category_title": "Visual Territories, Hybrid DNA, Breakpoints & Deterministic Style Gates",
+  "image_file": "058_uixlokesh_DhZ1X_cML90.jpg",
+  "creator": "@uixlokesh",
+  "shortcode": "DhZ1X_cML90",
+  "instagram_url": "https://www.instagram.com/p/DhZ1X_cML90/",
+  "caption": "Amber, Mint, or Violet — which dark mode UI would you ship?\n\n12 tactile interface controls in one seamless loop. Built as an AI-assisted UI UX design and motion design concept featuring switches, rotary encoders, mixer faders, climate dials, and mechanical micro-interactions with custom sound design.\n\nComment your favorite theme below to pick the next interface loop.",
+  "linked_evidence": [
+    "{'id': '091', 'creator': '@uixlokesh', 'shortcode': 'DhZ1X_cML90', 'type': 'video', 'contribution': 'TE/Braun-inspired tactile hardware dials, switches, and 1dp crisp dark-mode contrast.'}"
+  ],
+  "category_rules": [
+    {
+      "id": "SYS-01",
+      "name": "4 Visual Territories & T1 x T2 Selection",
+      "description": "Every product surface selects from 4 governed territories: T1 Warm Editorial (warm porcelain #F5F0E9 canvas, #FFFCF8 surface, #B96545/#D9531E terracotta accent, #26312F evergreen-charcoal ink — primary UniRetail north star, weighted hypothesis 4.40/5), T2 Natural Enterprise (mineral white/warm grey, crisp 1dp borders, high density — weighted 4.25/5, borrowed for ledger/inventory tables), T3 Soft Modern (porcelain/mist blue, lightweight consumer/onboarding — weighted 3.75/5), and T4 Precision Contrast (high-signal approval/POS contrast — weighted 4.05/5).",
+      "enforcement": "Lock active territory in .unigov/ui_style_lock.json before generating screens; never blend territories ad-hoc without explicit Style Gate approval."
+    },
+    {
+      "id": "SYS-02",
+      "name": "Hybrid DNA Synthesis Ratio (35 / 30 / 20 / 15)",
+      "description": "UniUI 2.0 synthesizes 4 structural lineages: 35% Intent-Driven Adaptive UI (contextual quick actions, UniCortexIntentDock, exception-first triage), 30% TE/Braun Tactile Hardware Precision (clear numeric readouts, physical-feeling switches, 1dp hairlines, zero decorative clutter), 20% Deep Space / Obsidian Dark Mode Physics (#0E1116-#232A36 stepped luminance avoiding pure #000000 halation), and 15% NeoPOP Crisp Elevation & Contrast (sharp active borders, unmistakable CTA affordance).",
+      "enforcement": "Audit component trees so decorative gradients/glass never overpower Braun-style functional clarity and tabular readability."
+    },
+    {
+      "id": "SYS-03",
+      "name": "Cross-Device Responsive Breakpoints (360 / 600 / 1200)",
+      "description": "Enforce 3 deterministic layout tiers: Compact (360-599dp: 4-col grid, 1 pane, bottom nav bar + floating UniCortex capsule, single-column KPI pair), Medium (600-1199dp: 8-col grid, 2 panes 45/55 split, navigation rail, 16dp foldable hinge gap), and Expanded/Desktop (1200dp+: 12-col grid, persistent left rail + center Bento workspace + right UniCortex assistant panel).",
+      "enforcement": "Preserve entered form/cart state and active object identity across all breakpoint transitions; forbid horizontal overflow."
+    },
+    {
+      "id": "SYS-04",
+      "name": "6 Deterministic Style Gate Compiler Rules",
+      "description": "All generated UI tokens and Compose/React layouts MUST pass 6 machine-checkable gates: GATE-APCA-BODY (|Lc| >= 75 body, >= 60 UI label, ban #000000/#FFFFFF), GATE-WCAG-BORDER (>= 3.0:1 non-text contrast on 1.0-1.5dp strokes), GATE-RADIUS-MATH (|R_outer - (R_inner + P)| <= 0.5dp), GATE-BENTO-SPAN (S_k = k*u + (k-1)*g, 4dp gutter mod, 4-9 modules/viewport), GATE-TYPO-FLOOR ('tnum, lnum' on KPIs/currency, >=12sp body, >=11sp micro), and GATE-GLASS-BUDGET (<=2 API 33+, <=1 API 31-32, 0 <=API 30).",
+      "enforcement": "Fail build/generation on any Style Gate violation; zero @Suppress or threshold weakening."
+    },
+    {
+      "id": "SYS-05",
+      "name": "Dark-Mode Halation Obsidian Ramp",
+      "description": "In dark mode, pure #000000 + #FFFFFF triggers astigmatism halation and OLED smear. Use stepped obsidian surfaces (S0 #0E1116, S1 #14181F, S2 #1B212B, S3 #232A36, +0.03-0.05 OKLCH L per Z-tier) with primary ink #E6EDF3 and 1px rgba(255,255,255,0.10) hairline borders.",
+      "enforcement": "Verify dark-theme surface steps and border contrast independently from light theme."
+    }
+  ],
+  "category_formulas": [
+    {
+      "name": "GATE-RADIUS-MATH (Concentric Corner Radius)",
+      "formula": "|R_outer - (R_inner + P)| <= 0.5dp",
+      "example": "24dp outer card = 16dp inner card + 8dp padding; eliminates 1.414*P corner swelling."
+    },
+    {
+      "name": "GATE-BENTO-SPAN (Grid Span Algebra)",
+      "formula": "S_k = k * u + (k - 1) * g,  g mod 4 == 0,  |W - S_k| <= 1.0dp",
+      "example": "2-column span over u=160dp units with g=12dp gutter yields S_2 = 332dp."
+    },
+    {
+      "name": "Showroom Glare Effective Contrast",
+      "formula": "CR_eff = (L_fg + L_glare) / (L_bg + L_glare),  L_glare in [15, 35] cd/m^2",
+      "example": "Under 600-1500 lux showroom glare, #D2DEF6 on #FFFFFF collapses to CR 1.35:1 (APCA Lc=17.3); T1 ink #26312F on #FFFCF8 stays >= 75 Lc."
+    }
+  ],
+  "category_tokens": {
+    "territories": {
+      "T1_Warm_Editorial": {
+        "canvas": "#F5F0E9",
+        "surface": "#FFFCF8",
+        "surface_subtle": "#EEE7DF",
+        "text_primary": "#26312F",
+        "text_secondary": "#5F625D",
+        "accent_primary": "#B96545",
+        "border_subtle": "#E3D9D0",
+        "weighted_score": 4.4
+      },
+      "T2_Natural_Enterprise": {
+        "weighted_score": 4.25,
+        "role": "Dense tables, inventory, finance, admin"
+      },
+      "T3_Soft_Modern": {
+        "weighted_score": 3.75,
+        "role": "Onboarding, lightweight consumer tasks"
+      },
+      "T4_Precision_Contrast": {
+        "weighted_score": 4.05,
+        "role": "POS, approvals, exception handling"
+      }
+    },
+    "hybrid_dna_weights": {
+      "intent_adaptive_ui": 0.35,
+      "te_braun_tactile_precision": 0.3,
+      "deep_space_obsidian_dark": 0.2,
+      "neopop_crisp_contrast": 0.15
+    },
+    "breakpoints_dp": {
+      "compact": {
+        "range": "360-599dp",
+        "columns": 4,
+        "panes": 1,
+        "nav": "bottom_bar"
+      },
+      "medium": {
+        "range": "600-1199dp",
+        "columns": 8,
+        "panes": 2,
+        "nav": "navigation_rail",
+        "hinge_gap_dp": 16
+      },
+      "expanded": {
+        "range": "1200dp+",
+        "columns": 12,
+        "panes": 3,
+        "nav": "persistent_drawer_plus_intent_dock"
+      }
+    },
+    "style_gates_6": [
+      {
+        "id": "GATE-APCA-BODY",
+        "threshold": "|Lc| >= 75 body, >= 60 UI label"
+      },
+      {
+        "id": "GATE-WCAG-BORDER",
+        "threshold": ">= 3.0:1 non-text contrast (1.0-1.5dp)"
+      },
+      {
+        "id": "GATE-RADIUS-MATH",
+        "threshold": "|R_outer - (R_inner + P)| <= 0.5dp"
+      },
+      {
+        "id": "GATE-BENTO-SPAN",
+        "threshold": "S_k = k*u + (k-1)*g, 4-9 modules/viewport"
+      },
+      {
+        "id": "GATE-TYPO-FLOOR",
+        "threshold": "tnum,lnum + >=12sp body, >=11sp micro"
+      },
+      {
+        "id": "GATE-GLASS-BUDGET",
+        "threshold": "<=2 API 33+, <=1 API 31-32, 0 <=API 30"
+      }
+    ],
+    "dark_obsidian_ramp": {
+      "S0": "#0E1116",
+      "S1": "#14181F",
+      "S2": "#1B212B",
+      "S3": "#232A36",
+      "I0": "#E6EDF3",
+      "hairline": "rgba(255,255,255,0.10)"
+    }
+  },
+  "category_bans": [
+    "Ban pure #000000 background paired with pure #FFFFFF text (astigmatism halation).",
+    "Ban shadow-only neumorphism without >=3.0:1 1dp-1.5dp borders (GATE-WCAG-BORDER).",
+    "Ban equal corner radii on nested padded containers (45-degree corner swelling).",
+    "Ban >9 Bento modules per viewport or non-4dp-aligned grid gutters.",
+    "Ban KPI/currency digits without 'tnum, lnum' tabular figures or <11sp micro labels.",
+    "Ban silent visual defaults without an explicit .unigov/ui_style_lock.json contract."
+  ]
+}

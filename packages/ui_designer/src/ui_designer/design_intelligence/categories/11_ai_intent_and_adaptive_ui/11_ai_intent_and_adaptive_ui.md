@@ -49,15 +49,14 @@
 - [099_ui.iliasmiah000_Dff4xY7hbYx.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/099_ui.iliasmiah000_Dff4xY7hbYx.jpg) — Needs Action vs AI Handled
 - [096_ui.iliasmiah000_Df1WDAnhbtx.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/096_ui.iliasmiah000_Df1WDAnhbtx.jpg) — Human Approval Card
 
-
-## Local Reference Images (`images/`)
-- [UNIUI_2_APPROVED_DESIGN.jpg](images/UNIUI_2_APPROVED_DESIGN.jpg)
-- [013_ui.iliasmiah000_DhM_8_6hkIn.jpg](images/013_ui.iliasmiah000_DhM_8_6hkIn.jpg)
-- [043_ux_surgery_DhajmeyPt38.jpg](images/043_ux_surgery_DhajmeyPt38.jpg)
-- [032_ui.iliasmiah000_DhdPC4Tj0T-.jpg](images/032_ui.iliasmiah000_DhdPC4Tj0T-.jpg)
-- [053_uiuxcenter_DhYEj8kIDQx.jpg](images/053_uiuxcenter_DhYEj8kIDQx.jpg)
-- [007_ignat.designer_DhVVkxCiERk.jpg](images/007_ignat.designer_DhVVkxCiERk.jpg)
-- [053_2f.glass_Dg8IpYhJKJc.jpg](images/053_2f.glass_Dg8IpYhJKJc.jpg)
-- [088_ui.iliasmiah000_Df8Nh5iBFPO.jpg](images/088_ui.iliasmiah000_Df8Nh5iBFPO.jpg)
-- [096_ui.iliasmiah000_Df1WDAnhbtx.jpg](images/096_ui.iliasmiah000_Df1WDAnhbtx.jpg)
-- [099_ui.iliasmiah000_Dff4xY7hbYx.jpg](images/099_ui.iliasmiah000_Dff4xY7hbYx.jpg)
+## Per-Image Knowledge Folders (`items/`)
+- [007_1_284_signals_in_3_out](items/007_1_284_signals_in_3_out/knowledge.md)
+- [013_raise_the_limit_see_the_impact](items/013_raise_the_limit_see_the_impact/knowledge.md)
+- [032_small_business_owners_shouldn_t_have_to_choo](items/032_small_business_owners_shouldn_t_have_to_choo/knowledge.md)
+- [043_let_this_dashboard_cook](items/043_let_this_dashboard_cook/knowledge.md)
+- [053_dashboards_with_a_pulse_ask_a_question_chang](items/053_dashboards_with_a_pulse_ask_a_question_chang/knowledge.md)
+- [053_ai_agent_monitoring_dashboard_ui_design_meel](items/053_ai_agent_monitoring_dashboard_ui_design_meel/knowledge.md)
+- [088_an_agentic_app_for_crypto_automations_and_al](items/088_an_agentic_app_for_crypto_automations_and_al/knowledge.md)
+- [096_wayline_is_an_agentic_fleet_and_logistics_pl](items/096_wayline_is_an_agentic_fleet_and_logistics_pl/knowledge.md)
+- [099_9_notifications_4_need_you](items/099_9_notifications_4_need_you/knowledge.md)
+- [uniui_2_approved_desktop_mobile_blueprint](items/uniui_2_approved_desktop_mobile_blueprint/knowledge.md)

@@ -70,16 +70,15 @@ On narrow `<360dp` POS screens, **ban** `Fold`, `Offset`, `Ticket`, and `Glow` c
 - `/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_3.jpg`
 - `/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_6.jpg`
 
-
-## Local Reference Images (`images/`)
-- [057_uiuxmanuel_DhJS3rnhj8L.jpg](images/057_uiuxmanuel_DhJS3rnhj8L.jpg)
-- [132_deluxewebsite_DhF9maINQsY.jpg](images/132_deluxewebsite_DhF9maINQsY.jpg)
-- [004_uiux.subash_DhC_rNftIgE.jpg](images/004_uiux.subash_DhC_rNftIgE.jpg)
-- [092_bee_ui.ux_DhXvO9tEX6B.jpg](images/092_bee_ui.ux_DhXvO9tEX6B.jpg)
-- [055_bee_ui.ux_DhFps5gjRD-.jpg](images/055_bee_ui.ux_DhFps5gjRD-.jpg)
-- [108_uxdeepdesign_Dg4InTFzcoQ.jpg](images/108_uxdeepdesign_Dg4InTFzcoQ.jpg)
-- [105_alexander.tiler_DgONpXoN_mR.jpg](images/105_alexander.tiler_DgONpXoN_mR.jpg)
-- [010_uxmurad_DhcBOoQBLnm.jpg](images/010_uxmurad_DhcBOoQBLnm.jpg)
-- [011_ali.builds.things_DhM5wJeTBda.jpg](images/011_ali.builds.things_DhM5wJeTBda.jpg)
-- [instavault_148_sheet_3.jpg](images/instavault_148_sheet_3.jpg)
-- [instavault_148_sheet_6.jpg](images/instavault_148_sheet_6.jpg)
+## Per-Image Knowledge Folders (`items/`)
+- [004_i_often_see_designers_spend_a_lot_of_time_ch](items/004_i_often_see_designers_spend_a_lot_of_time_ch/knowledge.md)
+- [010_watch_the_upload_button](items/010_watch_the_upload_button/knowledge.md)
+- [011_follow_and_comment_wipe_to_get_all_11_intera](items/011_follow_and_comment_wipe_to_get_all_11_intera/knowledge.md)
+- [055_which_feels_better](items/055_which_feels_better/knowledge.md)
+- [057_follow_for_more_ui_design_tips](items/057_follow_for_more_ui_design_tips/knowledge.md)
+- [092_which_one_feels_better](items/092_which_one_feels_better/knowledge.md)
+- [105_same_card_on_five_backdrops_the_css_blur_tur](items/105_same_card_on_five_backdrops_the_css_blur_tur/knowledge.md)
+- [108_liquid_glass_and_frosted_glass_look_the_same](items/108_liquid_glass_and_frosted_glass_look_the_same/knowledge.md)
+- [132_small_ui_components_do_most_of_the_heavy_lif](items/132_small_ui_components_do_most_of_the_heavy_lif/knowledge.md)
+- [instavault_148_sheet_3](items/instavault_148_sheet_3/knowledge.md)
+- [instavault_148_sheet_6](items/instavault_148_sheet_6/knowledge.md)

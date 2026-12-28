@@ -135,14 +135,14 @@
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/043_ux_surgery_DhajmeyPt38.jpg",
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/082_appbrainy_DhKiO8Elcwd.jpg"
   ],
-  "local_images_dir": "images",
-  "local_images": [
-    "images/093_rozgaarrhythms_DeFfJHXz7EP.jpg",
-    "images/016_gfx.om_DhcICFSNUO1.jpg",
-    "images/026_fahimfaysal09_Dhc4nBUJ1ny.jpg",
-    "images/121_uiximran_DhAYW3cAlF8.jpg",
-    "images/117_uiximran_Dg9e8XnAcHn.jpg",
-    "images/043_ux_surgery_DhajmeyPt38.jpg",
-    "images/082_appbrainy_DhKiO8Elcwd.jpg"
+  "items_dir": "items",
+  "item_folders": [
+    "items/016_learn_logo_design_process_in_6_steps_save_th",
+    "items/026_56_micro_animations_light_dark_one_seamless",
+    "items/043_let_this_dashboard_cook",
+    "items/082_your_size_picker_hides_which_sizes_are_left",
+    "items/093_apple_just_laid_out_its_whole_2026_design_pl",
+    "items/117_24_smartwatch_ui_tiles_micro_interactions_fo",
+    "items/121_16_light_watch_ui_tiles_micro_interactions_i"
   ]
 }

@@ -1,0 +1,206 @@
+{
+  "title": "Dos colores hacen una web correcta. El tercero hace que la r",
+  "folder_name": "100_dos_colores_hacen_una_web_correcta_el_tercer",
+  "category_id": "01_color_and_contrast",
+  "category_title": "Color Science, Perceptual Contrast & Living Spectrum Tokens",
+  "image_file": "100_webconbelen_Dffjxi1sJBU.jpg",
+  "creator": "@webconbelen",
+  "shortcode": "Dffjxi1sJBU",
+  "instagram_url": "https://www.instagram.com/p/Dffjxi1sJBU/",
+  "caption": "Dos colores hacen una web correcta. El tercero hace que la recuerden. \n\nEl truco está en el color de acento, el que usas poco y en los sitios clave.\n\nMismo diseño, misma estructura. Solo cambia un color y la marca cuenta otra historia.\n\nGuárdalo para cuando elijas la paleta de tu próxima web. Y si quieres que revise la tuya, escríbeme por privado.",
+  "linked_evidence": [
+    "{'item': '[149]', 'shortcode': 'Dffjxi1sJBU', 'creator': '@webconbelen', 'insight': 'Warm Cream + Olive Green + Terracotta 60-30-10 triad.'}"
+  ],
+  "category_rules": [
+    {
+      "rule_id": "CLR-01-603010",
+      "name": "60-30-10 Volumetric Color Budget",
+      "description": "Allocate 60% of the viewport to neutral/tinted canvas, 30% to secondary structural surfaces, and <=10% to high-chroma primary CTAs and semantic status signals. Never size a third accent equally.",
+      "threshold": "60% / 30% / <=10%",
+      "sources": [
+        "src_instavault_248",
+        "src_vivo_originos7"
+      ]
+    },
+    {
+      "rule_id": "CLR-02-TINTED-NEUTRALS",
+      "name": "Tint Your Grays (4%-9% Brand Undertone)",
+      "description": "Neutral surfaces and hairline borders must carry a 4%-9% warm or brand undertone rather than dead achromatic gray.",
+      "threshold": "chroma_undertone in [0.005, 0.02]",
+      "sources": [
+        "src_instavault_248"
+      ]
+    },
+    {
+      "rule_id": "CLR-03-MUDDY-GRADIENT",
+      "name": "Muddy-Gradient Avoidance",
+      "description": "Linear sRGB interpolation between complementary colors cuts through the chromaticity interior into olive-brown mud. Restrict sRGB gradient endpoints to |delta_h| <= 60 deg or interpolate in OKLCH polar coordinates.",
+      "threshold": "|delta_h| <= 60 deg (sRGB) or OKLCH polar",
+      "sources": [
+        "src_instavault_248",
+        "src_oklch"
+      ]
+    },
+    {
+      "rule_id": "GATE-APCA-BODY",
+      "name": "Showroom Glare APCA Perceptual Contrast",
+      "description": "Under 600-1500 lux showroom veiling glare, body and ledger text (>=14sp, w400+) must achieve APCA |Lc| >= 75 and UI labels |Lc| >= 60. Pure extremes (#000000, #FFFFFF) are banned.",
+      "threshold": "|Lc| >= 75 (body), |Lc| >= 60 (labels)",
+      "sources": [
+        "src_instavault_248",
+        "src_wcag22"
+      ]
+    },
+    {
+      "rule_id": "GATE-WCAG-BORDER",
+      "name": "Interactive Non-Text Contrast (SC 1.4.11)",
+      "description": "Interactive component boundaries, toggles, sliders, and focus rings must achieve >= 3.0:1 WCAG contrast with 1dp-1.5dp strokes; shadow-only neumorphism and translucent alpha status pills (alpha=0.14f) are banned.",
+      "threshold": ">= 3.0:1 contrast, 1dp-1.5dp stroke",
+      "sources": [
+        "src_instavault_248",
+        "src_wcag22"
+      ]
+    },
+    {
+      "rule_id": "CLR-04-OBSIDIAN-HALATION",
+      "name": "Dark Obsidian Halation Guard",
+      "description": "Avoid pure #000000 + #FFFFFF astigmatism halation and OLED black-smear. Use Obsidian S0 (#0E1116) to S3 (#232A36) with stepped OKLCH lightness (+0.03 to +0.05 per tier) and off-white ink I0 (#E6EDF3).",
+      "threshold": "S0=#0E1116, delta_L in [0.03, 0.05], I0=#E6EDF3",
+      "sources": [
+        "src_instavault_248",
+        "src_oklch"
+      ]
+    },
+    {
+      "rule_id": "CLR-05-OKABE-ITO-CVD",
+      "name": "Okabe-Ito 8-Color CVD-Safe Data Palette",
+      "description": "All reports, inventory charts, and financial breakdowns must use the 8-color Okabe-Ito / OKLCH-spaced palette safe for Protanopia, Deuteranopia, and Tritanopia.",
+      "threshold": "8 deterministic semantic slots (C1-C8)",
+      "sources": [
+        "src_instavault_248"
+      ]
+    }
+  ],
+  "category_formulas": {
+    "tint_tone_shade_affine": "Mix(B, M, alpha) = (1 - alpha) * B + alpha * M  [M=White for Tint, M=Gray for Tone, M=Black for Shade]",
+    "muddy_gradient_srgb_guard": "|delta_h| <= 60 deg  (prevents t=0.5 olive-brown midpoint (127.5, 127.5, 0) with gamma dip 0.5^2.2 ~= 0.218)",
+    "oklch_polar_interpolation": "L(t)=(1-t)L1+tL2, C(t)=(1-t)C1+tC2, h(t)=h1+t*shortest_arc(h2-h1)",
+    "showroom_veiling_glare_cr": "CR_eff = (L_fg + L_glare) / (L_bg + L_glare)  [L_glare ~= 15-35 cd/m^2 at 600-1500 lux]",
+    "dark_mode_stepped_luminance": "L_tier(k) = L_0 + k * delta_L  [delta_L in [0.03, 0.05] OKLCH]"
+  },
+  "category_tokens": {
+    "thermal_poles": {
+      "warm_pole": {
+        "hex": "#EE4E26",
+        "relative_luminance_y": 0.238,
+        "oklch_hue_deg": 32
+      },
+      "cool_pole": {
+        "hex": "#0F9A93",
+        "relative_luminance_y": 0.253,
+        "oklch_hue_deg": 183,
+        "delta_h_deg": 151
+      }
+    },
+    "tint_tone_shade_reference_blue_1F5AD6": {
+      "base": "#1F5AD6",
+      "tints": [
+        "#4B7ADE",
+        "#789CE6",
+        "#A5BDEE",
+        "#D2DEF6"
+      ],
+      "tones": [
+        "#3261C4",
+        "#4569B3",
+        "#5970A2",
+        "#6C7891"
+      ],
+      "shades": [
+        "#1848AB",
+        "#123680",
+        "#0C2455",
+        "#06122A"
+      ]
+    },
+    "sovereign_living_spectrum": {
+      "canvas_warm_alabaster": "#F5F3EE",
+      "primary_terracotta_coral": "#C24521",
+      "kinetic_volt_lime": "#D9FF3F",
+      "semantic_orb_token": "UniOrb",
+      "portal_warm_canvas": "#FFF8F4",
+      "portal_navy_ink": "#172033"
+    },
+    "dark_mode_halation_obsidian_ramp": {
+      "surface_s0": "#0E1116",
+      "surface_s1": "#14181F",
+      "surface_s2": "#1B212B",
+      "surface_s3": "#232A36",
+      "primary_ink_i0": "#E6EDF3",
+      "warm_ivory_ink": "#F3EFE6",
+      "hairline_border": "rgba(255,255,255,0.10)",
+      "oklch_step_delta_l": [
+        0.03,
+        0.05
+      ]
+    },
+    "okabe_ito_showroom_palette": [
+      {
+        "slot": "C1",
+        "role": "Primary Revenue / Sales",
+        "hex": "#0052CC",
+        "oklch": "0.48 0.19 262"
+      },
+      {
+        "slot": "C2",
+        "role": "UPI / Digital Settlements",
+        "hex": "#008793",
+        "oklch": "0.56 0.11 205"
+      },
+      {
+        "slot": "C3",
+        "role": "Cash / Settled Profit",
+        "hex": "#007A4D",
+        "oklch": "0.51 0.14 158"
+      },
+      {
+        "slot": "C4",
+        "role": "Pending / Low Stock Warning",
+        "hex": "#D97706",
+        "oklch": "0.68 0.17 65"
+      },
+      {
+        "slot": "C5",
+        "role": "Credit / Khata Due",
+        "hex": "#D55E00",
+        "oklch": "0.60 0.19 44"
+      },
+      {
+        "slot": "C6",
+        "role": "Returns / Loss / Overdue",
+        "hex": "#BE123C",
+        "oklch": "0.49 0.20 12"
+      },
+      {
+        "slot": "C7",
+        "role": "Accessories / Secondary Cat.",
+        "hex": "#7E22CE",
+        "oklch": "0.48 0.23 305"
+      },
+      {
+        "slot": "C8",
+        "role": "Dead Stock / Baseline",
+        "hex": "#64748B",
+        "oklch": "0.55 0.03 255"
+      }
+    ]
+  },
+  "category_bans": [
+    "Ban pure #000000 backgrounds and pure #FFFFFF full-screen canvases (causes OLED smear, glare, and astigmatism halation).",
+    "Ban sRGB linear gradients across complementary hues (|delta_h| > 60 deg) that create muddy olive-brown midpoints.",
+    "Ban translucent alpha status pills (alpha = 0.14f) on warm surfaces that fail WCAG 4.5:1 text contrast.",
+    "Ban shadow-only neumorphism without >= 3.0:1 interactive border contrast (e.g. #D2DEF6 on #FFFFFF = 1.35:1, APCA Lc 17.3).",
+    "Ban dark-mode WCAG false-positives such as #EE4E26 on #0B1026 (WCAG 5.15:1 yet APCA Lc = -38.2).",
+    "Ban neon-violet/purple AI glow defaults that break Warm Editorial 60-30-10 restraint."
+  ]
+}

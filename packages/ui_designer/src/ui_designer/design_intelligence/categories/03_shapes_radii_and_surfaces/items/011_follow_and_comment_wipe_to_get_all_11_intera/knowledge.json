@@ -1,0 +1,162 @@
+{
+  "title": "Follow and comment WIPE to get all 11 interactive Liquid Gla",
+  "folder_name": "011_follow_and_comment_wipe_to_get_all_11_intera",
+  "category_id": "03_shapes_radii_and_surfaces",
+  "category_title": "Concentric Radii, G2 Squircles, 15 Card Archetypes & Surface Polarity",
+  "image_file": "011_ali.builds.things_DhM5wJeTBda.jpg",
+  "creator": "@ali.builds.things",
+  "shortcode": "DhM5wJeTBda",
+  "instagram_url": "https://www.instagram.com/p/DhM5wJeTBda/",
+  "caption": "Follow and comment WIPE to get all 11 interactive Liquid Glass widgets + the live CSS Blur comparison (make sure you follow first so the link sends automatically).\n\nStill using CSS blur for glass UI?\n\nWatch the line wipe across 11 everyday app screens — Ride Booking, FX Converter, Sports Scoreboard, Send Cash, Flight Seats, Split Bill, Stay Booking, Stock Trade, Plan Switcher, Size Picker, and Two-Factor Auth.\n\nLeft: real refractive Liquid Glass.\nRight: flat CSS blur.\n\nSend this to a dev still shipping milky blur.\n\n#webdesign #uidesign #frontend #webgl #liquidglass",
+  "linked_evidence": [
+    "{'item': '[238]', 'shortcode': 'DhM5wJeTBda', 'creator': '@ali.builds.things', 'insight': '11 screen comparisons of refractive Liquid Glass vs flat CSS blur.'}"
+  ],
+  "category_rules": [
+    {
+      "rule_id": "GATE-RADIUS-MATH",
+      "name": "Concentric Corner Radius Law",
+      "description": "Nested rounded containers MUST satisfy |R_outer - (R_inner + P)| <= 0.5dp (e.g., 24dp outer = 16dp inner + 8dp padding) to keep the 45-degree diagonal gap strictly equal to P and prevent 1.414*P optical corner swelling.",
+      "threshold": "|R_outer - (R_inner + P)| <= 0.5dp",
+      "sources": [
+        "src_instavault_248"
+      ]
+    },
+    {
+      "rule_id": "SHP-01-G2-SQUIRCLES",
+      "name": "G2 Continuous-Curvature Squircles",
+      "description": "Prefer G2 continuous-curvature squircle corners (smooth second-derivative curvature ramp, OriginOS 7 / Apple HIG style) over abrupt circular arcs on primary cards, hero tiles, and tactile buttons.",
+      "threshold": "G2 curvature continuity (smoothness ~ 0.6)",
+      "sources": [
+        "src_vivo_originos7",
+        "src_apple_hig"
+      ]
+    },
+    {
+      "rule_id": "SHP-02-15-CARD-ARCHETYPES",
+      "name": "15 Card Archetypes Functional Taxonomy",
+      "description": "Select card archetypes strictly by communication role, not decoration: Containment (Simple, Outline, Split, Dashed), Depth (Stacked, Floating, Offset, Inset), Semantic (Accent, Ticket, Glow), and Decorative (Fold, Glass, Gradient, Cut Corner).",
+      "threshold": "15 canonical archetypes across 4 families",
+      "sources": [
+        "src_instavault_248"
+      ]
+    },
+    {
+      "rule_id": "SHP-03-POS-ALLOWLIST",
+      "name": "Mobile <360dp POS Card Allowlist",
+      "description": "On narrow <360dp mobile POS viewports, ban decorative/high-overhead cards (Fold, Offset, Ticket, Glow) and restrict strictly to Simple, Outline (1dp hairline), Accent, Split, and Dashed (empty state only).",
+      "threshold": "Allowlist = [Simple, Outline, Accent, Split, Dashed]",
+      "sources": [
+        "src_instavault_248"
+      ]
+    },
+    {
+      "rule_id": "SHP-04-SURFACE-POLARITY",
+      "name": "Light Soft Shadows vs Dark 1dp Specular Hairlines",
+      "description": "In Light mode, separate surfaces via 1dp warm-tinted hairlines or soft low-alpha elevation shadows. In Dark mode (#0E1116-#232A36), drop shadows are invisible — use stepped OKLCH luminance (+0.03 to +0.05) paired with 1dp specular hairline borders rgba(255,255,255,0.10).",
+      "threshold": "Light: soft shadow/1dp tinted stroke; Dark: +0.03-0.05 L + rgba(255,255,255,0.10)",
+      "sources": [
+        "src_instavault_248",
+        "src_oklch"
+      ]
+    },
+    {
+      "rule_id": "GATE-GLASS-BUDGET",
+      "name": "Translucent Surface & Glass Overdraw Budget",
+      "description": "Cap optical glass surfaces at <= 2/viewport on API 33+ (8.33ms 120Hz budget), <= 1 on API 31-32 with 1.15-1.25x saturation boost, and 0 live blur on API <= 30 (opaque tonal matte 92-96% alpha + 1dp hairline). Never stack glass-on-glass.",
+      "threshold": "<=2 (API 33+), <=1 (API 31-32), 0 (API <=30)",
+      "sources": [
+        "src_instavault_248",
+        "src_apple_hig",
+        "src_vivo_originos7"
+      ]
+    }
+  ],
+  "category_formulas": {
+    "concentric_bisector_gap": "d(45 deg) = (sqrt(2) - 1) * (R_inner + P - R_outer) + P",
+    "concentric_radius_invariant": "R_outer = R_inner + P  (tolerance <= 0.5dp; equal radii cause d(45 deg) = 1.414 * P swelling)",
+    "squircle_superellipse": "|x / a|^n + |y / b|^n = 1  [n in [4, 5] for G2-approximated UI squircles]",
+    "dark_surface_step": "L_surface(z) = L_0 + z * delta_L  [delta_L in [0.03, 0.05]] + 1dp rim rgba(255,255,255,0.10)"
+  },
+  "category_tokens": {
+    "concentric_presets_dp": [
+      {
+        "name": "BentoHero",
+        "r_outer": 24,
+        "r_inner": 16,
+        "padding": 8
+      },
+      {
+        "name": "StandardCard",
+        "r_outer": 20,
+        "r_inner": 12,
+        "padding": 8
+      },
+      {
+        "name": "CompactRow",
+        "r_outer": 16,
+        "r_inner": 8,
+        "padding": 8
+      },
+      {
+        "name": "PosTile",
+        "r_outer": 14,
+        "r_inner": 8,
+        "padding": 6
+      }
+    ],
+    "card_archetypes_15": {
+      "containment": [
+        "Simple",
+        "Outline",
+        "Split",
+        "Dashed"
+      ],
+      "depth": [
+        "Stacked",
+        "Floating",
+        "Offset",
+        "Inset"
+      ],
+      "semantic": [
+        "Accent",
+        "Ticket",
+        "Glow"
+      ],
+      "decorative": [
+        "Fold",
+        "Glass",
+        "Gradient",
+        "Cut Corner"
+      ]
+    },
+    "pos_sub_360dp_allowlist": [
+      "Simple",
+      "Outline",
+      "Accent",
+      "Split",
+      "Dashed"
+    ],
+    "surface_borders": {
+      "light_hairline_dp": 1.0,
+      "light_hairline_color": "rgba(23,32,51,0.12)",
+      "dark_specular_hairline_dp": 1.0,
+      "dark_specular_hairline_color": "rgba(255,255,255,0.10)",
+      "interactive_border_min_contrast": 3.0
+    },
+    "glass_scrim_floors": {
+      "light_min_alpha": 0.72,
+      "dark_min_alpha": 0.78,
+      "api_30_matte_alpha_range": [
+        0.92,
+        0.96
+      ]
+    }
+  },
+  "category_bans": [
+    "Ban equal corner radii on nested containers (e.g. 24dp outer + 24dp inner with 8dp padding causes optical corner pinching).",
+    "Ban Fold, Offset, Ticket, and Glow card archetypes on <360dp mobile POS screens.",
+    "Ban dark-mode drop shadows without stepped luminance + 1dp specular hairline borders.",
+    "Ban glass-on-glass stacking and live CSS/RenderEffect blur on API <= 30 or core POS billing/ledger rows.",
+    "Ban nested-panel card-everything grids for tabular operational lists (use UniDataRow)."
+  ]
+}

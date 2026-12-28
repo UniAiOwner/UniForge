@@ -60,15 +60,14 @@ Interactive controls must give immediate physical feedback (`<16ms`), prevent ac
 - `@uiximran` (Caption `[129]` & `[093]`): [020_uiximran_DhcFn48gVcJ.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/020_uiximran_DhcFn48gVcJ.jpg), [056_uiximran_DhZtdYbgEjF.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/056_uiximran_DhZtdYbgEjF.jpg) — Button morphs (`S1->S2`) and Hold-to-confirm (`S3`).
 - `@ui_motion_prompts` (Caption `[176]` & `[179]`): [073_ui_motion_prompts_DgIA4FolWy-.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/073_ui_motion_prompts_DgIA4FolWy-.jpg), [070_ui_motion_prompts_DgKKMy8ne4r.jpg](file:///media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/070_ui_motion_prompts_DgKKMy8ne4r.jpg) — Tactile tab bar and cut-out button physics.
 
-
-## Local Reference Images (`images/`)
-- [024_uiux_maryambintkarim_Dhcv0uHIK-5.jpg](images/024_uiux_maryambintkarim_Dhcv0uHIK-5.jpg)
-- [060_ale.uiux_DgMoCGnp12H.jpg](images/060_ale.uiux_DgMoCGnp12H.jpg)
-- [010_uxmurad_DhcBOoQBLnm.jpg](images/010_uxmurad_DhcBOoQBLnm.jpg)
-- [041_uixlokesh_DhcvJB2sz5Q.jpg](images/041_uixlokesh_DhcvJB2sz5Q.jpg)
-- [058_uixlokesh_DhZ1X_cML90.jpg](images/058_uixlokesh_DhZ1X_cML90.jpg)
-- [057_imdpksaini_Dg442dLKquV.jpg](images/057_imdpksaini_Dg442dLKquV.jpg)
-- [073_ui_motion_prompts_DgIA4FolWy-.jpg](images/073_ui_motion_prompts_DgIA4FolWy-.jpg)
-- [070_ui_motion_prompts_DgKKMy8ne4r.jpg](images/070_ui_motion_prompts_DgKKMy8ne4r.jpg)
-- [020_uiximran_DhcFn48gVcJ.jpg](images/020_uiximran_DhcFn48gVcJ.jpg)
-- [056_uiximran_DhZtdYbgEjF.jpg](images/056_uiximran_DhZtdYbgEjF.jpg)
+## Per-Image Knowledge Folders (`items/`)
+- [010_watch_the_upload_button](items/010_watch_the_upload_button/knowledge.md)
+- [020_16_ways_to_make_waiting_feel_good](items/020_16_ways_to_make_waiting_feel_good/knowledge.md)
+- [024_every_tap_deserves_an_answer](items/024_every_tap_deserves_an_answer/knowledge.md)
+- [041_turn_it_on_watch_the_studio_disappear](items/041_turn_it_on_watch_the_studio_disappear/knowledge.md)
+- [056_nobody_notices_them_everybody_feels_them](items/056_nobody_notices_them_everybody_feels_them/knowledge.md)
+- [057_16_button_styles_jo_har_ui_designer_ko_pata](items/057_16_button_styles_jo_har_ui_designer_ko_pata/knowledge.md)
+- [058_amber_mint_or_violet_which_dark_mode_ui_woul](items/058_amber_mint_or_violet_which_dark_mode_ui_woul/knowledge.md)
+- [060_button_ui_design_5_rules_for_the_perfect_but](items/060_button_ui_design_5_rules_for_the_perfect_but/knowledge.md)
+- [070_button_part_7_the_six_button_moves_redrawn_a](items/070_button_part_7_the_six_button_moves_redrawn_a/knowledge.md)
+- [073_tab_bar_part_18_the_six_tab_moves_redrawn_as](items/073_tab_bar_part_18_the_six_tab_moves_redrawn_as/knowledge.md)

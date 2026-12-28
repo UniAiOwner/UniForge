@@ -1,0 +1,82 @@
+{
+  "title": "HR Portal V4",
+  "folder_name": "037_hr_portal_v4",
+  "category_id": "09_data_viz_and_financial_ledgers",
+  "category_title": "Data Visualization & Financial Ledgers (Cleveland-McGill, Okabe-Ito & Compose Canvas)",
+  "image_file": "037_nuvio.on_DhNbeHnz6u-.jpg",
+  "creator": "@nuvio.on",
+  "shortcode": "DhNbeHnz6u-",
+  "instagram_url": "https://www.instagram.com/p/DhNbeHnz6u-/",
+  "caption": "HR Portal V4 🧾\n\nBe honest: how many of your clients still don't have the 13th payroll closed? At Moura Contabilidade, Renata opened the portal on Monday at 08:10 and got her answer before coffee: 33 companies still open, R$ 212 mil of the second installment on the line, due 12/18. No spreadsheet hunt, just the list sorted by risk.\n\n⚡ JavaScript + Node.js + eSocial export\n📌 Every client's 13th payroll status, open or closed, in one sidebar\n⏳ Counts days to the deadline and the R$ still at stake per company\n\n💬 Comment PAYSLIP and I'll DM you the live demo.\n🇧🇷 Comenta PAYSLIP que eu te mando a demo ao vivo.\n\n📤 Tag someone who needs to see this.\n\n🛒 The code for this screen is in the store: link in bio.\n\n#departamentopessoal #contabilidade #decimoterceiro #folhadepagamento #nuvio",
+  "linked_evidence": [
+    "{'corpus_index': '135', 'shortcode': 'Dhdhb9gvlb_', 'creator': '@nuvio.on', 'pattern': 'Rank-1 Common-Scale Bar Chart — tallest bar (S8) immediately surfaces urgent weekly renewals'}",
+    "{'corpus_index': '212', 'shortcode': 'DhNbeHnz6u-', 'creator': '@nuvio.on', 'pattern': 'Risk-Sorted Financial Ledger — overdue payroll/accounts sorted by deadline and rupee exposure'}",
+    "{'corpus_index': '224', 'shortcode': 'DhVJ2rICz41', 'creator': '@nuvio.on', 'pattern': 'Deadline & Exposure Badge — single-glance pending count + financial total'}"
+  ],
+  "category_rules": [
+    {
+      "id": "VIZ-01",
+      "name": "Cleveland & McGill (1984) Bar-First Hierarchy",
+      "spec": "Prefer Rank-1 encodings (position along a common zeroed baseline: vertical/horizontal bar charts, aligned sparklines) for revenue, cash vs UPI splits, and stock comparisons. Never use Rank-3/4 angle/area encodings for >3 categories.",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "VIZ-02",
+      "name": "Multi-Category Donut & Alpha-Fade Bar Ban",
+      "spec": "Strictly BAN multi-category donut/pie charts with >3 slices (2.5x-3x perceptual error inflation) and vertical alpha-fading gradient bars (obscures bar top endpoint). Use solid bars with pre-attentive single-accent spotlighting.",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "VIZ-03",
+      "name": "Okabe-Ito 8-Color Showroom Palette (C1-C8)",
+      "spec": "All charts, KPI deltas, and ledger status dots MUST use the Okabe-Ito / OKLCH-spaced 8-color palette (C1 #0052CC Revenue, C2 #008793 UPI, C3 #007A4D Cash, C4 #D97706 Pending/Low Stock, C5 #D55E00 Khata Due, C6 #BE123C Returns/Overdue, C7 #7E22CE Accessories, C8 #64748B Dead Stock).",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "VIZ-04",
+      "name": "Cubic-Bezier Area Sparklines & #14161B Callout Pills",
+      "spec": "Trend sparklines use smooth Cubic-Bezier paths with subtle tonal area fill (no muddy sRGB complement stops) and interactive #14161B floating callout pills displaying exact Long paise values in tabular figures (tnum, lnum).",
+      "severity": "HIGH"
+    },
+    {
+      "id": "VIZ-05",
+      "name": "Exception-First KPIs (Stock & Attention)",
+      "spec": "Screen 1 KPIs lead with actionable risk ('Stock & Attention': overdue Khata, low-stock SKUs, pending GST/e-Invoice sync) using 1 metric + 1 delta badge + 1 micro-context. Healthy rows remain muted (C8); only exceptions receive high-chroma C4/C5/C6 dots.",
+      "severity": "HIGH"
+    },
+    {
+      "id": "VIZ-06",
+      "name": "@Immutable Long Paise Compose Canvas Rules",
+      "spec": "Chart state models MUST be @Immutable holding Long paise values. Zero Paint, Path, or Brush allocations inside Compose Canvas draw scopes (pre-allocate via remember). Flexible ledger row labels MUST use Modifier.weight(1f, fill = false) + maxLines = 1 + ellipsis so right-aligned tnum rupee figures never clip.",
+      "severity": "CRITICAL"
+    }
+  ],
+  "category_formulas": {
+    "cleveland_mcgill_rank_error": "Rank 1 (Common Scale Position) << Rank 3/4 (Angle/Area: 2.5x-3.0x error) < Rank 6 (Saturation/Alpha Fade)",
+    "paise_to_canvas_y": "y = chartBottom - ((valuePaise - minPaise).toFloat() / (maxPaise - minPaise).coerceAtLeast(1L)) * chartHeight",
+    "apca_ledger_contrast": "|Lc| >= 75 for all rupee figures and ledger body (>=14sp); |Lc| >= 60 for axis labels (>=11sp)"
+  },
+  "category_tokens": {
+    "okabe_ito_c1_revenue": "#0052CC",
+    "okabe_ito_c2_upi": "#008793",
+    "okabe_ito_c3_cash": "#007A4D",
+    "okabe_ito_c4_low_stock": "#D97706",
+    "okabe_ito_c5_khata_due": "#D55E00",
+    "okabe_ito_c6_overdue_loss": "#BE123C",
+    "okabe_ito_c7_accessories": "#7E22CE",
+    "okabe_ito_c8_dead_stock": "#64748B",
+    "sparkline_callout_pill_bg": "#14161B",
+    "max_donut_slices": 3,
+    "font_feature_settings": "tnum, lnum",
+    "axis_label_min_sp": 11,
+    "ledger_body_min_sp": 14
+  },
+  "category_bans": [
+    "Multi-category donut or pie charts with >3 slices.",
+    "Vertical alpha-fading gradient bars that blur the top magnitude edge.",
+    "Floating-point (Float/Double) currency values in chart models or financial ledgers.",
+    "Allocating Paint, Path, or Brush objects inside Compose Canvas onDraw.",
+    "Proportional (non-tnum) fonts on live rupee totals, deltas, or countdowns.",
+    "Unweighted ledger labels that clip or starve right-aligned rupee amounts."
+  ]
+}

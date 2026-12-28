@@ -1,0 +1,90 @@
+{
+  "title": "Animated OTP Verification V2",
+  "folder_name": "118_animated_otp_verification_v2",
+  "category_id": "08_forms_inputs_and_checkout",
+  "category_title": "Forms, Inputs & Checkout (Hick-Hyman Tender Cap, Poka-Yoke & Zero-Loss Recovery)",
+  "image_file": "118_uixalamin75_DhUfLNXBP1G.jpg",
+  "creator": "@uixalamin75",
+  "shortcode": "DhUfLNXBP1G",
+  "instagram_url": "https://www.instagram.com/p/DhUfLNXBP1G/",
+  "caption": "Animated OTP Verification V2 🚀\n\nA modern OTP verification component with smooth animations and clean UI.\n\n⚡ React + Framer Motion\n🎨 Modern Design\n📱 Fully Responsive\n\nComment “CODE” if you want the source code 👇\n\nWould you use this OTP flow in your app?\n\n@code_and_chill @code.xr @sabir__developer @dailyflutterui_2001\n\n#otp #otpverification #verificationui #loginui #logindesign #authentication #2fa #securityui #uidesign #uxdesign #uiux #uiuxdesign #microinteraction #microinteractions #uianimation #interactiondesign #motiondesign #appdesign #mobileui #mobileappdesign #productdesign #figma #figmadesign #dribbble #behance #dailyui #uidesigner #uxdesigner #frontend #webdesign",
+  "linked_evidence": [
+    "{'corpus_index': '031', 'shortcode': 'DhUfLNXBP1G', 'creator': '@uixalamin75', 'pattern': 'OTP Verification V2 — clean segmented digit slots with bottom numeric entry'}"
+  ],
+  "category_rules": [
+    {
+      "id": "CHK-01",
+      "name": "Hick-Hyman 3-4 Primary Tender Cap",
+      "spec": "Cap primary checkout tender buttons at 3-4 options (Cash, UPI QR, Card, Khata) to keep decision latency at ~464-606ms. Secondary methods (Split Payment, Cheque, Gift Card) collapse into a single 'More' sheet.",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "CHK-02",
+      "name": "Bottom-Anchored 3x4 OTP & PIN Pads",
+      "spec": "All OTP, staff PIN, and numeric quantity/amount keypads MUST use a 3x4 grid anchored in the bottom Natural Thumb Zone with >=48x48dp keys, 6-step visual progress or slot feedback, and inline shake on mismatch without clearing valid context.",
+      "severity": "HIGH"
+    },
+    {
+      "id": "CHK-03",
+      "name": "Stock-Aware Poka-Yoke Variant Pickers",
+      "spec": "Variant/RAM/Storage/Color pickers MUST embed live stock availability directly inside each >=48dp chip: out-of-stock variants are greyed out with strikethrough and disabled; low-stock variants show '2 left' in C4 Amber (#D97706) at >=11sp.",
+      "severity": "HIGH"
+    },
+    {
+      "id": "CHK-04",
+      "name": "Zero-Loss Inline Recovery (POS, IMEI & Khata)",
+      "spec": "1) POS UPI/network failure preserves the Long paise cart and renders inline [Retry UPI] [Switch to Cash] [Save Pending]. 2) Duplicate IMEI scan triggers a 150ms horizontal shake + inline chip 'IMEI already in Bill #1042 — [View] [Scan Next]' without closing the camera, plus a 48dp 'Type last 4 digits' thumb fallback. 3) Khata settlement previews live balance delta before commit and offers a 4s [Undo] toast.",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "CHK-05",
+      "name": "Law ACC-001 Integer Paise Currency Input",
+      "spec": "All currency inputs MUST pass through sanitizeCurrencyInput() to produce deterministic integer paise (Long). Zero Float/Double arithmetic is permitted in cart totals, tax, discounts, or Khata balances.",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "CHK-06",
+      "name": "4-Signal Button FSM & Destructive Guard",
+      "spec": "Checkout CTAs implement a closed 4-signal FSM: S0 (Press/Ripple <16ms) -> S1 (Inline Loading >100ms, locks re-entry) -> S2 (Success tick) -> S3 (Shake/Retry/Undo). Reserve 'Hold to Confirm' or 'Slide' strictly for destructive actions (Void Invoice, Clear Khata).",
+      "severity": "HIGH"
+    },
+    {
+      "id": "CHK-07",
+      "name": "Stepper Hit-Slop & Row Control Cap",
+      "spec": "Quantity steppers (- / +) MUST enforce 48x48dp hit-slop with >=8dp spacing between buttons. Cart and checkout rows are capped at <=3 interactive controls per row.",
+      "severity": "HIGH"
+    }
+  ],
+  "category_formulas": {
+    "hick_hyman_rt": "RT = 200ms + 175ms * log2(n + 1) (~550-606ms for n=3..4; ~464ms baseline at 150ms/bit; n=12..16 explodes to 848-915ms)",
+    "paise_sanitization": "paise: Long = sanitizeCurrencyInput(raw) -> wholeRupees * 100L + twoDigitPaise",
+    "luhn_imei_guard": "15-digit Luhn checksum + in-session duplicate Set check before cart insertion"
+  },
+  "category_tokens": {
+    "max_primary_tenders": 4,
+    "primary_tenders": [
+      "Cash",
+      "UPI QR",
+      "Card",
+      "Khata"
+    ],
+    "keypad_grid": "3x4",
+    "min_touch_target_dp": 48,
+    "stepper_gap_dp": 8,
+    "max_row_controls": 3,
+    "imei_duplicate_shake_ms": 150,
+    "khata_undo_toast_ms": 4000,
+    "button_ripple_max_ms": 16,
+    "button_loading_threshold_ms": 100,
+    "currency_type": "Long (paise)",
+    "variant_badge_min_sp": 11
+  },
+  "category_bans": [
+    "Presenting >4 primary tender buttons on the main checkout surface.",
+    "Floating-point (Float/Double) currency math or un-sanitized decimal text fields.",
+    "Hiding stock availability in 9px grey captions below identical variant boxes.",
+    "Wiping the POS cart or closing the IMEI camera on network/duplicate error.",
+    "Using 'Hold to Confirm' or 'Slide to Pay' on high-frequency routine sales.",
+    "Unprotected double-tap payment buttons without S1 re-entry lock."
+  ]
+}

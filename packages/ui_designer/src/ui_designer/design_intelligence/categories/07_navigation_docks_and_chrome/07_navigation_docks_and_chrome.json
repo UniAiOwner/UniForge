@@ -187,22 +187,22 @@
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/097_ui_motion_prompts_DfoXOPBDIfY.jpg",
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_4.jpg"
   ],
-  "local_images_dir": "images",
-  "local_images": [
-    "images/096_uiximran_DhF7MDvRhbY.jpg",
-    "images/019_northstar.dev__DhcnKopvWL3.jpg",
-    "images/011_code.xr_DhabjrqyKnS.jpg",
-    "images/072_uirazzak_DhUaxb0vTyw.jpg",
-    "images/100_frontendjoe_DhBZzJPgPnp.jpg",
-    "images/107_regentai.studio_DhWdlRoppDF.jpg",
-    "images/009_code.xr_DhVbOVNyo1r.jpg",
-    "images/049_uirazzak_DhR3P3sPGl1.jpg",
-    "images/054_commercefyofc_DhGSxM9FcfV.jpg",
-    "images/055_code.xr_DhHyNnoTlEC.jpg",
-    "images/059_clevr_ai_DgjWMe4BnN6.jpg",
-    "images/066_design_withazhar_DgLbB_lNiAd.jpg",
-    "images/073_ui_motion_prompts_DgIA4FolWy-.jpg",
-    "images/097_ui_motion_prompts_DfoXOPBDIfY.jpg",
-    "images/instavault_older_sheet_4.jpg"
+  "items_dir": "items",
+  "item_folders": [
+    "items/009_a_smooth_and_modern_glassy_navigation_tabs_u",
+    "items/011_a_smooth_and_modern_liquid_glass_sidebar_fea",
+    "items/019_flutter_appbar_understanding_the_basics",
+    "items/049_9_mobile_ui_patterns_every_app_designer_shou",
+    "items/054_website_details_that_make_your_site_feel_exp",
+    "items/055_a_modern_glassy_sidebar_v5_featuring_a_clean",
+    "items/059_frosted_glass_sidebar_ui",
+    "items/066_top_guessing_your_apps_navigation",
+    "items/072_modal_or_drawer_most_people_mix_these_up",
+    "items/073_tab_bar_part_18_the_six_tab_moves_redrawn_as",
+    "items/096_quick_create_dock_a_tab_bar_that_turns_into",
+    "items/097_menu_part_6_the_six_classic_menus_redrawn_in",
+    "items/100_react_navbars_part_06",
+    "items/107_nobody_ever_fell_in_love_with_a_sidebar",
+    "items/instavault_older_sheet_4"
   ]
 }

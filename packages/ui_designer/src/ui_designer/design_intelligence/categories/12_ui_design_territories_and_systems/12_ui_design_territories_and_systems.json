@@ -209,17 +209,17 @@
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/060_ale.uiux_DgMoCGnp12H.jpg",
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_3.jpg"
   ],
-  "local_images_dir": "images",
-  "local_images": [
-    "images/UNIUI_2_APPROVED_DESIGN.jpg",
-    "images/057_uiuxmanuel_DhJS3rnhj8L.jpg",
-    "images/031_revixsolutions_DhYbnoCA_ff.jpg",
-    "images/082_appbrainy_DhKiO8Elcwd.jpg",
-    "images/058_uixlokesh_DhZ1X_cML90.jpg",
-    "images/041_uixlokesh_DhcvJB2sz5Q.jpg",
-    "images/013_davidm_ai_Dg2fuYFg6xd.jpg",
-    "images/002_ignat.designer_DhSSk3TCoYU.jpg",
-    "images/060_ale.uiux_DgMoCGnp12H.jpg",
-    "images/instavault_148_sheet_3.jpg"
+  "items_dir": "items",
+  "item_folders": [
+    "items/002_not_one_flat_image_this_dashboard_is_49_real",
+    "items/013_responsive_bento_grid_for_agentic_ui",
+    "items/031_3_colours_future_dashboard",
+    "items/041_turn_it_on_watch_the_studio_disappear",
+    "items/057_follow_for_more_ui_design_tips",
+    "items/058_amber_mint_or_violet_which_dark_mode_ui_woul",
+    "items/060_button_ui_design_5_rules_for_the_perfect_but",
+    "items/082_your_size_picker_hides_which_sizes_are_left",
+    "items/uniui_2_approved_desktop_mobile_blueprint",
+    "items/instavault_148_sheet_3"
   ]
 }

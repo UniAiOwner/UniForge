@@ -1,0 +1,100 @@
+{
+  "title": "Let this dashboard cook",
+  "folder_name": "043_let_this_dashboard_cook",
+  "category_id": "04_icons_and_visual_assets",
+  "category_title": "Icons, Optical Alignment & Visual Assets",
+  "image_file": "043_ux_surgery_DhajmeyPt38.jpg",
+  "creator": "@ux_surgery",
+  "shortcode": "DhajmeyPt38",
+  "instagram_url": "https://www.instagram.com/p/DhajmeyPt38/",
+  "caption": "Let this dashboard cook 🧑‍🍳 \n\nSoft shadows, thin numbers and just one orange that only glows when something’s actually happening. \n\nAnd the best part? You don’t dig through filters, you just ask and it fixes itself ✨ \n\nWould you trust a dashboard you can talk to? \n\n#uxdesign #uidesign #productdesign #dashboarddesign #uxfixes",
+  "linked_evidence": [
+    "{'caption_id': '106', 'creator': '@ux_surgery', 'source': 'Monochrome Surface + Single Active Accent', 'insight': 'Soft monochrome surfaces with a single semantic accent that lights up only when an item is active or needs attention.'}"
+  ],
+  "category_rules": [
+    {
+      "id": "ICON-01",
+      "name": "Touch Envelope vs Visual Glyph Decoupling",
+      "description": "Every interactive icon button MUST declare a minimum 48x48dp physical touch target envelope while rendering the visual glyph at 20dp (dense rows/badges) or 24dp (primary toolbar/nav) centered inside the hit box.",
+      "enforcement": "Compose Modifier.minimumInteractiveComponentSize() or Modifier.size(48.dp) wrapping Icon(Modifier.size(24.dp)) or Icon(Modifier.size(20.dp))."
+    },
+    {
+      "id": "ICON-02",
+      "name": "Optical Cap-Height Icon Alignment",
+      "description": "Inline leading/trailing icons paired with text MUST align to the optical cap-height midline of the adjacent text line rather than raw bounding-box top/bottom, compensating for asymmetric glyph visual weight (e.g., play triangles shifted +1.5dp along tip axis, circular badges aligned to x-height/cap-height center).",
+      "enforcement": "Align row items with Alignment.CenterVertically using cap-height-balanced lineHeight and optical padding offsets (+/-1dp to 2dp) for asymmetric vectors."
+    },
+    {
+      "id": "ICON-03",
+      "name": "Brand & Hardware Squircle Thumbnails",
+      "description": "Device and OEM brand thumbnails (vivo, realme, iPhone, Samsung, Xiaomi) MUST render inside continuous superellipse/squircle containers (RoundedCornerShape(12.dp) for 48dp thumbs, 16.dp for 64dp product cards) satisfying concentric radius math against parent padding, with a 1dp hairline border (>=10% alpha dark / subtle outline light) so white/silver phone silhouettes never bleed into the card surface.",
+      "enforcement": "Outer container radius = inner squircle radius + padding (+/-0.5dp); never use raw unframed transparent PNGs on matching background polarity."
+    },
+    {
+      "id": "ICON-04",
+      "name": "Monochrome Surface + Single Active-Only Semantic Icon Accent",
+      "description": "Navigation rails, toolbars, and dense POS action strips MUST keep inactive icons on monochrome neutral ink (muted slate/charcoal) and reserve semantic color accents strictly for the single active, selected, or alert-bearing icon state.",
+      "enforcement": "Inactive icons use onSurfaceVariant; active/selected icon uses primary or Okabe-Ito semantic slot (e.g. #0052CC active tab, #D97706 low stock, #BE123C overdue)."
+    },
+    {
+      "id": "ICON-05",
+      "name": "TalkBack contentDescription Invariant",
+      "description": "Every actionable or standalone informational icon MUST provide a concise, action-oriented TalkBack contentDescription (e.g., 'Scan IMEI barcode', 'Print tax receipt'). Purely decorative icons paired with visible text labels MUST set contentDescription = null to prevent redundant screen-reader announcements.",
+      "enforcement": "Lint/inspection check: IconButton child Icon has non-null localized contentDescription; decorative leading Icon beside Text uses contentDescription = null."
+    },
+    {
+      "id": "ICON-06",
+      "name": "Unified Stroke Weight & Corner Geometry",
+      "description": "All system icons within a viewport MUST share a consistent stroke weight (1.5dp-2.0dp at 24dp viewport) and matching rounded/sharp cap style; mixing filled, duotone, and thin hairline icon packs in the same bar is forbidden.",
+      "enforcement": "Use a single Material Symbols / custom vector family with uniform 1.75dp-2dp stroke."
+    }
+  ],
+  "category_formulas": [
+    {
+      "name": "Optical Touch-to-Glyph Padding",
+      "formula": "P_envelope = (D_touch - D_glyph) / 2",
+      "example": "(48dp - 24dp) / 2 = 12dp internal hit padding; (48dp - 20dp) / 2 = 14dp internal hit padding."
+    },
+    {
+      "name": "Concentric Squircle Thumbnail Radius",
+      "formula": "|R_outer - (R_inner + P)| <= 0.5dp",
+      "example": "Card radius 20dp wrapping a 12dp squircle brand/device thumbnail with 8dp padding: |20 - (12 + 8)| = 0dp."
+    },
+    {
+      "name": "Optical Cap-Height Midline",
+      "formula": "Y_icon_center = Y_baseline - (H_cap / 2)",
+      "example": "For 16sp body text (cap height ~11.5dp), center 20dp icon at baseline - 5.75dp."
+    }
+  ],
+  "category_tokens": {
+    "touch_envelope_min_dp": 48,
+    "visual_icon_compact_dp": 20,
+    "visual_icon_standard_dp": 24,
+    "visual_icon_hero_dp": 32,
+    "stroke_weight_dp": 1.75,
+    "squircle_thumb_sm_dp": 40,
+    "squircle_thumb_md_dp": 48,
+    "squircle_thumb_lg_dp": 64,
+    "squircle_corner_radius_sm_dp": 10,
+    "squircle_corner_radius_md_dp": 12,
+    "squircle_corner_radius_lg_dp": 16,
+    "brand_thumbnails_supported": [
+      "vivo",
+      "realme",
+      "iPhone",
+      "Samsung",
+      "Xiaomi",
+      "OnePlus"
+    ],
+    "inactive_icon_alpha": 0.68,
+    "active_icon_alpha": 1.0
+  },
+  "category_bans": [
+    "Interactive icon buttons smaller than 48x48dp physical touch target.",
+    "Multi-color rainbow icon sets on neutral dashboards (violates monochrome surface + single active-only semantic accent).",
+    "Mixing 1dp hairline icons with 2dp bold filled icons in the same navigation bar or action row.",
+    "Missing contentDescription on standalone IconButtons or duplicate contentDescription on decorative icons next to text.",
+    "Unframed white/silver hardware product PNGs placed directly on white/light cards without a squircle container and hairline border.",
+    "Hardcoded @Suppress annotations to bypass accessibility or lint checks."
+  ]
+}

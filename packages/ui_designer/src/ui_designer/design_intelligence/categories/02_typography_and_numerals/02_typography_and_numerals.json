@@ -225,18 +225,18 @@
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/002_ignat.designer_DhSSk3TCoYU.jpg",
     "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_2.jpg"
   ],
-  "local_images_dir": "images",
-  "local_images": [
-    "images/138_brandingbybhawika_Dg31KsOxw4p.jpg",
-    "images/100_frontendjoe_DhBZzJPgPnp.jpg",
-    "images/082_appbrainy_DhKiO8Elcwd.jpg",
-    "images/079_webdesignssphere_DhYpDSaj8Ib.jpg",
-    "images/074_gfx.om_DhZKsmxBoF4.jpg",
-    "images/042_builtbyzeroth_DhcSMF-xDhd.jpg",
-    "images/035_mohammad_ali_121211_DhcPqPlRtFs.jpg",
-    "images/020_uiximran_DhcFn48gVcJ.jpg",
-    "images/054_commercefyofc_DhGSxM9FcfV.jpg",
-    "images/002_ignat.designer_DhSSk3TCoYU.jpg",
-    "images/instavault_148_sheet_2.jpg"
+  "items_dir": "items",
+  "item_folders": [
+    "items/002_not_one_flat_image_this_dashboard_is_49_real",
+    "items/020_16_ways_to_make_waiting_feel_good",
+    "items/035_watch_the_price_when_i_switch_to_yearly",
+    "items/042_your_numbers_don_t_have_to_be_boring",
+    "items/054_website_details_that_make_your_site_feel_exp",
+    "items/074_font_pairing_par_2",
+    "items/079_a_luxury_watch_e_commerce_website_concept_fo",
+    "items/082_your_size_picker_hides_which_sizes_are_left",
+    "items/100_react_navbars_part_06",
+    "items/138_12_font_pairings_to_keep_your_brand_visuals",
+    "items/instavault_148_sheet_2"
   ]
 }
