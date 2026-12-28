@@ -1,0 +1,169 @@
+{
+  "schema_version": "2.0.0",
+  "corpus_id": "src_instavault_248",
+  "source_account": "@unitech.mobile",
+  "collection": "UI Designing",
+  "monograph_path": "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/PLANNING/unidesigner/PHD_INSTAVAULT_UI_STUDY.md",
+  "reference_assets_dir": "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets",
+  "captions_index_path": "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/captions_all_248.txt",
+  "telemetry": {
+    "total_items": 248,
+    "video_reels": 185,
+    "image_carousels": 63,
+    "distinct_creators": 121,
+    "indexed_jpgs_on_disk": 278,
+    "contact_sheets_count": 13,
+    "themes": {
+      "Dashboard & Bento": 102,
+      "Micro-Interactions & Motion": 101,
+      "Color & Harmony": 62,
+      "Data Viz & Financial": 57,
+      "Tactile / Neumorphism / Soft UI": 38,
+      "Forms, Inputs & Checkout": 38,
+      "Glass / Liquid Glass": 36,
+      "Typography & Copy": 13
+    }
+  },
+  "contact_sheets": [
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_1.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_2.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_3.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_4.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_5.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_6.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_7.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_8.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_1.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_2.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_3.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_4.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_5.jpg"
+  ],
+  "deterministic_style_gates": [
+    {
+      "gate_id": "GATE-APCA-BODY",
+      "metric": "APCA_Lc",
+      "thresholds": { "body_min_lc": 75.0, "ui_label_min_lc": 60.0, "pure_extreme_ban": ["#000000", "#FFFFFF"] },
+      "rule": "Enforce |Lc| >= 75 for body/ledger text (>=14sp, w400+) and |Lc| >= 60 for UI labels under 600-1500 lux showroom glare.",
+      "reference_images": [
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/022_colorhexcom_DgpphOVziHk.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/113_colorhexcom_DhS2KvnhCdz.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/122_colorhexcom_Dg7rGaGhKUg.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_1.jpg"
+      ]
+    },
+    {
+      "gate_id": "GATE-WCAG-BORDER",
+      "metric": "WCAG_2_2_SC_1_4_11",
+      "thresholds": { "non_text_contrast_min": 3.0, "stroke_dp": [1.0, 1.5] },
+      "rule": "Interactive component boundaries, toggles, sliders, and focus rings MUST achieve >= 3.0:1 contrast; shadow-only neumorphism is banned.",
+      "reference_images": [
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/010_uxmurad_DhcBOoQBLnm.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/060_ale.uiux_DgMoCGnp12H.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_5.jpg"
+      ]
+    },
+    {
+      "gate_id": "GATE-RADIUS-MATH",
+      "metric": "Concentric_Corner_Radius",
+      "formula": "|R_outer - (R_inner + P)| <= 0.5dp",
+      "thresholds": { "tolerance_dp": 0.5 },
+      "rule": "Nested rounded containers MUST satisfy R_outer = R_inner + P (e.g. 24dp outer = 16dp inner + 8dp padding) to prevent 45-deg optical corner swelling.",
+      "reference_images": [
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/057_uiuxmanuel_DhJS3rnhj8L.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_3.jpg"
+      ]
+    },
+    {
+      "gate_id": "GATE-BENTO-SPAN",
+      "metric": "Bento_Grid_Span_Algebra",
+      "formula": "S_k = k * u + (k - 1) * g",
+      "thresholds": { "gutter_mod_dp": 4, "width_tolerance_dp": 1.0, "max_modules_per_viewport": 9 },
+      "rule": "Multi-cell Bento spans MUST include (k-1)*g internal gutters, 4dp-aligned gaps, and 4-9 modules per viewport (Miller's Law). Mobile <360dp POS restricts cards to Simple, Outline, Accent, Split, Dashed.",
+      "reference_images": [
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/007_ignat.designer_DhVVkxCiERk.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/030_uiux.subash_DhNWZBiuAxq.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/009_uiuxcenter_Dhc4O-liCh_.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_3.jpg"
+      ]
+    },
+    {
+      "gate_id": "GATE-TYPO-FLOOR",
+      "metric": "Tabular_Figures_And_Scale",
+      "thresholds": { "body_min_sp": 12, "micro_min_sp": 11, "font_feature_settings": "tnum, lnum" },
+      "rule": "All KPI, currency, countdown, and odometer digits MUST declare 'tnum, lnum' inside clipToBounds columns; body >= 12sp, micro/badge >= 11sp.",
+      "reference_images": [
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/035_mohammad_ali_121211_DhcPqPlRtFs.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/082_appbrainy_DhKiO8Elcwd.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_2.jpg"
+      ]
+    },
+    {
+      "gate_id": "GATE-GLASS-BUDGET",
+      "metric": "RenderEffect_Overdraw_Budget",
+      "thresholds": { "api_33_plus_max_glass": 2, "api_31_32_max_glass": 1, "api_30_below_live_blur": 0, "scrim_alpha_light_min": 0.72, "scrim_alpha_dark_min": 0.78 },
+      "rule": "Cap optical glass at <=2 surfaces/viewport on API 33+ (8.33ms 120Hz budget), <=1 on API 31-32 with saturation boost, and 0 live blur on API <=30.",
+      "reference_images": [
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/105_alexander.tiler_DgONpXoN_mR.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/108_uxdeepdesign_Dg4InTFzcoQ.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/086_clevr_ai_Dg73dyKoZdN.jpg",
+        "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_148_sheet_6.jpg"
+      ]
+    }
+  ],
+  "okabe_ito_showroom_palette": {
+    "description": "Colorblind-safe (Protanopia/Deuteranopia/Tritanopia) + showroom glare-safe 8-color semantic palette for Reports & Inventory.",
+    "tokens": [
+      { "slot": "C1", "role": "Primary Revenue / Sales", "hex": "#0052CC", "oklch": "0.48 0.19 262" },
+      { "slot": "C2", "role": "UPI / Digital Settlements", "hex": "#008793", "oklch": "0.56 0.11 205" },
+      { "slot": "C3", "role": "Cash / Settled Profit", "hex": "#007A4D", "oklch": "0.51 0.14 158" },
+      { "slot": "C4", "role": "Pending / Low Stock Warning", "hex": "#D97706", "oklch": "0.68 0.17 65" },
+      { "slot": "C5", "role": "Credit / Khata Due", "hex": "#D55E00", "oklch": "0.60 0.19 44" },
+      { "slot": "C6", "role": "Returns / Loss / Overdue", "hex": "#BE123C", "oklch": "0.49 0.20 12" },
+      { "slot": "C7", "role": "Accessories / Secondary Cat.", "hex": "#7E22CE", "oklch": "0.48 0.23 305" },
+      { "slot": "C8", "role": "Dead Stock / Baseline", "hex": "#64748B", "oklch": "0.55 0.03 255" }
+    ],
+    "reference_images": [
+      "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/016_nuvio.on_DhVUJ14iyI5.jpg",
+      "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/088_ui.iliasmiah000_Df8Nh5iBFPO.jpg",
+      "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_1.jpg",
+      "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_2.jpg"
+    ]
+  },
+  "pos_ergonomics_and_data_viz_rules": {
+    "cleveland_mcgill_ban": "Ban multi-category donuts > 3 slices and vertical alpha-fading gradient bars; use zeroed-baseline bar charts with @Immutable Long paise.",
+    "hoober_thumb_zone": {
+      "one_handed_share": 0.49,
+      "min_touch_target_dp": 48,
+      "wcag_2_2_floor_px": 24,
+      "natural_zone_actions": ["Scan IMEI", "Cart", "Review Bill", "Confirm & Print"]
+    },
+    "hick_hyman_checkout_cap": {
+      "formula": "RT = 200ms + 175ms * log2(n + 1)",
+      "max_primary_tenders": 4,
+      "tenders": ["Cash", "UPI QR", "Card", "Khata"],
+      "max_row_controls": 3
+    },
+    "zero_loss_recovery": [
+      "POS UPI/network failure preserves Long paise cart with inline Retry UPI / Switch to Cash / Save Pending.",
+      "IMEI duplicate scan triggers 150ms shake + inline chip [View] [Scan Next] without closing camera.",
+      "Khata settlement previews live balance delta before commit and provides 4s [Undo] toast."
+    ],
+    "reference_images": [
+      "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/024_uiux_maryambintkarim_Dhcv0uHIK-5.jpg",
+      "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/020_uiximran_DhcFn48gVcJ.jpg",
+      "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/031_starloom.in_DgxIBNYgN55.jpg",
+      "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_4.jpg",
+      "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_5.jpg"
+    ]
+  },
+  "dark_mode_halation_obsidian_ramp": {
+    "surface_s0": "#0E1116",
+    "surface_s1": "#14181F",
+    "surface_s2": "#1B212B",
+    "surface_s3": "#232A36",
+    "primary_ink_i0": "#E6EDF3",
+    "hairline_border": "rgba(255,255,255,0.10)",
+    "oklch_step_delta_l": [0.03, 0.05]
+  }
+}

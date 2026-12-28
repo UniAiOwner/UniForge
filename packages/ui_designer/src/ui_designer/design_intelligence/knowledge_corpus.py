@@ -143,6 +143,20 @@ def get_research_sources() -> List[DesignSource]:
                 "ENGINEERED_ADAPTATION: 60-30-10 neutral-first palette, zero pure #000000/#FFFFFF extremes, and controlled RenderEffect blur.",
             ],
         ),
+        DesignSource(
+            source_id="src_instavault_148",
+            name="Shoeb Ahmad InstaVault UI Designing Corpus (148 Recent + 248 Full Vault)",
+            category="product_pattern",
+            url="https://www.instagram.com/unitech.mobile/saved/",
+            credibility_score=0.95,
+            key_takeaways=[
+                "Color harmony formulas (Complementary, Analogous, Monochromatic, 60-30-10) + warm/cool pole temperature matching (#EE4E26 warm vs #0F9A93 cool) + OKLCH muddy-gradient avoidance.",
+                "Outer Radius = Inner Radius + Padding nested corner math prevents 45-deg optical corner swelling.",
+                "4-Signal Button Feedback (I heard you, Working on it, Done, Careful) + odometer tnum rolling + 16 context-matched smart loaders.",
+                "Cleveland & McGill bar-first financial charts + Okabe-Ito 8-color CVD-safe palette + Hoober 48dp thumb-zone + Hick-Hyman 3-4 tender checkout cap.",
+                "Grounded reference assets & machine-readable JSON at design_intelligence/instavault_248_knowledge.json and design_intelligence/reference_assets/.",
+            ],
+        ),
     ]
 
 
@@ -462,6 +476,13 @@ def get_design_patterns() -> List[DesignPattern]:
         DesignPattern(pattern_id="pat_5_state_resilience", domain="state_architecture", name="Explicit 5-State Resilience", why_it_works="Eliminates blank screens and provides recovery CTAs during offline/empty/error conditions.", when_to_use=["All offline-first retail, pharmacy, and field apps"], when_to_avoid=["Static splash-only views"], source_ids=["src_govuk", "src_polaris"], confidence=0.98),
         DesignPattern(pattern_id="pat_tabular_finance", domain="typography", name="Tabular Monospace Financial Alignment", why_it_works="Aligns currency columns and batch/GTIN codes vertically for zero misreads.", when_to_use=["Invoices", "Inventory", "POS Billing", "Fintech"], when_to_avoid=["Decorative marketing headlines"], source_ids=["src_ibm_carbon", "src_polaris"], confidence=0.96),
         DesignPattern(pattern_id="pat_originos7_60_30_10", domain="color_and_depth", name="OriginOS 7 60-30-10 Luminance Stacking", why_it_works="Uses 60% soft neutral canvas, 30% translucent elevated cards, and 10% desaturated semantic accents so interfaces feel calm and human-crafted.", when_to_use=["Retail POS", "Pharmacy", "Enterprise Mobile Apps"], when_to_avoid=["Brutalist monochrome posters"], source_ids=["src_vivo_originos7", "src_oklch"], confidence=0.95),
+        DesignPattern(pattern_id="pat_4_signal_button_feedback", domain="interaction_physics", name="4-Signal Button Feedback", why_it_works="Communicates Press (scale/ripple), In-Flight (morph/progress fill), Done (check/fly-to-target), and Careful (shake/hold-to-confirm) without silent taps.", when_to_use=["POS Checkout", "Stock In", "Destructive Actions"], when_to_avoid=["Static read-only badges"], source_ids=["src_instavault_148"], confidence=0.94),
+        DesignPattern(pattern_id="pat_nested_radius_math", domain="geometry", name="Optical Nested Corner Math (Outer = Inner + Padding)", why_it_works="Eliminates corner pinching and mismatched concentric curves inside cards, trays, and steppers.", when_to_use=["All Bento cards", "Nested buttons", "Bottom sheets"], when_to_avoid=["0dp Neo-Brutalist sharp corners"], source_ids=["src_instavault_148"], confidence=0.96),
+        DesignPattern(pattern_id="pat_monochrome_active_accent", domain="color_and_depth", name="Monochrome Surface + Single Active Accent", why_it_works="Keeps dense operational surfaces calm and directs operator attention strictly to active/overdue states.", when_to_use=["Inventory Ledgers", "Showroom Dashboards", "Tactile Controls"], when_to_avoid=["Multi-brand marketing banners"], source_ids=["src_instavault_148"], confidence=0.95),
+        DesignPattern(pattern_id="pat_exception_first_briefing", domain="ux_architecture", name="Exception-First Morning Briefing", why_it_works="Surfaces urgent exposures (overdue dues, low stock, expiring items) at top with 1-click inline remediation.", when_to_use=["Retail Home", "Manager Dashboards"], when_to_avoid=["Single-purpose barcode scanner"], source_ids=["src_instavault_148"], confidence=0.94),
+        DesignPattern(pattern_id="pat_cleveland_mcgill_bar_first", domain="data_visualization", name="Cleveland-McGill Bar-First + Okabe-Ito Palette", why_it_works="Uses zeroed-baseline bars and 8-color CVD-safe Okabe-Ito/OKLCH tokens instead of 2.5x-3x error-prone multi-slice donuts.", when_to_use=["Reports", "Inventory Stock Breakdown", "GST Analytics"], when_to_avoid=["Single-metric 0-100% progress ring"], source_ids=["src_instavault_148"], confidence=0.96),
+        DesignPattern(pattern_id="pat_thumb_zone_48dp_pos", domain="ergonomics", name="Hoober 49% Thumb-Zone & 48dp POS Checkout", why_it_works="Anchors Scan, Cart, and sticky Review/Confirm CTAs in the bottom natural thumb arc at >=48x48dp with <=4 primary tenders (Hick-Hyman ~550-606ms).", when_to_use=["POS Billing", "IMEI Scan", "Khata Settlement"], when_to_avoid=["Desktop keyboard-only admin"], source_ids=["src_instavault_148"], confidence=0.96),
+        DesignPattern(pattern_id="pat_obsidian_halation_guard", domain="color_and_depth", name="Halation-Free Obsidian Elevation (#0E1116 + 1px Rim)", why_it_works="Prevents iris-dilated white-on-black halation bloom and invisible dark drop shadows via stepped OKLCH luminance + 1px hairline rims.", when_to_use=["Dark Mode POS", "Night Audit Dashboards"], when_to_avoid=["Daylight showroom primary light canvas"], source_ids=["src_instavault_148", "src_vivo_originos7"], confidence=0.95),
     ]
 
 
@@ -475,4 +496,13 @@ def get_design_quality_rules() -> List[DesignQualityRule]:
         DesignQualityRule(rule_id="DQR-ORIGIN7-603010", category="contrast", description="Enforce 60% neutral canvas, 30% elevated card surfaces, and <=10% desaturated semantic accents (zero neon/cyber glows).", threshold="60/30/10", source_ids=["src_vivo_originos7"]),
         DesignQualityRule(rule_id="DQR-ORIGIN7-NO-PURE-EXTREMES", category="contrast", description="Avoid pure #000000 OLED smear and #FFFFFF full-screen glare; use tiered charcoal (#12151C) and mist canvas (#EFF3F9).", threshold="L in [0.12, 0.985]", source_ids=["src_vivo_originos7", "src_oklch"]),
         DesignQualityRule(rule_id="DQR-ORIGIN7-CONTROLLED-BLUR", category="layout", description="Restrict RenderEffect Gaussian blur to floating navigation docks, dialogs, and modal sheets (API 31+) with solid fallback.", threshold="floating_chrome_only", source_ids=["src_vivo_originos7", "src_apple_hig"]),
+        DesignQualityRule(rule_id="DQR-INSTA-NESTED-RADIUS", category="layout", description="Concentric rounded containers must satisfy OuterRadius = InnerRadius + Padding.", threshold="R_out == R_in + pad", source_ids=["src_instavault_148"]),
+        DesignQualityRule(rule_id="DQR-INSTA-TEMP-GRADIENT", category="contrast", description="Gradients may interpolate only between color-wheel neighbors; never interpolate wheel opposites (e.g. red->green) to avoid muddy midpoints.", threshold="same_temp_neighbors", source_ids=["src_instavault_148"]),
+        DesignQualityRule(rule_id="DQR-INSTA-4SIGNAL-CTA", category="motion", description="Primary CTAs must implement press, in-flight loading/progress, completion check, and error/hold-to-confirm guard states.", threshold="4_signals", source_ids=["src_instavault_148"]),
+        DesignQualityRule(rule_id="GATE-APCA-BODY", category="contrast", description="Body/ledger text must achieve APCA |Lc| >= 75 (>=14sp, w400+) and UI labels |Lc| >= 60 under 600-1500 lux showroom glare.", threshold="Lc >= 75 / 60", source_ids=["src_instavault_148", "src_wcag22"]),
+        DesignQualityRule(rule_id="GATE-WCAG-BORDER", category="contrast", description="Interactive borders, toggles, and focus rings must achieve WCAG 2.2 SC 1.4.11 >= 3.0:1 contrast (ban shadow-only neumorphism).", threshold=">= 3.0:1", source_ids=["src_instavault_148", "src_wcag22"]),
+        DesignQualityRule(rule_id="GATE-BENTO-SPAN", category="layout", description="Multi-cell Bento spans must satisfy S_k = k*u + (k-1)*g with g mod 4 == 0 and <= 9 modules per viewport.", threshold="S_k == ku+(k-1)g", source_ids=["src_instavault_148", "src_ibm_carbon"]),
+        DesignQualityRule(rule_id="GATE-TYPO-FLOOR", category="typography", description="Numeric KPI/currency/odometer text must set 'tnum, lnum' inside clipToBounds columns; body >= 12sp, micro >= 11sp.", threshold="tnum + >=12/11sp", source_ids=["src_instavault_148"]),
+        DesignQualityRule(rule_id="GATE-GLASS-BUDGET", category="layout", description="Cap optical glass at <=2 surfaces/viewport on API 33+, <=1 on API 31-32, and 0 live blur on API <=30.", threshold="<=2 / 0_below_30", source_ids=["src_instavault_148", "src_apple_hig"]),
+        DesignQualityRule(rule_id="DQR-DATAVIZ-NO-MULTI-DONUT", category="layout", description="Ban multi-category donut/radial charts (>3 slices) and alpha-fading gradient bars; use zeroed-baseline bars with Okabe-Ito tokens.", threshold="<=3_slices", source_ids=["src_instavault_148"]),
     ]

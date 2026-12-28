@@ -1,0 +1,172 @@
+{
+  "category_id": "08_forms_inputs_and_checkout",
+  "title": "Forms, Inputs & Checkout (Hick-Hyman Tender Cap, Poka-Yoke & Zero-Loss Recovery)",
+  "summary": "High-speed POS checkout and form ergonomics grounded in Hick-Hyman decision latency (3-4 primary tenders: Cash, UPI QR, Card, Khata at ~464-606ms), bottom-anchored 3x4 OTP/PIN pads, stock-aware poka-yoke variant pickers, 4-signal tap-locked payment buttons, Zero-Loss Inline Recovery for UPI/IMEI/Khata, and Law ACC-001 sanitizeCurrencyInput integer paise (Long) math.",
+  "rules": [
+    {
+      "id": "CHK-01",
+      "name": "Hick-Hyman 3-4 Primary Tender Cap",
+      "spec": "Cap primary checkout tender buttons at 3-4 options (Cash, UPI QR, Card, Khata) to keep decision latency at ~464-606ms. Secondary methods (Split Payment, Cheque, Gift Card) collapse into a single 'More' sheet.",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "CHK-02",
+      "name": "Bottom-Anchored 3x4 OTP & PIN Pads",
+      "spec": "All OTP, staff PIN, and numeric quantity/amount keypads MUST use a 3x4 grid anchored in the bottom Natural Thumb Zone with >=48x48dp keys, 6-step visual progress or slot feedback, and inline shake on mismatch without clearing valid context.",
+      "severity": "HIGH"
+    },
+    {
+      "id": "CHK-03",
+      "name": "Stock-Aware Poka-Yoke Variant Pickers",
+      "spec": "Variant/RAM/Storage/Color pickers MUST embed live stock availability directly inside each >=48dp chip: out-of-stock variants are greyed out with strikethrough and disabled; low-stock variants show '2 left' in C4 Amber (#D97706) at >=11sp.",
+      "severity": "HIGH"
+    },
+    {
+      "id": "CHK-04",
+      "name": "Zero-Loss Inline Recovery (POS, IMEI & Khata)",
+      "spec": "1) POS UPI/network failure preserves the Long paise cart and renders inline [Retry UPI] [Switch to Cash] [Save Pending]. 2) Duplicate IMEI scan triggers a 150ms horizontal shake + inline chip 'IMEI already in Bill #1042 — [View] [Scan Next]' without closing the camera, plus a 48dp 'Type last 4 digits' thumb fallback. 3) Khata settlement previews live balance delta before commit and offers a 4s [Undo] toast.",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "CHK-05",
+      "name": "Law ACC-001 Integer Paise Currency Input",
+      "spec": "All currency inputs MUST pass through sanitizeCurrencyInput() to produce deterministic integer paise (Long). Zero Float/Double arithmetic is permitted in cart totals, tax, discounts, or Khata balances.",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "CHK-06",
+      "name": "4-Signal Button FSM & Destructive Guard",
+      "spec": "Checkout CTAs implement a closed 4-signal FSM: S0 (Press/Ripple <16ms) -> S1 (Inline Loading >100ms, locks re-entry) -> S2 (Success tick) -> S3 (Shake/Retry/Undo). Reserve 'Hold to Confirm' or 'Slide' strictly for destructive actions (Void Invoice, Clear Khata).",
+      "severity": "HIGH"
+    },
+    {
+      "id": "CHK-07",
+      "name": "Stepper Hit-Slop & Row Control Cap",
+      "spec": "Quantity steppers (- / +) MUST enforce 48x48dp hit-slop with >=8dp spacing between buttons. Cart and checkout rows are capped at <=3 interactive controls per row.",
+      "severity": "HIGH"
+    }
+  ],
+  "formulas": {
+    "hick_hyman_rt": "RT = 200ms + 175ms * log2(n + 1) (~550-606ms for n=3..4; ~464ms baseline at 150ms/bit; n=12..16 explodes to 848-915ms)",
+    "paise_sanitization": "paise: Long = sanitizeCurrencyInput(raw) -> wholeRupees * 100L + twoDigitPaise",
+    "luhn_imei_guard": "15-digit Luhn checksum + in-session duplicate Set check before cart insertion"
+  },
+  "tokens": {
+    "max_primary_tenders": 4,
+    "primary_tenders": ["Cash", "UPI QR", "Card", "Khata"],
+    "keypad_grid": "3x4",
+    "min_touch_target_dp": 48,
+    "stepper_gap_dp": 8,
+    "max_row_controls": 3,
+    "imei_duplicate_shake_ms": 150,
+    "khata_undo_toast_ms": 4000,
+    "button_ripple_max_ms": 16,
+    "button_loading_threshold_ms": 100,
+    "currency_type": "Long (paise)",
+    "variant_badge_min_sp": 11
+  },
+  "bans": [
+    "Presenting >4 primary tender buttons on the main checkout surface.",
+    "Floating-point (Float/Double) currency math or un-sanitized decimal text fields.",
+    "Hiding stock availability in 9px grey captions below identical variant boxes.",
+    "Wiping the POS cart or closing the IMEI camera on network/duplicate error.",
+    "Using 'Hold to Confirm' or 'Slide to Pay' on high-frequency routine sales.",
+    "Unprotected double-tap payment buttons without S1 re-entry lock."
+  ],
+  "evidence_items": [
+    {
+      "corpus_index": "067",
+      "shortcode": "DhKiO8Elcwd",
+      "creator": "@appbrainy",
+      "pattern": "Stock-Aware Variant Picker — replaces hidden 9px sold-out text with inline stock counts and disabled states on each chip"
+    },
+    {
+      "corpus_index": "125",
+      "shortcode": "Dhcv0uHIK-5",
+      "creator": "@uiux_maryambintkarim",
+      "pattern": "4-Signal Button FSM — I heard you (S0), Working on it (S1), Done (S2), Careful (S3)"
+    },
+    {
+      "corpus_index": "217",
+      "shortcode": "Dg2ZJLJJ-NK",
+      "creator": "@starloom.in",
+      "pattern": "Zero-Loss Inline Retry — preserves state on connection drop and surfaces instant inline Retry"
+    },
+    {
+      "corpus_index": "031",
+      "shortcode": "DhUfLNXBP1G",
+      "creator": "@uixalamin75",
+      "pattern": "OTP Verification V2 — clean segmented digit slots with bottom numeric entry"
+    },
+    {
+      "corpus_index": "076",
+      "shortcode": "DhXtHQTiHk1",
+      "creator": "@ui_shawon",
+      "pattern": "OTP Fingerprint / Progressive Verification — immediate per-digit feedback and error state"
+    },
+    {
+      "corpus_index": "223",
+      "shortcode": "DhR8KJexFsy",
+      "creator": "@mohammad_ali_121211",
+      "pattern": "Soft OTP Shake — horizontal shake on wrong code, smooth flow on valid entry"
+    },
+    {
+      "corpus_index": "040",
+      "shortcode": "DhXVV4WPM9g",
+      "creator": "@hridoycraft",
+      "pattern": "Live Financial Delta Preview — instant downstream profit/balance recalculation as input changes"
+    },
+    {
+      "corpus_index": "114",
+      "shortcode": "DhcPqPlRtFs",
+      "creator": "@mohammad_ali_121211",
+      "pattern": "Tabular Odometer Price Transition — rolling tnum digits without layout jitter"
+    },
+    {
+      "corpus_index": "136",
+      "shortcode": "DhM_8_6hkIn",
+      "creator": "@ui.iliasmiah000",
+      "pattern": "Policy/Limit Impact Replay — previewing exact financial impact before committing"
+    },
+    {
+      "corpus_index": "161",
+      "shortcode": "Df8Nh5iBFPO",
+      "creator": "@ui.iliasmiah000",
+      "pattern": "Calm Retry & Short Confirmation Toasts — non-blocking 4s [Undo] / retry feedback"
+    },
+    {
+      "corpus_index": "093",
+      "shortcode": "DhZtdYbgEjF",
+      "creator": "@uiximran",
+      "pattern": "Hold-to-Confirm & Slide Micro-Interactions — reserved strictly for destructive actions"
+    },
+    {
+      "corpus_index": "208",
+      "shortcode": "Dg2upXTNFDV",
+      "creator": "@deluxewebsite",
+      "pattern": "End-to-End Checkout & Payment Recovery User Flow — OTP -> Cart -> Payment Recovery -> Post-order"
+    },
+    {
+      "corpus_index": "205",
+      "shortcode": "Dg3sDa2yg6W",
+      "creator": "@ui_motion_prompts",
+      "pattern": "6 Search Bar Focus & Cancel States — instant IMEI/SKU search ergonomics"
+    }
+  ],
+  "reference_images": [
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/082_appbrainy_DhKiO8Elcwd.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/024_uiux_maryambintkarim_Dhcv0uHIK-5.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/118_uixalamin75_DhUfLNXBP1G.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/073_ui_shawon_DhXtHQTiHk1.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/035_mohammad_ali_121211_DhcPqPlRtFs.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/109_hridoycraft_DhXVV4WPM9g.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/013_ui.iliasmiah000_DhM_8_6hkIn.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing_Recent/056_uiximran_DhZtdYbgEjF.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/026_mohammad_ali_121211_DhR8KJexFsy.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/032_starloom.in_Dg2ZJLJJ-NK.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/041_deluxewebsite_Dg2upXTNFDV.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/044_ui_motion_prompts_Dg3sDa2yg6W.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniInstaVault/downloads/UI_Designing/088_ui.iliasmiah000_Df8Nh5iBFPO.jpg",
+    "/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0/packages/ui_designer/src/ui_designer/design_intelligence/reference_assets/instavault_older_sheet_5.jpg"
+  ]
+}
