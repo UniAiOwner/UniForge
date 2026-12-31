@@ -107,85 +107,93 @@ fun UniAreaChartCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(UniDimensions.SpaceMd),
-                verticalArrangement = Arrangement.spacedBy(UniDimensions.SpaceMd)
+                verticalArrangement = Arrangement.spacedBy(UniDimensions.SpaceSm)
             ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.weight(1f, fill = false),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = if (compactScale) 1 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = deltaBg
                 ) {
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall,
+                        text = activeSeries.deltaLabel,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = if (compactScale) 1 else 2,
-                        overflow = TextOverflow.Ellipsis
+                        color = deltaFg,
+                        maxLines = 1
                     )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(UniDimensions.SpaceSm),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = activePoint?.formattedValue ?: activeSeries.headlineValue,
-                            style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Text(
+                    text = activePoint?.formattedValue ?: activeSeries.headlineValue,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (activePoint != null) {
+                    Text(
+                        text = "${activeSeries.rangeLabel} · ${activePoint.label}",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                seriesOptions.forEachIndexed { idx, series ->
+                    val isSelected = idx == selectedRangeIndex
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clip(RoundedCornerShape(UniDimensions.RadiusMd))
+                            .testTag("chart-range-${series.rangeLabel}")
+                            .clickable(role = Role.Tab) { selectedRangeIndex = idx },
+                        shape = RoundedCornerShape(UniDimensions.RadiusMd),
+                        color = if (isSelected) semantic.coralSoft else Color.Transparent,
+                        border = BorderStroke(
+                            1.dp,
+                            if (isSelected) lineColor.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant
                         )
-                        Surface(
-                            shape = CircleShape,
-                            color = deltaBg
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = activeSeries.deltaLabel,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.SemiBold,
-                                color = deltaFg
+                                text = series.rangeLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) semantic.onCoralSoft else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                        }
-                    }
-                    if (activePoint != null) {
-                        Text(
-                            text = "${activeSeries.rangeLabel} · ${activePoint.label}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    seriesOptions.forEachIndexed { idx, series ->
-                        val isSelected = idx == selectedRangeIndex
-                        Surface(
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .clip(RoundedCornerShape(UniDimensions.RadiusMd))
-                                .testTag("chart-range-${series.rangeLabel}")
-                                .clickable(role = Role.Tab) { selectedRangeIndex = idx },
-                            shape = RoundedCornerShape(UniDimensions.RadiusMd),
-                            color = if (isSelected) semantic.coralSoft else Color.Transparent,
-                            border = BorderStroke(
-                                1.dp,
-                                if (isSelected) lineColor.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant
-                            )
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 10.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = series.rangeLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) semantic.onCoralSoft else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
                         }
                     }
                 }
@@ -193,101 +201,136 @@ fun UniAreaChartCard(
 
             if (activeSeries.points.size >= 2) {
                 val points = activeSeries.points
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(140.dp)
-                        .semantics {
-                            contentDescription = "$title ${activeSeries.rangeLabel} trend, ${activePoint?.label ?: ""} ${activePoint?.formattedValue ?: activeSeries.headlineValue}"
-                        }
-                        .pointerInput(points) {
-                            detectTapGestures { offset ->
-                                val ratio = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                scrubbedIndex = (ratio * (points.size - 1)).roundToInt()
+                val hasActivity = points.any { it.value > 0.001f }
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(132.dp)
+                            .semantics {
+                                contentDescription = "$title ${activeSeries.rangeLabel} trend, ${activePoint?.label ?: ""} ${activePoint?.formattedValue ?: activeSeries.headlineValue}"
                             }
-                        }
-                        .pointerInput(points) {
-                            detectDragGestures { change, _ ->
-                                val ratio = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                scrubbedIndex = (ratio * (points.size - 1)).roundToInt()
+                            .pointerInput(points) {
+                                detectTapGestures { offset ->
+                                    val ratio = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                    scrubbedIndex = (ratio * (points.size - 1)).roundToInt()
+                                }
                             }
-                        }
-                ) {
-                    val topPad = 12.dp.toPx()
-                    val bottomPad = 10.dp.toPx()
-                    val chartH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
-                    val minVal = points.minOf { it.value }
-                    val maxVal = points.maxOf { it.value }
-                    val span = (maxVal - minVal).takeIf { it > 0.001f } ?: 1f
+                            .pointerInput(points) {
+                                detectDragGestures { change, _ ->
+                                    val ratio = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                    scrubbedIndex = (ratio * (points.size - 1)).roundToInt()
+                                }
+                            }
+                    ) {
+                        val topPad = 12.dp.toPx()
+                        val bottomPad = 10.dp.toPx()
+                        val chartH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
+                        val minVal = points.minOf { it.value }
+                        val maxVal = points.maxOf { it.value }
+                        val span = (maxVal - minVal).takeIf { it > 0.001f } ?: 1f
 
-                    // Subtle horizontal dashed grid lines
-                    val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
-                    for (step in 0..2) {
-                        val y = topPad + chartH * (step / 2f)
+                        // Subtle horizontal dashed grid lines
+                        val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
+                        for (step in 0..2) {
+                            val y = topPad + chartH * (step / 2f)
+                            drawLine(
+                                color = gridColor,
+                                start = Offset(0f, y),
+                                end = Offset(size.width, y),
+                                strokeWidth = 1.dp.toPx(),
+                                pathEffect = dash
+                            )
+                        }
+
+                        val coords = points.mapIndexed { idx, pt ->
+                            val x = size.width * (idx.toFloat() / (points.size - 1))
+                            val normY = (pt.value - minVal) / span
+                            val y = topPad + chartH * (1f - normY)
+                            Offset(x, y)
+                        }
+
+                        val linePath = Path().apply {
+                            moveTo(coords.first().x, coords.first().y)
+                            for (i in 1 until coords.size) {
+                                val prev = coords[i - 1]
+                                val curr = coords[i]
+                                val midX = (prev.x + curr.x) / 2f
+                                cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
+                            }
+                        }
+                        val fillPath = Path().apply {
+                            addPath(linePath)
+                            lineTo(coords.last().x, size.height)
+                            lineTo(coords.first().x, size.height)
+                            close()
+                        }
+
+                        drawPath(
+                            path = fillPath,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(lineColor.copy(alpha = 0.28f), lineColor.copy(alpha = 0.0f)),
+                                startY = topPad,
+                                endY = size.height
+                            )
+                        )
+                        drawPath(
+                            path = linePath,
+                            color = lineColor,
+                            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        )
+
+                        val selectedOffset = coords[safeIndex]
                         drawLine(
-                            color = gridColor,
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                            strokeWidth = 1.dp.toPx(),
+                            color = lineColor.copy(alpha = 0.5f),
+                            start = Offset(selectedOffset.x, topPad),
+                            end = Offset(selectedOffset.x, size.height),
+                            strokeWidth = 1.2.dp.toPx(),
                             pathEffect = dash
                         )
+                        drawCircle(
+                            color = lineColor,
+                            radius = 5.dp.toPx(),
+                            center = selectedOffset
+                        )
+                        drawCircle(
+                            color = Color.White,
+                            radius = 2.2.dp.toPx(),
+                            center = selectedOffset
+                        )
                     }
 
-                    val coords = points.mapIndexed { idx, pt ->
-                        val x = size.width * (idx.toFloat() / (points.size - 1))
-                        val normY = (pt.value - minVal) / span
-                        val y = topPad + chartH * (1f - normY)
-                        Offset(x, y)
-                    }
-
-                    val linePath = Path().apply {
-                        moveTo(coords.first().x, coords.first().y)
-                        for (i in 1 until coords.size) {
-                            val prev = coords[i - 1]
-                            val curr = coords[i]
-                            val midX = (prev.x + curr.x) / 2f
-                            cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
+                    if (!hasActivity) {
+                        Surface(
+                            modifier = Modifier.align(Alignment.Center),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
+                        ) {
+                            Text(
+                                text = "No ${activeSeries.rangeLabel.lowercase()} recorded yet today",
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
-                    val fillPath = Path().apply {
-                        addPath(linePath)
-                        lineTo(coords.last().x, size.height)
-                        lineTo(coords.first().x, size.height)
-                        close()
-                    }
+                }
 
-                    drawPath(
-                        path = fillPath,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(lineColor.copy(alpha = 0.28f), lineColor.copy(alpha = 0.0f)),
-                            startY = topPad,
-                            endY = size.height
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    val midIdx = points.size / 2
+                    listOf(points.first(), points[midIdx], points.last()).forEach { labelPt ->
+                        Text(
+                            text = labelPt.label,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
-                    )
-                    drawPath(
-                        path = linePath,
-                        color = lineColor,
-                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    )
-
-                    val selectedOffset = coords[safeIndex]
-                    drawLine(
-                        color = lineColor.copy(alpha = 0.5f),
-                        start = Offset(selectedOffset.x, topPad),
-                        end = Offset(selectedOffset.x, size.height),
-                        strokeWidth = 1.2.dp.toPx(),
-                        pathEffect = dash
-                    )
-                    drawCircle(
-                        color = lineColor,
-                        radius = 5.dp.toPx(),
-                        center = selectedOffset
-                    )
-                    drawCircle(
-                        color = Color.White,
-                        radius = 2.2.dp.toPx(),
-                        center = selectedOffset
-                    )
+                    }
                 }
             }
         }

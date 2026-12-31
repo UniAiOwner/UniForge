@@ -17,11 +17,130 @@ from ui_designer.core.models import (
 from ui_designer.design_system.color_engine import contrast_ratio, ensure_contrast
 
 _HEX_RE = re.compile(r"^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
-_SUB_48DP_RE = re.compile(r"\.(?:size|height|width|defaultMinSize)\s*\(\s*(\d+(?:\.\d+)?)\s*\.dp")
+_SUB_48DP_RE = re.compile(
+    r"\.(?:size|height|width|defaultMinSize|sizeIn)\s*\(([^)]*)\)",
+    re.DOTALL,
+)
+_DP_VALUE_RE = re.compile(r"(\d+(?:\.\d+)?)\s*\.dp\b")
+_INTERACTIVE_CALL_RE = re.compile(
+    r"\b(?:IconButton|FilledIconButton|OutlinedIconButton|FilledTonalIconButton|"
+    r"FloatingActionButton|SmallFloatingActionButton|ExtendedFloatingActionButton|"
+    r"Button|TextButton|OutlinedButton|ElevatedButton|FilledTonalButton)\s*\("
+)
+_MODIFIER_START_RE = re.compile(r"\bModifier\b")
 _RTL_LEFT_RIGHT_RE = re.compile(
     r"\b(?:Arrangement|Alignment)\.(?:Left|Right)\b|\bpadding\s*\([^)]*\b(?:left|right)\s*="
 )
 _FONT_DP_RE = re.compile(r"fontSize\s*=\s*\d+(?:\.\d+)?\.dp")
+
+
+def _scan_balanced(text: str, start_idx: int, open_ch: str, close_ch: str) -> int:
+    """Return index of matching `close_ch` for `open_ch` at `start_idx`, or len(text) - 1."""
+    depth = 0
+    i = start_idx
+    n = len(text)
+    in_str: str | None = None
+    while i < n:
+        ch = text[i]
+        if in_str is not None:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == in_str:
+                in_str = None
+        else:
+            if ch in ('"', "'"):
+                in_str = ch
+            elif ch == "/" and i + 1 < n and text[i + 1] == "/":
+                nl = text.find("\n", i)
+                i = nl if nl != -1 else n
+                continue
+            elif ch == "/" and i + 1 < n and text[i + 1] == "*":
+                end = text.find("*/", i + 2)
+                i = end + 2 if end != -1 else n
+                continue
+            elif ch == open_ch:
+                depth += 1
+            elif ch == close_ch:
+                depth -= 1
+                if depth == 0:
+                    return i
+        i += 1
+    return n - 1
+
+
+def _mask_braced_blocks(text: str, start_idx: int, end_idx: int) -> str:
+    """Extract `text[start_idx:end_idx+1]` replacing nested `{...}` contents with spaces (preserving newlines)."""
+    out: List[str] = []
+    brace_depth = 0
+    i = start_idx
+    in_str: str | None = None
+    while i <= end_idx and i < len(text):
+        ch = text[i]
+        if in_str is not None:
+            out.append("\n" if (brace_depth > 0 and ch == "\n") else (" " if brace_depth > 0 else ch))
+            if ch == "\\" and i + 1 <= end_idx:
+                i += 1
+                out.append("\n" if (brace_depth > 0 and text[i] == "\n") else (" " if brace_depth > 0 else text[i]))
+                i += 1
+                continue
+            if ch == in_str:
+                in_str = None
+        else:
+            if ch in ('"', "'"):
+                in_str = ch
+                out.append(" " if brace_depth > 0 else ch)
+            elif ch == "{":
+                brace_depth += 1
+                out.append(" ")
+            elif ch == "}":
+                if brace_depth > 0:
+                    brace_depth -= 1
+                out.append(" ")
+            elif brace_depth > 0:
+                out.append("\n" if ch == "\n" else " ")
+            else:
+                out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _extract_clickable_modifier_chains(text: str) -> List[Tuple[int, str]]:
+    """Return `(start_offset, chain_text)` for multi-line `Modifier` chains containing `.clickable`."""
+    chains: List[Tuple[int, str]] = []
+    n = len(text)
+    for m in _MODIFIER_START_RE.finditer(text):
+        pos = m.end()
+        while pos < n:
+            ws = pos
+            while ws < n and text[ws].isspace():
+                ws += 1
+            if ws >= n or text[ws] != ".":
+                break
+            ident = ws + 1
+            while ident < n and (text[ident].isalnum() or text[ident] == "_"):
+                ident += 1
+            after_ident = ident
+            while after_ident < n and text[after_ident].isspace():
+                after_ident += 1
+            if after_ident < n and text[after_ident] == "(":
+                pos = _scan_balanced(text, after_ident, "(", ")") + 1
+                # Optional trailing lambda after call
+                lam = pos
+                while lam < n and text[lam].isspace():
+                    lam += 1
+                if lam < n and text[lam] == "{":
+                    pos = _scan_balanced(text, lam, "{", "}") + 1
+            elif after_ident < n and text[after_ident] == "{":
+                pos = _scan_balanced(text, after_ident, "{", "}") + 1
+            else:
+                pos = ident
+        if pos > m.end():
+            raw_chain = text[m.start() : pos]
+            if ".clickable" in raw_chain:
+                masked = _mask_braced_blocks(text, m.start(), pos - 1)
+                chains.append((m.start(), masked))
+    return chains
 
 
 def _make_finding(
@@ -188,29 +307,6 @@ class AccessibilityStaticAnalyzer:
                         )
                     )
 
-                # L09: explicit sub-48dp clickable/button bounds
-                if any(tok in line for tok in ("Button(", "IconButton(", ".clickable")):
-                    for match in _SUB_48DP_RE.finditer(line):
-                        val = float(match.group(1))
-                        if val < min_dp:
-                            by_layer[LayerId.L09].append(
-                                _make_finding(
-                                    rule_id="UD-L09-001",
-                                    check_id="touch_target_48dp",
-                                    layer_id=LayerId.L09,
-                                    status=LayerStatus.FAIL,
-                                    file_path=rel_path,
-                                    line=idx,
-                                    severity=AuditSeverity.HIGH,
-                                    evidence=f"Interactive control specifies {val}dp < {min_dp}dp minimum.",
-                                    evidence_type=EvidenceType.STATIC_PATTERN,
-                                    confidence=0.9,
-                                    source_hash=sha,
-                                    remediation=f"Ensure interactive hitbounds are at least {int(min_dp)}.dp via defaultMinSize/sizeIn.",
-                                    limitations=["Static modifier inspection cannot verify final rendered bounds."],
-                                )
-                            )
-
                 # L13: IconButton containing Icon with contentDescription = null
                 if "IconButton(" in line:
                     window = "\n".join(lines[idx - 1 : min(len(lines), idx + 5)])
@@ -252,6 +348,46 @@ class AccessibilityStaticAnalyzer:
                             limitations=["RTL visual mirroring must be verified in Arabic/Urdu snapshots."],
                         )
                     )
+
+            # L09: multi-line Modifier chains bound only to clickable/button call expressions (never nested Icon children)
+            seen_l09: set[Tuple[int, float]] = set()
+            l09_spans: List[Tuple[int, str]] = []
+            for call_match in _INTERACTIVE_CALL_RE.finditer(text):
+                open_idx = call_match.end() - 1
+                close_idx = _scan_balanced(text, open_idx, "(", ")")
+                masked_args = _mask_braced_blocks(text, open_idx, close_idx)
+                l09_spans.append((open_idx, masked_args))
+            l09_spans.extend(_extract_clickable_modifier_chains(text))
+
+            for span_start, span_text in l09_spans:
+                for size_match in _SUB_48DP_RE.finditer(span_text):
+                    args_str = size_match.group(1)
+                    for dp_match in _DP_VALUE_RE.finditer(args_str):
+                        val = float(dp_match.group(1))
+                        if val < min_dp:
+                            abs_pos = span_start + size_match.start(1) + dp_match.start()
+                            line_num = text.count("\n", 0, abs_pos) + 1
+                            key = (line_num, val)
+                            if key in seen_l09:
+                                continue
+                            seen_l09.add(key)
+                            by_layer[LayerId.L09].append(
+                                _make_finding(
+                                    rule_id="UD-L09-001",
+                                    check_id="touch_target_48dp",
+                                    layer_id=LayerId.L09,
+                                    status=LayerStatus.FAIL,
+                                    file_path=rel_path,
+                                    line=line_num,
+                                    severity=AuditSeverity.HIGH,
+                                    evidence=f"Interactive control specifies {val}dp < {min_dp}dp minimum.",
+                                    evidence_type=EvidenceType.STATIC_PATTERN,
+                                    confidence=0.9,
+                                    source_hash=sha,
+                                    remediation=f"Ensure interactive hitbounds are at least {int(min_dp)}.dp via defaultMinSize/sizeIn.",
+                                    limitations=["Static modifier inspection cannot verify final rendered bounds."],
+                                )
+                            )
 
             # L03: Tabular numerals check if contract requires it and numeric/currency text exists
             if contract.design_tokens.tabular_numerals_required:

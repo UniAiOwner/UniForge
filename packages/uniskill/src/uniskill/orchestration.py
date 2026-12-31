@@ -1,7 +1,8 @@
 """Phase 8 (WS-17 & WS-18): Multi-Agent Skill Orchestration & Adaptive Benchmarking."""
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Set
+import posixpath
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from pydantic import BaseModel, Field
 
@@ -20,6 +21,10 @@ class AgentSkillAssignment(BaseModel):
     skill_id: str
     version: str
     capabilities_assigned: List[str] = Field(default_factory=list)
+    owns_files: List[str] = Field(default_factory=list)
+    do_not_edit: List[str] = Field(default_factory=list)
+    test_command: Optional[str] = None
+    lease_ids: List[str] = Field(default_factory=list)
 
 
 class MultiAgentOrchestrationPlan(BaseModel):
@@ -28,6 +33,121 @@ class MultiAgentOrchestrationPlan(BaseModel):
     assignments: List[AgentSkillAssignment] = Field(default_factory=list)
     unassigned_skills: List[str] = Field(default_factory=list)
     conflicts: List[str] = Field(default_factory=list)
+
+
+def _normalize_rel_path(path: str) -> str:
+    cleaned = posixpath.normpath(path.replace("\\", "/").strip())
+    return cleaned.lstrip("./") if cleaned not in ("", ".") else cleaned
+
+
+def validate_disjoint_file_ownership(assignments: List[AgentSkillAssignment]) -> List[str]:
+    """Verify no two assignments claim overlapping owns_files or violate their own do_not_edit."""
+    conflicts: List[str] = []
+    owner_by_file: Dict[str, str] = {}
+
+    for assignment in assignments:
+        forbidden = {_normalize_rel_path(p) for p in assignment.do_not_edit if p and p.strip()}
+        for raw_path in assignment.owns_files:
+            if not raw_path or not raw_path.strip():
+                continue
+            norm = _normalize_rel_path(raw_path)
+            if norm in forbidden:
+                conflicts.append(
+                    f"Ownership violation for {assignment.agent_id}: '{norm}' is in both owns_files and do_not_edit"
+                )
+            prev_owner = owner_by_file.get(norm)
+            if prev_owner is not None and prev_owner != assignment.agent_id:
+                conflicts.append(
+                    f"File ownership overlap on '{norm}': claimed by both {prev_owner} and {assignment.agent_id}"
+                )
+            else:
+                owner_by_file[norm] = assignment.agent_id
+
+    return conflicts
+
+
+def bind_ownership_leases(
+    plan: MultiAgentOrchestrationPlan,
+    bus: Optional[Any] = None,
+    base_level: int = 1,
+    ttl_seconds: int = 120,
+) -> MultiAgentOrchestrationPlan:
+    """Validate disjoint ownership and acquire leveled UniBus leases with atomic rollback on conflict."""
+    conflicts = validate_disjoint_file_ownership(plan.assignments)
+    if conflicts:
+        return plan.model_copy(
+            update={
+                "valid": False,
+                "conflicts": list(dict.fromkeys([*plan.conflicts, *conflicts])),
+            }
+        )
+
+    if bus is None:
+        from unibus.bus import UniBus
+        bus = UniBus()
+
+    acquired_all: List[Tuple[str, str]] = []
+    updated_assignments: List[AgentSkillAssignment] = []
+
+    for assignment in plan.assignments:
+        sorted_paths = sorted({_normalize_rel_path(p) for p in assignment.owns_files if p and p.strip()})
+        held_levels: List[int] = []
+        assignment_leases: List[str] = []
+
+        for idx, norm_path in enumerate(sorted_paths):
+            level = base_level + idx
+            resource_id = f"file:{norm_path}"
+            ok, _rec, reason = bus.acquire_leveled_lease(
+                resource_id,
+                assignment.agent_id,
+                level=level,
+                held_levels=held_levels,
+                ttl_seconds=ttl_seconds,
+                metadata={"task_id": plan.task_id, "skill_id": assignment.skill_id},
+            )
+            if not ok:
+                for prev_res, prev_owner in reversed(acquired_all):
+                    bus.release_lease(prev_res, owner_agent=prev_owner)
+                cleared = [a.model_copy(update={"lease_ids": []}) for a in plan.assignments]
+                return plan.model_copy(
+                    update={
+                        "valid": False,
+                        "assignments": cleared,
+                        "conflicts": [
+                            *plan.conflicts,
+                            f"Lease conflict on '{resource_id}' for {assignment.agent_id}: {reason}",
+                        ],
+                    }
+                )
+            held_levels.append(level)
+            assignment_leases.append(resource_id)
+            acquired_all.append((resource_id, assignment.agent_id))
+
+        updated_assignments.append(assignment.model_copy(update={"lease_ids": assignment_leases}))
+
+    return plan.model_copy(
+        update={
+            "valid": True,
+            "assignments": updated_assignments,
+        }
+    )
+
+
+def release_ownership_leases(
+    plan: MultiAgentOrchestrationPlan,
+    bus: Optional[Any] = None,
+) -> int:
+    """Release all ownership leases held by assignments in the plan."""
+    if bus is None:
+        from unibus.bus import UniBus
+        bus = UniBus()
+
+    released_count = 0
+    for assignment in plan.assignments:
+        for lease_id in assignment.lease_ids:
+            if bus.release_lease(lease_id, owner_agent=assignment.agent_id):
+                released_count += 1
+    return released_count
 
 
 def assign_skills_to_agents(

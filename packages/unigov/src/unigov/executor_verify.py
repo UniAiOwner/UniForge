@@ -51,6 +51,8 @@ def _record_verification_outcome(
         from unigov.reflexive_learner import ErrorCategory, ReflexiveLearner
         from uniskill.learning_telemetry import SkillOutcomeType, record_skill_outcome
 
+        if not (work_root / ".unigov").is_dir():
+            return
         gov_dir = resolve_gov_dir(work_root)
         state_db = gov_dir / "state.db"
         outcome = SkillOutcomeType.APPLIED_CLEAN if passed else SkillOutcomeType.REGRESSED
@@ -79,6 +81,9 @@ def verify_and_unlock(
     model: Optional[str] = None,
     provider: Optional[str] = None,
     use_univerify: Optional[bool] = None,
+    auto_next: bool = False,
+    max_consecutive_auto: int = 2,
+    _auto_depth: int = 0,
     *,
     conn=None,
     repo_root: Optional[Path] = None,
@@ -489,6 +494,42 @@ def verify_and_unlock(
             logger.warning("Vision/plan sync after verification skipped: %s", exc)
 
         console.print(f"[bold green]Task {task_id} VERIFIED & LOCKED![/bold green]")
+
+        try:
+            from .next_task_advisor import recommend_next_task
+
+            rec = recommend_next_task(
+                conn,
+                completed_task_id=task_id,
+                workspace_root=work_root,
+                unlocked_dependents=unlocked,
+                consecutive_auto_count=_auto_depth,
+                max_consecutive_auto=max_consecutive_auto,
+            )
+            if rec.get("has_next"):
+                band_title = f"Next Task Advisor [{rec['band']} | {round(rec['confidence_score'] * 100, 1)}%]"
+                console.print(Panel(rec["suggested_prompt"], title=band_title, border_style="cyan"))
+                if auto_next and rec.get("mode") == "AUTO_EXECUTE" and _auto_depth < max_consecutive_auto:
+                    next_id = rec["next_task_id"]
+                    agent_fn = _exec_attr("execute_task_with_agent", None)
+                    if agent_fn and agent_fn(next_id, model=model, provider=provider, locked_test_cage=strict_cage, workspace_root=work_root):
+                        verify_and_unlock(
+                            next_id,
+                            auto_fix=auto_fix,
+                            strict_cage=strict_cage,
+                            max_retries=max_retries,
+                            model=model,
+                            provider=provider,
+                            use_univerify=use_univerify,
+                            auto_next=auto_next,
+                            max_consecutive_auto=max_consecutive_auto,
+                            _auto_depth=_auto_depth + 1,
+                            conn=conn,
+                            repo_root=work_root,
+                            univerify_adapter=univerify_adapter,
+                        )
+        except (ImportError, OSError, RuntimeError, ValueError) as exc:
+            logger.debug("NextTaskAdvisor skipped: %s", exc)
 
         # 🧠 Record Empirical Skill Reliability Outcome
         resolved_pass_sid = "unigov:executor_verify"

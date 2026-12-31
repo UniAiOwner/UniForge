@@ -287,6 +287,52 @@ def rag_verify_cmd(
         eng.close()
 
 
+@rag_app.command("ingest-memory")
+def rag_ingest_memory_cmd(
+    repo: Path = typer.Argument(Path("."), help="Target repository root"),
+    transcript: Optional[list[Path]] = typer.Option(
+        None, "--transcript", "-t", help="Optional transcript.jsonl path(s) to ingest"
+    ),
+    db_path: Optional[Path] = typer.Option(None, "--db-path", help="Optional UniMemory SQLite DB path"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Incrementally ingest transcripts, UniGov completed tasks, git log, dev_logs, PLANNING, and seeds."""
+    from uniforge.unimemory_prompt_sync import sync_prompt_memory
+
+    res = sync_prompt_memory(repo.resolve(), transcript_paths=transcript, db_path=db_path)
+    if json_out:
+        typer.echo(json.dumps(res, indent=2))
+    else:
+        console.print(
+            f"[bold green]✓ Prompt Memory Synced ({res['project']}):[/bold green] "
+            f"upserted={res['total_upserted']}, skipped={res['sources_skipped']}"
+        )
+
+
+@rag_app.command("recall-memory")
+def rag_recall_memory_cmd(
+    query: str = typer.Argument(..., help="Natural-language query for prompt memory"),
+    role: str = typer.Option("all", "--role", "-r", help="Role filter: founder|subagent|plan|pivot|dna|all"),
+    project: Optional[str] = typer.Option(None, "--project", "-p", help="Filter by project scope"),
+    limit: int = typer.Option(10, "--limit", "-k", help="Max results to return"),
+    db_path: Optional[Path] = typer.Option(None, "--db-path", help="Optional UniMemory SQLite DB path"),
+    json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+) -> None:
+    """Recall prompt memory (founder DNA, rejected pivots, approved plans, subagent archetypes)."""
+    from uniforge.unimemory_prompt_sync import recall_for_project
+
+    results = recall_for_project(query, role=role, project=project, limit=limit, db_path=db_path)
+    if json_out:
+        typer.echo(json.dumps(results, indent=2))
+    else:
+        console.print(f"[bold cyan]Prompt Memory Recall ({len(results)} hit(s)):[/bold cyan]")
+        for item in results:
+            tier = item.get("tier_name") or item.get("role") or "memory"
+            key = item.get("entity_key") or item.get("doc_id") or ""
+            snippet = str(item.get("content_text") or item.get("snippet") or "")[:140]
+            console.print(f"  • [{tier}] {key}: {snippet}")
+
+
 @design_app.command("generate")
 def design_generate_cmd(
     vision: str = typer.Argument(..., help="App vision / domain context"),

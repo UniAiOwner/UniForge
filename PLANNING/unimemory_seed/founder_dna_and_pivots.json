@@ -1,0 +1,303 @@
+{
+  "schema_version": "1.0",
+  "source_file": "/home/uniai/.gemini/antigravity-cli/brain/5dc00ba4-f71f-489c-8731-1f4257a8d14f/scratch/founder_prompts_clean.txt",
+  "total_turns_analyzed": 650,
+  "founder_dna": [
+    {
+      "id": "FDNA-01",
+      "dna_type": "WORKSPACE_BOUNDARY",
+      "canonical_english_key": "uniforge 3.0 active workspace path boundary repository",
+      "hinglish_signals": [
+        "tune galat project folder me kaam kiya hai ..Uniforge 3.0 me kaam krna tha",
+        "aage se agar main bolu ki uniforge pr kaam krna ahi to automatrcally samajh jao ki UniForge 3.0 pr kaam krnahai",
+        "laptop per jo Jo UniForge sbse latest hai use chhod kr old sab kuchh OLD UniForge me move kro..."
+      ],
+      "severity": "CRITICAL",
+      "behavioral_rule": "Always target UniForge 3.0 (/media/uniai/UniAi/PROJECTS_MIGRATED/UniForge 3.0) whenever working on UniForge, never legacy UniForge or UniForge-2.0 directories. Migrate/preserve memories into 3.0 cleanly without polluting older folders."
+    },
+    {
+      "id": "FDNA-02",
+      "dna_type": "WORKSPACE_BOUNDARY",
+      "canonical_english_key": "project isolation clean copy uniretail unidesign consumer repo untouched",
+      "hinglish_signals": [
+        "already built app ko ek nye folder me copy kro..UniRetail 2.0 and fir is app ko apne plan ke sath apni nyi ui sath allign kro",
+        "abhi kisi bhi projerct pr kaam nhi...only uniUI anf Unidesign pr",
+        "abhi hume kahin wapas nhi jaana...abhi kuchh der hum UniForge ko aur better bnane pr kaam krege"
+      ],
+      "severity": "CRITICAL",
+      "behavioral_rule": "Enforce strict project isolation and never touch unrelated consumer repositories (e.g., UniRetail v1, UniMed) without explicit scoped authorization. Clone into a clean versioned workspace (like UniRetail 2.0) for major redesigns and stay locked to the active target project."
+    },
+    {
+      "id": "FDNA-03",
+      "dna_type": "DESIGN_TASTE",
+      "canonical_english_key": "apple ios settings google material 3 expressive purposeful ui zero clutter",
+      "hinglish_signals": [
+        "research for Apple (iOS/macOS Settings clarity) + Google Material 3 or something more latest with the help of professional swarm specialists",
+        "check apple ui and google's ui which one is best and advanced...deeply analyse and study allign ui with our vision",
+        "keep in mind mujhe kuchh bhi dikhawa ke liye nhi chahiye...har cheej ka ek purpose ha aur wo solve hona chahiye!!!",
+        "sirf color nhi..complete skelton , structure and layout bhi change hona chahiye tha"
+      ],
+      "severity": "CRITICAL",
+      "behavioral_rule": "Combine Apple iOS/macOS structural clarity with Google Material 3 Expressive patterns (segmented grouped lists, 60-30-10 color symmetry, strict type/spacing scales, zero clutter). Every visual change must upgrade actual layout skeleton and serve a real functional purpose—never superficial color-only tweaks."
+    },
+    {
+      "id": "FDNA-04",
+      "dna_type": "DESIGN_TASTE",
+      "canonical_english_key": "mockup visual preview html image before coding real layout fidelity",
+      "hinglish_signals": [
+        "mujhe pahle mockup dikhao..kya bnega upgrade hone ke baad",
+        "preview me original bill ki theme and sample layout dikhna chahiye..abhi dekho kya dikh rha hai?",
+        "ek mockup image generat ekr..mujhe bta ki tu kaisi ui design krna chahta hai?",
+        "visual and mockup bna kr dikhao is nye logic ke sath"
+      ],
+      "severity": "HIGH",
+      "behavioral_rule": "Present concrete visual mockups (HTML or generated images) and verify live preview fidelity before committing to large UI implementations. Previews must render authentic production layouts (e.g., actual Unitech invoice hierarchy), never generic placeholders."
+    },
+    {
+      "id": "FDNA-05",
+      "dna_type": "DESIGN_TASTE",
+      "canonical_english_key": "instagram reference knowledge visual dna typography golden ratio unidesign",
+      "hinglish_signals": [
+        "hum is design ka dna design kr rhe hai UniDesign me....jisse ye har baar same ui design kre...mere poore ecosystem mee",
+        "saari knowledge ko refrence images ke sath save kro...aisa hawa hawai nhi..ki bol diya and save ho gya, i need proof",
+        "typography ke logics fix kro as abhi text wrap ho rha hai!!!",
+        "every thing is looking good bs color philosphy aur improve and refine kro"
+      ],
+      "severity": "HIGH",
+      "behavioral_rule": "Distill UI references (Instagram design reels, Golden Ratio type/spacing scales, 10 AI-design rules) into reusable machine-readable Design DNA tokens in UniDesign/UniUI paired with reference images. Enforce zero text-wrapping and balanced color symmetry across light and dark modes."
+    },
+    {
+      "id": "FDNA-06",
+      "dna_type": "FRUSTRATION_TRIGGER",
+      "canonical_english_key": "shortcut bogus immature noob ui duplicate screen frustration",
+      "hinglish_signals": [
+        "nhi abhi nhi..tune P3 me shortcut use kiya hai...sahi se dobara audit kro",
+        "abhi ka jo setting module hai wo bilkul bogus hai...aisa lgta hai kisi noob developer ne design kiya hai",
+        "Hardware & printer ka optiona and iske andar ki saari settings abhi bilkul bogus and immature hai",
+        "lagbhag har option pr click krne pr same screen khul rhi hai...Edit business profile...is it normal!!!"
+      ],
+      "severity": "CRITICAL",
+      "behavioral_rule": "Never take implementation shortcuts, route multiple menu options to a single generic screen, or ship immature placeholder UIs. Audit every sub-phase and module line-by-line against the specification before claiming completion."
+    },
+    {
+      "id": "FDNA-07",
+      "dna_type": "FRUSTRATION_TRIGGER",
+      "canonical_english_key": "token waste amnesia forgot vision drift uniforge memory",
+      "hinglish_signals": [
+        "bhool kaise jaata hai tu..kyu mere tokens waste krta hai??",
+        "mujhe aisa lag rha hai ki hum bhatak rhe hain...recall whole plan....all phases, and there sub-phases",
+        "in saare drifts se bachne ke liye hi humne UiForge design kiya tha, aur tu ise use nhi kr pa rha hai sahi se",
+        "aur tu 3 din se mujhe bebakoof bna rha tha kya?"
+      ],
+      "severity": "CRITICAL",
+      "behavioral_rule": "Prevent context drift, repeated errors, and token waste by grounding every session in UniForge 3.0 (UniMemory, UniGov, ObjectGraph). Always recall the original vision and Master Plan before proposing next steps, and never overclaim unverified progress."
+    },
+    {
+      "id": "FDNA-08",
+      "dna_type": "DECISION_GATE",
+      "canonical_english_key": "harsh swarm rating 9.5 10 plan refine side by side comparison",
+      "hinglish_signals": [
+        "ise aur refine kro and 9.5+ lekr jao!!!",
+        "recheck kro kya such me apna plan 9.7/10 hai......use multiple aspects and harsh personas like senior AI Scientist, senior AI developer etc",
+        "again rate your plan..use professional swarm harshly",
+        "rate your plan..if plan is 9.5-9.9/10 then approved...continue with swarm team",
+        "first compare all three plans side by side...then us plan ki soul ko dhundo"
+      ],
+      "severity": "CRITICAL",
+      "behavioral_rule": "Before executing any major plan or prompt, run a harsh multi-persona Swarm evaluation (Senior AI Scientist, Senior Developer, UI/UX Specialist) and refine until it genuinely scores 9.5-9.9/10. Present side-by-side comparisons and wait for explicit Founder approval."
+    },
+    {
+      "id": "FDNA-09",
+      "dna_type": "DECISION_GATE",
+      "canonical_english_key": "physical device rmx3998 logcat screen lock video verification",
+      "hinglish_signals": [
+        "device test dobara kro, device ki screen lock thi, to tune kiye kaise",
+        "new salw pr click krte hi app close kyu ho rha hai...logcat check kro",
+        "tuse poora videos record krna chahiye poore test ka aur fir us video ko bhi analyse krna chahiye",
+        "app phone se delete kr diya test ke baad??"
+      ],
+      "severity": "CRITICAL",
+      "behavioral_rule": "Never claim Android UI or runtime verification from compile-only checks or while the physical device (RMX3998) screen is locked. Execute real on-device tests, inspect logcat for crashes, capture screenshots/videos across screens, and keep test builds installed when needed."
+    },
+    {
+      "id": "FDNA-10",
+      "dna_type": "DECISION_GATE",
+      "canonical_english_key": "serial 1 by 1 module execution structured prompt generation",
+      "hinglish_signals": [
+        "hm sb pr kaam krege 1 by 1 aur complete hone pr complete mark krege and aage bdege....serial se",
+        "bhai saare sub-phases 1 sath mt krna...1 by 1 krna bahut dhyan se",
+        "iske liye proper prompt likho...har single cheej/plan ke liye!! also use swarm/ and team of multiple specialists",
+        "ek task complete hone ke baad next taske ke liye ek proper detailed promt auto suggest kre ya agar 95+ percent geniunly sure hai to auto execute kre"
+      ],
+      "severity": "HIGH",
+      "behavioral_rule": "Execute complex roadmaps strictly one module/sub-phase at a time in serial order—never in one unverified batch. Craft a structured specialist-reviewed prompt for each item, verify completion, mark done, and then propose the next prompt."
+    },
+    {
+      "id": "FDNA-11",
+      "dna_type": "COUNTER_SPEED_INVARIANT",
+      "canonical_english_key": "smartphone shopkeeper retailer stockin brand series model color imei schemes",
+      "hinglish_signals": [
+        "think like a mobile retailer",
+        "ek retailer/shop owner ke perspective se bhi sochne /samajhne ki koshis kr",
+        "brand--> series-->model-->varient--->qty---->Color+qty(each color's qty)-->DP----> mop-----> scan imei of all",
+        "lekin scheme month me 2-3 baar change bhi ho sakti hai...aur wo scheme dp ke upar ho lagu hoti hai...yahan nls nikalne ka koi fayda nhi...ye logic mere smartphone business me kaam nhi krega"
+      ],
+      "severity": "CRITICAL",
+      "behavioral_rule": "Model every retail workflow around real Indian smartphone showroom operations (multi-model/multi-category bills, color-wise quantities, DP/MOP, dynamic monthly schemes, and batch IMEI scanning). Reject theoretical ERP abstractions that break real counter speed."
+    },
+    {
+      "id": "FDNA-12",
+      "dna_type": "COUNTER_SPEED_INVARIANT",
+      "canonical_english_key": "fast pdf viewer low load inventory brand category imei drilldown",
+      "hinglish_signals": [
+        "abhi ka pdf viewer bahut jyada load leta hai and pdf ko load kerne me bhi time le rha hai..why",
+        "inventory me stock category ke sath sath brand wise bhi dikhna chahiye",
+        "imei samne direct dikhane ki jarurat nhi hai...model+quantity kikhe samne aur fir model/qty pr click krne ke bad saari imei dikhe",
+        "quick operations se new sale and stock in remove kro..."
+      ],
+      "severity": "HIGH",
+      "behavioral_rule": "Optimize counter speed and information density: use fast, lightweight PDF rendering, organize inventory by category and brand with model+qty upfront and IMEIs on drill-down, and remove redundant quick-operation shortcuts."
+    },
+    {
+      "id": "FDNA-13",
+      "dna_type": "DECISION_GATE",
+      "canonical_english_key": "simple language explanation unimemory self improvement audit",
+      "hinglish_signals": [
+        "pahle in bugs ko simple language me mujhe samjhao",
+        "mujhe simple language me samjhao ki new sale pr click krneke baad ye kya kya krega",
+        "is project ka self improvement/self evolution/self enhancement feature/module check kro with swarm...dekho kaam bhi kr rha hai ya nhi. apni galtiyo se and mere approved plan se kuchh seekhta bhi hai ya nhi",
+        "bhai ye graphs main visuals dekne ke liye nhi bna rha haoon, mujhe UniForge ke andar UniMemory me ye upgrades chahiye..."
+      ],
+      "severity": "HIGH",
+      "behavioral_rule": "Explain technical bugs, user flows, and plans in simple, jargon-free everyday language. Continuously feed approved plans and post-mortem lessons into UniMemory so the agent system measurably self-improves across sessions."
+    }
+  ],
+  "rejected_pivots": [
+    {
+      "id": "RP-01",
+      "project_scope": "GLOBAL",
+      "canonical_english_key": "square pos design dna reject remove",
+      "hinglish_signals": [
+        "i told you earlier,,...do not adapt Square pos....remove it from your design dna",
+        "UniDesign se Square pos ka dna remove kiya?"
+      ],
+      "rejection_rationale": "Explicitly rejected Square POS visual patterns and design DNA in favor of Apple iOS/macOS clarity combined with Google Material 3 Expressive and custom UniDesign tokens."
+    },
+    {
+      "id": "RP-02",
+      "project_scope": "UniRetail 2.0",
+      "canonical_english_key": "invoice theme carousel switcher classic navy official showroom",
+      "hinglish_signals": [
+        "current screen check kro...ye invoice Theme Carousel kya hai??",
+        "hume ye ek bhi design theme use nhi krni....sbse last me jo humne invoice design ki hai bs use hi use krna hai. UniRetail ke v1 mw hum use use kr rhe hai as default"
+      ],
+      "rejection_rationale": "Rejected multi-theme invoice carousels and switchers; locked A4/A5 invoices to the single official UniRetail v1 showroom invoice layout."
+    },
+    {
+      "id": "RP-03",
+      "project_scope": "UniForge 3.0",
+      "canonical_english_key": "visual html svg mindmap graph ui unimemory backend upgrade",
+      "hinglish_signals": [
+        "bhai ye graphs main visuals dekne ke liye nhi bna rha haoon, mujhe UniForge ke andar UniMemory me ye upgrades chahiye...",
+        "jo bhi easy and km token waste kre use use kro"
+      ],
+      "rejection_rationale": "Rejected building standalone visual HTML/SVG mind-map UIs for display; the requirement is upgrading UniMemory's internal RAG/DAG/working-style retrieval engine."
+    },
+    {
+      "id": "RP-04",
+      "project_scope": "GLOBAL",
+      "canonical_english_key": "old android sdk downgrade legacy compileSdk 36 37",
+      "hinglish_signals": [
+        "hum abhi old sdk pr kyu hain..mere saare decices android 15 + kaam kr rhe hainaur hum abhi old sdk pr kyu hai, even my current testing devive is on Android 16...isse old kuchh bhi nhi hoga...",
+        "as we tried earliar several tine and downgraded again and again..to older version"
+      ],
+      "rejection_rationale": "Rejected staying on or repeatedly downgrading to legacy Android SDKs; devices run Android 15/16+ and projects must target modern compatible SDK stacks."
+    },
+    {
+      "id": "RP-05",
+      "project_scope": "UniRetail 2.0",
+      "canonical_english_key": "nls stock in smartphone scheme dp mop",
+      "hinglish_signals": [
+        "lekin scheme month me 2-3 baar change bhi ho sakti hai...aur wo scheme dp ke upar ho lagu hoti hai...yahan nls nikalne ka koi fayda nhi...ye logic mere smartphone business me kaam nhi krega"
+      ],
+      "rejection_rationale": "Rejected computing NLS inside the Stock-In flow because smartphone brand schemes change 2-3 times monthly on DP and belong in a dedicated scheme module."
+    },
+    {
+      "id": "RP-06",
+      "project_scope": "UniRetail 2.0",
+      "canonical_english_key": "inventory imei upfront list clutter model quantity drilldown",
+      "hinglish_signals": [
+        "imei samne direct dikhane ki jarurat nhi hai...model+quantity kikhe samne aur fir model/qty pr click krne ke bad saari imei dikhe"
+      ],
+      "rejection_rationale": "Rejected displaying raw IMEI lists directly on the main inventory screen; show Category/Brand + Model + Quantity upfront and reveal IMEIs on drill-down."
+    },
+    {
+      "id": "RP-07",
+      "project_scope": "UniRetail 2.0",
+      "canonical_english_key": "dashboard quick operations remove new sale stock in",
+      "hinglish_signals": [
+        "quick operations se new sale and stock in remove kro..."
+      ],
+      "rejection_rationale": "Rejected duplicating primary workflows (New Sale, Stock In) inside the Dashboard Quick Operations section."
+    },
+    {
+      "id": "RP-08",
+      "project_scope": "UniRetail 2.0",
+      "canonical_english_key": "multi tenant saas defer last",
+      "hinglish_signals": [
+        "multi-tanant Saas ko sabse last me....at the end..jb kuchh nhi bachega krne ko tb...baki sb kuchh abhi krege"
+      ],
+      "rejection_rationale": "Rejected prioritizing multi-tenant SaaS architecture before all core single-showroom retail modules are completed."
+    },
+    {
+      "id": "RP-09",
+      "project_scope": "UniRetail 2.0",
+      "canonical_english_key": "slow pdf viewer heavy dpi bloat",
+      "hinglish_signals": [
+        "maine ek cheej notice ki, abhi ka pdf viewer bahut jyada load leta hai and pdf ko load kerne me bhi time le rha hai..why...also,abhi ki pdf kitni badi ban rhi hai size me aur kis dpi me ban rhi hai"
+      ],
+      "rejection_rationale": "Rejected slow, high-overhead PDF viewing and oversized PDF generation; replaced with fast, lightweight modern PDF rendering."
+    },
+    {
+      "id": "RP-10",
+      "project_scope": "GLOBAL",
+      "canonical_english_key": "unicortex consumer app host misattribution",
+      "hinglish_signals": [
+        "ye UniCortex repository kaha se aa gyi ab?",
+        "mujhe aisa lag rha hai ki hum bhatak rhe hain...recall whole plan....all phases, and there sub-phases"
+      ],
+      "rejection_rationale": "Rejected misclassifying UniCortex (the shared AI intelligence layer) as a consumer host application for UniDesign's P7.4 adoption pilot."
+    },
+    {
+      "id": "RP-11",
+      "project_scope": "UniRetail 2.0",
+      "canonical_english_key": "bogus settings duplicate edit business profile screen",
+      "hinglish_signals": [
+        "abhi ka jo setting module hai wo bilkul bogus hai...aisa lgta hai kisi noob developer ne design kiya hai",
+        "lagbhag har option pr click krne pr same screen khul rhi hai...Edit business profile...is it normal!!!",
+        "Hardware & printer ka optiona and iske andar ki saari settings abhi bilkul bogus and immature hai"
+      ],
+      "rejection_rationale": "Rejected card-cluttered settings UIs, immature hardware settings placeholders, and routing unrelated settings rows to a single fallback screen."
+    },
+    {
+      "id": "RP-12",
+      "project_scope": "GLOBAL",
+      "canonical_english_key": "download full videos space waste instagram images",
+      "hinglish_signals": [
+        "ab agr to videos download krega to bahut space jayega....bina download kiya ye sb ideas dekh and samajh sakta ha, images download kr sakta hai..as they dont occupiy much space"
+      ],
+      "rejection_rationale": "Rejected downloading bulky raw reference videos when lightweight images and metadata suffice without wasting disk space."
+    },
+    {
+      "id": "RP-13",
+      "project_scope": "GLOBAL",
+      "canonical_english_key": "generic basic ui mockup not premium revolut obsidian rejected",
+      "hinglish_signals": [
+        "no.... abhi bhi basic design hai...not premium",
+        "B. Revolut-Obsidian + Family Tactile + Light Editorial Hybrid ... nope...do more research online",
+        "ye kis angle se unique hai.....rate your plans"
+      ],
+      "rejection_rationale": "Rejected generic, non-premium, or derivative UI mockups (including the Revolut-Obsidian hybrid) that lack original, cohesive craft."
+    }
+  ]
+}

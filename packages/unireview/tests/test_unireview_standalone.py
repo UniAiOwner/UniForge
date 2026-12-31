@@ -46,7 +46,13 @@ def test_quality_review_engine_standalone_loop(tmp_path: Path) -> None:
     src_dir.mkdir()
     bad = src_dir / "app.py"
     bad.write_text(
-        '"""App."""\n\ndef inc(x: int) -> int:  # type: ignore\n    return x + 1\n',
+        '"""App."""\n\ndef inc(x: int) -> int:  # type: ignore\n    """Increment x."""\n    return x + 1\n',
+        encoding="utf-8",
+    )
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "test_app.py").write_text(
+        '"""App tests."""\nfrom src.app import inc\n\ndef test_inc() -> None:\n    """Verify increment."""\n    assert inc(1) == 2\n',
         encoding="utf-8",
     )
     loop = QualityReviewEngine().run_review_loop(tmp_path, target_score=9.5, max_iterations=4)

@@ -6,16 +6,21 @@ Note: ``UniUiDesigner`` (``uniforge.ui_designer``) is the canonical UI engine.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
+from ui_designer.core.contracts import UniDesignContract
+from ui_designer.core.models import LayerId, LayerStatus
 from ui_designer.design_system.color_engine import (
     contrast_ratio as contrast_ratio,
     ensure_contrast as ensure_contrast,
     relative_luminance as relative_luminance,
 )
+from ui_designer.verification.accessibility import AccessibilityStaticAnalyzer
+from ui_designer.verification.compose_hygiene import ComposeHygieneAnalyzer
 from uniforge.design_engine_learning import DesignLearningEngine
 from uniforge.design_engine_models import (
     ARCHETYPE_PRESETS,
@@ -362,14 +367,60 @@ class DesignEngine:
         audit = self.audit_repo_ui(spec=spec)
         return DesignGenerateResult(spec=spec, generated_files=out_files, audit=audit)
 
+    def _build_audit_contract(self, spec: Optional[DesignSystemSpec]) -> UniDesignContract:
+        project_name = spec.project_name if spec is not None else (self.root.name or "UniApp")
+        domain = (spec.domain if spec is not None and spec.domain else "GENERAL").replace(" ", "_")
+        archetype = spec.archetype if spec is not None else "LINEAR_MINIMAL_WORKSPACE"
+        min_dp = max(48, spec.min_touch_target_dp) if spec is not None else 48
+        slug = "".join(ch if (ch.isalnum() or ch in "._-") else "_" for ch in project_name.lower()).strip("._-") or "app"
+        return UniDesignContract.model_validate(
+            {
+                "contract_version": "1.0",
+                "contract_id": f"udc.audit.{slug[:48]}",
+                "product_context": {
+                    "project_name": project_name[:120],
+                    "domain": domain[:64],
+                    "archetype": archetype[:64],
+                    "feedback_channel": "snackbar",
+                },
+                "architecture": {"applicable_layers": [layer.value for layer in LayerId], "excluded_layers": {}},
+                "states": ["loading", "content"],
+                "accessibility": {"touch_target_min_dp": min_dp},
+            }
+        )
+
     def audit_repo_ui(self, spec: Optional[DesignSystemSpec] = None) -> DesignAuditReport:
-        """Audit design tokens + generated .kt/.tsx UI code + Screen Studio blueprint."""
+        """Audit design tokens + generated .kt/.tsx UI code + ComposeHygieneAnalyzer + Screen Studio."""
         violations: List[str] = []
         checks: List[Dict[str, Any]] = []
         if spec is not None:
             tok_rep = self.audit_spec(spec, target_label=str(self.root / "design_tokens.json"))
             checks.extend(tok_rep.contrast_checks)
             violations.extend(tok_rep.violations)
+
+        ignored = {".git", ".gradle", "build", ".idea", ".venv", "venv", "node_modules", "__pycache__"}
+        kt_corpus: List[Tuple[str, str, str]] = []
+        for kt in sorted(self.root.rglob("*.kt"), key=lambda p: p.as_posix()):
+            if any(part in ignored for part in kt.parts):
+                continue
+            raw = kt.read_bytes()
+            rel = kt.relative_to(self.root).as_posix()
+            txt = raw.decode("utf-8", errors="ignore")
+            sha = hashlib.sha256(raw).hexdigest()[:16]
+            kt_corpus.append((rel, txt, sha))
+
+        if kt_corpus:
+            contract = self._build_audit_contract(spec)
+            hygiene = ComposeHygieneAnalyzer()
+            hygiene_by_layer = hygiene.analyze(kt_corpus, contract)
+            for layer_findings in hygiene_by_layer.values():
+                for f in layer_findings:
+                    if f.status == LayerStatus.FAIL:
+                        violations.append(f"{f.file_path}:{f.line or 1} [{f.rule_id}] {f.evidence}")
+            a11y = AccessibilityStaticAnalyzer().analyze_kotlin_accessibility(kt_corpus, contract)
+            for f in a11y.get(LayerId.L09, []):
+                if f.status == LayerStatus.FAIL:
+                    violations.append(f"{f.file_path}:{f.line or 1} [{f.rule_id}] {f.evidence}")
 
         for kt in self.root.rglob("*Screen.kt"):
             txt = kt.read_text(encoding="utf-8", errors="ignore")

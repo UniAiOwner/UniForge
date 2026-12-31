@@ -1,0 +1,147 @@
+{
+  "metadata": {
+    "source_file": "/home/uniai/.gemini/antigravity-cli/brain/5dc00ba4-f71f-489c-8731-1f4257a8d14f/scratch/subagent_prompts_clean.txt",
+    "total_invocations_analyzed": 399,
+    "archetype_count": 10,
+    "distillation_stage": "Stage A"
+  },
+  "subagent_archetypes": [
+    {
+      "id": "ARCH-01",
+      "archetype_name": "Harsh Adversarial Plan & Architecture Critic (0-10 Rater)",
+      "recommended_type_name": "software-architecture",
+      "canonical_english_key": "harsh_plan_architecture_critic",
+      "when_to_use": "Before implementing any multi-phase plan, architectural migration, distributed protocol, or high-risk refactor, to stress-test assumptions and enforce a >=9.5/10 quality gate.",
+      "mandatory_guardrails": [
+        "Strictly READ-ONLY: do NOT edit, create, or mutate any files.",
+        "Adopt an unforgiving, adversarial critic persona with explicit 0-10 scoring.",
+        "Verify fail-closed invariants (no fake mocks, no unauthenticated bypasses, no silent fallbacks).",
+        "Ground every critique in exact observed file paths, symbols, and line ranges.",
+        "Check Law-000 (zero shortcuts, zero @Suppress) and hidden blast-radius risks."
+      ],
+      "template_skeleton": "Be a HARSH, unforgiving {{domain_role}} Critic. Perform a strictly READ-ONLY audit (do NOT edit any files) of the proposed plan at `{{plan_path}}` in `{{repo_root}}`.\nInspect `{{evidence_paths}}` and rate the plan 0-10 (target >= 9.5/10).\nCheck:\n1. {{invariant_check_1}}\n2. {{invariant_check_2}}\n3. Hidden blast-radius, fail-closed guarantees, and Law-000 compliance.\nOutput: Score (0-10), blocking defects with exact file/symbol citations, and required fixes to reach >= 9.5/10."
+    },
+    {
+      "id": "ARCH-02",
+      "archetype_name": "Harsh Multi-Lens Domain, UX & Security Auditor",
+      "recommended_type_name": "ux-research",
+      "canonical_english_key": "multi_lens_domain_ux_security_auditor",
+      "when_to_use": "When auditing user-facing screens, modals, settings hubs, or checkout/triage flows that must satisfy real-world operator workflows, Material 3 / Apple ergonomics, and AppSec invariants simultaneously.",
+      "mandatory_guardrails": [
+        "Strictly READ-ONLY: do NOT edit or create any files.",
+        "Evaluate sequentially through 3 explicit lenses: (1) Real Domain/Operator Workflow, (2) Human Cognitive & M3/Apple UX Ergonomics, (3) Security, State & Law-000 Compliance.",
+        "Check concrete UI invariants: >= 48.dp touch targets, WindowInsets.safeDrawing, collectAsStateWithLifecycle(), 60-30-10 palette leaks, and >= 600dp two-pane ergonomics.",
+        "Report only exact observed file paths, line ranges, and symbol names."
+      ],
+      "template_skeleton": "Perform a PRE-FLIGHT READ-ONLY multi-lens audit (do NOT edit any files) of `{{target_files}}` in `{{repo_root}}`.\nEvaluate through all 3 lenses:\n1. **Domain / Operator Lens ({{operator_persona}})**: Real-world workflow gaps, friction, and missing safeguards.\n2. **UX & Accessibility Lens**: `WindowInsets.safeDrawing`, `>= 48.dp` touch targets, `60-30-10` contrast/palette leaks, `.imePadding()`, and responsive `>= 600dp` layout.\n3. **State & Security Lens**: Lifecycle-safe state collection, PIN/auth gates, Law ACC-001 (`Long` paise), and zero `@Suppress`.\nReturn a concise severity-ranked defect table with exact file/line citations."
+    },
+    {
+      "id": "ARCH-03",
+      "archetype_name": "Non-Overlapping Parallel Implementation Engineer",
+      "recommended_type_name": "kotlin-android",
+      "canonical_english_key": "non_overlapping_parallel_implementer",
+      "when_to_use": "When dispatching multiple coding subagents concurrently on different modules, packages, or layers (e.g., Android SDK vs Web SDK, or ViewModel vs UI) to prevent merge conflicts and cross-boundary edits.",
+      "mandatory_guardrails": [
+        "Enforce strict file/directory ownership (`Work ONLY in ...`; `DO NOT touch ... — another worker owns it`).",
+        "Zero `@Suppress` annotations (Law-000) and zero floating-point currency math (Law ACC-001 `Long` paise).",
+        "Read existing contract/interface files first before writing implementation.",
+        "Run targeted compile/unit-test verification in owned scope before reporting completion."
+      ],
+      "template_skeleton": "Work ONLY in `{{repo_root}}` and modify ONLY these owned files/packages: `{{owned_paths}}`.\nDO NOT touch `{{excluded_paths}}` (owned by parallel workers).\nFollow Law-000 (ZERO `@Suppress` annotations) and Law ACC-001 (`Long` integer paise only).\nFirst read `{{contract_files}}` (bounded ranges), then implement:\n1. {{task_step_1}}\n2. {{task_step_2}}\nVerify by running `{{verify_command}}` and report exact modified paths and test counts."
+    },
+    {
+      "id": "ARCH-04",
+      "archetype_name": "Room Schema Migration & Sync Blast-Radius Engineer",
+      "recommended_type_name": "database-data",
+      "canonical_english_key": "room_migration_sync_blast_radius_engineer",
+      "when_to_use": "When adding/modifying Room `@Entity` columns, bumping database version, writing `MIGRATION_X_Y`, or verifying KSP schema exports alongside Sync/Backup/Outbox mappers.",
+      "mandatory_guardrails": [
+        "Non-destructive migrations ONLY: provide explicit `defaultValue` and `ALTER TABLE ... ADD COLUMN` preserving all historical rows.",
+        "Inspect ALL upstream/downstream callers constructing or mapping the entity (POS, Sync, Backup, DAOs, Migration tests).",
+        "Verify KSP exported schema JSON (`app/schemas/...`) matches the Room entity and migration SQL.",
+        "Enforce Law ACC-001 (`Long` integer paise for all monetary columns) and zero `@Suppress`."
+      ],
+      "template_skeleton": "Implement Room Schema v{{next_version}} (`MIGRATION_{{prev_version}}_{{next_version}}`) + Sync/Backup parity in `{{repo_root}}`.\nStrictly follow zero-silent-data-loss, Law-000 (NO `@Suppress`), and Law ACC-001 (`Long` paise).\nExact file ownership: `{{entity_and_migration_files}}`.\n1. Inspect `{{database_file}}`, KSP `app/schemas/`, and ALL entity callers/mappers (`{{sync_backup_files}}`).\n2. Add defaulted columns (`defaultValue`) and non-destructive SQL migration.\n3. Update Sync/Backup mappers and add migration test assertions.\nVerify with `{{migration_test_cmd}}`."
+    },
+    {
+      "id": "ARCH-05",
+      "archetype_name": "Adversarial E2E Regression & Fail-Closed QA Verifier",
+      "recommended_type_name": "qa-testing",
+      "canonical_english_key": "adversarial_e2e_regression_verifier",
+      "when_to_use": "After multi-module implementation or before milestone sign-off, to run real multi-stack verification commands and expose any mock-only passes, stale proofs, or silent test skips.",
+      "mandatory_guardrails": [
+        "Run real, non-destructive verification commands (`./gradlew testDebugUnitTest`, `pytest`, `npm test`, `tsc --noEmit`, `ruff`, `uniforge doctor`) — never extrapolate or fake results.",
+        "Audit whether tests exercise real end-to-end paths vs isolated unit mocks or fail-open defaults.",
+        "Check for zero `@Suppress` annotations in source/test paths.",
+        "Report exact command exit codes, pass/fail/skip counts, and verbatim error lines."
+      ],
+      "template_skeleton": "Be a ruthless, skeptical QA verifier for `{{repo_root}}`.\nRun the full non-destructive verification suite:\n1. `{{cmd_1}}`\n2. `{{cmd_2}}`\n3. `{{cmd_3}}`\nAlso audit whether `{{claimed_feature}}` is exercised end-to-end (not just mocked unit stubs) and verify zero `@Suppress` / fail-open defaults.\nReport ONLY empirically observed exit codes, exact pass/fail counts, and any failing test/file paths."
+    },
+    {
+      "id": "ARCH-06",
+      "archetype_name": "Vision Batch & Multimodal UI/Accessibility QA Analyst",
+      "recommended_type_name": "autonomous-vision-qa",
+      "canonical_english_key": "vision_batch_ui_qa_analyst",
+      "when_to_use": "When inspecting batches of rendered UI screenshots, app captures, or design catalog images for visual defects, WCAG contrast, touch-target clipping, and token adherence.",
+      "mandatory_guardrails": [
+        "Inspect EVERY image individually using `read_file` with `ImageOptions: {MediaResolution: \"medium\"}` — never skip items.",
+        "Evaluate concrete visual criteria: WCAG contrast, text clipping/ellipsis, `>= 48dp` touch targets, `60-30-10` palette balance, and dark/light mode leaks.",
+        "Write structured findings to a designated Markdown report without modifying application source code."
+      ],
+      "template_skeleton": "Analyze items `{{batch_range}}` individually from `{{manifest_or_dir}}`.\nInstructions:\n1. Read the metadata/manifest entries for `{{batch_range}}`.\n2. Use `read_file` (`ImageOptions: {MediaResolution: \"medium\"}`) in parallel batches to inspect EVERY image separately — do not skip any item.\n3. Audit each screen for layout hierarchy, WCAG contrast, clipping/overflow, touch-target density, and palette discipline.\n4. Write a clean, structured Markdown report to `{{output_report_path}}`."
+    },
+    {
+      "id": "ARCH-07",
+      "archetype_name": "Editorial UI Mockup & Visual Surface Designer",
+      "recommended_type_name": "image-generator",
+      "canonical_english_key": "editorial_ui_mockup_designer",
+      "when_to_use": "When generating high-craft reference UI mockups (mobile 9:16 or desktop/tablet) aligned to an exact design system palette, component taxonomy, and responsive layout.",
+      "mandatory_guardrails": [
+        "Enforce exact palette ratios (e.g., 60-30-10 Warm Editorial Ivory or Obsidian Dark Mode tokens) and zero AI-slop gradients/glows.",
+        "Specify exact aspect ratio (`9:16` mobile or side-by-side desktop/mobile), typography hierarchy, and real domain labels.",
+        "Save output directly to the specified artifact path and verify visual clarity."
+      ],
+      "template_skeleton": "Generate a crisp, flagship-grade UI design mockup (`{{aspect_ratio_and_frames}}`, Apple/Linear/Stripe editorial quality) saved to `{{output_image_path}}`.\nScreen: `{{screen_title}}` ({{mode_and_palette}}).\nVisual & Architectural Requirements:\n1. **Strict 60-30-10 Palette**: {{palette_tokens}}.\n2. **Layout & Components**: {{component_list}}.\n3. **Typography & Spacing**: Clean optical hierarchy, zero neon/purple AI-slop gradients, zero overlapping labels.\nConfirm exact saved file path."
+    },
+    {
+      "id": "ARCH-08",
+      "archetype_name": "Governance, Execution Plan, DAG & Policy Architect",
+      "recommended_type_name": "software-architecture",
+      "canonical_english_key": "governance_plan_dag_policy_architect",
+      "when_to_use": "When authoring phase execution plans, dependency DAGs, SemVer compatibility policies, extension governance, or fail-closed authorization templates.",
+      "mandatory_guardrails": [
+        "Explicitly distinguish planning/template artifacts from implemented/authorized state (e.g., `STATUS: TEMPLATE ONLY` or `DRAFT FOR REVIEW`).",
+        "Define clear goals, non-goals, dependency DAG (`A -> B -> C`), atomic Task IDs, owners, evidence paths, and rollback/revocation triggers.",
+        "Enforce strict repository/product boundaries (no unauthorized cross-repo writes or host business-rule takeover)."
+      ],
+      "template_skeleton": "Author `{{output_doc_path}}` strictly inside `{{repo_root}}` for `{{milestone_or_task_id}}`.\nInclude:\n1. Explicit status header (`{{status_banner}}`) and non-goals/scope boundaries.\n2. Dependency DAG & atomic Task IDs (`{{task_id_range}}`) with owners and verifiable evidence paths.\n3. Customizable vs immutable boundaries, fail-closed rejection rules, and rollback/revocation conditions.\nReply with exact file path and concise summary."
+    },
+    {
+      "id": "ARCH-09",
+      "archetype_name": "Upstream-Downstream Dependency & Codebase Cartographer",
+      "recommended_type_name": "research",
+      "canonical_english_key": "upstream_downstream_codebase_cartographer",
+      "when_to_use": "Before refactoring shared repositories, pipelines, or cross-module contracts, to map all callers, consumers, stale references, and architectural drift without editing code.",
+      "mandatory_guardrails": [
+        "Strictly READ-ONLY: do NOT modify any files.",
+        "Use `grep -rn` / `rg -n` to locate symbols first, then read bounded line ranges (< 150 lines per read).",
+        "Trace 2-3 steps upstream (origin/callers) and 2-3 steps downstream (dependents/UI/storage sinks).",
+        "Report only exact observed file paths, symbol names, and line numbers — mark any inference explicitly."
+      ],
+      "template_skeleton": "Perform a fast, grounded READ-ONLY codebase audit in `{{repo_root}}` (do NOT edit files).\n1. Locate all callers, mappers, and consumers of `{{target_symbols}}` using `rg -n`.\n2. Read relevant sections (< 150 lines per read) across `{{target_files}}`.\n3. Trace 2-3 steps upstream and downstream to identify contract mismatches, stale references, or coupling risks.\nReturn a concise, grounded dependency map with exact file paths and line ranges."
+    },
+    {
+      "id": "ARCH-10",
+      "archetype_name": "Performance, PDF & Hardware/Thermal Rendering Optimizer",
+      "recommended_type_name": "performance-engineering",
+      "canonical_english_key": "performance_pdf_hardware_optimizer",
+      "when_to_use": "When auditing or optimizing cold-start bootup latency, PDF generation size/DPI budgets (< 200 KB), bitmap caching, or single-pass A5 / 80mm ESC/POS thermal receipt rendering.",
+      "mandatory_guardrails": [
+        "Measure/inspect real hot-path allocations, synchronous I/O on main thread, DPI scaling, and byte budgets before optimizing.",
+        "Preserve Law ACC-001 (`Long` integer paise) and exact tax/GST line-item math parity across A4, A5, and thermal ESC/POS outputs.",
+        "Zero `@Suppress` annotations (Law-000); purge superseded dead renderers cleanly (Anti-Khichdi rule)."
+      ],
+      "template_skeleton": "In `{{repo_root}}`, audit/optimize `{{target_subsystem}}` (e.g., cold-start bootup, PDF DPI/size < 200 KB, or A5/thermal ESC/POS rendering).\nStrictly enforce Law-000 (zero `@Suppress`) and Law ACC-001 (`Long` paise).\n1. Inspect `{{target_files}}` for main-thread blocking, redundant bitmap/stream allocations, or multi-pass scaling drift.\n2. Implement single-pass/bounded-cache optimization and purge any dead legacy files.\n3. Verify with `{{benchmark_or_test_cmd}}` and report before/after metrics."
+    }
+  ]
+}

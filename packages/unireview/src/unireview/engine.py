@@ -18,6 +18,7 @@ from univerify.artifact_scorer import DeterministicArtifactScorer
 
 from unireview.ast_auditors import (
     collect_shortcut_findings,
+    detect_unwired_permissions,
     extract_boundary_axioms,
     inspect_kotlin_source,
     inspect_python_ast,
@@ -104,6 +105,7 @@ class UniReviewEngine:
         *,
         repo_root: Optional[Path] = None,
         has_tests: Optional[bool] = None,
+        repo_files: Optional[Dict[str, str]] = None,
     ) -> UniReviewFileReport:
         """Audit a single source file across 10 weighted dimensions."""
         target = file_path.resolve()
@@ -138,10 +140,19 @@ class UniReviewEngine:
                 improvement_plan=["Remove dead empty file or implement module."],
             )
 
-        return self._score_nonempty_file(target, rel_path, ext, code_text, has_tests=has_tests)
+        return self._score_nonempty_file(
+            target, rel_path, ext, code_text, has_tests=has_tests, repo_files=repo_files
+        )
 
     def _score_nonempty_file(
-        self, target: Path, rel_path: str, ext: str, code_text: str, *, has_tests: Optional[bool]
+        self,
+        target: Path,
+        rel_path: str,
+        ext: str,
+        code_text: str,
+        *,
+        has_tests: Optional[bool],
+        repo_files: Optional[Dict[str, str]] = None,
     ) -> UniReviewFileReport:
         uv_report = self._analyzer.analyze(code_text, filename=str(target))
         artifact_score = DeterministicArtifactScorer.score_code_artifact(code_text, filename=target.name)
@@ -164,7 +175,9 @@ class UniReviewEngine:
             findings.extend(ast_findings)
             plan.extend(ast_hints)
         elif ext in {".kt", ".kts"}:
-            kt_deductions, kt_findings, kt_hints = inspect_kotlin_source(code_text, rel_path)
+            kt_deductions, kt_findings, kt_hints = inspect_kotlin_source(
+                code_text, rel_path, repo_files=repo_files
+            )
             for d_key, pen in kt_deductions.items():
                 dims[d_key] = clamp_score(dims[d_key] - pen)
             findings.extend(kt_findings)
@@ -235,7 +248,28 @@ class UniReviewEngine:
             for f in code_files
         )
 
-        file_reports = [self.review_file(f, repo_root=root, has_tests=has_tests) for f in code_files]
+        kt_repo_files: Dict[str, str] = {
+            str(f.relative_to(root)).replace("\\", "/"): f.read_text(encoding="utf-8", errors="ignore")
+            for f in code_files
+            if f.suffix.lower() in {".kt", ".kts"}
+        }
+        file_reports = [
+            self.review_file(f, repo_root=root, has_tests=has_tests, repo_files=kt_repo_files)
+            for f in code_files
+        ]
+        unwired_perm_findings = detect_unwired_permissions(code_files, root)
+        if unwired_perm_findings:
+            rep_by_path = {rep.file_path: rep for rep in file_reports}
+            for uf in unwired_perm_findings:
+                target_rep = rep_by_path.get(uf.file_path)
+                if target_rep is not None:
+                    target_rep.findings.append(uf)
+                    if "security" in target_rep.dimension_scores:
+                        target_rep.dimension_scores["security"] = clamp_score(
+                            target_rep.dimension_scores["security"] - 1.5
+                        )
+                    if uf.remediation_hint and uf.remediation_hint not in target_rep.improvement_plan:
+                        target_rep.improvement_plan.append(uf.remediation_hint)
         boundary_axioms: List[Dict[str, Any]] = []
         for f in code_files:
             rel_p = str(f.relative_to(root)).replace("\\", "/")

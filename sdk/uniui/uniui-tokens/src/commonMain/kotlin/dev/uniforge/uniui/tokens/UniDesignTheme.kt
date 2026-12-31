@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import dev.uniforge.uniui.tokens.resources.Res
 import dev.uniforge.uniui.tokens.resources.inter_variable
 import dev.uniforge.uniui.tokens.resources.manrope_variable
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.Font
 
 /**
@@ -28,31 +29,31 @@ import org.jetbrains.compose.resources.Font
  * Keep semantic names stable while values are measured and refined.
  */
 object UniColors {
-    // Light foundations (WarmPorcelain + Crisp White + Deep Navy)
+    // Light foundations (WarmPorcelain + Crisp White + Warm Charcoal)
     val CanvasLight = Color(0xFFF5F3EE)
     val SurfaceLight = Color(0xFFFFFFFF)
-    val SurfaceSubtleLight = Color(0xFFEDE9E0)
+    val SurfaceSubtleLight = Color(0xFFEDEAE2)
     val SurfaceRaisedLight = Color(0xFFFFFFFF)
-    val Ink = Color(0xFF172033)
-    val InkSecondary = Color(0xFF525D73)
-    val BorderLight = Color(0xFFEFE3DC)
-    val BorderStrongLight = Color(0xFFD7C4B9)
-    val SecondaryContainerLight = Color(0xFFE3EAF4)
+    val Ink = Color(0xFF14161B)
+    val InkSecondary = Color(0xFF52514E)
+    val BorderLight = Color(0xFFE9E4DC)
+    val BorderStrongLight = Color(0xFFDDD7CE)
+    val SecondaryContainerLight = Color(0xFFEAE3D5)
 
-    // Brand and supporting accents (Coral-Terracotta + Soft Peach + Deep Navy)
+    // Brand and supporting accents (Terracotta + Warm Peach + Warm Espresso)
     val Primary = Color(0xFFC24521)
     val PrimarySoft = Color(0xFFFFE4D5)
     val Peach = Color(0xFFFFE4D5)
     val Sage = Color(0xFF6A8D7B)
-    val Evergreen = Color(0xFF1D2B44)
-    val Marigold = Color(0xFFE0AC43)
-    val MistBlue = Color(0xFFB7D0DC)
+    val Evergreen = Color(0xFF5C4B3B)
+    val Marigold = Color(0xFF8F5B14)
+    val MistBlue = Color(0xFF8F5B14)
 
     // Semantic status colors
-    val Success = Color(0xFF1A744B)
-    val Warning = Color(0xFF9A5B0B)
+    val Success = Color(0xFF2E6B4E)
+    val Warning = Color(0xFF8F5B14)
     val Danger = Color(0xFFB91C2C)
-    val Info = Color(0xFF1E5B99)
+    val Info = Color(0xFF2D5A7B)
     val ErrorOnLight = Color.White
 
     // Enhanced Warm Editorial multi-hue & atmospheric tokens (Light)
@@ -73,34 +74,34 @@ object UniColors {
     val SkeletonBaseLight = Color(0xFFEFE7DF)
     val SkeletonHighlightLight = Color(0xFFF8F3EE)
 
-    // Dark semantic foundations (Stepped Obsidian S0..S3).
+    // Dark semantic foundations (Stepped Obsidian S0..S3, Warm Neutralized).
     val CanvasDark = Color(0xFF0E1116)
-    val SurfaceDark = Color(0xFF141922)
-    val SurfaceRaisedDark = Color(0xFF1B212C)
-    val SurfaceSubtleDark = Color(0xFF232A36)
-    val InkDark = Color(0xFFFFF6F0)
-    val InkSecondaryDark = Color(0xFFCFC3BA)
-    val BorderDark = Color(0xFF3B302B)
-    val BorderStrongDark = Color(0xFF4D3F38)
-    val PrimaryDark = Color(0xFFFF9E7D)
+    val SurfaceDark = Color(0xFF151920)
+    val SurfaceRaisedDark = Color(0xFF1F242D)
+    val SurfaceSubtleDark = Color(0xFF1F242D)
+    val InkDark = Color(0xFFF3EFEA)
+    val InkSecondaryDark = Color(0xFFB9B2AA)
+    val BorderDark = Color(0xFF2E2B28)
+    val BorderStrongDark = Color(0xFF3A3531)
+    val PrimaryDark = Color(0xFFFFB59D)
     val OnPrimaryDark = Color(0xFF4A1708)
-    val PrimaryContainerDark = Color(0xFF6B2914)
+    val PrimaryContainerDark = Color(0xFF7D2912)
     val OnPrimaryContainerDark = Color(0xFFFFE4D5)
-    val SecondaryDark = Color(0xFFAFC4E4)
-    val OnSecondaryDark = Color(0xFF142238)
-    val SecondaryContainerDark = Color(0xFF293A57)
-    val OnSecondaryContainerDark = Color(0xFFDCE7F7)
-    val TertiaryDark = Color(0xFFA8CEDB)
-    val OnTertiaryDark = Color(0xFF132D36)
-    val ErrorDark = Color(0xFFFFB4AB)
-    val OnErrorDark = Color(0xFF690005)
-    val SuccessDark = Color(0xFF85D4A8)
+    val SecondaryDark = Color(0xFFD8C7B4)
+    val OnSecondaryDark = Color(0xFF241D15)
+    val SecondaryContainerDark = Color(0xFF2C2620)
+    val OnSecondaryContainerDark = Color(0xFFEDE3D7)
+    val TertiaryDark = Color(0xFFDFBA7E)
+    val OnTertiaryDark = Color(0xFF3B280A)
+    val ErrorDark = Color(0xFFFF9E96)
+    val OnErrorDark = Color(0xFF5C0F0A)
+    val SuccessDark = Color(0xFF8CCBA5)
     val OnSuccessDark = Color(0xFF0B3822)
-    val WarningDark = Color(0xFFF3C363)
+    val WarningDark = Color(0xFFE9BE70)
     val OnWarningDark = Color(0xFF422A02)
-    val InfoDark = Color(0xFF96C7F2)
+    val InfoDark = Color(0xFFA8C9E2)
     val OnInfoDark = Color(0xFF0C2D4D)
-    val BorderSubtleDark = Color(0xFF322824)
+    val BorderSubtleDark = Color(0xFF252321)
 
     // Enhanced Warm Editorial multi-hue & atmospheric tokens (Dark)
     val AtmosphericPeachDark = Color(0xFF2E1C16)
@@ -187,6 +188,9 @@ object UniDimensions {
     val RadiusMd = 14.dp
     val RadiusLg = 20.dp
     val RadiusXl = 28.dp
+
+    fun concentricRadiusDp(outerDp: Int, paddingDp: Int): Int =
+        (outerDp - paddingDp).coerceAtLeast(6)
 }
 
 object UniMotion {
@@ -196,6 +200,8 @@ object UniMotion {
     const val EmphasizedMs = 300
     const val PillStiffness = 380f
     const val PillDampingRatio = 0.92f
+    const val SpatialStiffness = 320f
+    const val SpatialDampingRatio = 0.80f
 }
 
 object UniElevation {
@@ -226,6 +232,67 @@ fun uniBodyFontFamily(): FontFamily {
     }
 }
 
+/**
+ * Golden Ratio proportional constants, focal points, and modular type ratios.
+ */
+object UniLayoutRatios {
+    const val GOLDEN_MAJOR: Float = 0.618f
+    const val GOLDEN_MINOR: Float = 0.382f
+    const val GOLDEN_ASPECT: Float = 1.618f
+    const val FOCAL_PRIMARY: Float = 0.618f
+    const val FOCAL_SECONDARY: Float = 0.382f
+    const val TYPE_RATIO_APP: Float = 1.25f
+    const val TYPE_RATIO_POSTER: Float = 1.618f
+    const val LINE_HEIGHT_HEADING: Float = 1.2f
+    const val LINE_HEIGHT_BODY: Float = 1.5f
+    const val LINE_HEIGHT_EDITORIAL: Float = 1.618f
+}
+
+/**
+ * Semantic App UI spacing tokens (4dp-snapped Fibonacci scale).
+ * Invariant: SpaceXs < SpaceSm < SpaceMd < SpaceLg < SpaceXl.
+ */
+object UniSpacing {
+    val SpaceXs = 8.dp
+    val SpaceSm = 12.dp
+    val SpaceMd = 20.dp
+    val SpaceLg = 32.dp
+    val SpaceXl = 52.dp
+}
+
+/**
+ * Exact Fibonacci spacing scale (px) for posters, banners, and editorial print canvases.
+ */
+object UniPosterSpacing {
+    const val SPACE_XS: Int = 8
+    const val SPACE_SM: Int = 13
+    const val SPACE_MD: Int = 21
+    const val SPACE_LG: Int = 34
+    const val SPACE_XL: Int = 55
+}
+
+/**
+ * Modular Type Scale generators for App UI (1.25 Major Third) and Poster/Hero (1.618 Golden Ratio).
+ */
+object UniTypeScale {
+    fun posterScale(baseHeadingPx: Float = 110f): List<Int> {
+        val h1 = baseHeadingPx.roundToInt()
+        val sub = (baseHeadingPx / UniLayoutRatios.TYPE_RATIO_POSTER).roundToInt()
+        val body = (sub / UniLayoutRatios.TYPE_RATIO_POSTER).roundToInt()
+        val caption = (body / UniLayoutRatios.TYPE_RATIO_POSTER).roundToInt()
+        return listOf(h1, sub, body, caption)
+    }
+
+    fun appScale(baseBodySp: Float = 16f): List<Int> {
+        val caption = (baseBodySp / UniLayoutRatios.TYPE_RATIO_APP).roundToInt().coerceAtLeast(11)
+        val body = baseBodySp.roundToInt().coerceAtLeast(14)
+        val subtitle = (baseBodySp * UniLayoutRatios.TYPE_RATIO_APP).roundToInt()
+        val title = (subtitle * UniLayoutRatios.TYPE_RATIO_APP).roundToInt()
+        val heading = (title * UniLayoutRatios.TYPE_RATIO_APP).roundToInt()
+        return listOf(caption, body, subtitle, title, heading)
+    }
+}
+
 @Composable
 fun uniTypography(): Typography {
     val display = uniDisplayFontFamily()
@@ -236,9 +303,9 @@ fun uniTypography(): Typography {
             headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 40.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.Bold, fontFamily = display),
             headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 36.sp, letterSpacing = (-0.15).sp, fontWeight = FontWeight.Bold, fontFamily = display),
             headlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = (-0.1).sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum, lnum", fontFamily = display),
-            titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.1).sp, fontWeight = FontWeight.SemiBold, fontFamily = body),
-            titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, fontFamily = body),
-            titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, fontFamily = body),
+            titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.1).sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum, lnum", fontFamily = body),
+            titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum, lnum", fontFamily = body),
+            titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum, lnum", fontFamily = body),
             bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum, lnum", fontFamily = body),
             bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum, lnum", fontFamily = body),
             bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum, lnum", fontFamily = body),

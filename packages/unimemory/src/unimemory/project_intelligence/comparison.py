@@ -8,6 +8,7 @@ ambiguous entities.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 import hashlib
 import json
 import sqlite3
@@ -39,6 +40,7 @@ from unimemory.project_intelligence.resolution import EntityResolver
 __all__ = [
     "ChangeClassification",
     "PlanComparator",
+    "compare_plan_against_reality",
 ]
 
 
@@ -510,3 +512,212 @@ class PlanComparator:
             certainty=certainty,
             payload=base_payload,
         )
+
+
+def _parse_ts(raw_ts: str | None) -> datetime | None:
+    if not raw_ts:
+        return None
+    text = str(raw_ts).strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt
+
+
+def _normalize_plan_items(plan_items: list[dict[str, Any] | str] | str) -> list[dict[str, Any]]:
+    if isinstance(plan_items, str):
+        extracted, _ = extract_from_markdown(
+            relative_path="PLAN.md",
+            text=plan_items,
+            frontmatter={},
+            source_category="PLAN",
+        )
+        if extracted:
+            return [
+                {
+                    "name": it.canonical_name,
+                    "expected_file": it.metadata.get("file_path"),
+                    "expected_hash": it.metadata.get("symbol_hash"),
+                    "description": it.description,
+                }
+                for it in extracted
+            ]
+        return [
+            {
+                "name": ln.lstrip("-*# ").strip(),
+                "expected_file": None,
+                "expected_hash": None,
+                "description": ln.strip(),
+            }
+            for ln in plan_items.splitlines()
+            if ln.strip()
+        ]
+
+    normalized: list[dict[str, Any]] = []
+    for raw in plan_items:
+        if isinstance(raw, str):
+            normalized.append(
+                {
+                    "name": raw.strip(),
+                    "expected_file": None,
+                    "expected_hash": None,
+                    "description": raw.strip(),
+                }
+            )
+        elif isinstance(raw, dict):
+            name = str(
+                raw.get("name")
+                or raw.get("canonical_name")
+                or raw.get("symbol")
+                or raw.get("title")
+                or ""
+            ).strip()
+            normalized.append(
+                {
+                    "name": name,
+                    "expected_file": raw.get("file_path") or raw.get("expected_file"),
+                    "expected_hash": raw.get("symbol_hash") or raw.get("expected_hash") or raw.get("content_hash"),
+                    "description": str(raw.get("description") or ""),
+                }
+            )
+    return normalized
+
+
+def compare_plan_against_reality(
+    conn: sqlite3.Connection,
+    *,
+    project_scope: str,
+    plan_items: list[dict[str, Any] | str] | str,
+    stale_after_hours: float = 24.0,
+) -> dict[str, Any]:
+    """Compare planned items against codebase_symbols_vfs and project_sources reality."""
+    normalized = _normalize_plan_items(plan_items)
+
+    vfs_rows = conn.execute(
+        """
+        SELECT symbol_name, symbol_type, file_path, line_number, doc_summary, symbol_hash, indexed_at
+        FROM codebase_symbols_vfs
+        WHERE project = ?
+        """,
+        (project_scope,),
+    ).fetchall()
+
+    source_rows = conn.execute(
+        """
+        SELECT source_id, relative_path, content_hash, status, last_seen_at, last_processed_at, deleted_at
+        FROM project_sources
+        WHERE project_scope = ?
+        """,
+        (project_scope,),
+    ).fetchall()
+
+    by_symbol_lower: dict[str, list[dict[str, Any]]] = {}
+    latest_vfs_dt: datetime | None = None
+    for r in vfs_rows:
+        rd = dict(r)
+        by_symbol_lower.setdefault(str(rd["symbol_name"]).lower(), []).append(rd)
+        dt = _parse_ts(rd.get("indexed_at"))
+        if dt is not None and (latest_vfs_dt is None or dt > latest_vfs_dt):
+            latest_vfs_dt = dt
+
+    sources_by_path: dict[str, dict[str, Any]] = {}
+    latest_source_dt: datetime | None = None
+    for r in source_rows:
+        rd = dict(r)
+        sources_by_path[str(rd["relative_path"])] = rd
+        dt = _parse_ts(rd.get("last_processed_at") or rd.get("last_seen_at"))
+        if dt is not None and (latest_source_dt is None or dt > latest_source_dt):
+            latest_source_dt = dt
+
+    stale_vfs_warning: str | None = None
+    now = datetime.now(UTC)
+    if not vfs_rows:
+        stale_vfs_warning = (
+            f"codebase_symbols_vfs is empty for project_scope '{project_scope}'; reality diff may be incomplete."
+        )
+    elif latest_vfs_dt is not None:
+        age_hours = (now - latest_vfs_dt).total_seconds() / 3600.0
+        if age_hours > stale_after_hours:
+            stale_vfs_warning = (
+                f"codebase_symbols_vfs for '{project_scope}' is stale ({age_hours:.1f}h old > {stale_after_hours}h)."
+            )
+        elif latest_source_dt is not None and latest_source_dt > latest_vfs_dt:
+            stale_vfs_warning = (
+                f"codebase_symbols_vfs for '{project_scope}' is older than latest project_sources update."
+            )
+
+    already_implemented: list[dict[str, Any]] = []
+    drifted: list[dict[str, Any]] = []
+    new_items: list[dict[str, Any]] = []
+
+    for item in normalized:
+        name = item["name"]
+        exp_file = item["expected_file"]
+        exp_hash = item["expected_hash"]
+        matches = by_symbol_lower.get(name.lower(), []) if name else []
+
+        if matches:
+            src_row = sources_by_path.get(exp_file) if exp_file else None
+            if exp_file and not any(m["file_path"] == exp_file for m in matches):
+                drifted.append({
+                    **item,
+                    "drift_reason": "file_path_mismatch",
+                    "actual_files": [m["file_path"] for m in matches],
+                })
+            elif exp_hash and not any(m.get("symbol_hash") == exp_hash for m in matches):
+                drifted.append({
+                    **item,
+                    "drift_reason": "symbol_hash_mismatch",
+                    "actual_hashes": [m.get("symbol_hash") for m in matches],
+                })
+            elif src_row and (src_row.get("deleted_at") is not None or src_row.get("status") != "ACTIVE"):
+                drifted.append({
+                    **item,
+                    "drift_reason": "source_inactive_or_deleted",
+                    "source_status": src_row.get("status"),
+                })
+            else:
+                already_implemented.append({
+                    **item,
+                    "matched_symbols": matches,
+                })
+            continue
+
+        if exp_file and exp_file in sources_by_path:
+            src_row = sources_by_path[exp_file]
+            if src_row.get("deleted_at") is not None or src_row.get("status") != "ACTIVE":
+                drifted.append({
+                    **item,
+                    "drift_reason": "source_inactive_or_deleted",
+                    "source_status": src_row.get("status"),
+                })
+            elif exp_hash and src_row.get("content_hash") != exp_hash:
+                drifted.append({
+                    **item,
+                    "drift_reason": "content_hash_mismatch",
+                    "actual_hash": src_row.get("content_hash"),
+                })
+            else:
+                already_implemented.append({
+                    **item,
+                    "matched_source": src_row,
+                })
+            continue
+
+        new_items.append(item)
+
+    return {
+        "project_scope": project_scope,
+        "already_implemented": already_implemented,
+        "drifted": drifted,
+        "new_items": new_items,
+        "stale_vfs_warning": stale_vfs_warning,
+        "total_plan_items": len(normalized),
+        "vfs_symbol_count": len(vfs_rows),
+        "source_count": len(source_rows),
+    }

@@ -42,6 +42,17 @@ from unimemory.models import (
     WorkingMemoryItem,
 )
 
+from unimemory.prompt_memory import (
+    PlanClassification,
+    PromptMemoryStore,
+    PromptRecallItem,
+    SubagentPromptRecord,
+    TranscriptEpisode,
+    TranscriptStreamResult,
+    classify_plan_files,
+    stream_transcript_episodes,
+)
+
 __version__ = "2026.1.0"
 __all__ = [
     "BeaconSecurityError",
@@ -60,22 +71,30 @@ __all__ = [
     "ImpactDimensionAssessment",
     "ImpactRelationship",
     "MemoryRecallResult",
+    "PlanClassification",
     "ProceduralAuthorizationError",
     "ProjectContext",
     "ProjectContextItem",
     "ProjectKnowledgeItem",
+    "PromptMemoryStore",
+    "PromptRecallItem",
     "RetrievalError",
     "SemanticFact",
     "SimulationCycleFinding",
     "SimulationReport",
+    "SubagentPromptRecord",
     "SymbolItem",
     "TraceabilityLinkItem",
     "TraceabilityReport",
+    "TranscriptEpisode",
+    "TranscriptStreamResult",
     "UpisEventEnvelope",
     "UniMemoryDatabaseError",
     "UniMemoryEngine",
     "UniMemoryError",
     "WorkingMemoryCapacityError",
     "WorkingMemoryItem",
+    "classify_plan_files",
     "get_engine",
+    "stream_transcript_episodes",
 ]

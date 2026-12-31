@@ -14,6 +14,7 @@ class TaskItem(BaseModel):
     title: str
     description: str
     target_files: List[str] = Field(default_factory=list)
+    do_not_edit: List[str] = Field(default_factory=list)
     verify_cmd: Optional[str] = None
     status: str
     retry_count: int = 0

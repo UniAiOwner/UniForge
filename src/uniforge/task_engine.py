@@ -80,6 +80,8 @@ class TaskEngine:
                 conn.execute("ALTER TABLE tasks ADD COLUMN is_baseline INTEGER NOT NULL DEFAULT 0")
             if "started_at" not in cols:
                 conn.execute("ALTER TABLE tasks ADD COLUMN started_at DATETIME")
+            if "do_not_edit_json" not in cols:
+                conn.execute("ALTER TABLE tasks ADD COLUMN do_not_edit_json TEXT")
             if "uf3_state" not in cols:
                 conn.execute("ALTER TABLE tasks ADD COLUMN uf3_state TEXT NOT NULL DEFAULT 'CREATED'")
             if "revision_id" not in cols:
@@ -222,6 +224,7 @@ class TaskEngine:
                     counts[st] += 1
                 if st == "READY":
                     files = json.loads(r["target_files_json"] or "[]")
+                    do_not_edit = json.loads(r["do_not_edit_json"] or "[]") if "do_not_edit_json" in r.keys() else []
                     ready_items.append(
                         TaskItem(
                             task_id=r["task_id"],
@@ -230,6 +233,7 @@ class TaskEngine:
                             title=r["title"],
                             description=r["description"],
                             target_files=files,
+                            do_not_edit=do_not_edit,
                             verify_cmd=r["verify_cmd"],
                             status=st,
                             retry_count=int(r["retry_count"] or 0),
@@ -500,9 +504,14 @@ class TaskEngine:
             "checkpoint": checkpoint_tag,
         }
 
-    def prepare_antigravity_handoff(self, task_id: Optional[str] = None) -> dict:
+    def prepare_antigravity_handoff(self, task_id: Optional[str] = None, skip_deliberation: bool = False) -> dict:
         """Build a governed Antigravity task-handoff packet uniting UniGov, UniSkill, UniMemory, Deliberation, UniExec, UniVerify, and Triad."""
-        return _prepare_antigravity_handoff_fn(self._connect, self.repo_root, task_id=task_id)
+        return _prepare_antigravity_handoff_fn(
+            self._connect,
+            self.repo_root,
+            task_id=task_id,
+            skip_deliberation=skip_deliberation,
+        )
 
     @staticmethod
     def _is_stale_task(tid: str, created_str: Optional[str], now_ts: float, stale_after_seconds: int) -> bool:

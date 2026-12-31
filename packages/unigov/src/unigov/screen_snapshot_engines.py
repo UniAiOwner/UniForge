@@ -407,6 +407,8 @@ def _run_gradle_screenshot_task(
         cmd.append("--no-daemon")
     if mode == "capture":
         cmd.append("--rerun-tasks")
+        if eng == "roborazzi":
+            cmd.append("-Droborazzi.test.record=true")
     for test_cls in matching_tests:
         cmd.extend(["--tests", test_cls])
     try:

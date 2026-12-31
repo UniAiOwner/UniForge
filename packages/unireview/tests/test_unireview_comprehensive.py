@@ -541,10 +541,10 @@ def test_quality_review_loop_autofix_and_injected_auditors(tmp_path: Path) -> No
     assert no_fix.iterations_run == 1
     assert no_fix.achieved is False
 
-    # auto_fix=True removes LAW-000, adds smoke test, calls repo_hardener, and stops when only non-fixable remain
+    # auto_fix=True removes LAW-000, calls repo_hardener, and does NOT generate fake assert True smoke tests
     fixed = qr.run_review_loop(tmp_path, target_score=9.5, max_iterations=4, auto_fix=True)
     assert hardener_called is True
-    assert (tmp_path / "tests" / "test_smoke_quality.py").exists()
+    assert not (tmp_path / "tests" / "test_smoke_quality.py").exists()
     assert _TYPE_IGNORE_COMMENT not in stub.read_text(encoding="utf-8")
     assert any("Removed LAW-000" in msg for msg in fixed.fixes_applied)
     assert fixed.achieved is False

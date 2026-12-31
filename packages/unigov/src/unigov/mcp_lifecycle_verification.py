@@ -274,6 +274,14 @@ def submit_evidence_and_verify(
         require_evidence=True,
     )
     unlocked = evaluate_and_unlock_dependents(conn, task_id)
+    from .next_task_advisor import recommend_next_task
+
+    next_rec = recommend_next_task(
+        conn,
+        completed_task_id=task_id,
+        workspace_root=ws_path,
+        unlocked_dependents=unlocked,
+    )
     with conn:
         conn.execute(
             """
@@ -292,6 +300,7 @@ def submit_evidence_and_verify(
         "passed": True,
         "changed_files": confined_files,
         "unlocked_dependents": unlocked,
+        "next_task_recommendation": next_rec,
     }
     _store_idempotency(
         conn,

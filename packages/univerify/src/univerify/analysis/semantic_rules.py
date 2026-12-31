@@ -299,4 +299,40 @@ def _analyze_generic_non_python(
                     )
                 )
 
+        # 5. Mobile UI Guard: warn when ungated GOLDEN_MINOR or raw 0.382f is used without responsive width guard
+        if language == "kotlin" and s_line and ("GOLDEN_MINOR" in s_line or "0.382f" in s_line):
+            if "tablet" not in s_line.lower() and "wide" not in s_line.lower() and "desktop" not in s_line.lower():
+                findings.append(
+                    StaticFinding(
+                        rule_id="UX-MOBILE-WIDTH-BUDGET",
+                        rule_name="UX-MOBILE-WIDTH-BUDGET: Verify >= 150dp minor column on compact phones",
+                        severity="WARNING",
+                        file_path=filename,
+                        line_start=line_no,
+                        line_end=line_no,
+                        language=language,
+                        evidence=s_line[:120],
+                        confidence=0.75,
+                        analysis_layer=layer,
+                    )
+                )
+
+        # 6. Anti-AI-Slop Guard: warn when raw Unicode emojis appear in Kotlin UI text literals
+        if language == "kotlin" and s_line and not s_line.startswith("//") and 'text = "' in s_line:
+            if any(ord(ch) >= 0x1F300 or ch in "⚡💵📱💳🏦📒🔄🔊📋✅❌⚠" for ch in s_line):
+                findings.append(
+                    StaticFinding(
+                        rule_id="UX-NO-RAW-EMOJI",
+                        rule_name="UX-NO-RAW-EMOJI: Replace raw emoji in UI text with Material vector Icon",
+                        severity="WARNING",
+                        file_path=filename,
+                        line_start=line_no,
+                        line_end=line_no,
+                        language=language,
+                        evidence=s_line[:120],
+                        confidence=0.85,
+                        analysis_layer=layer,
+                    )
+                )
+
     return findings

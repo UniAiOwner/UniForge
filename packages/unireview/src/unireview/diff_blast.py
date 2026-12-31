@@ -7,10 +7,11 @@ dynamic dispatch patterns (getattr, importlib, eval) where static graphs are uns
 from __future__ import annotations
 
 import ast
+import re
 import subprocess
 from collections import deque
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
 
 from pydantic import BaseModel, Field
 
@@ -120,6 +121,25 @@ def _detect_unsoundness(py_file: Path, rel_path: str) -> List[UnsoundnessWarning
     return warnings
 
 
+_KT_BLAST_TARGET_TOKENS = ("Mapper", "Sync", "Backup", "Restore", "Dao", "Migration")
+_KT_ENTITY_DB_RE = re.compile(r"@(?:Entity|Database)\b")
+_KT_PKG_RE = re.compile(r"^\s*package\s+([\w.]+)", re.MULTILINE)
+_KT_CLASS_RE = re.compile(r"\b(?:data\s+|abstract\s+|sealed\s+|open\s+)*class\s+([A-Z][A-Za-z0-9_]*)\b")
+_KT_DB_ENTITIES_RE = re.compile(r"([A-Z][A-Za-z0-9_]*)\s*::\s*class")
+
+
+def _extract_kotlin_entity_symbols(kt_text: str) -> Tuple[Set[str], Set[str]]:
+    """Return (entity_names, qualified_imports) for a Kotlin @Entity/@Database file."""
+    if not _KT_ENTITY_DB_RE.search(kt_text):
+        return set(), set()
+    names: Set[str] = set(_KT_CLASS_RE.findall(kt_text))
+    names.update(_KT_DB_ENTITIES_RE.findall(kt_text))
+    pkg_match = _KT_PKG_RE.search(kt_text)
+    pkg = pkg_match.group(1) if pkg_match else ""
+    fqns = {f"{pkg}.{n}" for n in names} if pkg else set()
+    return names, fqns
+
+
 def compute_blast_radius(
     repo_root: Path,
     changed_files: Optional[List[str]] = None,
@@ -129,11 +149,15 @@ def compute_blast_radius(
     seeds = sorted(set(changed_files if changed_files is not None else get_git_changed_files(root)))
 
     all_py: Dict[str, Path] = {}
-    for py_path in root.rglob("*.py"):
-        if any(part in _IGNORE_DIRS for part in py_path.parts):
+    all_kt: Dict[str, Path] = {}
+    for p in root.rglob("*"):
+        if not p.is_file() or any(part in _IGNORE_DIRS for part in p.parts):
             continue
-        rel = str(py_path.relative_to(root))
-        all_py[rel] = py_path
+        rel = str(p.relative_to(root)).replace("\\", "/")
+        if p.suffix == ".py":
+            all_py[rel] = p
+        elif p.suffix == ".kt":
+            all_kt[rel] = p
 
     # Map module stems & symbol names to defining files
     stem_to_files: Dict[str, Set[str]] = {}
@@ -182,8 +206,41 @@ def compute_blast_radius(
                 dependents.add(dep)
                 queue.append(dep)
 
+    # Kotlin @Entity / @Database -> *Mapper*, *Sync*, *Backup*, *Restore*, *Dao*, *Migration*
+    kt_entity_names: Set[str] = set()
+    kt_entity_fqns: Set[str] = set()
+    for seed in seeds:
+        kt_path = all_kt.get(seed)
+        if kt_path is None:
+            continue
+        names, fqns = _extract_kotlin_entity_symbols(kt_path.read_text(encoding="utf-8", errors="ignore"))
+        kt_entity_names.update(names)
+        kt_entity_fqns.update(fqns)
+
+    if kt_entity_names:
+        modified_symbols.update(kt_entity_names)
+        entity_patterns = [re.compile(rf"\b{re.escape(n)}\b") for n in sorted(kt_entity_names)]
+        import_patterns = [re.compile(rf"\bimport\s+{re.escape(fqn)}\b") for fqn in sorted(kt_entity_fqns)]
+        for rel, kt_path in all_kt.items():
+            if rel in visited:
+                continue
+            fname = Path(rel).name
+            if not any(tok in fname for tok in _KT_BLAST_TARGET_TOKENS):
+                continue
+            kt_text = kt_path.read_text(encoding="utf-8", errors="ignore")
+            if any(p.search(kt_text) for p in entity_patterns) or any(p.search(kt_text) for p in import_patterns):
+                dependents.add(rel)
+                visited.add(rel)
+
     affected_tests = sorted(
-        f for f in (set(seeds) | dependents) if Path(f).name.startswith("test_") or "/tests/" in f or f.startswith("tests/")
+        f
+        for f in (set(seeds) | dependents)
+        if Path(f).name.startswith("test_")
+        or Path(f).name.endswith("Test.kt")
+        or "/tests/" in f
+        or f.startswith("tests/")
+        or "/src/test/" in f
+        or "/src/androidTest/" in f
     )
 
     return BlastRadiusReport(

@@ -19,6 +19,7 @@ from ui_designer.integrations.contracts import (
 )
 from ui_designer.integrations.errors import IntegrationErrorCode
 from ui_designer.integrations.registry import IntegrationRegistry
+from ui_designer.verification.compose_hygiene import ComposeHygieneAnalyzer
 from ui_designer.verification.layer_audit import LayerAuditEngine
 
 
@@ -145,6 +146,7 @@ class EcosystemWorkflowOrchestrator:
             registry,
             idempotency_db_path=self.state_dir / "integration_idempotency.db",
         )
+        self.compose_hygiene = ComposeHygieneAnalyzer()
 
     def plan_workflow(self, contract: UniDesignContract, *, governed: bool = False) -> Dict[str, Any]:
         stages = [
@@ -290,15 +292,20 @@ class EcosystemWorkflowOrchestrator:
             )
         )
 
-        # 4. P2 Static 14-Layer Audit
+        # 4. P2 Static 14-Layer Audit + Compose Hygiene + Psychology Rubric
         audit_res = LayerAuditEngine().audit(contract, target_path=out_root)
+        psych_detail = (
+            f" psychology_score={audit_res.psychology_score.score}/{audit_res.psychology_score.max_score}"
+            if audit_res.psychology_score is not None
+            else ""
+        )
         stages.append(
             WorkflowStageRecord(
                 stage_id="p2_static_audit",
                 pillar_id="ui_designer",
                 operation="layer_audit",
                 status=WorkflowStageStatus.PASS if audit_res.overall_status.value != "FAIL" else WorkflowStageStatus.FAIL,
-                detail=f"P2 static audit status={audit_res.overall_status.value}",
+                detail=f"P2 static audit status={audit_res.overall_status.value}{psych_detail}",
             )
         )
 

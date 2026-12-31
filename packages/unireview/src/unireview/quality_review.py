@@ -10,6 +10,8 @@ from pydantic import BaseModel, Field
 
 from univerify.invariants import strip_code_comments
 
+from unireview.ast_auditors import scan_wiring_and_stub_markers
+
 
 class ReviewIssue(BaseModel):
     rule_id: str
@@ -141,14 +143,20 @@ class QualityReviewEngine:
         if f.suffix.lower() == ".py":
             issues.extend(self._scan_python_ast(raw, rel))
 
-        if "/presentation/" in f"/{rel}" or rel.endswith(".kt"):
-            if re.search(r"\bon[A-Z][A-Za-z0-9_]*Click\s*=\s*\{\s*\}", stripped):
-                issues.append(ReviewIssue(rule_id="WIRE-001", penalty=1.0, file_path=rel, message="Empty UI click handler (= {}) detected; wire real action or remove dead button.", auto_fixable=False))
-            if re.search(r"\b(?:transactions|parties|items|workspaces)\s*=\s*emptyList\(\)", stripped):
-                issues.append(ReviewIssue(rule_id="WIRE-002", penalty=1.5, file_path=rel, message="Hardcoded emptyList() passed to UI/export call; wire real data flow.", auto_fixable=False))
-
-        if "Bridge point for " in raw or re.search(r"\bTODO\b", raw):
-            issues.append(ReviewIssue(rule_id="STUB-002", severity="WARNING", penalty=0.5, file_path=rel, message="Unfinished bridge/TODO marker detected in production code.", auto_fixable=False))
+        _WIRE_STUB_PENALTIES = {"WIRE-001": (1.0, "ERROR"), "WIRE-002": (1.5, "ERROR"), "STUB-002": (0.5, "WARNING")}
+        for wf in scan_wiring_and_stub_markers(raw, stripped, rel):
+            pen, sev = _WIRE_STUB_PENALTIES.get(wf.rule_id, (0.5, "WARNING"))
+            issues.append(
+                ReviewIssue(
+                    rule_id=wf.rule_id,
+                    severity=sev,
+                    penalty=pen,
+                    file_path=rel,
+                    line=wf.line,
+                    message=wf.message,
+                    auto_fixable=False,
+                )
+            )
 
         return is_test, issues
 
@@ -172,7 +180,7 @@ class QualityReviewEngine:
             issues.extend(file_issues)
 
         if code_files and not has_tests:
-            issues.append(ReviewIssue(rule_id="TEST-001", penalty=1.5, file_path="tests/", message="No automated tests found in repository.", auto_fixable=True))
+            issues.append(ReviewIssue(rule_id="TEST-001", penalty=1.5, file_path="tests/", message="No automated tests found in repository.", auto_fixable=False))
 
         issues.extend(self._collect_repo_integrations(abs_root))
         score = round(max(1.0, min(10.0, 10.0 - sum(i.penalty for i in issues))), 2)
@@ -199,16 +207,6 @@ class QualityReviewEngine:
                 if updated != text:
                     target.write_text(updated, encoding="utf-8")
                     fixes.append(f"Removed {iss.rule_id} shortcut in {iss.file_path}")
-            elif iss.rule_id == "TEST-001":
-                test_dir = repo_root / "tests"
-                test_dir.mkdir(parents=True, exist_ok=True)
-                smoke = test_dir / "test_smoke_quality.py"
-                if not smoke.exists():
-                    smoke.write_text(
-                        '"""Auto-generated baseline smoke test."""\n\n\ndef test_repo_smoke() -> None:\n    assert True\n',
-                        encoding="utf-8",
-                    )
-                    fixes.append("Added baseline tests/test_smoke_quality.py")
             elif iss.rule_id == "REPO-BUILD_BLOAT" and (repo_root / ".git").exists() and self._repo_hardener is not None:
                 if self._repo_hardener(repo_root):
                     fixes.append("Hardened .gitignore and untracked build bloat")

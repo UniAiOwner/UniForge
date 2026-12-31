@@ -5,9 +5,10 @@ from __future__ import annotations
 import ast
 from collections import defaultdict
 import io
+from pathlib import Path
 import re
 import tokenize
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from univerify.invariants import strip_code_comments
 
@@ -210,10 +211,250 @@ _KOTLIN_FLOAT_MONEY_RE = re.compile(
 )
 _KOTLIN_HARDCODED_COLOR_RE = re.compile(r"\bColor\s*\(\s*0x[0-9A-Fa-f]{6,8}\s*\)")
 _KOTLIN_LAUNCHED_SESSION_RE = re.compile(r"\bLaunchedEffect\s*\(\s*activeSession\s*\)")
+_KOTLIN_FAILOPEN_RE = re.compile(
+    r"\b(?:val|var)\s+(?:can[A-Z]\w*|allow[A-Z]\w*|has\w*Permission\w*|is(?:Allowed|Authorized|Permitted|Admin|Owner)\w*|\w*(?:Permission|Capability)\w*)\s*(?::\s*Boolean\b)?\s*=\s*true\b"
+)
+_KOTLIN_PARAM_FAILOPEN_RE = re.compile(
+    r"\b(?:can[A-Z]\w*|allow[A-Z]\w*|has\w*Permission\w*|is(?:Allowed|Authorized|Permitted|Admin|Owner)\w*|\w*(?:Permission|Capability)\w*)\s*:\s*Boolean\s*=\s*true\b"
+)
+_KOTLIN_ACTOR_FALLBACK_RE = re.compile(r'(?:\?:|=)\s*"(?:OWNER-01|ADMIN-01|SYSTEM)"')
+_KOTLIN_SENSITIVE_INTENT_RE = re.compile(
+    r"\b(?:OpenEdit\w*|Delete\w*|Void\w*|openEdit\w*|delete[A-Z]\w*|void[A-Z]\w*|on(?:OpenEdit|Delete|Void)\w*)\b"
+)
+_KOTLIN_GUARD_RE = re.compile(
+    r"\b(?:requirePermission|checkPermission|hasPermission|canEdit|canDelete|canVoid|isAuthorized|authorize|guardPermission|PermissionGuard|RoleGuard|AuthGuard|verifyRole|assertCan|currentActor|rbac)\b",
+    re.IGNORECASE,
+)
+_KOTLIN_PERM_ENUM_RE = re.compile(r"\benum\s+class\s+(\w*Permission\w*)\s*(?:\([^)]*\))?\s*\{")
+
+
+def _is_excluded_kotlin_test(rel_path: str) -> bool:
+    norm = rel_path.replace("\\", "/").lower()
+    return (
+        "/src/test/" in f"/{norm}"
+        or "/src/androidtest/" in f"/{norm}"
+        or "/tests/" in f"/{norm}"
+        or norm.startswith("tests/")
+    )
+
+
+def _preview_line_numbers(lines: List[str]) -> Set[int]:
+    """Return 1-based line numbers belonging to @Preview-annotated functions."""
+    preview_lines: Set[int] = set()
+    pending_preview = False
+    in_preview_fn = False
+    brace_depth = 0
+    saw_open_brace = False
+    for idx, line in enumerate(lines, start=1):
+        s = line.strip()
+        if not in_preview_fn:
+            if re.search(r"@Preview\b", s):
+                pending_preview = True
+                preview_lines.add(idx)
+                continue
+            if pending_preview:
+                preview_lines.add(idx)
+                if re.search(r"\bfun\b", s):
+                    in_preview_fn = True
+                    brace_depth = line.count("{") - line.count("}")
+                    saw_open_brace = "{" in line
+                    if saw_open_brace and brace_depth <= 0:
+                        in_preview_fn = False
+                        pending_preview = False
+                elif s and not s.startswith("@"):
+                    pending_preview = False
+        else:
+            preview_lines.add(idx)
+            if "{" in line:
+                saw_open_brace = True
+            brace_depth += line.count("{") - line.count("}")
+            if saw_open_brace and brace_depth <= 0:
+                in_preview_fn = False
+                pending_preview = False
+    return preview_lines
+
+
+def _extract_kotlin_functions(lines: List[str]) -> Dict[str, Tuple[int, str]]:
+    """Extract top-level/member Kotlin function bodies keyed by function name."""
+    funcs: Dict[str, Tuple[int, str]] = {}
+    i = 0
+    n = len(lines)
+    while i < n:
+        m = re.search(r"\bfun\s+([A-Za-z_]\w*)\s*\(", lines[i])
+        if not m:
+            i += 1
+            continue
+        fn_name = m.group(1)
+        start_line = i + 1
+        buf: List[str] = []
+        depth = 0
+        saw_brace = False
+        j = i
+        while j < n:
+            buf.append(lines[j])
+            if "{" in lines[j]:
+                saw_brace = True
+            depth += lines[j].count("{") - lines[j].count("}")
+            if saw_brace and depth <= 0:
+                break
+            if not saw_brace and "=" in lines[j] and j > i:
+                break
+            j += 1
+        funcs[fn_name] = (start_line, "\n".join(buf))
+        i = j + 1
+    return funcs
+
+
+def _has_one_hop_guard(
+    block_text: str,
+    local_funcs: Dict[str, Tuple[int, str]],
+    file_text: str,
+    repo_files: Optional[Dict[str, str]],
+) -> bool:
+    """Check if block_text or a 1-hop helper/UseCase/ViewModel call has an authorization guard."""
+    sanitized_block = _KOTLIN_PARAM_FAILOPEN_RE.sub("", _KOTLIN_FAILOPEN_RE.sub("", block_text))
+    if _KOTLIN_GUARD_RE.search(sanitized_block):
+        return True
+    called_names = set(re.findall(r"\b([a-zA-Z_]\w*)\s*\(", block_text))
+    for cname in called_names:
+        if cname in local_funcs:
+            sanitized_local = _KOTLIN_PARAM_FAILOPEN_RE.sub("", _KOTLIN_FAILOPEN_RE.sub("", local_funcs[cname][1]))
+            if _KOTLIN_GUARD_RE.search(sanitized_local):
+                return True
+    if repo_files:
+        # Check 1-hop referenced UseCase / Helper / ViewModel / Guard files
+        type_refs = set(re.findall(r"\b([A-Z]\w*(?:UseCase|Helper|Guard|ViewModel))\b", file_text))
+        method_calls = set(re.findall(r"\b([a-z_]\w*)\.([a-zA-Z_]\w*)\s*\(", block_text))
+        for ref_path, ref_text in repo_files.items():
+            ref_stem = Path(ref_path).stem
+            if ref_stem in type_refs or any(
+                call_name == ref_stem or call_name.lower() in ref_stem.lower() for call_name in called_names
+            ) or any(obj.lower() in ref_stem.lower() for obj, _ in method_calls):
+                sanitized_ref = _KOTLIN_PARAM_FAILOPEN_RE.sub("", _KOTLIN_FAILOPEN_RE.sub("", ref_text))
+                if _KOTLIN_GUARD_RE.search(sanitized_ref):
+                    return True
+    return False
+
+
+def scan_wiring_and_stub_markers(raw: str, stripped: str, rel_path: str) -> List[UniReviewFinding]:
+    """Detect WIRE-001, WIRE-002, and STUB-002 markers (migrated from QualityReviewEngine)."""
+    findings: List[UniReviewFinding] = []
+    if "/presentation/" in f"/{rel_path}" or rel_path.endswith(".kt"):
+        if re.search(r"\bon[A-Z][A-Za-z0-9_]*Click\s*=\s*\{\s*\}", stripped):
+            findings.append(
+                UniReviewFinding(
+                    rule_id="WIRE-001",
+                    dimension="correctness_logic",
+                    severity="MEDIUM",
+                    file_path=rel_path,
+                    line=1,
+                    message="Empty UI click handler (= {}) detected; wire real action or remove dead button.",
+                    remediation_hint="Wire real action handler or remove dead UI button.",
+                    source="unireview-ast",
+                )
+            )
+        if re.search(r"\b(?:transactions|parties|items|workspaces)\s*=\s*emptyList\(\)", stripped):
+            findings.append(
+                UniReviewFinding(
+                    rule_id="WIRE-002",
+                    dimension="correctness_logic",
+                    severity="HIGH",
+                    file_path=rel_path,
+                    line=1,
+                    message="Hardcoded emptyList() passed to UI/export call; wire real data flow.",
+                    remediation_hint="Wire real data flow instead of hardcoded emptyList().",
+                    source="unireview-ast",
+                )
+            )
+    if "Bridge point for " in raw or re.search(r"\bTODO\b", raw):
+        findings.append(
+            UniReviewFinding(
+                rule_id="STUB-002",
+                dimension="maintainability_readability",
+                severity="LOW",
+                file_path=rel_path,
+                line=1,
+                message="Unfinished bridge/TODO marker detected in production code.",
+                remediation_hint="Complete bridge implementation or remove stale TODO.",
+                source="unireview-ast",
+            )
+        )
+    return findings
+
+
+def detect_unwired_permissions(code_files: List[Path], root: Path) -> List[UniReviewFinding]:
+    """Detect declared Permission enum entries never referenced or iterated via entries/values()/enumValues."""
+    kt_texts: Dict[str, str] = {}
+    for f in code_files:
+        if f.suffix.lower() != ".kt":
+            continue
+        rel = str(f.relative_to(root)).replace("\\", "/")
+        if _is_excluded_kotlin_test(rel):
+            continue
+        kt_texts[rel] = strip_code_comments(f.read_text(encoding="utf-8", errors="ignore"), ext=".kt")
+
+    findings: List[UniReviewFinding] = []
+    for rel, text in kt_texts.items():
+        lines = text.splitlines()
+        for match in _KOTLIN_PERM_ENUM_RE.finditer(text):
+            enum_name = match.group(1)
+            start_pos = match.end()
+            # Check if enum is iterated dynamically anywhere in production Kotlin files
+            iter_re = re.compile(
+                rf"\b(?:{re.escape(enum_name)}\.(?:entries|values\s*\(\s*\))|enumValues\s*<\s*{re.escape(enum_name)}\s*>)"
+            )
+            if any(iter_re.search(t) for t in kt_texts.values()):
+                continue
+            # Extract enum entries up to ';' or '}' or 'companion' or 'fun '
+            body_slice = text[start_pos:]
+            entries: List[Tuple[str, int]] = []
+            base_line = text[:start_pos].count("\n") + 1
+            for offset_line, raw_line in enumerate(body_slice.splitlines()):
+                s = raw_line.strip()
+                if s.startswith(("}", ";", "companion ", "fun ", "override ", "val ", "var ")):
+                    break
+                for part in s.split(","):
+                    token = part.strip().split("(")[0].split(";")[0].strip()
+                    if re.fullmatch(r"[A-Z][A-Z0-9_]+", token):
+                        entries.append((token, base_line + offset_line))
+                if ";" in raw_line or "}" in raw_line:
+                    break
+
+            for entry, entry_line in entries:
+                entry_re = re.compile(rf"\b{re.escape(entry)}\b")
+                used_elsewhere = False
+                for other_rel, other_text in kt_texts.items():
+                    if other_rel == rel:
+                        # Check outside the enum declaration line itself
+                        other_lines = [
+                            ln for idx, ln in enumerate(other_text.splitlines(), start=1) if idx != entry_line
+                        ]
+                        if any(entry_re.search(ln) for ln in other_lines):
+                            used_elsewhere = True
+                            break
+                    elif entry_re.search(other_text):
+                        used_elsewhere = True
+                        break
+                if not used_elsewhere:
+                    findings.append(
+                        UniReviewFinding(
+                            rule_id="UR-WIRE-PERM-001",
+                            dimension="security",
+                            severity="MEDIUM",
+                            file_path=rel,
+                            line=entry_line,
+                            message=(
+                                f"Permission enum entry '{entry}' in '{enum_name}' is never wired in production code."
+                            ),
+                            remediation_hint=f"Wire '{enum_name}.{entry}' into a permission check or remove dead permission.",
+                            source="unireview-ast",
+                        )
+                    )
+    return findings
 
 
 def inspect_kotlin_source(
-    code_text: str, rel_path: str
+    code_text: str, rel_path: str, *, repo_files: Optional[Dict[str, str]] = None
 ) -> Tuple[Dict[str, float], List[UniReviewFinding], List[str]]:
     """Deterministic static audit for Kotlin / Jetpack Compose / Android files."""
     deductions: Dict[str, float] = defaultdict(float)
@@ -221,10 +462,41 @@ def inspect_kotlin_source(
     stripped = strip_code_comments(code_text, ext=".kt")
     lines = stripped.splitlines()
     rel_lower = rel_path.lower()
+    is_excluded_test = _is_excluded_kotlin_test(rel_path)
+    preview_lines = _preview_line_numbers(lines)
     is_theme_or_invoice = any(tok in rel_lower for tok in ("theme", "color", "invoice", "receipt", "test"))
 
     bang_bang_lines: List[int] = []
     for idx, line in enumerate(lines, start=1):
+        if not is_excluded_test and idx not in preview_lines:
+            if _KOTLIN_FAILOPEN_RE.search(line) or _KOTLIN_PARAM_FAILOPEN_RE.search(line):
+                deductions["security"] += 3.0
+                findings.append(
+                    UniReviewFinding(
+                        rule_id="UR-SEC-FAILOPEN-001",
+                        dimension="security",
+                        severity="HIGH",
+                        file_path=rel_path,
+                        line=idx,
+                        message="Permission/capability boolean defaults to 'true' (fail-open security posture).",
+                        remediation_hint="Default permission/capability flags to false and grant explicitly.",
+                        source="unireview-ast",
+                    )
+                )
+            if _KOTLIN_ACTOR_FALLBACK_RE.search(line):
+                deductions["security"] += 3.0
+                findings.append(
+                    UniReviewFinding(
+                        rule_id="UR-SEC-ACTOR-001",
+                        dimension="security",
+                        severity="HIGH",
+                        file_path=rel_path,
+                        line=idx,
+                        message="Hardcoded fallback actor ('OWNER-01'/'ADMIN-01'/'SYSTEM') bypasses authentication.",
+                        remediation_hint="Require authenticated actor identity and fail closed when absent.",
+                        source="unireview-ast",
+                    )
+                )
         if _KOTLIN_FLOAT_MONEY_RE.search(line):
             deductions["correctness_logic"] += 3.0
             deductions["type_safety_standards"] += 2.5
@@ -350,6 +622,38 @@ def inspect_kotlin_source(
                     source="unireview-ast",
                 )
             )
+
+    if not is_excluded_test and any(rel_lower.endswith(sfx) for sfx in ("screen.kt", "viewmodel.kt", "usecase.kt")):
+        local_funcs = _extract_kotlin_functions(lines)
+        non_preview_text = "\n".join(ln for idx, ln in enumerate(lines, start=1) if idx not in preview_lines)
+        for idx, line in enumerate(lines, start=1):
+            if idx in preview_lines:
+                continue
+            m_intent = _KOTLIN_SENSITIVE_INTENT_RE.search(line)
+            if not m_intent:
+                continue
+            # Determine enclosing function body if available, else check non-preview file text
+            enclosing_body = non_preview_text
+            for _fn_name, (fn_start, fn_body) in local_funcs.items():
+                fn_end = fn_start + fn_body.count("\n")
+                if fn_start <= idx <= fn_end:
+                    enclosing_body = fn_body
+                    break
+            if not _has_one_hop_guard(enclosing_body, local_funcs, non_preview_text, repo_files):
+                deductions["security"] += 2.5
+                findings.append(
+                    UniReviewFinding(
+                        rule_id="UR-SEC-INTENT-001",
+                        dimension="security",
+                        severity="HIGH",
+                        file_path=rel_path,
+                        line=idx,
+                        message=f"Sensitive action/intent '{m_intent.group(0)}' lacks an authorization guard in scope or 1-hop helper.",
+                        remediation_hint="Enforce a permission guard before dispatching or executing OpenEdit/Delete/Void.",
+                        source="unireview-ast",
+                    )
+                )
+                break
 
     hints = list(dict.fromkeys(f.remediation_hint for f in findings if f.remediation_hint))
     return dict(deductions), findings, hints
@@ -601,10 +905,12 @@ def inspect_polyglot_ast(
 
 __all__ = [
     "collect_shortcut_findings",
+    "detect_unwired_permissions",
     "extract_boundary_axioms",
     "inspect_kotlin_source",
     "inspect_polyglot_ast",
     "inspect_python_ast",
     "inspect_systems_or_proof_source",
     "max_nesting_depth",
+    "scan_wiring_and_stub_markers",
 ]

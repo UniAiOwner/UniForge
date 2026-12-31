@@ -257,11 +257,27 @@ def handle_verify_task(args: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("task_id is required")
     ok, msg = _run_unigov_task_cmd(ws, ["verify", task_id])
     dag = _read_dag_summary(ws)
+    next_rec = None
+    if ok:
+        try:
+            from unigov.db import get_db, resolve_gov_dir
+            from unigov.next_task_advisor import recommend_next_task
+
+            db_path = resolve_gov_dir(ws) / "state.db"
+            if db_path.exists():
+                conn = get_db(db_path)
+                try:
+                    next_rec = recommend_next_task(conn, completed_task_id=task_id, workspace_root=ws)
+                finally:
+                    conn.close()
+        except Exception:
+            next_rec = None
     payload = {
         "workspace": str(ws),
         "project_name": ws.name,
         "initialized": bool(dag.pop("initialized", False)),
         "dag": dag,
+        "next_task_recommendation": next_rec,
         "message": msg or f"Verified task {task_id}.",
     }
     return _tool_result(f"verify {task_id}: ok={ok}", payload, is_error=not ok)
@@ -387,7 +403,47 @@ def handle_ingest_plan(args: dict[str, Any]) -> dict[str, Any]:
 def handle_resume(args: dict[str, Any]) -> dict[str, Any]:
     ws = _resolve_ws(args.get("workspace"))
     res = analyze_and_resume(ws)
+    milestone_id = str(args.get("milestone_id") or "").strip()
+    if milestone_id:
+        try:
+            from unigov.checkpoints import resume_milestone_checkpoint
+            from unigov.db import get_db
+
+            conn = get_db(ws, require_init=False)
+            try:
+                res["milestone_checkpoint"] = resume_milestone_checkpoint(
+                    conn=conn,
+                    workspace_root=ws,
+                    milestone_id=milestone_id,
+                    project_scope=ws.name,
+                )
+            finally:
+                conn.close()
+        except Exception as exc:
+            res["milestone_checkpoint_error"] = str(exc)
     return _tool_result(json.dumps(res, default=str), {"workspace": str(ws), "resume": res})
+
+
+def handle_plan_gate(args: dict[str, Any]) -> dict[str, Any]:
+    ws = _resolve_ws(args.get("workspace"))
+    topic = str(args.get("topic") or "Plan Gate").strip()
+    plan_text = str(args.get("plan_text") or "").strip()
+    domain_context = str(args.get("domain_context") or "general").strip()
+    if not plan_text:
+        raise ValueError("plan_text is required")
+    from councils.deliberation.frontal_lobe import UniCortexFrontalLobe
+
+    gate = UniCortexFrontalLobe(ws).gate_plan_execution(
+        topic=topic,
+        plan_text=plan_text,
+        domain_context=domain_context,
+    )
+    payload = gate.model_dump()
+    return _tool_result(
+        f"plan_gate {topic}: score={gate.final_score_10}/10, passed={gate.passed}",
+        payload,
+        is_error=not gate.passed,
+    )
 
 
 def handle_web_audit(args: dict[str, Any]) -> dict[str, Any]:
@@ -457,6 +513,21 @@ TOOLS: list[dict[str, Any]] = [
         "title": "Run Design Audit",
         "description": "Audit UI/UX design tokens and accessibility compliance in a workspace.",
         "inputSchema": _WS_SCHEMA,
+    },
+    {
+        "name": "uniforge_plan_gate",
+        "title": "Run Harsh 3-Lens Plan Gate",
+        "description": "Rate a plan across Security, UX/Psychology, and Operator lenses (>= 9.5/10 gate).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "topic": {"type": "string"},
+                "plan_text": {"type": "string"},
+                "domain_context": {"type": "string"},
+                "workspace": {"type": "string"},
+            },
+            "required": ["plan_text"],
+        },
     },
     {
         "name": "app_activate_workspace",
@@ -554,6 +625,7 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "uniforge_resume": handle_resume,
     "uniforge_web_audit": handle_web_audit,
     "uniforge_design_audit": handle_design_audit,
+    "uniforge_plan_gate": handle_plan_gate,
     "app_activate_workspace": handle_activate,
     "app_run_doctor": handle_doctor,
     "app_run_unireview": handle_unireview,

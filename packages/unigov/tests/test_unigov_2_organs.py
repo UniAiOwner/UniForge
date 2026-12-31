@@ -160,9 +160,9 @@ def test_organ4_auto_deliberation_red_team_trigger():
     assert "Floating-Point Imprecision" in high_risk.adversarial_critiques[0].attack_vector
 
 
-def test_organ5_reflexive_learner_rule_synthesis():
+def test_organ5_reflexive_learner_rule_synthesis(tmp_path):
     """Proves that recurring failure episodes are clustered and synthesized into candidate invariant rules."""
-    learner = ReflexiveLearner()
+    learner = ReflexiveLearner(storage_dir=tmp_path)
 
     # Record two identical syntax/import failures
     learner.record_failure(

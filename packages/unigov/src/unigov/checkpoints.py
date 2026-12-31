@@ -8,9 +8,11 @@ blanket `git add -A`, `git reset --hard`, or `git clean -fd`.
 from __future__ import annotations
 
 import base64
+from datetime import UTC, datetime
 import hashlib
 import json
 import sqlite3
+import subprocess
 import uuid
 from pathlib import Path
 from typing import Any
@@ -399,3 +401,178 @@ def rollback_task_checkpoint(
         "restored_files": restored_files,
         "removed_files": removed_files,
     }
+
+
+def _resolve_git_head(workspace_root: Path | None) -> str:
+    if workspace_root is None:
+        return "NO_GIT_HEAD"
+    try:
+        proc = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=str(workspace_root),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=5,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            return proc.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return "NO_GIT_HEAD"
+
+
+def _open_working_memory(
+    memory_db_path: Path | str | None,
+    memory_conn: sqlite3.Connection | None,
+) -> tuple[Any, sqlite3.Connection | None]:
+    from unimemory.db import init_db
+    from unimemory.working import WorkingMemoryManager
+
+    if memory_conn is not None:
+        return WorkingMemoryManager(db_conn=memory_conn), None
+    opened_conn = init_db(Path(memory_db_path) if memory_db_path is not None else None)
+    return WorkingMemoryManager(db_conn=opened_conn), opened_conn
+
+
+def _milestone_fallback_path(
+    workspace_root: Path | None,
+    milestone_id: str,
+    fallback_json_path: Path | str | None,
+) -> Path | None:
+    if fallback_json_path is not None:
+        return Path(fallback_json_path)
+    if workspace_root is not None:
+        return Path(workspace_root) / ".unigov" / f"milestone_{milestone_id}.json"
+    return None
+
+
+def pause_milestone_checkpoint(
+    conn: sqlite3.Connection,
+    task_id: str,
+    workspace_root: Path | None,
+    *,
+    milestone_id: str = "default",
+    next_action: str = "",
+    project_scope: str = "GLOBAL",
+    memory_db_path: Path | str | None = None,
+    memory_conn: sqlite3.Connection | None = None,
+    fallback_json_path: Path | str | None = None,
+    git_head: str | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Store a PINNED milestone checkpoint via WorkingMemoryManager (with JSON fallback)."""
+    task_row = conn.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+    if task_row is None:
+        raise CheckpointError(f"Task '{task_id}' not found; cannot pause milestone checkpoint")
+
+    task_revision = compute_task_revision(task_row)
+    resolved_git_head = git_head if git_head is not None else _resolve_git_head(workspace_root)
+    payload: dict[str, Any] = {
+        "milestone_id": milestone_id,
+        "task_id": task_id,
+        "task_revision": task_revision,
+        "git_head": resolved_git_head,
+        "next_action": next_action,
+        "project_scope": project_scope,
+        "workspace_root": str(workspace_root.resolve()) if workspace_root is not None else None,
+        "paused_at": datetime.now(UTC).isoformat(),
+        "memory_class": "PINNED",
+        "metadata": metadata or {},
+    }
+
+    key = f"milestone_checkpoint:{milestone_id}"
+    storage = "unimemory"
+    opened_conn: sqlite3.Connection | None = None
+    try:
+        wm, opened_conn = _open_working_memory(memory_db_path, memory_conn)
+        wm.set(
+            key=key,
+            value=payload,
+            project_scope=project_scope,
+            priority=10,
+            memory_class="PINNED",
+        )
+    except Exception as exc:
+        fb_path = _milestone_fallback_path(workspace_root, milestone_id, fallback_json_path)
+        if fb_path is None:
+            raise CheckpointError(f"Failed to persist milestone checkpoint '{milestone_id}': {exc}") from exc
+        fb_path.parent.mkdir(parents=True, exist_ok=True)
+        fb_path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+        storage = "json_fallback"
+    finally:
+        if opened_conn is not None:
+            opened_conn.close()
+
+    with _immediate_tx(conn):
+        conn.execute(
+            "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, 'CHECKPOINT_PAUSED', 1, ?)",
+            (task_id, json.dumps({"milestone_id": milestone_id, "storage": storage}, sort_keys=True)),
+        )
+
+    return {**payload, "paused": True, "storage": storage}
+
+
+def resume_milestone_checkpoint(
+    conn: sqlite3.Connection,
+    workspace_root: Path | None,
+    *,
+    milestone_id: str = "default",
+    project_scope: str = "GLOBAL",
+    memory_db_path: Path | str | None = None,
+    memory_conn: sqlite3.Connection | None = None,
+    fallback_json_path: Path | str | None = None,
+    current_git_head: str | None = None,
+) -> dict[str, Any]:
+    """Resume a PINNED milestone checkpoint with fail-closed git_head + task_revision drift checks."""
+    key = f"milestone_checkpoint:{milestone_id}"
+    saved: dict[str, Any] | None = None
+    storage = "unimemory"
+    opened_conn: sqlite3.Connection | None = None
+
+    try:
+        wm, opened_conn = _open_working_memory(memory_db_path, memory_conn)
+        item = wm.get(key=key, project_scope=project_scope)
+        if item is not None:
+            saved = json.loads(item.value_json)
+    except Exception:
+        saved = None
+    finally:
+        if opened_conn is not None:
+            opened_conn.close()
+
+    if saved is None:
+        fb_path = _milestone_fallback_path(workspace_root, milestone_id, fallback_json_path)
+        if fb_path is not None and fb_path.is_file():
+            saved = json.loads(fb_path.read_text(encoding="utf-8"))
+            storage = "json_fallback"
+
+    if saved is None:
+        raise CheckpointError(f"No PINNED milestone checkpoint found for '{milestone_id}'")
+
+    task_id = str(saved["task_id"])
+    task_row = conn.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+    if task_row is None:
+        raise CheckpointError(f"Pinned milestone task '{task_id}' not found in database")
+
+    actual_rev = compute_task_revision(task_row)
+    expected_rev = str(saved["task_revision"])
+    if actual_rev != expected_rev:
+        raise CheckpointError(
+            f"Task revision drift detected for '{task_id}': expected {expected_rev[:12]}, got {actual_rev[:12]}"
+        )
+
+    actual_git_head = current_git_head if current_git_head is not None else _resolve_git_head(workspace_root)
+    expected_git_head = str(saved["git_head"])
+    if actual_git_head != expected_git_head:
+        raise CheckpointError(
+            f"Git HEAD drift detected for milestone '{milestone_id}': expected {expected_git_head}, got {actual_git_head}"
+        )
+
+    with _immediate_tx(conn):
+        conn.execute(
+            "INSERT INTO audit_logs (task_id, check_type, passed, output_snippet) VALUES (?, 'CHECKPOINT_RESUMED', 1, ?)",
+            (task_id, json.dumps({"milestone_id": milestone_id, "storage": storage}, sort_keys=True)),
+        )
+
+    return {**saved, "resumed": True, "storage": storage}

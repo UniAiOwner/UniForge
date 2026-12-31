@@ -170,17 +170,103 @@ def upsert_fts_entry(
     )
 
 
+def upsert_fts_entry_fast(
+    conn: sqlite3.Connection,
+    doc_id: str,
+    tier_name: str,
+    entity_key: str,
+    content_text: str,
+    project: str,
+    *,
+    seq_order: int = 0,
+    step_index: int = 0,
+    created_at: str = "",
+    content_sha256: str = "",
+    summary: str = "",
+) -> bool:
+    """
+    O(1) FTS5 upsert backed by `prompt_timeline`:
+    - Skips in O(1) when `content_sha256` matches the stored watermark.
+    - Deletes prior FTS5 row by `rowid` in O(1) when `fts_rowid is not None`.
+    - Captures `cur.lastrowid` into `prompt_timeline` after insert.
+    Returns True if memory_fts was inserted/updated, False if skipped.
+    """
+    effective_sha = content_sha256 or hashlib.sha256(
+        f"{entity_key}\0{project}\0{content_text}".encode("utf-8")
+    ).hexdigest()
+
+    row = conn.execute(
+        "SELECT content_sha256, fts_rowid FROM prompt_timeline WHERE doc_id = ? AND tier_name = ?",
+        (doc_id, tier_name),
+    ).fetchone()
+
+    if row is not None and row["content_sha256"] and row["content_sha256"] == effective_sha:
+        return False
+
+    if row is not None:
+        old_rowid = row["fts_rowid"]
+        if old_rowid is not None:
+            conn.execute("DELETE FROM memory_fts WHERE rowid = ?", (old_rowid,))
+        else:
+            conn.execute(
+                "DELETE FROM memory_fts WHERE doc_id = ? AND tier_name = ?",
+                (doc_id, tier_name),
+            )
+
+    cur = conn.execute(
+        """
+        INSERT INTO memory_fts (doc_id, tier_name, entity_key, content_text, project)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (doc_id, tier_name, entity_key, content_text, project),
+    )
+    new_rowid = cur.lastrowid
+
+    conn.execute(
+        """
+        INSERT INTO prompt_timeline (
+            doc_id, tier_name, entity_key, project,
+            seq_order, step_index, created_at, content_sha256, summary, fts_rowid
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(doc_id, tier_name) DO UPDATE SET
+            entity_key = excluded.entity_key,
+            project = excluded.project,
+            seq_order = excluded.seq_order,
+            step_index = excluded.step_index,
+            created_at = excluded.created_at,
+            content_sha256 = excluded.content_sha256,
+            summary = excluded.summary,
+            fts_rowid = excluded.fts_rowid
+        """,
+        (
+            doc_id,
+            tier_name,
+            entity_key,
+            project,
+            seq_order,
+            step_index,
+            created_at,
+            effective_sha,
+            summary[:120],
+            new_rowid,
+        ),
+    )
+    return True
+
+
 def delete_fts_entry(
     conn: sqlite3.Connection,
-    *,
     doc_id: str,
     tier_name: str | None = None,
 ) -> None:
-    """Removes a document entry from memory_fts."""
+    """Removes a document entry from both memory_fts and prompt_timeline atomically."""
     if tier_name is not None:
         conn.execute("DELETE FROM memory_fts WHERE doc_id = ? AND tier_name = ?", (doc_id, tier_name))
+        conn.execute("DELETE FROM prompt_timeline WHERE doc_id = ? AND tier_name = ?", (doc_id, tier_name))
     else:
         conn.execute("DELETE FROM memory_fts WHERE doc_id = ?", (doc_id,))
+        conn.execute("DELETE FROM prompt_timeline WHERE doc_id = ?", (doc_id,))
 
 
 def _migration_v1_core_schema(conn: sqlite3.Connection) -> None:
@@ -754,6 +840,41 @@ def _migration_v12_legacy_functional_predicates(conn: sqlite3.Connection) -> Non
     )
 
 
+def _migration_v13_prompt_timeline_and_watermarks(conn: sqlite3.Connection) -> None:
+    """Add prompt_timeline for O(1) rowid FTS updates & ordered recall, plus rag_ingestion_watermarks."""
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS prompt_timeline (
+            doc_id TEXT NOT NULL,
+            tier_name TEXT NOT NULL,
+            entity_key TEXT NOT NULL,
+            project TEXT NOT NULL,
+            seq_order INTEGER NOT NULL DEFAULT 0,
+            step_index INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT '',
+            content_sha256 TEXT NOT NULL DEFAULT '',
+            summary TEXT NOT NULL DEFAULT '',
+            fts_rowid INTEGER,
+            PRIMARY KEY (doc_id, tier_name)
+        );
+        CREATE INDEX IF NOT EXISTS idx_timeline_order ON prompt_timeline(project, seq_order, step_index);
+        CREATE TABLE IF NOT EXISTS rag_ingestion_watermarks (
+            source_key TEXT PRIMARY KEY,
+            content_sha256 TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        """
+    )
+
+
+def _migration_v14_timeline_tier_index(conn: sqlite3.Connection) -> None:
+    """Add composite index on prompt_timeline(project, tier_name, seq_order, step_index)."""
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_timeline_project_tier_seq "
+        "ON prompt_timeline(project, tier_name, seq_order, step_index);"
+    )
+
+
 MIGRATIONS: list[tuple[int, str, Callable[[sqlite3.Connection], None]]] = [
     (1, "core_schema_and_fts5", _migration_v1_core_schema),
     (2, "vfs_scan_generations", _migration_v2_vfs_generations),
@@ -767,6 +888,8 @@ MIGRATIONS: list[tuple[int, str, Callable[[sqlite3.Connection], None]]] = [
     (10, "upis_phase6_events", _migration_v10_upis_phase6_events),
     (11, "semantic_predicate_cardinality_policies", _migration_v11_semantic_predicate_policies),
     (12, "legacy_functional_semantic_predicates", _migration_v12_legacy_functional_predicates),
+    (13, "prompt_timeline_and_watermarks", _migration_v13_prompt_timeline_and_watermarks),
+    (14, "timeline_tier_index", _migration_v14_timeline_tier_index),
 ]
 
 

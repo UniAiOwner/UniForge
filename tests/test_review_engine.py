@@ -22,7 +22,13 @@ def test_review_loop_scores_and_auto_fixes_to_target(tmp_path: Path) -> None:
     assert any(i.rule_id == "LAW-000" for i in initial.issues)
     assert any(i.rule_id == "TEST-001" for i in initial.issues)
 
-    # Loop removes suppression marker and adds baseline test until >= 9.5
+    # Real test directory present; loop must NOT generate fake smoke tests and must fix LAW-000
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "test_calc.py").write_text(
+        '"""Calc tests."""\nfrom src.calc import add\n\ndef test_add() -> None:\n    assert add(1, 2) == 3\n',
+        encoding="utf-8",
+    )
     res = CliRunner().invoke(
         app,
         ["review", "--repo", str(tmp_path), "--target", "9.5", "--max-iters", "5", "--json"],
@@ -31,8 +37,8 @@ def test_review_loop_scores_and_auto_fixes_to_target(tmp_path: Path) -> None:
     payload = json.loads(res.stdout)
     assert payload["achieved"] is True
     assert payload["final_score"] >= 9.5
-    assert payload["iterations_run"] >= 2
     assert "# type: ignore" not in bad_file.read_text(encoding="utf-8")
+    assert not (tests_dir / "test_smoke_quality.py").exists()
 
 
 def test_review_catches_empty_click_handlers_empty_list_and_bridge_stubs(tmp_path: Path) -> None:

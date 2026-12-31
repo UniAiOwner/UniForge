@@ -9,7 +9,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from .deliberation.frontal_lobe import UniCortexFrontalLobe
+from .deliberation.frontal_lobe import UniCortexFrontalLobe, gate_plan_execution
 from .specialists.external_adapters import probe_external_tools
 from .specialists.orchestrator import SovereignTriadOrchestrator
 
@@ -55,9 +55,24 @@ def verify_cmd(
 def deliberate_cmd(
     topic: str = typer.Argument(..., help="Proposal topic"),
     file: Optional[Path] = typer.Option(None, "--file", "-f", help="Optional code/spec file to deliberate"),
+    harsh_gate: bool = typer.Option(False, "--harsh-gate", help="Enforce >= 9.5/10 3-lens harsh plan gate"),
 ) -> None:
     """Runs 5 Living Councils + UniVerify deliberation on a proposal."""
     spec_text = file.read_text(encoding="utf-8") if file and file.is_file() else topic
+    if harsh_gate:
+        res = gate_plan_execution(topic=topic, plan_text=spec_text)
+        console.print(f"[bold]Topic:[/bold] {res.topic}")
+        console.print(
+            f"[bold]Harsh Gate Score:[/bold] {res.final_score_10}/{res.threshold_10} | [bold]Passed:[/bold] {res.passed}"
+        )
+        for ls in res.lens_scores:
+            console.print(f"  - {ls.lens.value}: {ls.score_10}/10 (passed={ls.passed})")
+        if not res.passed:
+            for blocker in res.blockers:
+                console.print(f"  [red]BLOCKER:[/red] {blocker}")
+            raise typer.Exit(code=1)
+        return
+
     decision = UniCortexFrontalLobe().deliberate(topic=topic, spec_or_code=spec_text)
     console.print(f"[bold]Topic:[/bold] {decision.proposal_topic}")
     console.print(f"[bold]Score:[/bold] {decision.overall_consensus_score} | [bold]Ratified:[/bold] {decision.is_ratified}")

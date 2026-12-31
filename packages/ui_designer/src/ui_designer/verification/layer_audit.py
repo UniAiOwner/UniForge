@@ -18,6 +18,7 @@ from ui_designer.core.models import (
     RequirementLevel,
 )
 from ui_designer.verification.accessibility import AccessibilityStaticAnalyzer
+from ui_designer.verification.compose_hygiene import ComposeHygieneAnalyzer
 from ui_designer.verification.layer_audit_corpus import (
     _DEFAULT_MAX_FILE_BYTES,
     _IGNORED_DIRS,
@@ -37,6 +38,7 @@ class LayerAuditEngine(LayerEvaluatorsMixin):
     def __init__(self, max_file_bytes: int = _DEFAULT_MAX_FILE_BYTES) -> None:
         self.max_file_bytes = max_file_bytes
         self.accessibility = AccessibilityStaticAnalyzer()
+        self.compose_hygiene = ComposeHygieneAnalyzer()
 
     def audit(
         self,
@@ -55,21 +57,22 @@ class LayerAuditEngine(LayerEvaluatorsMixin):
         corpus = _SourceCorpus(resolved_root, max_file_bytes=self.max_file_bytes)
         token_findings = self.accessibility.analyze_tokens_contrast(corpus.token_files, contract)
         kt_a11y = self.accessibility.analyze_kotlin_accessibility(corpus.kt_files, contract)
+        hygiene_by_layer = self.compose_hygiene.analyze(corpus.kt_files, contract)
 
         evaluators: Dict[LayerId, Callable[[LayerDefinition], Tuple[List[LayerFinding], List[str], List[str]]]] = {
             LayerId.L01: lambda d: self._eval_l01(corpus),
-            LayerId.L02: lambda d: self._eval_l02(corpus, contract, token_findings),
+            LayerId.L02: lambda d: self._eval_l02(corpus, contract, token_findings, hygiene_by_layer.get(LayerId.L02, [])),
             LayerId.L03: lambda d: self._eval_l03(corpus, kt_a11y.get(LayerId.L03, [])),
             LayerId.L04: lambda d: self._eval_l04(corpus),
             LayerId.L05: lambda d: self._eval_l05(corpus, contract),
             LayerId.L06: lambda d: self._eval_l06(corpus, contract),
-            LayerId.L07: lambda d: self._eval_l07(corpus, contract),
+            LayerId.L07: lambda d: self._eval_l07(corpus, contract, hygiene_by_layer.get(LayerId.L07, [])),
             LayerId.L08: lambda d: self._eval_l08(corpus, contract),
             LayerId.L09: lambda d: self._eval_l09(corpus, kt_a11y.get(LayerId.L09, [])),
             LayerId.L10: lambda d: self._eval_l10(corpus),
             LayerId.L11: lambda d: self._eval_l11(corpus),
             LayerId.L12: lambda d: self._eval_l12(corpus, contract),
-            LayerId.L13: lambda d: self._eval_l13(corpus, kt_a11y.get(LayerId.L13, []), token_findings),
+            LayerId.L13: lambda d: self._eval_l13(corpus, kt_a11y.get(LayerId.L13, []), token_findings, hygiene_by_layer.get(LayerId.L13, [])),
             LayerId.L14: lambda d: self._eval_l14(corpus),
         }
 
@@ -117,6 +120,10 @@ class LayerAuditEngine(LayerEvaluatorsMixin):
             )
 
         summary = self._build_summary(layer_results)
+        all_findings = [f for layer in layer_results for f in layer.findings]
+        psychology_score = self.compose_hygiene.score_psychology_rubric(
+            corpus.kt_files, contract, all_findings=all_findings
+        )
         static_overall = self._aggregate_overall_static(layer_results, corpus)
         runtime_required = (
             contract.verification.visual_regression == RequirementLevel.REQUIRED
@@ -151,6 +158,7 @@ class LayerAuditEngine(LayerEvaluatorsMixin):
             discovery=corpus.stats,
             layers=layer_results,
             summary=summary,
+            psychology_score=psychology_score,
             unsupported_checks=sorted(set(all_unsupported)),
             limitations=global_limitations,
         )

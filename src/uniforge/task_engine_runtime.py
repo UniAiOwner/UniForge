@@ -20,21 +20,25 @@ def prepare_antigravity_handoff(
     conn_factory: Callable[[], sqlite3.Connection],
     repo_root: Path,
     task_id: Optional[str] = None,
+    skip_deliberation: bool = False,
 ) -> dict:
     """Build a governed Antigravity task-handoff packet uniting UniGov, UniSkill, UniMemory, Deliberation, UniExec, UniVerify, and Triad."""
     conn = conn_factory()
     try:
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(tasks)").fetchall()}
+        do_not_edit_col = ", do_not_edit_json" if "do_not_edit_json" in cols else ""
         if task_id:
             row = conn.execute(
-                "SELECT task_id, title, description, layer, verify_cmd, target_files_json, status FROM tasks WHERE task_id = ?",
+                f"SELECT task_id, title, description, layer, verify_cmd, target_files_json, status{do_not_edit_col} FROM tasks WHERE task_id = ?",
                 (task_id,),
             ).fetchone()
         else:
             row = conn.execute(
-                "SELECT task_id, title, description, layer, verify_cmd, target_files_json, status FROM tasks WHERE level = 'TASK' AND status = 'READY' LIMIT 1"
+                f"SELECT task_id, title, description, layer, verify_cmd, target_files_json, status{do_not_edit_col} FROM tasks WHERE level = 'TASK' AND status = 'READY' LIMIT 1"
             ).fetchone()
         if not row:
             return {"ok": False, "error": "No matching READY task found", "human_approval_required": True}
+        do_not_edit_raw = row["do_not_edit_json"] if "do_not_edit_json" in row.keys() else "[]"
         task_info = {
             "task_id": row["task_id"],
             "title": row["title"],
@@ -42,6 +46,7 @@ def prepare_antigravity_handoff(
             "layer": row["layer"],
             "verify_cmd": row["verify_cmd"],
             "target_files": json.loads(row["target_files_json"] or "[]"),
+            "do_not_edit": json.loads(do_not_edit_raw or "[]"),
             "status": row["status"],
         }
     finally:
@@ -71,19 +76,38 @@ def prepare_antigravity_handoff(
     except (ImportError, OSError, sqlite3.Error, RuntimeError, ValueError) as exc:
         logger.warning("Project-scoped UniMemory recall unavailable for %s: %s", task_id, exc)
 
-    deliberation_summary = {}
-    try:
-        from councils.deliberation.frontal_lobe import UniCortexFrontalLobe
-        decision = UniCortexFrontalLobe(repo_root=str(repo_root)).deliberate(
-            topic=task_info["title"],
-            spec_or_code=task_info["description"],
-        )
-        deliberation_summary = {
-            "ratified": getattr(decision, "is_ratified", True),
-            "score": getattr(decision, "consensus_score", None),
-        }
-    except (ImportError, OSError, RuntimeError, ValueError) as exc:
-        logger.warning("Frontal lobe deliberation unavailable for %s: %s", task_id, exc)
+    deliberation_summary: dict = {}
+    plan_gate_dict: Optional[dict] = None
+    gate_ok = True
+    blocked_reason: Optional[str] = None
+
+    if skip_deliberation:
+        deliberation_summary = {"skipped": True, "ratified": True, "score": None}
+    else:
+        try:
+            from councils.deliberation.frontal_lobe import UniCortexFrontalLobe
+
+            frontal_lobe = UniCortexFrontalLobe(repo_root=str(repo_root))
+            decision = frontal_lobe.deliberate(
+                topic=task_info["title"],
+                spec_or_code=task_info["description"],
+            )
+            plan_gate = frontal_lobe.gate_plan_execution(
+                topic=task_info["title"],
+                plan_text=task_info["description"],
+            )
+            plan_gate_dict = plan_gate.model_dump()
+            gate_ok = bool(plan_gate.passed)
+            if not gate_ok:
+                blocked_reason = "PLAN_GATE_BELOW_9_5"
+            deliberation_summary = {
+                "ratified": getattr(decision, "is_ratified", True),
+                "score": getattr(decision, "overall_consensus_score", None),
+                "plan_gate_score_10": plan_gate.final_score_10,
+                "plan_gate_passed": plan_gate.passed,
+            }
+        except (ImportError, OSError, RuntimeError, ValueError) as exc:
+            logger.warning("Frontal lobe deliberation unavailable for %s: %s", task_id, exc)
 
     cgroup_parent = None
     try:
@@ -92,13 +116,30 @@ def prepare_antigravity_handoff(
     except (ImportError, OSError, RuntimeError) as exc:
         logger.warning("Cgroup parent discovery unavailable for %s: %s", task_id, exc)
 
+    prompt_memory: dict = {
+        "global_dna": [],
+        "project_rejected_pivots": [],
+        "project_approved_plans": [],
+        "project_timeline": [],
+        "subagent_archetypes": [],
+    }
+    try:
+        from uniforge.unimemory_prompt_sync import recall_two_tier
+
+        prompt_memory = recall_two_tier(task_info["title"], repo_root, limit_per_tier=5)
+    except (ImportError, OSError, sqlite3.Error, RuntimeError, ValueError) as exc:
+        logger.warning("Two-tier PromptMemoryStore recall unavailable for %s: %s", task_id, exc)
+
     return {
-        "ok": True,
+        "ok": gate_ok,
+        "blocked_reason": blocked_reason,
         "contract_version": "uniforge-antigravity-handoff-v1",
         "task": task_info,
         "routed_skills": routed_skills,
         "memory_hits": memory_hits,
+        "prompt_memory": prompt_memory,
         "deliberation": deliberation_summary,
+        "plan_gate": plan_gate_dict,
         "uniexec": {"delegated_cgroup_parent": cgroup_parent, "seccomp": "allowlist"},
         "verification_gates": ["univerify", "triad", "uniwatch"],
         "human_approval_required": True,

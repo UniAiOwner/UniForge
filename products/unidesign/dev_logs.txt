@@ -498,3 +498,23 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-12-28 — Absorb Tactile Concentric Tonalism into UniUI & UniDesign DNA
+
+### 🚀 Major Achievements:
+- Documented the Apple HIG + Google Material 3 Expressive synthesis (`85% M3 Tonal Core + 15% Apple HIG Optical & Concentric Craft`) in `docs/design/UNIUI_TACTILE_CONCENTRIC_DNA.md`.
+- Upgraded `sdk/uniui/uniui-tokens` (`UniDesignTheme.kt`):
+  - Added `fontFeatureSettings = "tnum, lnum"` to `titleLarge`, `titleMedium`, and `titleSmall` in `uniTypography()`.
+  - Added `UniDimensions.concentricRadiusDp(outerDp, paddingDp)` and `UniMotion.SpatialStiffness` / `SpatialDampingRatio` alongside crisp POS `PillStiffness` / `PillDampingRatio`.
+
+### 🧪 Verification:
+- `./gradlew :uniui-tokens:publishToMavenLocal` queued and verified.
+
+### 📌 Current State:
+- Canonical UI DNA absorbed into both `UniUI` tokens and `UniDesign` documentation.
+
+### 📝 Next Steps:
+- Apply the refined Tactile Concentric Tonalism layout + interactive upgrades to `UniRetail 2.0`.
+
+---
+*Signed by: Shoeb Ahmad*

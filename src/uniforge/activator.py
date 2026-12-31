@@ -270,15 +270,24 @@ def _scan_runtime_pillars(abs_root: Path, *, timeout_seconds: float = 5.0) -> Di
         try:
             key_docs = [
                 p.name
-                for p in (abs_root / "README.md", abs_root / "dev_logs.txt", abs_root / "pyproject.toml")
+                for p in (abs_root / "README.md", abs_root / "pyproject.toml")
                 if p.is_file()
             ]
-            sync_res = eng.sync_project_knowledge(
-                abs_root,
-                project_scope=sanitize_project_id(abs_root.name),
-                target_files=key_docs or None,
-            )
+            sync_res: Dict[str, Any] = {"discovered": 0}
+            if key_docs:
+                sync_res = eng.sync_project_knowledge(
+                    abs_root,
+                    project_scope=sanitize_project_id(abs_root.name),
+                    target_files=key_docs,
+                )
             doc = eng.doctor()
+            if not cancel_flag.is_set():
+                try:
+                    from uniforge.unimemory_prompt_sync import sync_fast_project_artifacts
+
+                    sync_fast_project_artifacts(abs_root)
+                except (ImportError, OSError, sqlite3.Error, RuntimeError, ValueError) as exc:
+                    logger.debug("Fast Tier 2 prompt artifact sync skipped for %s: %s", abs_root.name, exc)
             return int(doc.get("active_semantic_facts_count", 0)), int(sync_res.get("discovered", 0))
         finally:
             eng.close()
@@ -432,7 +441,19 @@ def activate_project(
     pillars = _scan_runtime_pillars(abs_root, timeout_seconds=scan_timeout_seconds)
     ready = bool(sync_res["ok"] and gov_status in ("INITIALIZED", "ACTIVE"))
 
-    return {
+    memory_handoff: Dict[str, Any] = {}
+    project_mem_db = abs_root / ".unigov" / "project_memory.db"
+    if project_mem_db.is_file():
+        try:
+            from uniforge.unimemory_prompt_sync import recall_two_tier
+
+            recalled = recall_two_tier(meta["objective"], abs_root, limit_per_tier=3)
+            if isinstance(recalled, dict):
+                memory_handoff = recalled
+        except (ImportError, OSError, sqlite3.Error, RuntimeError, ValueError) as exc:
+            logger.debug("activate_project memory_handoff skipped for %s: %s", abs_root.name, exc)
+
+    result: Dict[str, Any] = {
         "ready": ready,
         "project_name": meta["project_name"],
         "project_path": str(abs_root),
@@ -445,3 +466,6 @@ def activate_project(
         "errors": errors,
         **pillars,
     }
+    if memory_handoff:
+        result["memory_handoff"] = memory_handoff
+    return result

@@ -187,3 +187,28 @@ class UnifiedAuditReport(BaseModel):
     poc_verifications: List[PocVerificationResult] = Field(default_factory=list)
     tool_probes: List[ToolProbeResult] = Field(default_factory=list)
     plenary_decision: Optional[PlenaryDecision] = Field(default=None)
+
+
+class HarshLensRole(str, Enum):
+    SECURITY_AND_DATA = "SECURITY_AND_DATA"
+    UX_AND_PSYCHOLOGY = "UX_AND_PSYCHOLOGY"
+    DOMAIN_OPERATOR = "DOMAIN_OPERATOR"
+
+
+class HarshLensScore(BaseModel):
+    lens: HarshLensRole = Field(description="Harsh audit lens role")
+    score_10: float = Field(..., ge=0.0, le=10.0, description="Strict 0-10 score for this lens")
+    passed: bool = Field(description="Whether this lens passed threshold")
+    deductions: List[str] = Field(default_factory=list, description="Specific score deductions")
+    required_fixes: List[str] = Field(default_factory=list, description="Concrete fixes required")
+
+
+class PlanGateResult(BaseModel):
+    topic: str = Field(description="Proposal or plan topic")
+    threshold_10: float = Field(default=9.5, description="Minimum 0-10 score required to pass")
+    final_score_10: float = Field(..., ge=0.0, le=10.0, description="Final aggregated 0-10 score")
+    passed: bool = Field(description="Whether final_score_10 >= threshold_10 and all lenses passed")
+    rounds_used: int = Field(default=1, ge=1, description="Number of audit/fix rounds executed")
+    lens_scores: List[HarshLensScore] = Field(default_factory=list, description="Scores from the 3 harsh lenses")
+    blockers: List[str] = Field(default_factory=list, description="Blocking issues if not passed")
+    required_fixes: List[str] = Field(default_factory=list, description="Deduplicated required fixes")

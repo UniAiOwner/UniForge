@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 import xml.etree.ElementTree as ET
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from ui_designer.core.contracts import UniDesignContract
 from ui_designer.core.models import (
@@ -89,9 +89,15 @@ class LayerEvaluatorsMixin:
         return findings, [], []
 
     def _eval_l02(
-        self, corpus: _SourceCorpus, contract: UniDesignContract, token_findings: List[LayerFinding]
+        self,
+        corpus: _SourceCorpus,
+        contract: UniDesignContract,
+        token_findings: List[LayerFinding],
+        hygiene_findings: Optional[List[LayerFinding]] = None,
     ) -> Tuple[List[LayerFinding], List[str], List[str]]:
         findings = [f for f in token_findings if f.layer_id == LayerId.L02]
+        if hygiene_findings:
+            findings.extend(hygiene_findings)
         if not corpus.token_files and not any("Theme.kt" in p or "Color.kt" in p for p, _, _ in corpus.kt_files):
             findings.append(
                 _make_static_finding(
@@ -286,9 +292,12 @@ class LayerEvaluatorsMixin:
         return findings, [], []
 
     def _eval_l07(
-        self, corpus: _SourceCorpus, contract: UniDesignContract
+        self,
+        corpus: _SourceCorpus,
+        contract: UniDesignContract,
+        hygiene_findings: Optional[List[LayerFinding]] = None,
     ) -> Tuple[List[LayerFinding], List[str], List[str]]:
-        findings: List[LayerFinding] = []
+        findings: List[LayerFinding] = list(hygiene_findings or [])
         seen_ids: set[str] = set()
         for comp in contract.components:
             if comp.id in seen_ids:
@@ -455,9 +464,17 @@ class LayerEvaluatorsMixin:
         return findings, [], []
 
     def _eval_l13(
-        self, corpus: _SourceCorpus, l13_a11y: List[LayerFinding], token_findings: List[LayerFinding]
+        self,
+        corpus: _SourceCorpus,
+        l13_a11y: List[LayerFinding],
+        token_findings: List[LayerFinding],
+        hygiene_findings: Optional[List[LayerFinding]] = None,
     ) -> Tuple[List[LayerFinding], List[str], List[str]]:
-        findings = list(l13_a11y) + [f for f in token_findings if f.layer_id == LayerId.L13]
+        findings = (
+            list(l13_a11y)
+            + [f for f in token_findings if f.layer_id == LayerId.L13]
+            + list(hygiene_findings or [])
+        )
         return findings, [], []
 
     def _eval_l14(self, corpus: _SourceCorpus) -> Tuple[List[LayerFinding], List[str], List[str]]:

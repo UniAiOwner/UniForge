@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from enum import Enum
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator
 
@@ -90,6 +90,9 @@ class ProductContext(BaseModel):
     domain: StrictStr = Field(default="GENERAL", min_length=1, max_length=64)
     archetype: StrictStr = Field(default="LINEAR_MINIMAL_WORKSPACE", min_length=1, max_length=64)
     offline_first: StrictBool = False
+    positive_design_dna: List[StrictStr] = Field(default_factory=list)
+    forbidden_design_dna: List[StrictStr] = Field(default_factory=list)
+    feedback_channel: Literal["snackbar", "toast", "either"] = "snackbar"
 
     @field_validator("domain", mode="after")
     @classmethod
@@ -402,6 +405,19 @@ class AuditSummary(BaseModel):
     runtime_checks_unverified: int = 0
 
 
+class PsychologyRubricScore(BaseModel):
+    """Deterministic psychology and UX hygiene rubric score computed from static checks."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    score: int = Field(ge=0, le=100)
+    max_score: int = Field(default=100, ge=1)
+    checks_passed: int = Field(ge=0)
+    checks_total: int = Field(ge=0)
+    breakdown: Dict[str, int] = Field(default_factory=dict)
+    deductions: List[str] = Field(default_factory=list)
+
+
 class AuditReport(BaseModel):
     """Complete deterministic 14-layer static audit report."""
 
@@ -419,5 +435,6 @@ class AuditReport(BaseModel):
     discovery: SourceDiscoveryStats
     layers: List[LayerAuditResult]
     summary: AuditSummary
+    psychology_score: Optional[PsychologyRubricScore] = None
     unsupported_checks: List[str] = Field(default_factory=list)
     limitations: List[str] = Field(default_factory=list)
